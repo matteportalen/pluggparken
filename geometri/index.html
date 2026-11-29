@@ -42,15 +42,21 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 .lead{margin:0 0 16px;color:var(--muted);font-size:1.1rem}
 .stars{color:var(--gold);letter-spacing:1px}
 .stars .off{color:#D5DDEC}
-.areas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.acard{background:var(--card);border-radius:18px;padding:10px 10px 8px;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.areas{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+@media (max-width:520px){.areas{grid-template-columns:1fr 1fr;gap:10px}}
+.acard{position:relative;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:28px 10px 12px;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;min-height:132px;transition:transform .1s,box-shadow .1s,border-color .15s}
+.acard:hover{border-color:var(--c,var(--accent))}
 .acard:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
-.acard .ico{width:70px;height:62px}
+.acard.done{border-color:#A8DFC2}
+.acard .ico{width:64px;height:58px;display:grid;place-items:center}
 .acard .ico svg{width:100%;height:100%}
-.acard b{font-size:1.1rem;line-height:1.15}
-.acard small{color:var(--muted);font-size:.82rem;line-height:1.2}
-.acard .ak{font-size:.72rem;font-weight:800;color:#fff;background:var(--c,#3D8BFD);border-radius:999px;padding:0 8px}
-.note{color:var(--muted);font-size:.95rem;margin-top:18px}
+.acard b{font-size:1rem;line-height:1.15}
+.acard .ak{position:absolute;top:8px;left:8px;font-size:.7rem;font-weight:800;color:#fff;background:var(--c,#3D8BFD);border-radius:999px;padding:1px 7px;line-height:1.35}
+.acard .stars,.acard .free{position:absolute;top:8px;right:9px;font-size:.82rem;line-height:1}
+.acard .free{color:var(--muted);font-weight:800;font-size:.72rem;background:var(--bg);padding:2px 7px;border-radius:999px}
+.geo-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 6px}
+.geo-hd h1{margin:0}
+.geo-prog{font-size:.86rem;font-weight:800;background:var(--card);border:1.5px solid var(--line);padding:3px 10px;border-radius:999px;color:var(--ink);white-space:nowrap}
 
 .gtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .info{font-weight:800;font-size:1.2rem}
@@ -238,10 +244,8 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 <body>
 <div class="wrap">
 <section id="home" class="screen">
-  <h1>Geometri</h1>
-  <p class="lead">Former, kroppar, mönster, symmetri och mycket mer.</p>
+  <div class="geo-hd"><h1>Geometri</h1><span class="geo-prog" id="geoProg"></span></div>
   <div class="areas" id="areas"></div>
-  <p class="note">Tre stjärnor får du om alla tio uppgifter blir rätt direkt.</p>
 </section>
 <section id="paint" class="screen" hidden>
   <div class="gtop"><button class="back" id="pBack">← Tillbaka</button><div class="pmirror" id="pMirror"><button data-m="v">┃ Lodrät</button><button data-m="h">━ Vågrät</button><button data-m="b">✚ Båda</button></div></div>
@@ -767,7 +771,9 @@ const AREAS=[
 const starHtml=n=>`<span class="stars">${[1,2,3].map(i=>i<=n?"★":'<span class="off">★</span>').join("")}</span>`;
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0);if(window.MPS)MPS.visa(id);}
 function openHome(){G=null;if("speechSynthesis" in window)speechSynthesis.cancel();
-  $("areas").innerHTML=AREAS.map(a=>`<button class="acard" data-a="${a.id}" style="--c:${a.c}"><span class="ico">${ICON[a.id]}</span><b>${a.name}</b><small>${a.desc}</small><span class="ak">${a.ak}</span>${a.tool?'<small class="free">🎨 Fritt verktyg</small>':starHtml(data.stars[a.id]||0)}</button>`).join("");
+  const stTot=AREAS.reduce((s,a)=>s+(a.tool?0:(data.stars[a.id]||0)),0),stMax=AREAS.filter(a=>!a.tool).length*3;
+  $("geoProg").textContent=`⭐ ${stTot} / ${stMax}`;
+  $("areas").innerHTML=AREAS.map(a=>{const st=data.stars[a.id]||0;return`<button class="acard${!a.tool&&st===3?" done":""}" data-a="${a.id}" style="--c:${a.c}"><span class="ak">${a.ak}</span>${a.tool?'<span class="free">🎨 Fritt</span>':starHtml(st)}<span class="ico">${ICON[a.id]}</span><b>${a.name}</b></button>`;}).join("");
   show("home");}
 $("rPaint").onclick=()=>openPaint();
 $("areas").onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;if(b.dataset.a==="spegel")return openPaint();if(b.dataset.a==="tangram")return openTangram();start(AREAS.find(a=>a.id===b.dataset.a));};
