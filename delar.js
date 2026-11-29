@@ -1,6 +1,6 @@
 /* Byggd av skript/bygg-delar.js. Ändra inte för hand: kör skriptet igen när en övning får nya nivåer eller delar.
    [del, namn, kort text]; del = l:nivå, a:område eller c:chatt (huvud.js trycker på knappen [data-l|a|c]). */
-window.MPDelar={"tiointe/":[["l:1","En sekund",""],["l:2","En halv sekund",""],["l:3","Hur många fattas?",""]],
+window.MPDelar={"tiointe/":[["l:1","Lätt","Tio eller långt ifrån"],["l:2","Nära tio","Ofta 9 eller 11"],["l:3","Hur många fattas?","Säg hur många fler eller färre"]],
 "uppstallning/":[["l:1","Addition","utan växling"],["l:2","Addition","med växling"],["l:3","Subtraktion","utan växling"],["l:4","Subtraktion","med växling"],["l:5","Blandat","+ och −"]],
 "delaupp/":[["l:1","Dela upp med klossar",""],["l:2","Större tal",""]],
 "kortdivision/":[["l:1","Tvåsiffriga tal",""],["l:3","Rest i svaret",""],["l:4","Tresiffriga tal",""],["l:5","Nolla i svaret",""],["l:6","Decimaler",""]],
