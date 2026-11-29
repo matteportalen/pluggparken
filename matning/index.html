@@ -42,14 +42,31 @@ h1 .ic{display:grid;place-items:center;width:48px;height:48px;border-radius:14px
 h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 .lead{margin:0 0 12px;color:var(--muted);font-size:1.05rem}
 .stars{color:var(--gold);letter-spacing:1px}.stars .off{color:#D5DDEC}
-.levels{display:grid;gap:8px}
-.lv{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:8px 12px 8px 8px;box-shadow:0 4px 0 var(--line);text-align:left;width:100%}
+.cta{width:100%;display:flex;align-items:center;gap:14px;background:linear-gradient(180deg,#25B46C 0%,var(--good) 100%);color:#fff;border-radius:20px;padding:14px 18px;box-shadow:0 5px 0 var(--good-dark);text-align:left;margin:10px 0 18px;min-height:72px;transition:transform .1s,box-shadow .1s}
+.cta:active{transform:translateY(3px);box-shadow:0 2px 0 var(--good-dark)}
+.cta-pl{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:1.5rem;flex:none}
+.cta-tx{flex:1;min-width:0}
+.cta-k{display:block;font-size:.75rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.92}
+.cta-m{display:block;font-size:clamp(1.1rem,3.8vw,1.32rem);font-weight:800;line-height:1.15}
+.cta-pr{background:rgba(255,255,255,.95);color:#1D2B53;border-radius:11px;padding:5px 11px;font-weight:800;font-size:.9rem;flex:none}
+.cta-ch{font-size:1.5rem;font-weight:800;opacity:.85;flex:none}
+.sec-lbl{display:flex;align-items:center;justify-content:space-between;margin:0 0 9px;font-size:.86rem;font-weight:800;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+.sec-pr{font-size:.84rem;font-weight:800;color:var(--ink);background:var(--card);border:1.5px solid var(--line);padding:2px 10px;border-radius:999px;text-transform:none;letter-spacing:0}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+@media (max-width:520px){.levels{grid-template-columns:1fr 1fr;gap:10px}}
+.lv{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:28px 10px 12px;box-shadow:0 4px 0 var(--line);text-align:center;width:100%;min-height:132px;transition:transform .1s,box-shadow .1s,border-color .15s}
+.lv:hover{border-color:var(--accent)}
 .lv:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
-.lv .t{flex:none;width:52px;height:48px;border-radius:12px;background:var(--c);display:grid;place-items:center;font-size:1.6rem;box-shadow:0 3px 0 rgba(29,43,83,.15)}
-.lv b{font-size:1.1rem;display:block;line-height:1.15}
-.lv small{color:var(--muted);font-size:.86rem;display:block;line-height:1.25}
-.lv .st{margin-left:auto;flex:none}
-.note{color:var(--muted);font-size:.9rem;margin:12px 2px 0;line-height:1.3}
+.lv.next{border-color:var(--gold);box-shadow:0 4px 0 #E0B228}
+.lv.done{border-color:#A8DFC2}
+.lv .nr{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:8px;background:var(--bg);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:.82rem}
+.lv.next .nr{background:var(--gold);color:#1D2B53}
+.lv.done .nr{background:#DFF6EA;color:var(--good-dark)}
+.lv .st{position:absolute;top:8px;right:9px;font-size:.9rem;line-height:1}
+.lv .t{width:56px;height:52px;border-radius:14px;background:var(--c);display:grid;place-items:center;font-size:1.85rem}
+.lv b{font-size:.98rem;display:block;line-height:1.15}
+.lv .units{font-size:.78rem;font-weight:800;color:var(--muted);background:var(--bg);padding:2px 8px;border-radius:999px}
+.note{color:var(--muted);font-size:.82rem;margin:14px 2px 0;line-height:1.3;text-align:center}
 /* spelet */
 .gtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .dots{display:flex;gap:6px;align-items:center}
@@ -98,9 +115,10 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 <div class="wrap">
 <section id="home" class="screen">
   <h1><span class="ic" id="logo" aria-hidden="true"></span>Mätning</h1>
-  <p class="lead">Mät längd, väg och häll. Hur långt, hur tungt och hur mycket?</p>
+  <div id="ctaWrap"></div>
+  <div class="sec-lbl"><span>Alla nivåer</span><span class="sec-pr" id="lvProg"></span></div>
   <div class="levels" id="levels"></div>
-  <p class="note">Linjalen på skärmen visar centimeter, men skärmens centimeter är inte lika långa som på en riktig linjal.</p>
+  <p class="note">Linjalen visar centimeter på skärmen (inte i exakt naturlig skala).</p>
 </section>
 <section id="game" class="screen" hidden>
   <div class="gtop"><button class="back" id="quit">← Avsluta</button><span class="dots" id="dots" aria-hidden="true"></span><button class="spk" id="spk" aria-label="Läs upp">🔊</button></div>
@@ -308,8 +326,13 @@ const LEVELS=[
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0);if(window.MPS)MPS.visa(id);}
 const starHtml=n=>`<span class="stars">${[1,2,3].map(i=>i<=n?"★":'<span class="off">★</span>').join("")}</span>`;
 $("logo").innerHTML=`<svg ${NS} viewBox="0 0 60 60" width="42" height="42" aria-hidden="true"><g transform="rotate(-20 30 30)"><rect x="4" y="22" width="52" height="16" rx="3" fill="#FFD84D" stroke="#C9A22B" stroke-width="1.5"/>${[0,1,2,3,4,5,6,7,8].map(i=>`<line x1="${9+i*5.25}" y1="22" x2="${9+i*5.25}" y2="${i%2?27:30}" stroke="#1D2B53" stroke-width="1.3"/>`).join("")}</g></svg>`;
+const M_SHORT=[null,{t:"Linjalen",u:"cm"},{t:"Längd",u:"m · dm · cm"},{t:"Vikt",u:"kg · hg · g"},{t:"Volym",u:"l · dl"},{t:"Vilken enhet?",u:"cm · kg · l"}];
 function openHome(){G=null;
-  $("levels").innerHTML=LEVELS.map(l=>`<button class="lv" data-l="${l.id}" style="--c:${l.c}"><span class="t">${l.ic}</span><span><b>${l.name}</b><small>${l.desc}</small></span><span class="st">${starHtml(data.stars[l.id]||0)}</span></button>`).join("");
+  const stTot=LEVELS.reduce((s,l)=>s+(data.stars[l.id]||0),0);
+  const nxt=LEVELS.find(l=>(data.stars[l.id]||0)<3)||LEVELS[0];
+  $("lvProg").textContent=`⭐ ${stTot} / ${LEVELS.length*3}`;
+  $("ctaWrap").innerHTML=`<button class="cta" type="button" onclick="start(${nxt.id})"><span class="cta-pl" aria-hidden="true">▶</span><span class="cta-tx"><span class="cta-k">${stTot>0?"Fortsätt":"Börja här"} · Nivå ${nxt.id}</span><span class="cta-m">${M_SHORT[nxt.id].t}</span></span><span class="cta-pr" aria-hidden="true">${M_SHORT[nxt.id].u}</span><span class="cta-ch" aria-hidden="true">›</span></button>`;
+  $("levels").innerHTML=LEVELS.map(l=>{const st=data.stars[l.id]||0,m=M_SHORT[l.id],cls=st===3?" done":l.id===nxt.id?" next":"";return`<button class="lv${cls}" data-l="${l.id}" style="--c:${l.c}"><span class="nr">${l.id}</span><span class="st">${starHtml(st)}</span><span class="t" aria-hidden="true">${l.ic}</span><b>${m.t}</b><span class="units">${m.u}</span></button>`;}).join("");
   show("home");}
 $("levels").onclick=e=>{const b=e.target.closest("[data-l]");if(b)start(+b.dataset.l);};
 $("quit").onclick=openHome;$("rHome").onclick=openHome;$("rAgain").onclick=()=>start(G?G.lv:1);
