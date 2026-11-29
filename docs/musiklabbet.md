@@ -9,7 +9,7 @@ Kortet ligger i **Fler ämnen under 🎵 Musik** (flyttat från Extra 16 nov 202
 | Fil | Innehåll |
 | --- | --- |
 | `extra/trummaskin/index.html` | Hela verktyget utom synten: trummaskin, melodi och ackord, loopstation, låtläge, mixer, pedalrader, export. Ca 1 700 rader; låt den inte växa mer än nödvändigt. |
-| `synt/ljud.js` | Syntens ljudmotorer och ljudbank (`PPSyntLjud`). Kan skapas i både `AudioContext` och `OfflineAudioContext`. |
+| `synt/ljud.js` | Syntens ljudmotorer och ljudbank (`PPSyntLjud`), inkl. Filtpiano, 808-bas, 8-bitars Chiptune, dynamiskt FM-anslag, Convolver-rumsklang och mättade trumkit. Kan skapas i både `AudioContext` och `OfflineAudioContext`. |
 | `synt/synt.js`, `synt/synt.css` | Syntmaskin SM-4: vy, klaviatur, pads, stegrad. Stilar börjar med `.sy-`. |
 | `synt/klipp.js` | Röstklipp: en loop delas i 4, 8 eller 16 delar och läggs på syntens pads (`PPSyntKlipp`). |
 | `synt/rulle.js`, `synt/rulle.css` | Pianorullens rutnät (`PPRulle.rutnat`) som syntens instrumentspår skrivs i, plus `rensaNoter`, `kortaAlla` och `franStrang` (skalsträngar från förslag, slump och låtgeneratorn). Stilar börjar med `.rl-`. |

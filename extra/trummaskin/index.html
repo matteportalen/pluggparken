@@ -1141,7 +1141,9 @@ const PED=[
  {id:"eq",n:"EQ",f:["BAS","MELLAN","DISKANT"],d:[50,50,50],c:"#F2B707"},
  {id:"dist",n:"DISTORSION",f:["DRIV","TON","NIVÅ"],d:[40,60,45],c:"#E5484D"},
  {id:"crush",n:"BITCRUSHER",f:["BITAR","STEG","BLAND"],d:[45,40,100],c:"#F2780C"},
- {id:"tape",n:"TAPE STOP",f:["LÄNGD"],d:[40],c:"#F2780C"}];
+ {id:"tape",n:"TAPE STOP",f:["LÄNGD"],d:[40],c:"#F2780C"},
+ {id:"kassett",n:"KASSETT",f:["SVAJ","VÄRME","BLAND"],d:[40,55,75],c:"#F2B707"},
+ {id:"wah",n:"AUTOWAH",f:["FART","DJUP","TON"],d:[45,70,50],c:"#ff7bd0"}];
 const PEDI=Object.fromEntries(PED.map((q,i)=>[q.id,i])),PEDTID=["1/16","1/8","3/16","1/4"];
 const pedTid=v=>(v<25?1:v<50?2:v<75?3:4)*60/S.bpm/4;
 const pv=(a,v,c,f)=>{if(f||!c.currentTime)a.value=v;else a.setTargetAtTime(v,c.currentTime,.03)};
@@ -1189,7 +1191,15 @@ const PEDB={
   return{inn,out,set:(p)=>{T=.4+p[0]/100*2.4},kill(){},get stoppad(){return st},
    trig(){const n=c.currentTime;if(n<busy)return;dl.delayTime.cancelScheduledValues(n);g.gain.cancelScheduledValues(n);
     if(!st){st=true;t0=n;const a=new Float32Array(64);for(let i=0;i<64;i++){const u=i/63;a[i]=T*u*u/2}dl.delayTime.setValueCurveAtTime(a,n,T);g.gain.setValueAtTime(1,n);g.gain.setValueAtTime(1,n+T*.7);g.gain.linearRampToValueAtTime(0,n+T*.98);busy=n+.15}
-    else{st=false;const u=Math.min(1,(n-t0)/T),cur=T*u*u/2,gv=u<.7?1:Math.max(0,1-(u-.7)/.28);dl.delayTime.setValueAtTime(cur,n);dl.delayTime.linearRampToValueAtTime(0,n+.28);g.gain.setValueAtTime(gv,n);g.gain.linearRampToValueAtTime(1,n+.12);busy=n+.3}}}}};
+    else{st=false;const u=Math.min(1,(n-t0)/T),cur=T*u*u/2,gv=u<.7?1:Math.max(0,1-(u-.7)/.28);dl.delayTime.setValueAtTime(cur,n);dl.delayTime.linearRampToValueAtTime(0,n+.28);g.gain.setValueAtTime(gv,n);g.gain.linearRampToValueAtTime(1,n+.12);busy=n+.3}}}},
+ kassett(c){const inn=c.createGain(),out=c.createGain(),dry=c.createGain(),w=c.createGain(),hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),ws=c.createWaveShaper(),dl=c.createDelay(.05),lf=lfoNy(c,.9),lg=c.createGain();
+  hp.type="highpass";hp.frequency.value=180;lp.type="lowpass";ws.curve=distKurva();dl.delayTime.value=.009;lf.connect(lg);lg.connect(dl.delayTime);
+  inn.connect(dry);dry.connect(out);inn.connect(hp);hp.connect(ws);ws.connect(lp);lp.connect(dl);dl.connect(w);w.connect(out);
+  return{inn,out,set:(p,f)=>{pv(lf.frequency,.45+p[0]/100*2.1,c,f);pv(lg.gain,.0004+p[0]/100*.0028,c,f);pv(lp.frequency,7200*Math.pow(1800/7200,p[1]/100),c,f);const m=p[2]/100;pv(dry.gain,1-m,c,f);pv(w.gain,m*.58,c,f)},kill(){stopp0(lf)}}},
+ wah(c){const inn=c.createGain(),out=c.createGain(),bp=c.createBiquadFilter(),dry=c.createGain(),w=c.createGain(),lf=lfoNy(c,1.6),lg=c.createGain();
+  bp.type="lowpass";bp.Q.value=5.2;lf.connect(lg);lg.connect(bp.frequency);
+  inn.connect(dry);dry.connect(out);inn.connect(bp);bp.connect(w);w.connect(out);dry.gain.value=.25;w.gain.value=.82;
+  return{inn,out,set:(p,f)=>{const base=320+p[2]/100*1300,dep=(180+p[1]/100*1400);pv(lf.frequency,.4+p[0]/100*5.6,c,f);pv(bp.frequency,base,c,f);pv(lg.gain,Math.min(base*.85,dep),c,f)},kill(){stopp0(lf)}}}};
 function rackNy(c){const inn=c.createGain(),out=c.createGain();inn.connect(out);const r={inn,out,key:"",nod:[],act:[],bygg:undefined,mal(d){out.connect(d)}};
   r.sync=(data,first)=>{const act=(data||[]).filter(s=>s&&s.on&&PEDB[s.t]),key=act.map(s=>s.t).join(",");
     if(key!==r.key||r.bygg!==c.crushmod){r.nod.forEach(n=>{try{n.out.disconnect();n.kill()}catch(e){}});r.nod=[];try{inn.disconnect()}catch(e){}
