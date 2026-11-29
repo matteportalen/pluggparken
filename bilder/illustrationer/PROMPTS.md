@@ -530,3 +530,44 @@ Källa: `/Users/jesper/.codex/generated_images/01a1e609-a348-75b1-bc15-589c740af
 ```text
 Create ONE isolated raster school illustration matching the supplied style references. Bold slightly irregular dark navy outline, simple purposeful shapes, flat clear colors, one hard edged highlight at most. No gradients, no grain, no watercolor, no fuzzy edges, no 3D, no text, no ground shadow, no face. Transparent background with margin. Entire subject visible. Subject: One sunflower with yellow petals, dark brown centre, short green stem and two leaves.
 ```
+
+
+## ruler.webp
+
+Skapad 29 november 2026 (egen bildgenerering i samma stil som apple.webp och spoon.webp, konverterad till transparent beskuren WebP max 520 px). Används i Mätning.
+
+```text
+Single isolated 2D children's book editorial illustration of a wooden yellow-tan school ruler angled diagonally, bold uneven dark navy (#1D2B53) ink outlines, crisp flat solid color shapes, simple dark navy tick marks (no numbers, no text), pure solid white background, no drop shadow.
+```
+
+## door.webp
+
+Skapad 29 november 2026 (samma stil och format). Används i Mätning.
+
+```text
+Single isolated 2D children's book editorial illustration of a warm brown wooden door with two rectangular panels and a small round yellow brass doorknob, bold dark navy (#1D2B53) ink outlines, crisp flat solid color fills, pure solid white background, no drop shadow.
+```
+
+## scale.webp
+
+Skapad 29 november 2026 (samma stil och format). Används i Mätning.
+
+```text
+Single isolated 2D children's book editorial illustration of a classic two-pan balance scale with blue-grey metal beam and stand and two hanging yellow-gold weighing pans, bold dark navy (#1D2B53) ink outlines, crisp flat solid color shapes, pure solid white background, no drop shadow.
+```
+
+## stopwatch.webp
+
+Skapad 29 november 2026 (samma stil och format). Används i Klockan.
+
+```text
+Single isolated 2D children's book editorial illustration of a round classic sports stopwatch with light blue-grey metal body, white dial with simple tick marks and one red hand (no numbers, no text), top crown and side button, bold dark navy (#1D2B53) ink outlines, crisp flat solid color shapes, pure solid white background, no drop shadow.
+```
+
+## flag.webp
+
+Skapad 29 november 2026 (samma stil och format). Används i Lilla plus & minus (Racet).
+
+```text
+Single isolated 2D children's book editorial illustration of a waving black-and-white checkered racing finish flag on a tilted wooden flagpole, bold dark navy (#1D2B53) ink outlines, crisp flat solid color shapes, pure solid white background, no drop shadow.
+```

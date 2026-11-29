@@ -70,7 +70,7 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 .lv .t .fr i{background:var(--ink)}
 /* bråk: täljaren över nämnaren */
 .fr{display:inline-flex;flex-direction:column;align-items:center;line-height:1;vertical-align:middle}
-.fr b{display:block;padding:0 3px}
+.fr b,.fr span{display:block;padding:0 3px}
 .fr i{display:block;height:3px;background:var(--sel,var(--ink));border-radius:2px;align-self:stretch;margin:3px 0}
 /* spelet */
 .gtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -265,7 +265,7 @@ function openHome(){G=null;
   const act=LEVELS.filter(l=>!l.soon),stTot=act.reduce((s,l)=>s+(data.stars[l.id]||0),0),nxt=act.find(l=>(data.stars[l.id]||0)<3)||act[0];
   $("lvProg").textContent=`⭐ ${stTot} / ${act.length*3}`;
   $("ctaWrap").innerHTML=`<button class="cta" type="button" onclick="start(${nxt.id})"><span class="cta-pl" aria-hidden="true">▶</span><span class="cta-tx"><span class="cta-k">${stTot>0?"Fortsätt":"Börja här"}</span><span class="cta-m">${nxt.name}</span></span><span class="cta-ch" aria-hidden="true">›</span></button>`;
-  $("levels").innerHTML=LEVELS.map((l,ix)=>{const st=data.stars[l.id]||0,cls=l.soon?"":st===3?" done":l.id===nxt.id?" next":"";return`<button class="lv${cls}" data-l="${l.id}" style="--c:${l.c}"${l.soon?" disabled":""}><span class="nr">${ix+1}</span><span class="st">${l.soon?"":starHtml(st)}</span><span class="t">${l.ex}</span><b>${l.name}</b></button>`;}).join("");
+  $("levels").innerHTML=LEVELS.map((l,ix)=>{const st=data.stars[l.id]||0,cls=l.soon?"":st===3?" done":l.id===nxt.id?" next":"";return`<button class="lv${cls}" data-l="${l.id}" style="--c:${l.c}"${l.soon?" disabled":""}><span class="nr">${ix+1}</span><span class="st">${l.soon?"":starHtml(st)}</span><span class="t">${l.ex.replace(/<(\/?)b>/g,"<$1span>")}</span><b>${l.name}</b></button>`;}).join("");
   show("home");}
 $("levels").onclick=e=>{const b=e.target.closest("[data-l]");if(b&&!b.disabled)start(+b.dataset.l);};
 $("quit").onclick=openHome;$("rHome").onclick=openHome;$("rAgain").onclick=()=>start(G?G.lv:1);

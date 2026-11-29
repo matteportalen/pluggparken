@@ -63,7 +63,9 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 .lv.next .nr{background:var(--gold);color:#1D2B53}
 .lv.done .nr{background:#DFF6EA;color:var(--good-dark)}
 .lv .st{position:absolute;top:8px;right:9px;font-size:.9rem;line-height:1}
-.lv .t{width:56px;height:52px;border-radius:14px;background:var(--c);display:grid;place-items:center;font-size:1.85rem}
+.lv .t{width:62px;height:56px;border-radius:14px;background:var(--c);display:flex;align-items:center;justify-content:center;gap:2px;padding:5px;font-size:1.85rem}
+.lv .t img{max-width:46px;max-height:46px;width:auto;height:auto;object-fit:contain;display:block}
+.lv .t.duo img{max-width:25px;max-height:40px}
 .lv b{font-size:.98rem;display:block;line-height:1.15}
 .lv .units{font-size:.78rem;font-weight:800;color:var(--muted);background:var(--bg);padding:2px 8px;border-radius:999px}
 .note{color:var(--muted);font-size:.82rem;margin:14px 2px 0;line-height:1.3;text-align:center}
@@ -326,13 +328,18 @@ const LEVELS=[
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0);if(window.MPS)MPS.visa(id);}
 const starHtml=n=>`<span class="stars">${[1,2,3].map(i=>i<=n?"★":'<span class="off">★</span>').join("")}</span>`;
 $("logo").innerHTML=`<svg ${NS} viewBox="0 0 60 60" width="42" height="42" aria-hidden="true"><g transform="rotate(-20 30 30)"><rect x="4" y="22" width="52" height="16" rx="3" fill="#FFD84D" stroke="#C9A22B" stroke-width="1.5"/>${[0,1,2,3,4,5,6,7,8].map(i=>`<line x1="${9+i*5.25}" y1="22" x2="${9+i*5.25}" y2="${i%2?27:30}" stroke="#1D2B53" stroke-width="1.3"/>`).join("")}</g></svg>`;
-const M_SHORT=[null,{t:"Linjalen",u:"cm"},{t:"Längd",u:"m · dm · cm"},{t:"Vikt",u:"kg · hg · g"},{t:"Volym",u:"l · dl"},{t:"Vilken enhet?",u:"cm · kg · l"}];
+const M_SHORT=[null,
+  {t:"Linjalen",u:"cm",art:`<img src="../bilder/illustrationer/ruler.webp" alt="">`},
+  {t:"Längd",u:"m · dm · cm",art:`<img src="../bilder/illustrationer/door.webp" alt="">`},
+  {t:"Vikt",u:"kg · hg · g",art:`<img src="../bilder/illustrationer/scale.webp" alt="">`},
+  {t:"Volym",u:"l · dl",art:`<img src="../bilder/illustrationer/milk.webp" alt="">`},
+  {t:"Vilken enhet?",u:"cm · kg · l",duo:true,art:`<img src="../bilder/illustrationer/ruler.webp" alt=""><img src="../bilder/illustrationer/scale.webp" alt="">`}];
 function openHome(){G=null;
   const stTot=LEVELS.reduce((s,l)=>s+(data.stars[l.id]||0),0);
   const nxt=LEVELS.find(l=>(data.stars[l.id]||0)<3)||LEVELS[0];
   $("lvProg").textContent=`⭐ ${stTot} / ${LEVELS.length*3}`;
   $("ctaWrap").innerHTML=`<button class="cta" type="button" onclick="start(${nxt.id})"><span class="cta-pl" aria-hidden="true">▶</span><span class="cta-tx"><span class="cta-k">${stTot>0?"Fortsätt":"Börja här"} · Nivå ${nxt.id}</span><span class="cta-m">${M_SHORT[nxt.id].t}</span></span><span class="cta-pr" aria-hidden="true">${M_SHORT[nxt.id].u}</span><span class="cta-ch" aria-hidden="true">›</span></button>`;
-  $("levels").innerHTML=LEVELS.map(l=>{const st=data.stars[l.id]||0,m=M_SHORT[l.id],cls=st===3?" done":l.id===nxt.id?" next":"";return`<button class="lv${cls}" data-l="${l.id}" style="--c:${l.c}"><span class="nr">${l.id}</span><span class="st">${starHtml(st)}</span><span class="t" aria-hidden="true">${l.ic}</span><b>${m.t}</b><span class="units">${m.u}</span></button>`;}).join("");
+  $("levels").innerHTML=LEVELS.map(l=>{const st=data.stars[l.id]||0,m=M_SHORT[l.id],cls=st===3?" done":l.id===nxt.id?" next":"";return`<button class="lv${cls}" data-l="${l.id}" style="--c:${l.c}"><span class="nr">${l.id}</span><span class="st">${starHtml(st)}</span><span class="t${m.duo?" duo":""}" aria-hidden="true">${m.art}</span><b>${m.t}</b><span class="units">${m.u}</span></button>`;}).join("");
   show("home");}
 $("levels").onclick=e=>{const b=e.target.closest("[data-l]");if(b)start(+b.dataset.l);};
 $("quit").onclick=openHome;$("rHome").onclick=openHome;$("rAgain").onclick=()=>start(G?G.lv:1);
