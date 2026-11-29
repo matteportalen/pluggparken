@@ -277,3 +277,13 @@ Samma dag: **📋 Mina uppdrag i sidhuvudet** (`.mph-upp`, lila #7B61FF, sätts 
 Samma dag: **slutdatum och konto**. Lärarens datumfält `#slut` (lokalt datum, inte UTC) + snabbval; `kod(namn,items,slut)`; `dagSlut` = 23:59:59 sista dagen, längre än 400 dagar fram ignoreras. Eleven: `rensa(d)` tar bort utgångna (`slutAv(p)` = `slut` eller första gången + en vecka för gamla poster) och behåller högst 30; `mittKonto()` läser `mp-owner`/`mp-profiles`; `MPKonto.puffa()` efter varje sparning. `konto.js` v4 med merge för `matteportalen-uppdrag` (testad i node: bockar [0] + [1] = [0,1], utgångna tas bort). Första sidan: `#mittUpp` blev en lista (`.mu-rad`, förloppsstapel). Testat 390×844 och 1280×900: standarddatum en vecka, 2 veckor ger rätt datum i länken och på QR-skärmen, sparinfo utan och med konto, utgången länk visar gul ruta, Mina uppdrag och första sidan visar ✅ Klart! och 1 av 2.
 
 Samma dag: **rundor och antal gånger**. `MPS.visa('result')` anropar `__mpUppRunda()` (inte vid bakåt, `popping`); posten `mp-upp-runda` = {p: sökväg, n, res: sidan har #result} skapas när sidan laddas och tas bort vid klicket i listan. `uppdrag/`: `GANGER=[1,2,3,5]`, `gAv`, `fragaG` (g bara i länken, inte till övningen), `stig(x)`, `titta(x)`, elevens `gjort{i:n}` (konto.js v5 slår ihop med max). Testat i 390×844 och 1280×900 med riktiga Hello-rundor (Leo × 2): titta utan att svara = 0 av 2, en runda = 1 av 2, två = klar; Geometri Kroppar med resultatskärmen = klar; filmen får "Jag har tittat klart"; alla klara = konfetti.
+
+
+## 29 november 2026 – Grill-me-puts: Klistermärken bort, Belöningslås i Uppdrag, Hitta felet, Saknat tal & Registerkontroll
+
+- **Klistermärken borttagna** från `index.html` (`.mini` ändrad till 3 jämna kolumner på dator: profil, Garderoben, Mitt rum).
+- **Belöningslås i `uppdrag/index.html`:** läraren kan lägga in en valfri låst belöning (`&b=<adress>`) via snabbknappar (Sagoriket, Sifferslottet, Pluggparken-världen, Musiklabbet) eller 🎁 på valfri övning; på elevsidan låses guldkortet upp med konfetti när alla ordinarie uppdrag är avbockade.
+- **Registerkontroll (`skript/kolla-register.js`):** skapat och kört; fångade och fixade dubbletten `"tradgard"` i `STJ` (`huvud.js`) samt 7 saknade nycklar i `snap` (`index.html`).
+- **Uppställning (`uppstallning/index.html`):** nytt tredje läge **🔍 Hitta felet** med färdigräknade uppställningar som har ett autentiskt växlings- eller räknefel i en svarskolumn; eleven trycker på den felaktiga siffran och skriver rätt siffra.
+- **Multiplikation (`multiplikation/index.html`):** nytt valbart läge **🔍 Saknat tal** (`? · 5 = 15`, `10 · ? = 50`, 15 uppgifter).
+- Testat i Playwright (1200×844 och 390×844) med 0 fel och 0 horisontell overflow; skärmbilder visuellt granskade.

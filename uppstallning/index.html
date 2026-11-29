@@ -195,7 +195,7 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
   <div id="ctaWrap"></div>
   <div class="opts-row">
     <div class="opts"><p>Talområde</p><div class="chips" id="rangeChips"><button data-r="100">Upp till 100</button><button data-r="1000">Upp till 1000</button></div></div>
-    <div class="opts"><p>Läge</p><div class="chips" id="modeChips"><button data-m="steg">Steg för steg</button><button data-m="sjalv">Själv</button></div></div>
+    <div class="opts"><p>Läge</p><div class="chips" id="modeChips"><button data-m="steg">Steg för steg</button><button data-m="sjalv">Själv</button><button data-m="fel">🔍 Hitta felet</button></div></div>
   </div>
   <div class="sec-lbl"><span>Alla nivåer</span><span class="sec-pr" id="lvProg"></span></div>
   <div class="levels" id="levels"></div>
@@ -416,6 +416,37 @@ $("spk").onclick=()=>{if(G&&G.t)speak(G.t.op==="+"?`Räkna ${G.t.a} plus ${G.t.b
 /* ---------- Spelet ---------- */
 const ROUND=8;let G=null;
 function start(level){G={level,range:data.range,mode:data.mode,n:ROUND,i:-1,missed:0,pending:[]};show("game");next();}
+function makeBug(t,sol,lenRes){
+  const D=t.D,ans=Array.from({length:D},(_,i)=>i<lenRes?String(sol.res[i]):"");
+  const tweak=d=>String((d+pickOne([1,2,8,9]))%10);
+  let col=-1,badVal="",reason="";
+  if(t.op==="+"){
+    const cs=[];for(let i=1;i<lenRes;i++)if(sol.carry[i])cs.push(i);
+    if(cs.length&&Math.random()<.75){
+      col=pickOne(cs);badVal=String((sol.res[col]+9)%10);
+      reason=`Man hade glömt minnessiffran 1 i ${COLDEF[col]}!`;
+    }else{
+      col=rnd(0,lenRes-1);badVal=tweak(sol.res[col]);
+      const p=(sol.carry[col]?[1]:[]).concat([sol.A[col],sol.B[col]]);
+      reason=`I ${COLDEF[col]} blir ${p.join(" + ")} = ${sol.A[col]+sol.B[col]+(sol.carry[col]||0)}.`;
+    }
+  }else{
+    const gs=[];for(let i=1;i<lenRes;i++)if(sol.gave[i])gs.push(i);
+    const rs=[];for(let i=0;i<lenRes-1;i++)if(sol.recv[i]&&sol.B[i]>sol.A[i]&&(sol.B[i]-sol.A[i])!==sol.res[i])rs.push(i);
+    if(gs.length&&Math.random()<.55){
+      col=pickOne(gs);badVal=String((sol.res[col]+1)%10);
+      reason=`Man växlade från ${COLDEF[col]}, så ${sol.A[col]} blev ${sol.top[col]}!`;
+    }else if(rs.length&&Math.random()<.7){
+      col=pickOne(rs);badVal=String(sol.B[col]-sol.A[col]);
+      reason=`Man kan inte ta ${sol.B[col]} − ${sol.A[col]} baklänges i ${COLDEF[col]} — man måste växla!`;
+    }else{
+      col=rnd(0,lenRes-1);badVal=tweak(sol.res[col]);
+      reason=`I ${COLDEF[col]} blir ${sol.top[col]} − ${sol.B[col]} = ${sol.res[col]}.`;
+    }
+  }
+  ans[col]=badVal;
+  return{col,ans,reason,found:false};
+}
 function next(){
   G.i++;if(G.i>=G.n)return finish();
   let t=null;if(G.pending.length&&G.pending[0].at<=G.i)t=G.pending.shift().t;
@@ -423,15 +454,22 @@ function next(){
   G.t=t;G.first=true;G.busy=false;
   const D=t.D;G.sol=t.op==="+"?solveAdd(t.a,t.b,D):solveSub(t.a,t.b,D);
   const lenRes=String(t.ans).length;
-  G.st={ans:Array(D).fill(""),carry:Array(D+1).fill(""),top:digits(t.a,D),orig:digits(t.a,D),gave:Array(D).fill(false),recv:Array(D).fill(false),mark:{},cmark:{},lenRes,
-        cur:{type:"ans",col:0},hintDig:-1};
+  G.bug=G.mode==="fel"?makeBug(t,G.sol,lenRes):null;
+  G.st={ans:G.bug?G.bug.ans.slice():Array(D).fill(""),
+        carry:G.bug&&t.op==="+"?G.sol.carry.map(c=>c?"1":""):Array(D+1).fill(""),
+        top:G.bug&&t.op==="−"?G.sol.top.slice():digits(t.a,D),
+        orig:digits(t.a,D),
+        gave:G.bug&&t.op==="−"?G.sol.gave.slice():Array(D).fill(false),
+        recv:G.bug&&t.op==="−"?G.sol.recv.slice():Array(D).fill(false),
+        mark:{},cmark:{},lenRes,
+        cur:G.bug?{type:"none",col:-1}:{type:"ans",col:0},hintDig:-1};
   if("speechSynthesis" in window)speechSynthesis.cancel();
   $("info").textContent=`${G.i+1} av ${G.n}`;$("prog").style.width=(G.i/G.n*100)+"%";
-  $("instr").textContent=t.op==="+"?`Räkna ${t.a} + ${t.b}.`:`Räkna ${t.a} − ${t.b}.`;
-  say(G.mode==="steg"?"Börja med entalen längst till höger. Använd rutorna ovanför om du behöver.":"Fyll i hela uppställningen och tryck på Rätta.","neutral");
-  $("task").className="task";$("help").hidden=true;$("task").hidden=false;$("pad").hidden=false;
-  $("vxinfo").hidden=!(t.op==="−"&&G.sol.gave&&G.sol.gave.some(Boolean));
-  $("nextKey").hidden=!(t.op==="+"&&G.mode==="steg");$("okKey").hidden=G.mode==="steg";
+  $("instr").textContent=G.bug?`🔍 Hitta felet i ${t.a} ${t.op} ${t.b}!`:(t.op==="+"?`Räkna ${t.a} + ${t.b}.`:`Räkna ${t.a} − ${t.b}.`);
+  say(G.bug?"En siffra i svaret är fel. Tryck på den felaktiga siffran!":G.mode==="steg"?"Börja med entalen längst till höger. Använd rutorna ovanför om du behöver.":"Fyll i hela uppställningen och tryck på Rätta.","neutral");
+  $("task").className="task";$("help").hidden=true;$("task").hidden=false;$("pad").hidden=!!G.bug;
+  $("vxinfo").hidden=!!G.bug||!(t.op==="−"&&G.sol.gave&&G.sol.gave.some(Boolean));
+  $("nextKey").hidden=!(t.op==="+"&&G.mode==="steg");$("okKey").hidden=G.mode!=="sjalv";
   if(t.op!=="+"||G.mode!=="steg"){$("nextKey").hidden=true;}
   render();
 }
@@ -487,11 +525,45 @@ function render(){
   if(G.mode==="sjalv"){
     c.querySelectorAll("[data-ans]").forEach(el=>el.onclick=()=>{if(G.busy)return;G.st.cur={type:"ans",col:+el.dataset.ans};render();});
     c.querySelectorAll("[data-carry]").forEach(el=>el.onclick=()=>{if(G.busy)return;G.st.cur={type:"carry",col:+el.dataset.carry};render();});
+  }else if(G.mode==="fel"){
+    c.querySelectorAll("[data-ans]").forEach(el=>{
+      const col=+el.dataset.ans;if(col>=G.st.lenRes)return;
+      el.style.cursor="pointer";
+      el.onclick=()=>tapFel(col);
+    });
   }
+}
+function tapFel(col){
+  if(!G||G.busy||!G.bug||G.bug.found)return;
+  if(col!==G.bug.col){
+    miss();G.st.mark[col]="ok";render();
+    say(`Siffran i ${COLDEF[col]} stämmer! Leta efter felet i en annan kolumn.`,"tip");
+    return;
+  }
+  G.bug.found=true;G.st.cur={type:"ans",col};G.st.ans[col]="";G.st.mark[col]="";
+  window.Ljud&&Ljud.ok();
+  $("pad").hidden=false;
+  say(`Bra hittat! Vad ska det stå i ${COLDEF[col]} i stället?`,"good");
+  render();
+}
+function pressFel(k){
+  if(!G||!G.bug||!G.bug.found||k==="del"||k==="ok"||k==="next")return;
+  const col=G.bug.col,want=G.sol.res[col];
+  if(+k!==want){
+    miss();G.st.ans[col]=k;G.st.mark[col]="bad";render();
+    say(G.bug.reason+" Prova igen!","tip");
+    const g=G,st=G.st;setTimeout(()=>{if(G===g&&G.st===st&&st.mark[col]==="bad"){st.ans[col]="";st.mark[col]="";render();}},900);
+    return;
+  }
+  G.st.ans[col]=k;G.st.mark[col]="ok";
+  G.busy=true;window.Ljud&&Ljud.ok();$("task").className="task ok";
+  say(`Rätt! ${G.bug.reason} (${G.t.a} ${G.t.op} ${G.t.b} = ${G.t.ans})`,"good");
+  $("content").innerHTML=paper(G.st,true);
+  const g=G,i=G.i;setTimeout(()=>{if(G===g&&G.i===i)next();},2100);
 }
 /* växla: tryck på en siffra i första talet */
 function tapDigit(j){
-  if(!G||G.busy||G.t.op!=="−"||j<1)return;const st=G.st,B=digits(G.t.b,G.t.D);
+  if(!G||G.busy||G.mode==="fel"||G.t.op!=="−"||j<1)return;const st=G.st,B=digits(G.t.b,G.t.D);
   if(G.mode==="sjalv"){
     // Själv: inga tips och inga spärrar. Eleven bestämmer själv, och kan ångra en växling genom att trycka igen.
     if(st.gave[j]&&!st.gave[j-1]){st.top[j]+=1;st.gave[j]=false;st.top[j-1]-=10;st.recv[j-1]=false;}
@@ -511,6 +583,7 @@ function tapDigit(j){
 function miss(){if(G.first){G.missed++;G.first=false;}window.Ljud&&Ljud.bad();}
 function press(k){
   if(!G||G.busy)return;
+  if(G.mode==="fel")return pressFel(k);
   G.mode==="steg"?pressSteg(k):pressSjalv(k);
 }
 /* ----- Steg för steg ----- */

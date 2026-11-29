@@ -287,6 +287,7 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
   <div id="medalInfo" class="medalinfo" hidden></div>
   <div class="modes">
     <button class="big" data-mode="practice"><span class="ic">✏️</span><span><b>Öva</b><small>Ingen tid. Fel svar kommer tillbaka.</small></span></button>
+    <button class="big" data-mode="missing"><span class="ic">🔍</span><span><b>Saknat tal</b><small>Hitta talet som saknas, t.ex. ? · 5 = 15.</small></span></button>
     <button class="big" data-mode="order" id="modeOrder"><span class="ic">🔢</span><span><b>I ordning</b><small>Från 1 till 10, så att du ser mönstret.</small></span></button>
     <button class="big" data-mode="race"><span class="ic">🏁</span><span><b>Racet</b><small>20 uppgifter. Kör mot ditt spöke.</small></span><span class="best" id="bestRace"></span></button>
     <button class="big" data-mode="blitz"><span class="ic">⚡</span><span><b>Blixtrunda</b><small>Så många rätt du hinner på 60 sekunder.</small></span><span class="best" id="bestBlitz"></span></button>
@@ -551,8 +552,9 @@ function startGame(mode,custom){
   custom=custom||null;
   G={mode,custom,pool:getPool(custom||sel.facts),queue:[],cur:null,input:'',correct:0,streak:0,missed:new Set(),slow:{},
      times:[],paused:0,pauseStart:0,start:performance.now(),busy:true,over:false,retry:false,raf:0,before:medalSnap()};
-  if(mode==='practice'){let q=G.pool.slice();
-    if(q.length>20){q.sort((x,y)=>(level(...x)+Math.random()*1.5)-(level(...y)+Math.random()*1.5));q=q.slice(0,20);}
+  if(mode==='practice'||mode==='missing'){let q=G.pool.slice();
+    const maxN=mode==='missing'?15:20;
+    if(q.length>maxN){q.sort((x,y)=>(level(...x)+Math.random()*1.5)-(level(...y)+Math.random()*1.5));q=q.slice(0,maxN);}
     G.queue=shuffle(q).map(orient);G.total=G.queue.length;}
   if(mode==='order'){G.queue=sel.tables.flatMap(T=>range(1,10).map(k=>[k,T]));G.total=G.queue.length;}
   if(mode==='race'){const q=[];while(q.length<20)q.push(...shuffle(G.pool.slice()));
@@ -572,7 +574,7 @@ function startGame(mode,custom){
   }
   if(mode==='blitz')$('#blitzFill').style.width='100%';
   $('#jar').hidden=mode!=='blitz';$('#jarIn').innerHTML='';
-  $('#prog').hidden=mode!=='practice';$('#prog').innerHTML=mode==='practice'?'<i></i>'.repeat(G.total):'';$('#prog').style.setProperty('--n',G.total||15);
+  $('#prog').hidden=mode!=='practice'&&mode!=='missing';$('#prog').innerHTML=(mode==='practice'||mode==='missing')?'<i></i>'.repeat(G.total):'';$('#prog').style.setProperty('--n',G.total||15);
   $('#question').textContent='';$('#answer').innerHTML='&nbsp;';$('#feedback').textContent='';$('#qbox').className='qbox';
   if(document.activeElement)document.activeElement.blur();
   show('game');
@@ -598,7 +600,7 @@ function loop(){
 }
 function updateInfo(){
   const i=$('#info');
-  if(G.mode==='practice')i.textContent=`Kvar: ${G.queue.length+1}`;
+  if(G.mode==='practice'||G.mode==='missing')i.textContent=`Kvar: ${G.queue.length+1}`;
   if(G.mode==='order')i.textContent=`${Math.min(G.correct+1,G.total)} av ${G.total}`;
   if(G.mode==='race')i.textContent=`${G.correct} / 20`;
 }
@@ -608,7 +610,8 @@ function nextQ(){
   else{if(!G.queue.length)return finish();G.cur=G.queue.shift();}
   /* I Öva blandas ibland andra sorters uppgifter in: __ · 5 = 15, 3 · __ = 15 och "Stämmer det?" */
   G.kind='q';
-  if(G.mode==='practice'&&G.cur[0]>1&&G.cur[1]>1){const r=Math.random();G.kind=r<.13?'n':r<.25?'m':r<.37?'tf':'q';}
+  if(G.mode==='missing')G.kind=Math.random()<.5?'n':'m';
+  else if(G.mode==='practice'&&G.cur[0]>1&&G.cur[1]>1){const r=Math.random();G.kind=r<.13?'n':r<.25?'m':r<.37?'tf':'q';}
   if(G.kind==='tf'){const p=G.cur[0]*G.cur[1],w=[p+G.cur[1],p-G.cur[1],p+1,p-1,p+10].filter(v=>v>0);G.tfv=Math.random()<.5?p:w[Math.floor(Math.random()*w.length)];}
   showQ();
 }
@@ -625,7 +628,7 @@ function showQ(){
   else if(kind==='q')$('#question').textContent=`${a} · ${b} =`;
   renderAnswer();
   $('#feedback').textContent='';$('#qbox').className='qbox';G.qStart=performance.now();G.busy=false;updateInfo();
-  if(G.mode==='practice'){const c=$('#prog').children[G.correct];if(c&&!c.className)c.className='nu';}
+  if(G.mode==='practice'||G.mode==='missing'){const c=$('#prog').children[G.correct];if(c&&!c.className)c.className='nu';}
 }
 function renderAnswer(){
   const k=G&&G.kind||'q',[a,b]=G.cur,box=`<span class="ansbox${G.input?'':' empty'}">${G.input||'?'}</span>`;
@@ -658,7 +661,7 @@ function resolve(ok,val){
     G.correct++;G.streak++;$('#qbox').classList.add('ok');window.Ljud&&Ljud.ok();
     $('#feedback').textContent=G.streak>=3&&G.streak%1===0&&G.streak>=5?`${G.streak} rätt i rad!`:PRAISE[Math.floor(Math.random()*PRAISE.length)];
     if(G.mode==='order')addLadder(a,b);
-    if(G.mode==='practice'){const c=$('#prog').children[G.correct-1];if(c)c.className='e';}
+    if(G.mode==='practice'||G.mode==='missing'){const c=$('#prog').children[G.correct-1];if(c)c.className='e';}
     if(G.mode==='race'){G.times.push(elapsed());setPos($('#carMe'),G.correct/20);updateInfo();if(G.correct>=20){setTimeout(finish,500);return;}}
     if(G.mode==='blitz'&&G.correct<=90)$('#jarIn').insertAdjacentHTML('beforeend',`<span>${bakeOf(b)}</span>`);
     setTimeout(nextQ,G.mode==='blitz'?200:450);
