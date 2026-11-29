@@ -91,17 +91,23 @@ function createChestMesh() {
   const gold = new THREE.MeshStandardMaterial({ color: 0xf6c945, roughness: 0.3, metalness: 0.45, emissive: 0x553800, emissiveIntensity: 0.35 });
   const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.32, 0.44), wood);
   base.position.y = 0.16;
+  // Lock på gångjärn baktill så det kan fällas upp vid öppning!
+  const lidHinge = new THREE.Group();
+  lidHinge.position.set(0, 0.32, -0.22);
   const lid = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.16, 0.48), lidM);
-  lid.position.y = 0.39;
-  const band1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.49, 0.50), gold);
-  band1.position.set(-0.18, 0.25, 0);
+  lid.position.set(0, 0.08, 0.22);
+  const band1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.50), gold);
+  band1.position.set(-0.18, 0.08, 0.22);
   const band2 = band1.clone(); band2.position.x = 0.18;
+  lidHinge.add(lid, band1, band2);
   const lock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.06), gold);
-  lock.position.set(0, 0.30, 0.24);
-  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: 0xffe07a, transparent: true, opacity: 0.25 }));
+  lock.position.set(0, 0.28, 0.24);
+  const innerGlow = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.06, 0.32), new THREE.MeshBasicMaterial({ color: 0xffe478, transparent: true, opacity: 0.0 }));
+  innerGlow.position.set(0, 0.31, 0);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: 0xffe07a, transparent: true, opacity: 0.28 }));
   glow.rotation.x = -Math.PI / 2; glow.position.y = 0.015;
-  g.add(base, lid, band1, band2, lock, glow);
-  g.userData.bob = Math.random() * 6.28;
+  g.add(base, lidHinge, lock, innerGlow, glow);
+  g.userData = { bob: Math.random() * 6.28, lidHinge, innerGlow, kind: 'chest' };
   return g;
 }
 
@@ -152,65 +158,124 @@ function createExitMesh() {
 
 function createQuestMesh(index) {
   const g = new THREE.Group();
-  const cols = [0x36c77a, 0x62d4ff, 0xff9f43];
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.26, 8), new THREE.MeshStandardMaterial({ color: 0x6a768d, roughness: 0.75 }));
-  base.position.y = 0.13;
-  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.55, 6), new THREE.MeshStandardMaterial({ color: 0x8996b0, roughness: 0.7 }));
-  pillar.position.y = 0.48;
-  const crystalMat = new THREE.MeshStandardMaterial({ color: cols[index], emissive: cols[index], emissiveIntensity: 0.55, roughness: 0.2 });
-  const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), crystalMat);
-  crystal.position.y = 1.02;
-  const light = new THREE.PointLight(cols[index], 1.5, 4.5, 1.6); light.position.set(0, 1.05, 0);
-  g.add(base, pillar, crystal, light);
-  g.userData = { crystal, crystalMat, light, bob: index * 2.1 };
+  if (index === 0) {
+    // Del 1: 🌲 Skogsbron – en riktig 3D-vindbrygga som börjar uppfälld och fälls ner!
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.96), new THREE.MeshBasicMaterial({ color: 0x3b8ea5, transparent: true, opacity: 0.85 }));
+    water.rotation.x = -Math.PI / 2; water.position.y = 0.012;
+    const postM = new THREE.MeshStandardMaterial({ color: 0x6b7785, roughness: 0.8 });
+    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.16), postM); p1.position.set(-0.4, 0.36, -0.38);
+    const p2 = p1.clone(); p2.position.x = 0.4;
+    const hinge = new THREE.Group();
+    hinge.position.set(0, 0.08, -0.40);
+    const plankM = new THREE.MeshStandardMaterial({ color: 0x9b6637, roughness: 0.75 });
+    const railM = new THREE.MeshStandardMaterial({ color: 0xc99a4b, roughness: 0.5 });
+    for (let i = 0; i < 4; i++) {
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.08, 0.17), plankM);
+      pl.position.set(0, 0, 0.12 + i * 0.21);
+      hinge.add(pl);
+    }
+    const rL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.82), railM); rL.position.set(-0.36, 0.06, 0.42);
+    const rR = rL.clone(); rR.position.x = 0.36;
+    hinge.add(rL, rR);
+    hinge.rotation.x = -1.26; // Uppfälld från start!
+    const crystalMat = new THREE.MeshStandardMaterial({ color: 0x36c77a, emissive: 0x36c77a, emissiveIntensity: 0.55, roughness: 0.2 });
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), crystalMat);
+    crystal.position.set(0, 0.92, -0.38);
+    const light = new THREE.PointLight(0x36c77a, 1.5, 4.5, 1.6); light.position.set(0, 0.95, -0.2);
+    g.add(water, p1, p2, hinge, crystal, light);
+    g.userData = { qType: 'bridge', hinge, bridgeRot: -1.26, crystal, crystalMat, light, bob: 0.4 };
+    return g;
+  }
+  if (index === 1) {
+    // Del 2: ❄️ Frostportalen – två ispelare + svävande runring som tänds och snurrar!
+    const iceM = new THREE.MeshStandardMaterial({ color: 0x7bc8eb, roughness: 0.25, metalness: 0.15 });
+    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.96, 0.20), iceM); p1.position.set(-0.38, 0.48, 0);
+    const p2 = p1.clone(); p2.position.x = 0.38;
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0x62d4ff, emissive: 0x1d7eb8, emissiveIntensity: 0.5, roughness: 0.2 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.055, 8, 20), ringMat);
+    ring.position.set(0, 0.72, 0);
+    const crystalMat = new THREE.MeshStandardMaterial({ color: 0x8be6ff, emissive: 0x62d4ff, emissiveIntensity: 0.6, roughness: 0.15 });
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), crystalMat);
+    crystal.position.set(0, 0.72, 0);
+    const light = new THREE.PointLight(0x62d4ff, 1.5, 4.8, 1.6); light.position.set(0, 0.85, 0);
+    g.add(p1, p2, ring, crystal, light);
+    g.userData = { qType: 'portal', ring, ringMat, crystal, crystalMat, light, bob: 2.1 };
+    return g;
+  }
+  // Del 3: 🔥 Fackelaltaret – två eldfat som flammar upp när altaret löses!
+  const stone = new THREE.MeshStandardMaterial({ color: 0x525c73, roughness: 0.8 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.26, 0.42), stone); base.position.y = 0.13;
+  const bowlM = new THREE.MeshStandardMaterial({ color: 0x3b4254, roughness: 0.65, metalness: 0.3 });
+  const bL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.09, 0.22, 8), bowlM); bL.position.set(-0.30, 0.36, 0);
+  const bR = bL.clone(); bR.position.x = 0.30;
+  const flameM = new THREE.MeshBasicMaterial({ color: 0xffb340 });
+  const fL = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), flameM); fL.position.set(-0.30, 0.58, 0); fL.scale.setScalar(0.01);
+  const fR = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), flameM); fR.position.set(0.30, 0.58, 0); fR.scale.setScalar(0.01);
+  const crystalMat = new THREE.MeshStandardMaterial({ color: 0xff9f43, emissive: 0xff7b1c, emissiveIntensity: 0.55, roughness: 0.2 });
+  const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), crystalMat); crystal.position.set(0, 0.62, 0);
+  const light = new THREE.PointLight(0xffa03a, 1.2, 5.5, 1.5); light.position.set(0, 0.85, 0);
+  g.add(base, bL, bR, fL, fR, crystal, light);
+  g.userData = { qType: 'altar', flames: [fL, fR], flamePower: 0, crystal, crystalMat, light, bob: 4.2 };
   return g;
 }
 
 function createFoeMesh(biome, worldObs) {
   const g = new THREE.Group();
+  const bodyGrp = new THREE.Group();
+  g.add(bodyGrp);
+  let animKind = worldObs ? 'world' : biome;
+  let parts = {};
   if (worldObs) {
-    const col = biome === 'skog' ? 0x7c5334 : biome === 'is' ? 0xdbeeff : 0x5c687a;
+    const col = biome === 'skog' ? 0x7c5334 : biome === 'is' ? 0xcce8ff : 0x5c687a;
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.88, 7), new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 }));
     bar.rotation.z = Math.PI / 2 - 0.15; bar.position.y = 0.26;
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 }));
     rock.position.set(0.22, 0.2, 0.12);
-    g.add(bar, rock);
+    bodyGrp.add(bar, rock);
   } else if (biome === 'skog') {
-    // Gullig men kaxig skogsväktare / stubbgolem
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0x8b5a34, roughness: 0.8 }));
-    body.position.y = 0.28;
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.32, 8), new THREE.MeshStandardMaterial({ color: 0xd94848, roughness: 0.6 }));
-    cap.position.y = 0.66;
+    // Svamp-golem med guppande hatt och viftande armar
+    const woodM = new THREE.MeshStandardMaterial({ color: 0x8b5a34, roughness: 0.8 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 0.52, 8), woodM);
+    body.position.y = 0.26;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.37, 0.34, 8), new THREE.MeshStandardMaterial({ color: 0xd94848, roughness: 0.6 }));
+    cap.position.y = 0.65;
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.24, 0.10), woodM); armL.position.set(-0.30, 0.34, 0);
+    const armR = armL.clone(); armR.position.x = 0.30;
     const eyeM = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
     const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), eyeM); e1.position.set(-0.09, 0.36, 0.24);
     const e2 = e1.clone(); e2.position.x = 0.09;
-    g.add(body, cap, e1, e2);
+    bodyGrp.add(body, cap, armL, armR, e1, e2);
+    parts = { cap, armL, armR };
   } else if (biome === 'is') {
-    // Isgolem / snögubbe
-    const snow = new THREE.MeshStandardMaterial({ color: 0xe6f3ff, roughness: 0.6 });
+    // Isgolem / snögubbe med gungande armar
+    const snow = new THREE.MeshStandardMaterial({ color: 0xe6f3ff, roughness: 0.55 });
+    const twig = new THREE.MeshStandardMaterial({ color: 0x6b4a32, roughness: 0.85 });
     const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), snow); b1.position.y = 0.26;
     const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), snow); b2.position.y = 0.64;
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 5), twig); armL.position.set(-0.30, 0.44, 0); armL.rotation.z = 0.7;
+    const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 5), twig); armR.position.set(0.30, 0.44, 0); armR.rotation.z = -0.7;
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16, 6), new THREE.MeshStandardMaterial({ color: 0xff8c2b }));
     nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.64, 0.22);
     const eyeM = new THREE.MeshBasicMaterial({ color: 0x1d2b53 });
     const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), eyeM); e1.position.set(-0.07, 0.69, 0.17);
     const e2 = e1.clone(); e2.position.x = 0.07;
-    g.add(b1, b2, nose, e1, e2);
+    bodyGrp.add(b1, b2, armL, armR, nose, e1, e2);
+    parts = { head: b2, armL, armR };
   } else {
-    // Svävande grottspöke med glödande ögon
-    const ghostM = new THREE.MeshStandardMaterial({ color: 0x7a65cc, emissive: 0x3a2678, emissiveIntensity: 0.45, roughness: 0.45 });
+    // Svävande grottspöke med glödande ögon och svajande mantel
+    const ghostM = new THREE.MeshStandardMaterial({ color: 0x7a65cc, emissive: 0x3a2678, emissiveIntensity: 0.5, roughness: 0.45 });
     const body = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.62, 10), ghostM); body.position.y = 0.46;
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), ghostM); head.position.y = 0.66;
     const eyeM = new THREE.MeshBasicMaterial({ color: 0xffe478 });
     const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), eyeM); e1.position.set(-0.08, 0.68, 0.18);
     const e2 = e1.clone(); e2.position.x = 0.08;
-    g.add(body, head, e1, e2);
+    bodyGrp.add(body, head, e1, e2);
+    parts = { ghostM };
   }
-  // Liten lysande fråge-markör ovanför hindret
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.34, 16), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02;
   g.add(ring);
-  g.userData.bob = Math.random() * 6.28;
+  g.userData = { bob: Math.random() * 6.28, bodyGrp, ring, animKind, parts, worldObs: !!worldObs };
   return g;
 }
 
@@ -251,6 +316,7 @@ class Skatt3D {
     this.worldGroup = new THREE.Group();
     this.scene.add(this.worldGroup);
     this.objMeshes = new Map();
+    this.dying = [];
     this.torches = [];
     this.particles = [];
     this.playerGroup = null;
@@ -261,6 +327,8 @@ class Skatt3D {
     this.pointer = new THREE.Vector2();
     this.G = null;
     this.lastBiome = 'skog';
+    this.camAngle = 0.28;
+    this.targetAngle = 0.28;
     this.curCam = new THREE.Vector3(4, 13.5, 11);
     this.curLook = new THREE.Vector3(1, 0.2, 1);
 
@@ -303,13 +371,37 @@ class Skatt3D {
     this.camera.updateProjectionMatrix();
   }
 
+  rotate(dir) {
+    this.targetAngle += (dir >= 0 ? 1 : -1) * (Math.PI / 2);
+  }
+
+  screenToGrid(dx, dy) {
+    // Mappa skärm-upp/höger/ner/vänster till närmaste rutnätsriktning efter kameravinkeln
+    const s = Math.sin(this.targetAngle), c = Math.cos(this.targetAngle);
+    // Skärmens höger-vektor i XZ är (cos, -sin); skärmens nedåt-vektor i XZ är (sin, cos)
+    const wx = dx * c + dy * s;
+    const wz = -dx * s + dy * c;
+    return Math.abs(wx) >= Math.abs(wz) ? [Math.sign(wx), 0] : [0, Math.sign(wz)];
+  }
+
+  openChest(x, y) {
+    const key = x + ',' + y;
+    const m = this.objMeshes.get(key);
+    if (!m) return;
+    this.objMeshes.delete(key);
+    this.dying.push({ m, kind: 'chest', t: 0, dur: 0.85 });
+  }
+
   build(G, petImg) {
     this.G = G;
     // Rensa gammal värld
     while (this.worldGroup.children.length) this.worldGroup.remove(this.worldGroup.children[0]);
     this.objMeshes.clear();
+    this.dying = [];
     this.torches = [];
     this.particles = [];
+    this.camAngle = 0.28;
+    this.targetAngle = 0.28;
 
     const n = G.n;
     const dummy = new THREE.Object3D();
@@ -504,6 +596,7 @@ class Skatt3D {
         m.visible = vis;
         if (o.t === 'quest' && m.userData.crystalMat) {
           const done = G.adventure.parts.includes(o.index);
+          m.userData.done = done;
           m.userData.crystalMat.color.setHex(done ? 0xffe478 : [0x36c77a, 0x62d4ff, 0xff9f43][o.index]);
           m.userData.crystalMat.emissive.setHex(done ? 0xffb830 : [0x36c77a, 0x62d4ff, 0xff9f43][o.index]);
           m.userData.crystalMat.emissiveIntensity = done ? 0.95 : 0.5;
@@ -522,8 +615,12 @@ class Skatt3D {
     }
     for (const [key, m] of this.objMeshes) {
       if (!alive.has(key)) {
-        this.worldGroup.remove(m);
         this.objMeshes.delete(key);
+        if (m.userData?.bodyGrp) {
+          this.dying.push({ m, kind: m.userData.worldObs ? 'world' : 'foe', t: 0, dur: 0.55 });
+        } else {
+          this.worldGroup.remove(m);
+        }
       }
     }
   }
@@ -573,19 +670,73 @@ class Skatt3D {
     this.playerLight.intensity += (wantTorch - this.playerLight.intensity) * 0.15;
     this.playerLight.distance = G.owned.lykta ? 12.5 : 8.2;
 
-    // Animera facklor, kistor och kristaller
+    // Animera facklor, broar, portaler, altare, fiender och kistor
     for (const f of this.torches) {
       const s = 0.85 + Math.sin(t * 11 + f.phase) * 0.2;
       f.fl.scale.set(s, s * 1.25, s);
       if (f.pl) f.pl.intensity = 1.7 + Math.sin(t * 13 + f.phase) * 0.4;
     }
     for (const m of this.objMeshes.values()) {
-      if (m.userData.crystal) {
-        m.userData.crystal.rotation.y = t * 1.4 + m.userData.bob;
-        m.userData.crystal.position.y = 1.0 + Math.sin(t * 2.6 + m.userData.bob) * 0.09;
-      } else if (m.userData.bob != null) {
-        m.position.y = Math.sin(t * 3 + m.userData.bob) * 0.03;
+      const u = m.userData;
+      if (u.qType === 'bridge') {
+        const want = u.done ? 0 : -1.26;
+        u.bridgeRot += (want - u.bridgeRot) * 0.1;
+        u.hinge.rotation.x = u.bridgeRot;
+        u.crystal.rotation.y = t * (u.done ? 2.6 : 1.1);
+        u.crystal.position.y = 0.92 + Math.sin(t * 2.8) * 0.06;
+      } else if (u.qType === 'portal') {
+        u.ring.rotation.y = t * (u.done ? 3.2 : 0.7);
+        u.ring.rotation.x = u.done ? Math.sin(t * 2) * 0.18 : 0.35;
+        u.ringMat.emissiveIntensity = u.done ? 0.95 + Math.sin(t * 6) * 0.2 : 0.35;
+        u.crystal.rotation.y = -t * 2.0;
+        u.crystal.position.y = 0.72 + Math.sin(t * 3 + u.bob) * 0.08;
+      } else if (u.qType === 'altar') {
+        const wantF = u.done ? 1 : 0.01;
+        u.flamePower += (wantF - u.flamePower) * 0.12;
+        u.flames.forEach((fl, i) => {
+          const fs = u.flamePower * (0.88 + Math.sin(t * 12 + i * 2) * 0.18);
+          fl.scale.set(fs, fs * 1.35, fs);
+        });
+        u.light.intensity = u.done ? 2.6 + Math.sin(t * 11) * 0.4 : 0.9;
+        u.crystal.rotation.y = t * (u.done ? 2.8 : 1.0);
+        u.crystal.position.y = 0.62 + Math.sin(t * 2.6 + u.bob) * 0.07;
+      } else if (u.bodyGrp) {
+        const b = u.bob;
+        if (u.animKind === 'skog') {
+          u.bodyGrp.position.y = Math.abs(Math.sin(t * 3.4 + b)) * 0.08;
+          u.bodyGrp.rotation.z = Math.sin(t * 2.4 + b) * 0.08;
+          if (u.parts.armL) { u.parts.armL.rotation.z = 0.25 + Math.sin(t * 4.5 + b) * 0.35; u.parts.armR.rotation.z = -0.25 - Math.sin(t * 4.5 + b) * 0.35; }
+        } else if (u.animKind === 'is') {
+          u.bodyGrp.rotation.z = Math.sin(t * 2.2 + b) * 0.11;
+          if (u.parts.armL) { u.parts.armL.rotation.z = 0.7 + Math.sin(t * 3.6 + b) * 0.25; u.parts.armR.rotation.z = -0.7 - Math.sin(t * 3.6 + b) * 0.25; }
+        } else if (u.animKind === 'grotta') {
+          u.bodyGrp.position.y = 0.08 + Math.sin(t * 3.0 + b) * 0.11;
+          u.bodyGrp.rotation.y = Math.sin(t * 1.6 + b) * 0.35;
+        }
+        if (u.ring) u.ring.scale.setScalar(0.95 + Math.sin(t * 4 + b) * 0.08);
+      } else if (u.bob != null) {
+        m.position.y = Math.sin(t * 3 + u.bob) * 0.03;
       }
+    }
+    // Animera besegrade fiender, undanrullande hinder och kistor som fälls upp
+    for (let i = this.dying.length - 1; i >= 0; i--) {
+      const d = this.dying[i];
+      d.t += 0.016;
+      const p = Math.min(1, d.t / d.dur);
+      if (d.kind === 'chest') {
+        if (d.m.userData.lidHinge) d.m.userData.lidHinge.rotation.x = -1.45 * Math.min(1, p * 2.6);
+        if (d.m.userData.innerGlow) d.m.userData.innerGlow.material.opacity = p < 0.7 ? 0.9 : Math.max(0, (1 - p) * 3);
+        if (p > 0.65) d.m.scale.setScalar(Math.max(0.01, 1 - (p - 0.65) / 0.35));
+      } else if (d.kind === 'world') {
+        d.m.rotation.z = p * 1.4;
+        d.m.position.y = -p * 0.6;
+        d.m.scale.setScalar(Math.max(0.01, 1 - p));
+      } else {
+        d.m.rotation.y += 0.28;
+        d.m.position.y = Math.sin(p * Math.PI) * 0.7;
+        d.m.scale.setScalar(Math.max(0.01, 1 - p));
+      }
+      if (p >= 1) { this.worldGroup.remove(d.m); this.dying.splice(i, 1); }
     }
     if (this.targetRing && this.targetRing.visible) {
       const s = 0.9 + Math.sin(t * 7) * 0.14;
@@ -601,10 +752,16 @@ class Skatt3D {
       if (p.life <= 0) { this.worldGroup.remove(p.m); this.particles.splice(i, 1); }
     }
 
-    // Isometrisk 3D-kamera (rak nord-upp + snyggt 3D-djup så piltangenterna stämmer 100 %!)
+    // Vridbar isometrisk 3D-kamera med mjuk interpolation
+    this.camAngle += (this.targetAngle - this.camAngle) * 0.12;
     const zoom = this.W < 600 ? 1.22 : 1.0;
+    const dist = 9.0 * zoom;
     const goalLook = new THREE.Vector3(G.ax, 0.25, G.ay);
-    const goalCam = new THREE.Vector3(G.ax + 2.5 * zoom, 11.8 * zoom, G.ay + 8.4 * zoom);
+    const goalCam = new THREE.Vector3(
+      G.ax + Math.sin(this.camAngle) * dist,
+      11.6 * zoom,
+      G.ay + Math.cos(this.camAngle) * dist
+    );
     this.curLook.lerp(goalLook, 0.14);
     this.curCam.lerp(goalCam, 0.14);
     this.camera.position.copy(this.curCam);

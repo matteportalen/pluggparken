@@ -221,7 +221,10 @@ h2{font-size:1.25rem;margin:18px 0 8px;font-weight:800}
 .dcard.b-grotta .vag-pan{background:rgba(255,255,255,.07);border-bottom-color:#e0b14a}
 .vag-beam{width:84%;height:6px;border-radius:999px;background:linear-gradient(90deg,#b88a32,#f0c75e,#b88a32);margin-top:2px}
 .vag-fot{width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:14px solid #c99a3e;margin-top:1px}
-@media(max-width:600px){.pussel{padding:9px 7px;margin:7px 0 4px}.runa{min-width:38px;height:38px;font-size:1.15rem;padding:0 7px}.grupp{min-width:48px;padding:5px 7px}.grupp .gi{font-size:1.1rem}.grupp b{font-size:1.05rem}}
+.camctl{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:4}
+.camctl button{width:42px;height:42px;border-radius:12px;background:rgba(18,32,42,.72);color:#fff7e0;font-size:1.25rem;font-weight:800;border:1px solid rgba(255,230,160,.32);box-shadow:0 3px 0 rgba(0,0,0,.35);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center}
+.camctl button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+@media(max-width:600px){.pussel{padding:9px 7px;margin:7px 0 4px}.runa{min-width:38px;height:38px;font-size:1.15rem;padding:0 7px}.grupp{min-width:48px;padding:5px 7px}.grupp .gi{font-size:1.1rem}.grupp b{font-size:1.05rem}.camctl button{width:38px;height:38px;font-size:1.1rem}}
 </style>
 </head>
 <body>
@@ -243,7 +246,7 @@ h2{font-size:1.25rem;margin:18px 0 8px;font-weight:800}
 <section id="game" hidden>
   <div class="hud"><button class="quit" id="quit">← Avsluta</button><span class="lv" id="hudLv"></span>
     <span class="hl"><span id="hudChest"></span><button class="snd" id="snd" aria-label="Ljud av eller på">🔊</button></span></div>
-  <div class="quest-progress"><small>DITT ÄVENTYR</small><button id="questProgress" type="button">Visa uppdrag</button></div><div class="stage" id="stage"><canvas id="cv"></canvas><div class="hint" id="hint"></div></div>
+  <div class="quest-progress"><small>DITT ÄVENTYR</small><button id="questProgress" type="button">Visa uppdrag</button></div><div class="stage" id="stage"><canvas id="cv"></canvas><div class="camctl" id="camctl"><button type="button" id="camL" title="Vrid kameran vänster (Q)" aria-label="Vrid kameran vänster">⟲</button><button type="button" id="camR" title="Vrid kameran höger (E)" aria-label="Vrid kameran höger">⟳</button></div><div class="hint" id="hint"></div></div>
   <div class="lootbar" id="lootbar" aria-label="Ryggsäcken och dina mynt"><span class="lbl">🎒</span><span class="bag" id="slots"></span><span class="wallet" id="wallet">🪙 0</span><span class="owned" id="owned"></span></div>
   <div class="pad" id="pad" aria-label="Pilknappar">
     <button class="u" data-d="0,-1" aria-label="Upp">▲</button><button class="l" data-d="-1,0" aria-label="Vänster">◀</button>
@@ -450,86 +453,185 @@ function problem(lv,bm="skog"){
   let r=null,g=0;while(!r&&g++<20)r=pick(T)();return r;
 }
 
-/* ---------- Labyrinten: slumpas varje gång, med extra öppningar så att det finns många vägar ---------- */
-const LV={1:{n:21,foes:7,onPath:3,chests:8,c:"#2BB673",desc:"Tal upp till 20. Ett steg."},2:{n:27,foes:10,onPath:4,chests:11,c:"#3D8BFD",desc:"Tal upp till 100. Två steg och grupper."},3:{n:33,foes:13,onPath:5,chests:14,c:"#7B61FF",desc:"Tal upp till 1000. Pengar, gånger och delat."}};
-function makeMaze(n){
-  const g=Array.from({length:n},()=>Array(n).fill(1));
-  const st=[[1,1]];g[1][1]=0;
-  while(st.length){const[x,y]=st[st.length-1];const nb=shuffle([[2,0],[-2,0],[0,2],[0,-2]]).map(([dx,dy])=>[x+dx,y+dy,dx,dy]).filter(([a,b])=>a>0&&b>0&&a<n-1&&b<n-1&&g[b][a]===1);
-    if(!nb.length){st.pop();continue;}const[a,b,dx,dy]=nb[0];g[y+dy/2][x+dx/2]=0;g[b][a]=0;st.push([a,b]);}
-  /* öppna några väggar till, så att labyrinten får flera vägar och slingor */
-  let extra=Math.round(n*n/28),tries=0;
-  while(extra>0&&tries++<4000){const x=rnd(1,n-2),y=rnd(1,n-2);if(g[y][x]!==1)continue;
-    const h=g[y][x-1]===0&&g[y][x+1]===0&&g[y-1][x]===1&&g[y+1][x]===1,v=g[y-1][x]===0&&g[y+1][x]===0&&g[y][x-1]===1&&g[y][x+1]===1;
-    if(h||v){g[y][x]=0;extra--;}}
-  return g;
+/* ---------- Dungeons-äventyrsbana: slingrande stig med gläntor, sidoavstickare och tre tydliga zoner ---------- */
+const LV={1:{n:25,foes:6,onPath:3,chests:7,c:"#2BB673",desc:"Tal upp till 20. Ett steg."},2:{n:29,foes:9,onPath:4,chests:10,c:"#3D8BFD",desc:"Tal upp till 100. Två steg och grupper."},3:{n:33,foes:11,onPath:5,chests:12,c:"#7B61FF",desc:"Tal upp till 1000. Pengar, gånger och delat."}};
+function makeDungeon(L){
+  const n=L.n,g=Array.from({length:n},()=>Array(n).fill(1));
+  const carve=(x,y)=>{if(x>0&&y>0&&x<n-1&&y<n-1)g[y][x]=0;};
+  const room=(cx,cy,rx,ry)=>{for(let y=cy-ry;y<=cy+ry;y++)for(let x=cx-rx;x<=cx+rx;x++)carve(x,y);};
+  const hCorridor=(x1,x2,y,w=2)=>{const a=Math.min(x1,x2),b=Math.max(x1,x2);for(let x=a;x<=b;x++){carve(x,y);if(w>1)carve(x,y+1);}};
+  const vCorridor=(x,y1,y2,w=1)=>{const a=Math.min(y1,y2),b=Math.max(y1,y2);for(let y=a;y<=b;y++){carve(x,y);if(w>1)carve(x+1,y);}};
+
+  const y1=4, y2=Math.floor(n/2), y3=n-5;
+  const xL=4, xM=Math.floor(n/2), xR=n-5;
+
+  // Zon 1 (🌲 Skogsruinen): vänster -> höger
+  const r0=[xL,y1], r1=[xM+rnd(-1,1),y1+rnd(-1,1)], r2=[xR,y1];
+  room(r0[0],r0[1],1,1);
+  room(r1[0],r1[1],2,1);
+  room(r2[0],r2[1],1,1);
+  hCorridor(r0[0],r1[0],y1,2);
+  hCorridor(r1[0],r2[0],y1,2);
+
+  // Bro-passage (1 ruta bred) från Skogsruinen ner till Frostborgen
+  const bridgeX=xR, bridgeY=Math.floor((y1+y2)/2);
+  vCorridor(bridgeX,y1,y2,1);
+
+  // Zon 2 (❄️ Frostborgen): höger -> vänster
+  const r3=[xR,y2], r4=[xM+rnd(-1,1),y2+rnd(-1,1)], r5=[xL,y2];
+  room(r3[0],r3[1],1,1);
+  room(r4[0],r4[1],2,1);
+  room(r5[0],r5[1],1,1);
+  hCorridor(r3[0],r4[0],y2,2);
+  hCorridor(r4[0],r5[0],y2,2);
+
+  // Portal-passage (1 ruta bred) från Frostborgen ner till Fackelgrottan
+  const portalX=xL, portalY=Math.floor((y2+y3)/2);
+  vCorridor(portalX,y2,y3,1);
+
+  // Zon 3 (🔥 Fackelgrottan): vänster -> höger
+  const r6=[xL,y3], r7=[xM+rnd(-1,1),y3+rnd(-1,1)], r8=[xR,y3];
+  room(r6[0],r6[1],1,1);
+  room(r7[0],r7[1],2,1);
+  room(r8[0],r8[1],2,1);
+  hCorridor(r6[0],r7[0],y3,2);
+  // Smal 1-ruts ingång till slutsals-rummet där Fackelaltaret står
+  const altarX=Math.floor((r7[0]+r8[0])/2), altarY=y3;
+  hCorridor(r7[0],r8[0],y3,1);
+
+  // Korta sidoavstickare (alcoves) med skattkistor + ibland valfri vakt
+  const alcoves=[];
+  const tryAlcove=(ox,oy,dx,dy,len)=>{
+    let cx=ox,cy=oy;const pts=[];
+    for(let i=1;i<=len;i++){
+      cx+=dx;cy+=dy;
+      if(cx<2||cy<2||cx>n-3||cy>n-3)return;
+      // Undvik att gräva rakt in i en annan zon
+      if(g[cy][cx]===0&&i>1)return;
+      pts.push([cx,cy]);
+    }
+    if(pts.length<2)return;
+    pts.forEach(([px,py])=>carve(px,py));
+    const end=pts[pts.length-1];
+    // Liten glänta vid kistan om utrymme finns
+    if(dx===0&&end[0]+1<n-2&&g[end[1]][end[0]+1]===1&&g[end[1]-dy]?.[end[0]+1]===1)carve(end[0]+1,end[1]);
+    alcoves.push({end,guard:pts[Math.floor(pts.length/2)]});
+  };
+  const alDefs=[
+    [r0[0],y1-1,0,-1,2],[r1[0]-1,y1-1,0,-1,2],[r1[0]+1,y1+2,0,1,3],[r2[0]-1,y1+2,0,1,2],
+    [r3[0]-1,y2-1,0,-1,2],[r4[0],y2-2,0,-1,3],[r4[0]+1,y2+2,0,1,3],[r5[0]+1,y2-1,0,-1,2],
+    [r6[0]+1,y3-1,0,-1,2],[r7[0]-1,y3-2,0,-1,3],[r7[0]+1,y3+2,0,1,2],[r6[0],y3+1,0,1,2],
+    [r0[0]-1,y1,-1,0,2],[r5[0]-1,y2,-1,0,2],[r6[0]-1,y3,-1,0,2],[r8[0],y3-2,0,-1,2]
+  ];
+  shuffle(alDefs).forEach(([ox,oy,dx,dy,len])=>tryAlcove(ox,oy,dx,dy,len));
+
+  // Biom-indelning per zon (skarpa, tydliga övergångar vid bron och portalen!)
+  const biome=Array.from({length:n},(_,y)=>Array.from({length:n},()=>y<bridgeY?'skog':y<portalY?'is':'grotta'));
+
+  // Hinderplatser längs huvudstigen (mellan gläntorna)
+  const pathFoes=[
+    [Math.floor((r0[0]+r1[0])/2),y1],
+    [Math.floor((r1[0]+r2[0])/2),y1],
+    [Math.floor((r3[0]+r4[0])/2),y2],
+    [Math.floor((r4[0]+r5[0])/2),y2],
+    [Math.floor((r6[0]+r7[0])/2),y3]
+  ];
+
+  return{
+    g,biome,
+    start:[r0[0]-1,y1],
+    exit:[r8[0]+2,y3],
+    quests:[[bridgeX,bridgeY],[portalX,portalY],[altarX,altarY]],
+    shops:[[r3[0]+1,r3[1]-1],[r8[0]-1,r8[1]-1]],
+    alcoves,
+    pathFoes
+  };
 }
 function bfs(g,sx,sy){const n=g.length,d=Array.from({length:n},()=>Array(n).fill(-1)),prev={};d[sy][sx]=0;const q=[[sx,sy]];
-  while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;if(g[b][a]===0&&d[b][a]<0){d[b][a]=d[y][x]+1;prev[a+","+b]=[x,y];q.push([a,b]);}}}
+  while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;if(g[b]?.[a]===0&&d[b][a]<0){d[b][a]=d[y][x]+1;prev[a+","+b]=[x,y];q.push([a,b]);}}}
   return{d,prev};}
-const degree=(g,x,y)=>[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>g[y+dy][x+dx]===0).length;
+const degree=(g,x,y)=>[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>g[y+dy]?.[x+dx]===0).length;
 
 /* ---------- Spelet ---------- */
 let G=null,R3D=null,raf3d=0;
-function computeBiomes(g,d,maxD){
-  const n=g.length,b=Array.from({length:n},()=>Array(n).fill('skog'));
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-    if(g[y][x]===0){const p=d[y][x]/Math.max(1,maxD);b[y][x]=p<=0.36?'skog':p<=0.68?'is':'grotta';}
-  }
-  // Väggar ärver närmaste öppna grannes biom (eller avstånd från start)
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-    if(g[y][x]===1){
-      const nb=[];
-      for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){
-        if(g[y+dy]?.[x+dx]===0)nb.push(b[y+dy][x+dx]);
-      }
-      if(nb.length)b[y][x]=nb[0];
-      else{const dist=(x+y)/(2*n);b[y][x]=dist<=0.36?'skog':dist<=0.68?'is':'grotta';}
-    }
-  }
-  return b;
-}
 function foeForBiome(bm){
   const thKey=bm==='skog'?'tradgarden':bm==='is'?'vintern':'grottan';
   return pick(THEMES[thKey].foes);
 }
+function nearestShop(x,y){
+  if(!G?.shops?.length)return G?.shop||null;
+  let best=G.shops[0],bd=1e9;
+  for(const s of G.shops){const d=Math.hypot(s[0]-x,s[1]-y);if(d<bd){bd=d;best=s;}}
+  return best;
+}
 function newGame(){
-  const L=LV[data.level],th=THEMES.grottan,n=L.n,g=makeMaze(n);
-  const {d,prev}=bfs(g,1,1);let ex=[1,1],best=0;
-  for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++)if(g[y][x]===0&&d[y][x]>best){best=d[y][x];ex=[x,y];}
-  const biome=computeBiomes(g,d,best);
-  /* vägen till utgången: några hinder står där, så att man måste lösa uppgifter */
-  const path=[];let c=ex;while(c&&!(c[0]===1&&c[1]===1)){path.unshift(c);c=prev[c[0]+","+c[1]];}
-  const used=new Set(["1,1",ex.join(",")]),objs={};
+  const L=LV[data.level],th=THEMES.grottan,n=L.n;
+  const D=makeDungeon(L);
+  const g=D.g,biome=D.biome,st=D.start,ex=D.exit;
+  g[st[1]][st[0]]=0;g[ex[1]][ex[0]]=0;
+  const {d}=bfs(g,st[0],st[1]);
+  const used=new Set([st.join(","),ex.join(",")]),objs={};
   const put=(x,y,o)=>{used.add(x+","+y);objs[x+","+y]=o;};
-  const cand=path.slice(3,-1).filter(([x,y])=>degree(g,x,y)===2);
-  for(let i=0;i<L.onPath&&cand.length;i++){const seg=Math.floor(cand.length/(L.onPath))||1,p=cand[Math.min(cand.length-1,i*seg+rnd(0,Math.max(0,seg-1)))];
-    if(p&&!used.has(p.join(","))&&![...used].some(u=>{const[a,b]=u.split(",").map(Number);return Math.abs(a-p[0])+Math.abs(b-p[1])<2;}))put(p[0],p[1],{t:"foe",f:foeForBiome(biome[p[1]][p[0]])});}
+
+  // Handelsvagnar (en efter Skogsbron och en före slutporten)
+  const shops=[];
+  for(const sp of D.shops){
+    g[sp[1]][sp[0]]=0;
+    if(!used.has(sp.join(","))){put(sp[0],sp[1],{t:"shop"});shops.push(sp);}
+  }
+
+  // Reservera delmålsplatserna (Skogsbron, Frostportalen, Fackelaltaret) innan kistor/fiender placeras
+  D.quests.forEach(([qx,qy])=>used.add(qx+","+qy));
+
+  // Skattkistor i sidoavstickare först
+  let chestsLeft=L.chests;
+  const guardSpots=[];
+  for(const al of shuffle(D.alcoves.slice())){
+    if(chestsLeft<=0)break;
+    const k=al.end.join(",");
+    if(!used.has(k)&&d[al.end[1]][al.end[0]]>0){
+      put(al.end[0],al.end[1],{t:"chest"});chestsLeft--;
+      if(al.guard&&!used.has(al.guard.join(",")))guardSpots.push(al.guard);
+    }
+  }
   const free=[];for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++)if(g[y][x]===0&&d[y][x]>3)free.push([x,y]);
-  /* skatter i återvändsgränder, längst bort först */
-  const ends=shuffle(free.filter(([x,y])=>degree(g,x,y)===1&&!used.has(x+","+y)));
-  /* affären: i Skogsruinen / nära gränsen till Frostborgen */
-  {const far=Math.max(...free.map(([x,y])=>d[y][x])),de=free.filter(([x,y])=>!used.has(x+","+y)&&degree(g,x,y)===1);
-   const cs=shuffle(de.filter(([x,y])=>d[y][x]>far*.15&&d[y][x]<far*.42));
-   const s=cs[0]||de.sort((a,b)=>Math.abs(d[a[1]][a[0]]-far*.3)-Math.abs(d[b[1]][b[0]]-far*.3))[0];put(s[0],s[1],{t:"shop"});var shopAt=s;}
-  for(const[x,y]of ends.filter(([x,y])=>!used.has(x+","+y)).slice(0,L.chests))put(x,y,{t:"chest"});
-  let extraChests=L.chests-Object.values(objs).filter(o=>o.t==="chest").length;
-  for(const[x,y]of shuffle(free.slice()))if(extraChests>0&&!used.has(x+","+y)&&degree(g,x,y)<=2){put(x,y,{t:"chest"});extraChests--;}
-  /* fler hinder på andra vägar, ofta framför skatterna */
-  let foes=L.foes-Object.values(objs).filter(o=>o.t==="foe").length;
-  for(const[x,y]of shuffle(free.filter(([x,y])=>degree(g,x,y)===2)))if(foes>0&&!used.has(x+","+y)&&!(Math.abs(x-1)+Math.abs(y-1)<4)){put(x,y,{t:"foe",f:foeForBiome(biome[y][x])});foes--;}
+  for(const[x,y]of shuffle(free.slice())){
+    if(chestsLeft<=0)break;
+    if(!used.has(x+","+y)&&![...used].some(u=>{const[a,b]=u.split(",").map(Number);return Math.abs(a-x)+Math.abs(b-y)<2;})){
+      put(x,y,{t:"chest"});chestsLeft--;
+    }
+  }
+
+  // Hinder längs huvudstigen (smalna av rutan så man inte smiter förbi)
+  let foesLeft=L.foes;
+  for(const[fx,fy]of shuffle(D.pathFoes.slice()).slice(0,L.onPath)){
+    if(foesLeft<=0)break;
+    if(!used.has(fx+","+fy)&&g[fy][fx]===0){
+      put(fx,fy,{t:"foe",f:foeForBiome(biome[fy][fx])});foesLeft--;
+      // Gör rutan intill till vägg om den breda stigen annars går rakt förbi
+      if(g[fy+1]?.[fx]===0&&!used.has(fx+","+(fy+1))&&bfs(g.map((r,ry)=>r.map((v,rx)=>rx===fx&&ry===fy+1?1:v)),st[0],st[1]).d[ex[1]][ex[0]]>0){
+        g[fy+1][fx]=1;
+      }
+    }
+  }
+  // Vakter vid sidoavstickare (valfria hinder framför skattkistor)
+  for(const[gx,gy]of shuffle(guardSpots)){
+    if(foesLeft<=0)break;
+    if(!used.has(gx+","+gy)&&g[gy][gx]===0){put(gx,gy,{t:"foe",f:foeForBiome(biome[gy][gx]),bypass:true});foesLeft--;}
+  }
+
   put(ex[0],ex[1],{t:"exit"});
   const look=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()));
   let total=0;Object.entries(objs).forEach(([k,o])=>{if(o.t!=="chest")return;const[cx,cy]=k.split(",").map(Number);const k2=Math.random()<.45?1:Math.random()<.73?2:3;o.items=[];
     for(let i=0;i<k2;i++){const tr=rollTreasure(biome[cy][cx]);o.items.push({t:tr,cell:pick(tr.cells)});total+=varde(tr);}});
   const steg=data.level===1?1:data.level===2?5:10,rund=v=>Math.max(steg,Math.round(v/steg)*steg);
   const tak=data.level===1?[15,6]:data.level===2?[90,30]:[900,300];
-  const pris={nyckel:Math.min(tak[0],rund(total*.5)),lykta:Math.min(tak[1],rund(total*.13)),karta:Math.min(tak[1],rund(total*.16)),skor:Math.min(tak[1],rund(total*.1))};
-  G={n,g,biome,objs,look,th,sheet:sheetOf("grottan"),px:1,py:1,ax:1,ay:1,seen:Array.from({length:n},()=>Array(n).fill(false)),
+  const pris={nyckel:Math.min(tak[0],rund(total*.45)),lykta:Math.min(tak[1],rund(total*.13)),karta:Math.min(tak[1],rund(total*.16)),skor:Math.min(tak[1],rund(total*.1))};
+  G={n,g,biome,objs,look,th,sheet:sheetOf("grottan"),start:st,px:st[0],py:st[1],ax:st[0],ay:st[1],seen:Array.from({length:n},()=>Array(n).fill(false)),
      chests:Object.values(objs).filter(o=>o.t==="chest").length,found:0,loot:{},solved:0,firstTry:0,busy:false,over:false,anim:null,sparks:[],
-     R:4.8,bag:[],coins:0,owned:{},pris,shop:shopAt,total,sold:0,walkQueue:[],curBiome:"skog",visitedBiomes:new Set(["skog"])};
+     R:5.4,bag:[],coins:0,owned:{},pris,shops,shop:shops[0],questSpots:D.quests,total,sold:0,walkQueue:[],curBiome:"skog",visitedBiomes:new Set(["skog"])};
   questSetup(free,used,put,d);Object.values(objs).filter(o=>o.t==='foe').slice(0,2).forEach(contextualObstacle);
-  G.seen[shopAt[1]][shopAt[0]]=true;
+  shops.forEach(([sx,sy])=>G.seen[sy][sx]=true);
   reveal();
   $("hudLv").textContent=`🌲 Skogsruinen · Nivå ${data.level}`;updHud();
   $("home").hidden=true;$("win").hidden=true;$("game").hidden=false;if(window.MPS)MPS.visa("game");
@@ -544,7 +646,7 @@ function newGame(){
       start3DLoop();
     }catch(e){console.warn("3D fallback till 2D:",e);R3D=null;$("cv").style.display="block";}
   }
-  resize();hint(G.adventure.intro+" Tryck på golvet eller använd pilarna för att gå!",6000);
+  resize();hint(G.adventure.intro+" Tryck på golvet för att gå, och vrid kameran med ⟲ ⟳!",6000);
 }
 function start3DLoop(){
   cancelAnimationFrame(raf3d);
@@ -615,7 +717,7 @@ function move(dx,dy,fromQueue){
   if(o&&o.t==="quest"&&!o.solved){G.walkQueue=[];R3D?.setTarget(null);openFoe(o,x,y);return;}
   if(o&&o.t==="foe"&&!o.solved){G.walkQueue=[];R3D?.setTarget(null);openFoe(o,x,y);return;}
   if(o&&o.t==="shop"){G.walkQueue=[];R3D?.setTarget(null);openShop();return;}
-  G.anim={fx:G.px,fy:G.py,t0:performance.now(),ms:reduced()?1:G.owned.skor?70:140};G.px=x;G.py=y;reveal();
+  G.anim={fx:G.px,fy:G.py,t0:performance.now(),ms:reduced()?1:G.owned.skor?70:140};G.px=x;G.py=y;G.shop=nearestShop(x,y);reveal();
   const bm=G.biome[y][x];
   if(bm!==G.curBiome){
     G.curBiome=bm;
@@ -636,11 +738,13 @@ function openChest(o,k,cx,cy){
   if(plats<=0){hint("Ryggsäcken är full! Sälj skatterna i affären 🏪 och kom tillbaka.",3200);window.Ljud&&Ljud.clonk&&Ljud.clonk();return;}
   const got=o.items.splice(0,plats).map(x=>({...x,q:1}));
   got.forEach(x=>{G.loot[x.t.k]=(G.loot[x.t.k]||0)+1;G.bag.push(x);});
-  if(!o.items.length){delete G.objs[k];G.found++;}
+  if(!o.items.length){R3D?.openChest?.(cx,cy);delete G.objs[k];G.found++;}
   else setTimeout(()=>hint(`Ryggsäcken är full! ${o.items.length===1?"En skatt":o.items.length+" skatter"} ligger kvar i kistan.`,3200),got.length*420+600);
   window.Ljud&&(Ljud.kaching?Ljud.kaching():Ljud.ok());
   for(let i=0;i<5;i++)G.sparks.push({x:cx*TS+TS/2+rnd(-18,18),y:cy*TS+rnd(-4,10),l:1,e:"✨"});
-  const r=cv.getBoundingClientRect(),sx=r.left+cx*TS+TS/2-G.camX,sy=r.top+cy*TS+TS/2-G.camY;
+  let sx,sy;
+  if(R3D){const sr=$("stage").getBoundingClientRect(),pr=R3D.project(cx,0.5,cy);sx=sr.left+pr.x;sy=sr.top+pr.y;}
+  else{const r=cv.getBoundingClientRect();sx=r.left+cx*TS+TS/2-G.camX;sy=r.top+cy*TS+TS/2-G.camY;}
   const big=innerWidth>=900?96:64;
   got.forEach((x,i)=>setTimeout(()=>flyTreasure(x,sx,sy,big,i,got.length),i*420));
   setTimeout(renderSlots,got.length*420+1500);
@@ -667,14 +771,20 @@ function renderSlots(){
 }
 function bumpSlot(k){renderSlots();const s=[...document.querySelectorAll(`.slot[data-k="${k}"]`)].pop();if(s){s.classList.remove("bump");void s.offsetWidth;s.classList.add("bump");}window.Ljud&&Ljud.ok&&Ljud.ok();}
 const DIRS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
+const moveScreen=(dx,dy)=>{const[gx,gy]=R3D?.screenToGrid?R3D.screenToGrid(dx,dy):[dx,dy];move(gx,gy);};
+$("camL").onclick=()=>R3D?.rotate?.(-1);
+$("camR").onclick=()=>R3D?.rotate?.(1);
 document.addEventListener("keydown",e=>{
   if(!$("dlg").hidden){if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==="Backspace"){e.preventDefault();key("del");}else if(e.key==="Enter"){e.preventDefault();key("ok");}else if(e.key==="Escape")dlgBack();return;}
-  if($("game").hidden)return;const d=DIRS[e.key];if(d){e.preventDefault();move(d[0],d[1]);}});
+  if($("game").hidden)return;
+  if(e.key==="q"||e.key==="Q"){e.preventDefault();R3D?.rotate?.(-1);return;}
+  if(e.key==="e"||e.key==="E"){e.preventDefault();R3D?.rotate?.(1);return;}
+  const d=DIRS[e.key];if(d){e.preventDefault();moveScreen(d[0],d[1]);}});
 /* pilknapparna: håll inne för att gå flera steg */
 let holdT=null;
 document.querySelectorAll("#pad button").forEach(b=>{const[dx,dy]=b.dataset.d.split(",").map(Number);
   const stop=()=>{clearInterval(holdT);holdT=null;b.classList.remove("on");};
-  b.addEventListener("pointerdown",e=>{e.preventDefault();b.classList.add("on");move(dx,dy);clearInterval(holdT);holdT=setInterval(()=>move(dx,dy),G&&G.owned.skor?100:170);});
+  b.addEventListener("pointerdown",e=>{e.preventDefault();b.classList.add("on");moveScreen(dx,dy);clearInterval(holdT);holdT=setInterval(()=>moveScreen(dx,dy),G&&G.owned.skor?100:170);});
   b.addEventListener("pointerup",stop);b.addEventListener("pointerleave",stop);b.addEventListener("pointercancel",stop);});
 /* svep på spelplanen */
 let sw=null;
@@ -815,14 +925,11 @@ function questSetup(free,used,put,d){
   const story=ADVENTURE_3D,bNames=['skog','is','grotta'];
   G.adventure={...story,parts:[],values:[],finished:false,sites:[]};
   for(let i=0;i<3;i++){
-    const inB=free.filter(([x,y])=>!used.has(x+','+y)&&G.biome[y][x]===bNames[i]).sort((a,b)=>d[a[1]][a[0]]-d[b[1]][b[0]]);
-    const fallback=free.filter(([x,y])=>!used.has(x+','+y)).sort((a,b)=>d[a[1]][a[0]]-d[b[1]][b[0]]);
-    const pool=inB.length?inB:fallback;
-    const at=pool[Math.floor(pool.length*0.5)];
+    const at=G.questSpots?.[i]||free.find(([x,y])=>!used.has(x+','+y)&&G.biome[y][x]===bNames[i])||free.find(([x,y])=>!used.has(x+','+y));
     if(!at)throw Error('Äventyret saknar en plats');
     const value=rnd(1,data.level===1?6:data.level===2?30:300);
     G.adventure.values.push(value);G.adventure.sites.push(at);
-    put(at[0],at[1],{t:'quest',index:i,f:{name:story.places[i],say:i===0?'Bygg övergången i Skogsruinen så att vi kommer vidare.':i===1?'Hjälp mig tända Frostportalen i isvärlden!':'Lös mekanismen vid Fackelaltaret i grottan!'},p:questProblem(i)});
+    put(at[0],at[1],{t:'quest',index:i,f:{name:story.places[i],say:i===0?'Fäll ner Skogsbron så kommer du vidare till Frostborgen!':i===1?'Tänd Frostportalen för att öppna vägen till Fackelgrottan!':'Tänd Fackelaltaret för sista delen till Skattkammarens port!'},p:questProblem(i)});
   }
   questHud();
 }
@@ -831,7 +938,7 @@ function questHud(){if(!G?.adventure)return;const a=G.adventure;$('questProgress
 function questJournal(){if(!G?.adventure)return;if($('dMech'))$('dMech').hidden=true;if($('dVis'))$('dVis').hidden=true;setDlgBiome(null);const a=G.adventure;$('dlg').hidden=false;dlgOpen();F={kind:'meny'};$('dlg').classList.add('meny');$('dName').textContent=a.title;$('dSay').textContent=a.intro;$('dQ').textContent='Besök platserna i valfri ordning. Sälj vanliga skatter för att köpa utgångens nyckel.';document.querySelector('.ansrow').hidden=true;$('dKeys').hidden=true;$('dTip').hidden=true;$('dFb').textContent='';$('shopMenu').hidden=false;$('shopMenu').innerHTML=`<div class="quest-journal">${a.places.map((n,i)=>`<div><span>${a.parts.includes(i)?'✓':i+1}</span><b>${n}</b><small>${a.parts.includes(i)?'Del funnen · talet '+a.values[i]:'Utforska och hjälp till här'}</small></div>`).join('')}</div><p>Vid vägskälen kan du välja en kortare väg genom ett hinder eller leta efter en omväg och fler skatter.</p><button class="quest-route" id="questRoute">🧭 Mot nästa delmål</button><button class="quest-route explore" id="questExplore">💎 Utforska mot en skatt i stället</button>`;$('questRoute').onclick=()=>questDirection();$('questExplore').onclick=()=>questDirection(true);$('dBack').textContent='Tillbaka till äventyret';}
 function questDirection(explore=false){const a=G.adventure,i=[0,1,2].find(i=>!a.parts.includes(i)),dest=(i===undefined?Object.entries(G.objs).find(([,o])=>o.t==='exit')[0].split(',').map(Number):a.sites[i]).slice();const route=bfs(G.g,G.px,G.py);if(explore){const chests=Object.entries(G.objs).filter(([,o])=>o.t==='chest').map(([k])=>k.split(',').map(Number)).sort((a,b)=>route.d[a[1]][a[0]]-route.d[b[1]][b[0]]);if(!chests.length){closeFoe();hint('Alla skatter är hittade. Följ delmålen till finalen.');return}dest[0]=chests[0][0];dest[1]=chests[0][1];}let q=dest.slice();while(route.prev[q.join(',')]&&route.prev[q.join(',')].join(',')!==[G.px,G.py].join(','))q=route.prev[q.join(',')];const dx=q[0]-G.px,dy=q[1]-G.py,dir=dx>0?'höger →':dx<0?'vänster ←':dy>0?'nedåt ↓':'uppåt ↑';closeFoe();hint(`Börja ${dir} mot ${explore?'en skatt':i===undefined?'finalen':a.places[i]} (${route.d[dest[1]][dest[0]]} steg längs vägen). Hinder kan finnas längs vägen.`,5000)}
 function openFinal(o,x,y){const a=G.adventure;if(a.parts.length<3){hint(`Du har ${a.parts.length} av 3 delar. Besök de tre platserna först!`,4000);questJournal();return}const values=a.values;o.t='final';o.f={name:a.final,say:'Du har samlat alla tre delarna. Använd deras tal för att öppna porten!'};o.p={q:`Dina delar har talen ${values.join(', ')}. Vad blir summan som öppnar låset?`,a:values.reduce((a,b)=>a+b,0),tip:`Lägg ihop ${values.join(' + ')}. Du får titta på delarna.`,sol:values.join(' + ')+' = '+values.reduce((a,b)=>a+b,0)};openFoe(o,x,y);}
-function contextualObstacle(o){const n=rnd(3,data.level===1?9:data.level===2?40:150),m=rnd(2,data.level===1?8:data.level===2?30:120);const key=Object.keys(G.objs).find(k=>G.objs[k]===o),pos=key.split(',').map(Number),bm=G.biome[pos[1]]?.[pos[0]]||'skog',blocked=G.g.map(r=>r.slice());blocked[pos[1]][pos[0]]=1;const exit=Object.entries(G.objs).find(([,v])=>v.t==='exit')[0].split(',').map(Number);o.bypass=bfs(blocked,1,1).d[exit[1]][exit[0]]>=0;o.world=true;const meta=bm==='skog'?{name:'Den fallna stammen',ico:'🪵',what:'plankor'}:bm==='is'?{name:'Isblocket',ico:'🧊',what:'isblock'}:{name:'Stenraset',ico:'🪨',what:'stenar'};o.f={...o.f,name:meta.name,say:o.bypass?'Öppna den korta vägen, eller gå tillbaka och leta efter omvägen.':'Röj passagen så att du kan fortsätta äventyret.'};o.p={q:`${n+m} ${meta.what} behövs för att öppna vägen. ${n} är på plats. Hur många fattas?`,las:`${n+m} ${meta.what} behövs. ${n} är redan på plats. Hur många fattas?`,a:m,vis:visRunor([`${meta.ico} ${n}`,"+","?","=",n+m]),tip:`Hur långt är det från ${n} upp till ${n+m}?`,sol:`${n+m} − ${n} = ${m}`};}
+function contextualObstacle(o){const n=rnd(3,data.level===1?9:data.level===2?40:150),m=rnd(2,data.level===1?8:data.level===2?30:120);const key=Object.keys(G.objs).find(k=>G.objs[k]===o),pos=key.split(',').map(Number),bm=G.biome[pos[1]]?.[pos[0]]||'skog',blocked=G.g.map(r=>r.slice());blocked[pos[1]][pos[0]]=1;const exit=Object.entries(G.objs).find(([,v])=>v.t==='exit')[0].split(',').map(Number);o.bypass=bfs(blocked,G.start[0],G.start[1]).d[exit[1]][exit[0]]>=0;o.world=true;const meta=bm==='skog'?{name:'Den fallna stammen',ico:'🪵',what:'plankor'}:bm==='is'?{name:'Isblocket',ico:'🧊',what:'isblock'}:{name:'Stenraset',ico:'🪨',what:'stenar'};o.f={...o.f,name:meta.name,say:o.bypass?'Öppna den korta vägen, eller gå tillbaka och leta efter omvägen.':'Röj passagen så att du kan fortsätta äventyret.'};o.p={q:`${n+m} ${meta.what} behövs för att öppna vägen. ${n} är på plats. Hur många fattas?`,las:`${n+m} ${meta.what} behövs. ${n} är redan på plats. Hur många fattas?`,a:m,vis:visRunor([`${meta.ico} ${n}`,"+","?","=",n+m]),tip:`Hur långt är det från ${n} upp till ${n+m}?`,sol:`${n+m} − ${n} = ${m}`};}
 /* Handritad mark, djup och dimma. Rutnätet finns kvar för enkel styrning. */
 function worldCamera(){return {x:Math.max(-TS*.35,Math.min(G.n*TS-W+TS*.35,G.ax*TS+TS/2-W/2)),y:Math.max(-TS*.35,Math.min(G.n*TS-H+TS*.35,G.ay*TS+TS/2-H/2))}}
 function drawWorld(){if(!G)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=true;const winter=data.theme==='vintern',cave=data.theme==='grottan',{x:camX,y:camY}=worldCamera();G.camX=camX;G.camY=camY;const px=G.ax*TS+TS/2-camX,py=G.ay*TS+TS/2-camY;ctx.fillStyle=cave?'#152638':winter?'#627f98':'#344f40';ctx.fillRect(0,0,W,H);
