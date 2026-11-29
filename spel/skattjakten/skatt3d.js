@@ -1,0 +1,659 @@
+/* Isometrisk 3D-dungeon-motor för Skattjakten (three.js).
+   Tre sammanhängande biomer i samma labyrint: Skogsruinen, Frostborgen och Fackelgrottan.
+   Använder InstancedMesh för hög prestanda på skol-iPads och Chromebooks. */
+import * as THREE from 'three';
+
+const BIOME_CFG = {
+  skog: {
+    name: '🌲 Skogsruinen',
+    bg: new THREE.Color(0x274538),
+    fog: new THREE.Color(0x274538),
+    amb: new THREE.Color(0xdcf5dc),
+    ambI: 1.25,
+    dir: new THREE.Color(0xfff4d6),
+    dirI: 1.2,
+    torchI: 2.2,
+    torchCol: 0xffd27d,
+    floorCols: [0x6fa65f, 0x7cb369, 0x649956, 0x85ba6e],
+    wallCols: [0x5e8264, 0x6b9170, 0x527558]
+  },
+  is: {
+    name: '❄️ Frostborgen',
+    bg: new THREE.Color(0x213a57),
+    fog: new THREE.Color(0x213a57),
+    amb: new THREE.Color(0xd4ecff),
+    ambI: 1.15,
+    dir: new THREE.Color(0xf0f8ff),
+    dirI: 1.1,
+    torchI: 2.4,
+    torchCol: 0xffe099,
+    floorCols: [0xadd4ea, 0xb8dff4, 0x9ec7df, 0xc4e8fa],
+    wallCols: [0x5e89b0, 0x6a98c2, 0x507aa0]
+  },
+  grotta: {
+    name: '🔥 Fackelgrottan',
+    bg: new THREE.Color(0x181e33),
+    fog: new THREE.Color(0x181e33),
+    amb: new THREE.Color(0x9aa8d6),
+    ambI: 0.78,
+    dir: new THREE.Color(0xb5c6f2),
+    dirI: 0.65,
+    torchI: 5.2,
+    torchCol: 0xffa84c,
+    floorCols: [0x525b78, 0x5a6482, 0x49516b, 0x636d8c],
+    wallCols: [0x394159, 0x424b66, 0x31384d]
+  }
+};
+
+function makeTileTexture(baseHex, accentHex, style) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = baseHex;
+  x.fillRect(0, 0, 64, 64);
+  // Mjuk stenplatta med faser
+  x.strokeStyle = 'rgba(0,0,0,0.18)';
+  x.lineWidth = 3;
+  x.strokeRect(2, 2, 60, 60);
+  x.strokeStyle = 'rgba(255,255,255,0.16)';
+  x.lineWidth = 2;
+  x.beginPath(); x.moveTo(4, 60); x.lineTo(4, 4); x.lineTo(60, 4); x.stroke();
+  if (style === 'skog') {
+    x.fillStyle = accentHex;
+    for (let i = 0; i < 14; i++) {
+      x.globalAlpha = 0.25 + (i % 3) * 0.1;
+      x.fillRect((i * 19) % 54 + 4, (i * 29) % 54 + 4, 5, 4);
+    }
+  } else if (style === 'is') {
+    x.strokeStyle = 'rgba(255,255,255,0.4)';
+    x.lineWidth = 2;
+    x.beginPath(); x.moveTo(12, 16); x.lineTo(28, 30); x.lineTo(50, 22); x.stroke();
+    x.beginPath(); x.moveTo(18, 48); x.lineTo(42, 42); x.stroke();
+  } else {
+    x.fillStyle = accentHex;
+    x.globalAlpha = 0.22;
+    x.fillRect(8, 8, 22, 20);
+    x.fillRect(34, 32, 22, 24);
+    x.strokeStyle = 'rgba(255,140,50,0.22)';
+    x.lineWidth = 2;
+    x.beginPath(); x.moveTo(10, 52); x.lineTo(26, 36); x.lineTo(40, 42); x.stroke();
+  }
+  x.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createChestMesh() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8e5630, roughness: 0.7 });
+  const lidM = new THREE.MeshStandardMaterial({ color: 0xb6723e, roughness: 0.65 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf6c945, roughness: 0.3, metalness: 0.45, emissive: 0x553800, emissiveIntensity: 0.35 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.32, 0.44), wood);
+  base.position.y = 0.16;
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.16, 0.48), lidM);
+  lid.position.y = 0.39;
+  const band1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.49, 0.50), gold);
+  band1.position.set(-0.18, 0.25, 0);
+  const band2 = band1.clone(); band2.position.x = 0.18;
+  const lock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.06), gold);
+  lock.position.set(0, 0.30, 0.24);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: 0xffe07a, transparent: true, opacity: 0.25 }));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.015;
+  g.add(base, lid, band1, band2, lock, glow);
+  g.userData.bob = Math.random() * 6.28;
+  return g;
+}
+
+function createShopMesh() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x7c4d2b, roughness: 0.8 });
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.36, 0.56), wood);
+  counter.position.y = 0.18;
+  g.add(counter);
+  for (const sx of [-0.36, 0.36]) for (const sz of [-0.22, 0.22]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.95, 6), wood);
+    p.position.set(sx, 0.48, sz); g.add(p);
+  }
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.14, 0.72), new THREE.MeshStandardMaterial({ color: 0xd94848, roughness: 0.6 }));
+  roof.position.y = 0.98; roof.rotation.x = 0.12; g.add(roof);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.15, 0.73), new THREE.MeshStandardMaterial({ color: 0xfff3d4, roughness: 0.6 }));
+  stripe.position.y = 0.985; stripe.rotation.x = 0.12; g.add(stripe);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe484 }));
+  lamp.position.set(0, 0.78, 0.28); g.add(lamp);
+  const light = new THREE.PointLight(0xffd778, 2.2, 5.5, 1.5);
+  light.position.set(0, 0.9, 0.35); g.add(light);
+  return g;
+}
+
+function createExitMesh() {
+  const g = new THREE.Group();
+  const stone = new THREE.MeshStandardMaterial({ color: 0x3b455e, roughness: 0.8 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe6be53, roughness: 0.35, metalness: 0.5 });
+  const pL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.25, 0.34), stone); pL.position.set(-0.36, 0.62, 0);
+  const pR = pL.clone(); pR.position.x = 0.36;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.26, 0.40), stone); top.position.set(0, 1.28, 0);
+  const portalMat = new THREE.MeshBasicMaterial({ color: 0x314568, transparent: true, opacity: 0.82 });
+  const portal = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.05), portalMat);
+  portal.position.set(0, 0.58, 0.04);
+  const jewels = [];
+  for (let i = 0; i < 3; i++) {
+    const jm = new THREE.MeshStandardMaterial({ color: 0x50607a, emissive: 0x000000 });
+    const j = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), jm);
+    j.position.set((i - 1) * 0.26, 1.32, 0.22);
+    g.add(j); jewels.push(j);
+  }
+  const archTrim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.42), gold); archTrim.position.set(0, 1.16, 0);
+  const light = new THREE.PointLight(0x6fd8ff, 1.6, 5, 1.6); light.position.set(0, 0.8, 0.45);
+  g.add(pL, pR, top, portal, archTrim, light);
+  g.userData = { portalMat, jewels, light };
+  return g;
+}
+
+function createQuestMesh(index) {
+  const g = new THREE.Group();
+  const cols = [0x36c77a, 0x62d4ff, 0xff9f43];
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.26, 8), new THREE.MeshStandardMaterial({ color: 0x6a768d, roughness: 0.75 }));
+  base.position.y = 0.13;
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.55, 6), new THREE.MeshStandardMaterial({ color: 0x8996b0, roughness: 0.7 }));
+  pillar.position.y = 0.48;
+  const crystalMat = new THREE.MeshStandardMaterial({ color: cols[index], emissive: cols[index], emissiveIntensity: 0.55, roughness: 0.2 });
+  const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), crystalMat);
+  crystal.position.y = 1.02;
+  const light = new THREE.PointLight(cols[index], 1.5, 4.5, 1.6); light.position.set(0, 1.05, 0);
+  g.add(base, pillar, crystal, light);
+  g.userData = { crystal, crystalMat, light, bob: index * 2.1 };
+  return g;
+}
+
+function createFoeMesh(biome, worldObs) {
+  const g = new THREE.Group();
+  if (worldObs) {
+    const col = biome === 'skog' ? 0x7c5334 : biome === 'is' ? 0xdbeeff : 0x5c687a;
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.88, 7), new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 }));
+    bar.rotation.z = Math.PI / 2 - 0.15; bar.position.y = 0.26;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 }));
+    rock.position.set(0.22, 0.2, 0.12);
+    g.add(bar, rock);
+  } else if (biome === 'skog') {
+    // Gullig men kaxig skogsväktare / stubbgolem
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0x8b5a34, roughness: 0.8 }));
+    body.position.y = 0.28;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.32, 8), new THREE.MeshStandardMaterial({ color: 0xd94848, roughness: 0.6 }));
+    cap.position.y = 0.66;
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), eyeM); e1.position.set(-0.09, 0.36, 0.24);
+    const e2 = e1.clone(); e2.position.x = 0.09;
+    g.add(body, cap, e1, e2);
+  } else if (biome === 'is') {
+    // Isgolem / snögubbe
+    const snow = new THREE.MeshStandardMaterial({ color: 0xe6f3ff, roughness: 0.6 });
+    const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), snow); b1.position.y = 0.26;
+    const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), snow); b2.position.y = 0.64;
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16, 6), new THREE.MeshStandardMaterial({ color: 0xff8c2b }));
+    nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.64, 0.22);
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0x1d2b53 });
+    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), eyeM); e1.position.set(-0.07, 0.69, 0.17);
+    const e2 = e1.clone(); e2.position.x = 0.07;
+    g.add(b1, b2, nose, e1, e2);
+  } else {
+    // Svävande grottspöke med glödande ögon
+    const ghostM = new THREE.MeshStandardMaterial({ color: 0x7a65cc, emissive: 0x3a2678, emissiveIntensity: 0.45, roughness: 0.45 });
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.62, 10), ghostM); body.position.y = 0.46;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), ghostM); head.position.y = 0.66;
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0xffe478 });
+    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), eyeM); e1.position.set(-0.08, 0.68, 0.18);
+    const e2 = e1.clone(); e2.position.x = 0.08;
+    g.add(body, head, e1, e2);
+  }
+  // Liten lysande fråge-markör ovanför hindret
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.34, 16), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02;
+  g.add(ring);
+  g.userData.bob = Math.random() * 6.28;
+  return g;
+}
+
+class Skatt3D {
+  constructor(stageEl, onTileClick) {
+    this.stageEl = stageEl;
+    this.onTileClick = onTileClick;
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.domElement.className = 'cv3d';
+    this.renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
+    stageEl.prepend(this.renderer.domElement);
+
+    // 2D overlay för affärspil, kartmarkörer och flytande gnistor
+    this.hudCv = document.createElement('canvas');
+    this.hudCv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;';
+    stageEl.appendChild(this.hudCv);
+    this.hudCtx = this.hudCv.getContext('2d');
+
+    this.scene = new THREE.Scene();
+    this.scene.background = BIOME_CFG.skog.bg.clone();
+    this.scene.fog = new THREE.FogExp2(BIOME_CFG.skog.fog.getHex(), 0.048);
+
+    this.camera = new THREE.PerspectiveCamera(34, 1, 0.5, 80);
+    this.ambLight = new THREE.AmbientLight(0xc8ebd0, 0.9);
+    this.dirLight = new THREE.DirectionalLight(0xfff1cc, 0.9);
+    this.dirLight.position.set(8, 18, 10);
+    this.scene.add(this.ambLight, this.dirLight);
+
+    this.textures = {
+      skog: makeTileTexture('#6c9a5e', '#46703d', 'skog'),
+      is: makeTileTexture('#a8cde2', '#ffffff', 'is'),
+      grotta: makeTileTexture('#404862', '#282e42', 'grotta')
+    };
+
+    this.worldGroup = new THREE.Group();
+    this.scene.add(this.worldGroup);
+    this.objMeshes = new Map();
+    this.torches = [];
+    this.particles = [];
+    this.playerGroup = null;
+    this.playerLight = null;
+    this.targetRing = null;
+    this.raycaster = new THREE.Raycaster();
+    this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this.pointer = new THREE.Vector2();
+    this.G = null;
+    this.lastBiome = 'skog';
+    this.curCam = new THREE.Vector3(4, 13.5, 11);
+    this.curLook = new THREE.Vector3(1, 0.2, 1);
+
+    // Klicka/tryck på 3D-golvet för att gå dit
+    let downPos = null;
+    this.renderer.domElement.addEventListener('pointerdown', e => {
+      if (e.button > 0) return;
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+    this.renderer.domElement.addEventListener('pointerup', e => {
+      if (!downPos || !this.G) return;
+      const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      downPos = null;
+      if (moved > 14) return;
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      const hit = new THREE.Vector3();
+      if (this.raycaster.ray.intersectPlane(this.groundPlane, hit)) {
+        const tx = Math.round(hit.x), ty = Math.round(hit.z);
+        if (tx >= 0 && ty >= 0 && tx < this.G.n && ty < this.G.n) {
+          this.onTileClick?.(tx, ty);
+        }
+      }
+    });
+
+    this.resize();
+  }
+
+  resize() {
+    const r = this.stageEl.getBoundingClientRect();
+    const w = Math.max(1, r.width), h = Math.max(1, r.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.W = w; this.H = h; this.dpr = dpr;
+    this.renderer.setSize(w, h, false);
+    this.hudCv.width = Math.round(w * dpr);
+    this.hudCv.height = Math.round(h * dpr);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  build(G, petImg) {
+    this.G = G;
+    // Rensa gammal värld
+    while (this.worldGroup.children.length) this.worldGroup.remove(this.worldGroup.children[0]);
+    this.objMeshes.clear();
+    this.torches = [];
+    this.particles = [];
+
+    const n = G.n;
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+
+    // Dela upp golv och väggar per biom för InstancedMesh (3 draw calls totalt för hela labyrinten!)
+    const floors = { skog: [], is: [], grotta: [] };
+    const walls = { skog: [], is: [], grotta: [] };
+    const trees = [], crystals = [], wallTorches = [];
+
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const b = G.biome[y][x];
+        const lk = G.look[y][x];
+        if (G.g[y][x] === 0) {
+          floors[b].push({ x, y, lk });
+        } else {
+          walls[b].push({ x, y, lk });
+          // Dekorationer på väggar som gränsar till gång
+          const adj = (G.g[y - 1]?.[x] === 0) || (G.g[y + 1]?.[x] === 0) || (G.g[y]?.[x - 1] === 0) || (G.g[y]?.[x + 1] === 0);
+          if (adj) {
+            if (b === 'skog' && lk > 0.52) trees.push({ x, y, lk });
+            else if (b === 'is' && lk > 0.65) crystals.push({ x, y, lk });
+            else if (b === 'grotta' && lk > 0.78 && wallTorches.length < 18) wallTorches.push({ x, y, lk });
+          }
+        }
+      }
+    }
+
+    const floorGeo = new THREE.BoxGeometry(0.98, 0.22, 0.98);
+    const wallGeo = new THREE.BoxGeometry(0.98, 1.05, 0.98);
+
+    for (const b of ['skog', 'is', 'grotta']) {
+      const cfg = BIOME_CFG[b];
+      if (floors[b].length) {
+        const mat = new THREE.MeshStandardMaterial({ map: this.textures[b], roughness: b === 'is' ? 0.35 : 0.85, metalness: b === 'is' ? 0.15 : 0.05 });
+        const im = new THREE.InstancedMesh(floorGeo, mat, floors[b].length);
+        floors[b].forEach((c, i) => {
+          dummy.position.set(c.x, -0.11 + (c.lk - 0.5) * 0.03, c.y);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+          col.setHex(cfg.floorCols[i % cfg.floorCols.length]);
+          im.setColorAt(i, col);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        this.worldGroup.add(im);
+      }
+      if (walls[b].length) {
+        const mat = new THREE.MeshStandardMaterial({ map: this.textures[b], roughness: b === 'is' ? 0.3 : 0.9, metalness: b === 'is' ? 0.12 : 0.05 });
+        const im = new THREE.InstancedMesh(wallGeo, mat, walls[b].length);
+        walls[b].forEach((c, i) => {
+          const h = 0.82 + c.lk * 0.55;
+          dummy.position.set(c.x, h * 0.5 - 0.05, c.y);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, h, 1);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+          col.setHex(cfg.wallCols[i % cfg.wallCols.length]);
+          im.setColorAt(i, col);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        this.worldGroup.add(im);
+      }
+    }
+
+    // Skogsträd på väggtoppar i Skogsruinen
+    if (trees.length) {
+      const coneGeo = new THREE.ConeGeometry(0.42, 0.95, 7);
+      const coneMat = new THREE.MeshStandardMaterial({ color: 0x3b7a47, roughness: 0.85 });
+      const im = new THREE.InstancedMesh(coneGeo, coneMat, trees.length);
+      trees.forEach((t, i) => {
+        const sc = 0.75 + (t.lk - 0.5) * 0.9;
+        dummy.position.set(t.x, 1.15 + sc * 0.25, t.y);
+        dummy.scale.set(sc, sc, sc);
+        dummy.rotation.set(0, t.lk * 6, 0);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      this.worldGroup.add(im);
+    }
+
+    // Iskristaller i Frostborgen
+    if (crystals.length) {
+      const cryGeo = new THREE.OctahedronGeometry(0.24, 0);
+      const cryMat = new THREE.MeshStandardMaterial({ color: 0x9ce8ff, emissive: 0x2a88c4, emissiveIntensity: 0.45, roughness: 0.15 });
+      const im = new THREE.InstancedMesh(cryGeo, cryMat, crystals.length);
+      crystals.forEach((c, i) => {
+        const sc = 0.7 + c.lk * 0.6;
+        dummy.position.set(c.x, 1.12, c.y);
+        dummy.scale.set(sc * 0.7, sc * 1.4, sc * 0.7);
+        dummy.rotation.set(0.2, c.lk * 5, 0.15);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      this.worldGroup.add(im);
+    }
+
+    // Fladdrande facklor i Fackelgrottan
+    const flameGeo = new THREE.OctahedronGeometry(0.14, 0);
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xffb84d });
+    const stickGeo = new THREE.CylinderGeometry(0.04, 0.03, 0.35, 5);
+    const stickMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21 });
+    wallTorches.forEach((t, idx) => {
+      const tg = new THREE.Group();
+      const st = new THREE.Mesh(stickGeo, stickMat); st.position.y = 0.18;
+      const fl = new THREE.Mesh(flameGeo, flameMat); fl.position.y = 0.42;
+      tg.add(st, fl);
+      tg.position.set(t.x, 1.05, t.y);
+      if (idx < 6) {
+        const pl = new THREE.PointLight(0xff8c33, 1.9, 5.5, 1.8);
+        pl.position.y = 0.6;
+        tg.add(pl);
+        this.torches.push({ fl, pl, phase: idx * 1.7 });
+      } else {
+        this.torches.push({ fl, pl: null, phase: idx * 1.7 });
+      }
+      this.worldGroup.add(tg);
+    });
+
+    // Målring när man klickar på en golvruta
+    this.targetRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.22, 0.34, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+    );
+    this.targetRing.rotation.x = -Math.PI / 2;
+    this.targetRing.position.y = 0.03;
+    this.targetRing.visible = false;
+    this.worldGroup.add(this.targetRing);
+
+    // Spelarfigur (elevens djur som krispig 3D-billboard + kontaktskugga + varm lykta!)
+    this.playerGroup = new THREE.Group();
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.36, 16), new THREE.MeshBasicMaterial({ color: 0x0b1220, transparent: true, opacity: 0.42 }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02;
+    this.playerGroup.add(shadow);
+
+    const tex = new THREE.Texture(petImg);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const markReady = () => { tex.needsUpdate = true; };
+    if (petImg.complete) markReady(); else petImg.addEventListener('load', markReady, { once: true });
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+    spr.scale.set(0.95, 1.1, 1);
+    spr.position.y = 0.56;
+    this.playerGroup.add(spr);
+    this.playerSprite = spr;
+
+    // Liten glödande lykta vid spelarens sida
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe48a }));
+    lantern.position.set(0.34, 0.44, 0.2);
+    this.playerGroup.add(lantern);
+    this.playerLight = new THREE.PointLight(0xffd27d, 2.2, 8.5, 1.4);
+    this.playerLight.position.set(0, 1.25, 0.25);
+    this.playerGroup.add(this.playerLight);
+
+    this.playerGroup.position.set(G.ax, 0, G.ay);
+    this.worldGroup.add(this.playerGroup);
+
+    this.curLook.set(G.ax, 0.2, G.ay);
+    this.curCam.set(G.ax + 2.6, 12.2, G.ay + 8.6);
+    this.syncObjects();
+  }
+
+  syncObjects() {
+    const G = this.G; if (!G) return;
+    const alive = new Set();
+    for (const [key, o] of Object.entries(G.objs)) {
+      if ((o.t === 'foe' && o.solved)) continue;
+      alive.add(key);
+      let m = this.objMeshes.get(key);
+      if (!m) {
+        const [x, y] = key.split(',').map(Number);
+        const b = G.biome[y][x];
+        if (o.t === 'chest') m = createChestMesh();
+        else if (o.t === 'shop') m = createShopMesh();
+        else if (o.t === 'exit' || o.t === 'final') m = createExitMesh();
+        else if (o.t === 'quest') m = createQuestMesh(o.index);
+        else if (o.t === 'foe') m = createFoeMesh(b, o.world);
+        if (m) {
+          m.position.set(x, 0, y);
+          this.worldGroup.add(m);
+          this.objMeshes.set(key, m);
+        }
+      }
+      if (m) {
+        const [x, y] = key.split(',').map(Number);
+        const vis = G.seen[y][x] || o.t === 'shop' || G.owned.karta;
+        m.visible = vis;
+        if (o.t === 'quest' && m.userData.crystalMat) {
+          const done = G.adventure.parts.includes(o.index);
+          m.userData.crystalMat.color.setHex(done ? 0xffe478 : [0x36c77a, 0x62d4ff, 0xff9f43][o.index]);
+          m.userData.crystalMat.emissive.setHex(done ? 0xffb830 : [0x36c77a, 0x62d4ff, 0xff9f43][o.index]);
+          m.userData.crystalMat.emissiveIntensity = done ? 0.95 : 0.5;
+        }
+        if ((o.t === 'exit' || o.t === 'final') && m.userData.jewels) {
+          m.userData.jewels.forEach((j, idx) => {
+            const on = G.adventure.parts.includes(idx);
+            j.material.color.setHex(on ? 0xffe478 : 0x50607a);
+            j.material.emissive.setHex(on ? 0xffb830 : 0x000000);
+          });
+          const ready = G.owned.nyckel && G.adventure.parts.length === 3;
+          m.userData.portalMat.color.setHex(ready ? 0x36e690 : G.owned.nyckel ? 0x6fd8ff : 0x2c3c5c);
+          m.userData.light.color.setHex(ready ? 0x36e690 : 0x6fd8ff);
+        }
+      }
+    }
+    for (const [key, m] of this.objMeshes) {
+      if (!alive.has(key)) {
+        this.worldGroup.remove(m);
+        this.objMeshes.delete(key);
+      }
+    }
+  }
+
+  setTarget(tx, ty) {
+    if (!this.targetRing) return;
+    if (tx == null) { this.targetRing.visible = false; return; }
+    this.targetRing.position.set(tx, 0.03, ty);
+    this.targetRing.visible = true;
+  }
+
+  burst(x, y, colorHex = 0xffe066) {
+    const geo = new THREE.OctahedronGeometry(0.09, 0);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    for (let i = 0; i < 10; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, 0.45, y);
+      const a = Math.random() * Math.PI * 2, sp = 0.03 + Math.random() * 0.05;
+      this.worldGroup.add(m);
+      this.particles.push({ m, vx: Math.cos(a) * sp, vy: 0.06 + Math.random() * 0.06, vz: Math.sin(a) * sp, life: 1 });
+    }
+  }
+
+  render(now) {
+    const G = this.G; if (!G) return;
+    const t = now * 0.001;
+    this.syncObjects();
+
+    // Uppdatera spelarposition + litet gå-skutt
+    const hop = G.anim ? Math.sin(((now - G.anim.t0) / G.anim.ms) * Math.PI) * 0.22 : 0;
+    this.playerGroup.position.set(G.ax, 0, G.ay);
+    this.playerSprite.position.y = 0.56 + hop;
+
+    // Biom-övergång (mjuk lerp av ljus, bakgrund och dimma!)
+    const curB = G.biome[G.py]?.[G.px] || 'skog';
+    const cfg = BIOME_CFG[curB];
+    this.scene.background.lerp(cfg.bg, 0.06);
+    this.scene.fog.color.lerp(cfg.fog, 0.06);
+    const targetDensity = (curB === 'grotta' ? 0.062 : curB === 'is' ? 0.044 : 0.038) * (G.owned.lykta ? 0.72 : 1);
+    this.scene.fog.density += (targetDensity - this.scene.fog.density) * 0.06;
+    this.ambLight.color.lerp(cfg.amb, 0.06);
+    this.ambLight.intensity += (cfg.ambI - this.ambLight.intensity) * 0.06;
+    this.dirLight.color.lerp(cfg.dir, 0.06);
+    this.dirLight.intensity += (cfg.dirI - this.dirLight.intensity) * 0.06;
+    const flicker = Math.sin(t * 9) * 0.14 + Math.cos(t * 15) * 0.08;
+    const wantTorch = cfg.torchI * (G.owned.lykta ? 1.45 : 1) + flicker;
+    this.playerLight.intensity += (wantTorch - this.playerLight.intensity) * 0.15;
+    this.playerLight.distance = G.owned.lykta ? 12.5 : 8.2;
+
+    // Animera facklor, kistor och kristaller
+    for (const f of this.torches) {
+      const s = 0.85 + Math.sin(t * 11 + f.phase) * 0.2;
+      f.fl.scale.set(s, s * 1.25, s);
+      if (f.pl) f.pl.intensity = 1.7 + Math.sin(t * 13 + f.phase) * 0.4;
+    }
+    for (const m of this.objMeshes.values()) {
+      if (m.userData.crystal) {
+        m.userData.crystal.rotation.y = t * 1.4 + m.userData.bob;
+        m.userData.crystal.position.y = 1.0 + Math.sin(t * 2.6 + m.userData.bob) * 0.09;
+      } else if (m.userData.bob != null) {
+        m.position.y = Math.sin(t * 3 + m.userData.bob) * 0.03;
+      }
+    }
+    if (this.targetRing && this.targetRing.visible) {
+      const s = 0.9 + Math.sin(t * 7) * 0.14;
+      this.targetRing.scale.set(s, s, 1);
+    }
+
+    // 3D-gnistpartiklar
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.m.position.x += p.vx; p.m.position.y += p.vy; p.m.position.z += p.vz;
+      p.vy -= 0.004; p.life -= 0.025;
+      p.m.scale.setScalar(Math.max(0.01, p.life));
+      if (p.life <= 0) { this.worldGroup.remove(p.m); this.particles.splice(i, 1); }
+    }
+
+    // Isometrisk 3D-kamera (rak nord-upp + snyggt 3D-djup så piltangenterna stämmer 100 %!)
+    const zoom = this.W < 600 ? 1.22 : 1.0;
+    const goalLook = new THREE.Vector3(G.ax, 0.25, G.ay);
+    const goalCam = new THREE.Vector3(G.ax + 2.5 * zoom, 11.8 * zoom, G.ay + 8.4 * zoom);
+    this.curLook.lerp(goalLook, 0.14);
+    this.curCam.lerp(goalCam, 0.14);
+    this.camera.position.copy(this.curCam);
+    this.camera.lookAt(this.curLook);
+
+    this.renderer.render(this.scene, this.camera);
+    this.drawHudOverlay();
+  }
+
+  project(x, y, z) {
+    const v = new THREE.Vector3(x, y, z).project(this.camera);
+    return { x: (v.x * 0.5 + 0.5) * this.W, y: (-v.y * 0.5 + 0.5) * this.H, z: v.z };
+  }
+
+  drawHudOverlay() {
+    const G = this.G, ctx = this.hudCtx, W = this.W, H = this.H;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    // Affärspil vid skärmkanten om affären är utanför skärmen
+    if (G.shop) {
+      const sp = this.project(G.shop[0], 0.8, G.shop[1]);
+      if (sp.x < 28 || sp.x > W - 28 || sp.y < 28 || sp.y > H - 28) {
+        const cx = W / 2, cy = H / 2, vx = sp.x - cx, vy = sp.y - cy;
+        const m = Math.max(Math.abs(vx) / (W / 2 - 34), Math.abs(vy) / (H / 2 - 34), 1);
+        const px = cx + vx / m, py = cy + vy / m, a = Math.atan2(vy, vx);
+        ctx.save(); ctx.translate(px, py);
+        ctx.fillStyle = 'rgba(255,244,204,.94)'; ctx.beginPath(); ctx.arc(0, 0, 21, 0, 7); ctx.fill();
+        ctx.rotate(a); ctx.fillStyle = '#E8A100'; ctx.beginPath(); ctx.moveTo(29, 0); ctx.lineTo(18, -8); ctx.lineTo(18, 8); ctx.fill(); ctx.rotate(-a);
+        ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🏪', 0, 1);
+        ctx.restore();
+      }
+    }
+
+    // Kartmarkörer om eleven köpt Kartan
+    if (G.owned.karta) {
+      ctx.font = '18px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const [key, o] of Object.entries(G.objs)) {
+        if (!['chest', 'quest', 'exit', 'final'].includes(o.t)) continue;
+        const [x, y] = key.split(',').map(Number);
+        if (Math.hypot(x - G.ax, y - G.ay) <= G.R) continue;
+        const sp = this.project(x, 0.9, y);
+        if (sp.x > 16 && sp.x < W - 16 && sp.y > 16 && sp.y < H - 16) {
+          ctx.fillStyle = '#ffe7a4';
+          ctx.fillText(o.t === 'chest' ? '◆' : o.t === 'quest' ? '✦' : '⚑', sp.x, sp.y);
+        }
+      }
+    }
+  }
+}
+
+window.Skatt3D = { Skatt3D, BIOME_CFG };
