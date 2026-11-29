@@ -394,6 +394,11 @@ html{scroll-padding-top:calc(var(--hh,52px) + var(--sh,120px) + 8px)}
 }
 @media(max-width:370px){.trans .stor{width:40px}.trans .lilla{width:36px}}
 /* mobil (nov 2026): lodräta drag scrollar sidan, sidledes drag och tryck spelar; rattarna vrids i sidled på pekskärm */
+.latdel .delbtn{display:inline-flex;align-items:center;gap:5px;padding:3px 6px 3px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font:700 .78rem var(--font);cursor:pointer}
+.latdel .delbtn.loopon{border-color:#ffd24d;background:rgba(255,210,77,.18);box-shadow:0 0 0 2px rgba(255,210,77,.25)}
+.latdel .delnamn{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.35)}
+.latdel .delloop{background:rgba(255,255,255,.1);border:none;border-radius:999px;color:inherit;padding:2px 6px;font-size:.75rem;cursor:pointer;line-height:1.1}
+.latdel .delbtn.loopon .delloop{background:#ffd24d;color:#1b1e28}
 @media (pointer:coarse){.knob,.lv,.lcells{touch-action:pan-y}}
 </style>
 </head>
@@ -491,6 +496,9 @@ html{scroll-padding-top:calc(var(--hh,52px) + var(--sh,120px) + 8px)}
 <script src="synt/klipp.js"></script>
 <script src="synt/hand.js"></script>
 <script src="synt/synt.js"></script>
+<script src="synt/matare.js"></script>
+<script src="synt/mallar.js"></script>
+<script src="synt/midi.js"></script>
 <script>
 (function(){
 "use strict";
@@ -866,11 +874,19 @@ function toast(t){const e=document.createElement("div");e.className="toast";e.te
 function minnenRita(){const a=minnenLasa(),h=$("#minnen");h.innerHTML="";a.forEach((m,i)=>{const b=document.createElement("button");b.type="button";b.className="lilla";b.textContent=m.n;b.title="Tryck för att ladda. Dubbeltryck tar bort.";b.dataset.i=i;h.appendChild(b)})}
 /* ---------- spelare ---------- */
 function stegTid(k){const sek=60/S.bpm/4,sw=(S.swing/100)*sek*.66;return sek+(k%2===0?sw:-sw)}
-let barPd,barSd,barIx=-1;
+let barPd,barSd,barIx=-1,delLoop=null;
 function tick(){if(!ctx)return;while(nasta<ctx.currentTime+.12){const k=steg%16;
     if(k===0&&bldArm)bldStart();
     if(k===0){lastBar=nasta;const len=songLen();
-      if(S.songOn&&len>0){const bi=Math.floor(steg/16);if(!S.loop&&bi>=len){clearInterval(timer);setTimeout(stopp,Math.max(0,(nasta-ctx.currentTime)*1000));return}barIx=bi%len;lpBarGate(barIx,nasta);const p=S.song[barIx];barPd=p>=0?monsterData(p):null;barSd=p>=0?smpData(p):null}
+      if(S.songOn&&len>0){const bi=Math.floor(steg/16);
+        if(delLoop&&delLoop[1]>delLoop[0]&&delLoop[0]<len){
+          const dLen=Math.min(delLoop[1],len)-delLoop[0];
+          barIx=delLoop[0]+(bi%Math.max(1,dLen));
+        }else{
+          if(!S.loop&&bi>=len){clearInterval(timer);setTimeout(stopp,Math.max(0,(nasta-ctx.currentTime)*1000));return}
+          barIx=bi%len;
+        }
+        lpBarGate(barIx,nasta);const p=S.song[barIx];barPd=p>=0?monsterData(p):null;barSd=p>=0?smpData(p):null}
       else{barIx=-1;barPd=undefined;barSd=undefined;lpBarGate(-1,nasta)}ackBar=barIx>=0?barIx:Math.floor(steg/16)}
     if(k===0&&S.songOn&&barIx>=0&&S.bld[barIx]==="x"&&(barIx===0||S.bld[barIx-1]!=="x")&&!bld){const len2=songLen();let n=1;while(barIx+n<len2&&S.bld[barIx+n]==="x")n++;bldArm=n;bldStart()}
     hist.push([nasta,k,ackBar]);if(hist.length>40)hist.shift();autoApply(k);plattaTick(k,nasta,autoAbs(k));const bs=bldStep(k);
@@ -895,11 +911,24 @@ function latBygg(){const m=$("#monster");MONAM.forEach((n,p)=>{const b=document.
     for(let i=0;i<32;i++){const b=document.createElement("button");b.type="button";b.dataset.i=i;b.setAttribute("aria-label","Loop "+(l+1)+", takt "+(i+1));row.appendChild(b)}tl.appendChild(lab);tl.appendChild(row)});
   {const lab=document.createElement("span");lab.className="tn lk";lab.style.setProperty("--sk","#ffd24d");lab.textContent="🚀";lab.title="Build-up och drop";const row=document.createElement("div");row.className="lloop bldrow";row.dataset.l="b";row.style.setProperty("--sk","#ffd24d");
     for(let i=0;i<32;i++){const b=document.createElement("button");b.type="button";b.dataset.i=i;b.setAttribute("aria-label","Build-up i takt "+(i+1));row.appendChild(b)}tl.appendChild(lab);tl.appendChild(row)}}
-function latRita(){const m=$("#monster");if(!m||!m.children.length)return;const dl=$("#latDel");if(dl)dl.innerHTML=(S.del||[]).map(d=>`<span class="d${d[2]}">${DELN[d[2]]}<small>takt ${d[0]+1}–${d[0]+d[1]}</small></span>`).join("");
+function delarLista(){
+  if(S.del&&S.del.length)return S.del;
+  const out=[],len=songLen();let i=0;
+  while(i<len){const p=S.song[i];if(p<0){i++;continue}let j=i+1;while(j<len&&S.song[j]===p)j++;out.push([i,j-i,p%4,"Del "+(out.length+1)]);i=j}
+  return out;
+}
+function latRita(){const m=$("#monster");if(!m||!m.children.length)return;
+  const dl=$("#latDel"),delar=delarLista(),len=songLen();
+  if(delLoop&&(delLoop[0]>=len||delLoop[1]<=delLoop[0]))delLoop=null;
+  if(dl)dl.innerHTML=delar.map((d,idx)=>{
+    const nm=d[3]||DELN[d[2]]||("Del "+(idx+1));
+    const on=delLoop&&delLoop[0]===d[0]&&delLoop[1]===d[0]+d[1];
+    return`<span class="delbtn d${d[2]}${on?" loopon":""}" data-deli="${idx}"><span class="delnamn" title="Tryck för att byta namn på delen">${nm}</span><small>takt ${d[0]+1}–${d[0]+d[1]}</small><button type="button" class="delloop" data-delloop="${idx}" aria-pressed="${!!on}" title="Loopa bara den här delen">🔁</button></span>`;
+  }).join("");
   [...m.children].forEach((b,p)=>{b.classList.toggle("on",p===S.cur);const d=monsterData(p);let h="";d.forEach((s,i)=>{for(let k=0;k<16;k++)if(s[k]==="x")h+='<rect x="'+k*2+'" y="'+i*2+'" width="1.6" height="1.6"/>'});[0,1].map(i=>S.synth.tracks[i].notes[p]||[]).forEach((t,i)=>{const ks=new Set(t.filter(q=>q[0]<16).map(q=>q[0]));ks.forEach(k=>{h+='<rect x="'+k*2+'" y="'+(17+i*2)+'" width="1.6" height="1.6"/>'})});b.querySelector("svg").setAttribute("viewBox","0 0 32 21");b.querySelector("svg").innerHTML=h});
   document.querySelectorAll("#tl .lloop").forEach(r=>{if(r.dataset.l==="b"){r.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("p",S.bld[i]==="x"));return}const l=+r.dataset.l,row=S.lsong[l];r.classList.toggle("tom",!LP[l].layers.length);r.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("p",row[i]==="x"))});
-  const len=songLen();[...$("#lcells").children].forEach((c,i)=>{const p=S.song[i];c.textContent=p>=0?MONAM[p]:"";c.classList.toggle("p",p>=0);if(p>=0)c.style.setProperty("--k",MONK[p]);else c.style.removeProperty("--k");c.classList.toggle("bort",len>0&&i>=len)});
-  $("#latInfo").textContent=len?len+" takter · "+Math.round(len*barDur())+" s":"Tom låt: spelar mönster "+MONAM[S.cur];
+  [...$("#lcells").children].forEach((c,i)=>{const p=S.song[i];c.textContent=p>=0?MONAM[p]:"";c.classList.toggle("p",p>=0);if(p>=0)c.style.setProperty("--k",MONK[p]);else c.style.removeProperty("--k");const outDel=delLoop&&(i<delLoop[0]||i>=delLoop[1]);c.classList.toggle("bort",(len>0&&i>=len)||!!outDel)});
+  $("#latInfo").textContent=delLoop?`Loopar takt ${delLoop[0]+1}–${delLoop[1]} (tryck 🔁 igen för hela låten)`:(len?len+" takter · "+Math.round(len*barDur())+" s":"Tom låt: spelar mönster "+MONAM[S.cur]);
   $("#bSlinga").setAttribute("aria-pressed",S.loop);$("#bSlinga").classList.toggle("on",S.loop)}
 function melBygg(){const h=$("#melod");
   h.innerHTML=`<div class="melhead"><b>TONART</b><div class="grupp"><select class="sel" id="selTon" aria-label="Tonart">${TONER.map((n,i)=>`<option value="${i}">${n}</option>`).join("")}</select><span class="l">Tonart</span></div><div class="grupp"><div class="kit" id="kitSkala" role="group" aria-label="Skala">${SCALER.map((q,i)=>`<button type="button" data-s="${i}">${q[0]}</button>`).join("")}</div><span class="l">Skala</span></div><div class="grupp"><div class="kit" id="kitSnap" role="group" aria-label="Snappa till ackord">${["AV","MJUK","HÅRD"].map((n,i)=>`<button type="button" data-sn="${i}" title="${["Spela tonerna som du lagt dem","Tonerna på de tunga slagen flyttas till närmaste ackordton","Alla toner flyttas till närmaste ackordton"][i]}">${n}</button>`).join("")}</div><span class="l">Snappa till ackord</span></div><div class="grupp"><div class="kit" id="kitLas" role="group" aria-label="Bara skalans toner"><button type="button" data-las="1">PÅ</button><button type="button" data-las="0">AV</button></div><span class="l">Bara skalan</span></div><span class="melch" id="melch"></span><small>Gäller alla instrument. Byter du tonart flyttas tonerna med. Med Bara skalan syns bara skalans toner i rullen, så det inte kan låta fel. Ackordets toner lyser i rullen (R rot, 3 ters, 5 kvint).</small></div>`}
@@ -1500,7 +1529,25 @@ function gorLat(val){const nm=val==="slump"?rnd(LATSTIL):val,i=MALLAR.findIndex(
   S.namn="Egen låt";
   visa();krok("Din låt är klar: "+nm+", "+ACKP[S.ack.p][0].split(":")[0].toLowerCase()+". Tryck START!")}
 $("#bGorLat").onclick=()=>gorLat($("#selLatStil").value);
-$("#bTomLat").onclick=()=>{S.del=[];S.song=Array(32).fill(-1);S.lsong=[0,1,2,3].map(()=>".".repeat(32));S.bld=".".repeat(32);visa()};
+$("#bTomLat").onclick=()=>{delLoop=null;S.del=[];S.song=Array(32).fill(-1);S.lsong=[0,1,2,3].map(()=>".".repeat(32));S.bld=".".repeat(32);visa()};
+$("#latDel").addEventListener("click",e=>{
+  const lp=e.target.closest("[data-delloop]");
+  const delar=delarLista();
+  if(lp){
+    const idx=+lp.dataset.delloop,d=delar[idx];if(!d)return;
+    if(delLoop&&delLoop[0]===d[0]&&delLoop[1]===d[0]+d[1])delLoop=null;
+    else delLoop=[d[0],d[0]+d[1]];
+    latRita();return;
+  }
+  const nm=e.target.closest(".delnamn");
+  if(nm){
+    const chip=nm.closest("[data-deli]"),idx=chip?+chip.dataset.deli:-1;if(idx<0||!delar[idx])return;
+    if(!S.del||!S.del.length)S.del=delar.map(x=>x.slice());
+    const cur=S.del[idx][3]||DELN[S.del[idx][2]]||("Del "+(idx+1));
+    const ny=prompt("Vad ska den här delen heta? (t.ex. Intro, Vers, Refräng, Break)",cur);
+    if(ny&&ny.trim()){S.del[idx][3]=ny.trim().slice(0,18);visa();}
+  }
+});
 $('#vyT').onclick=()=>valjVy('trummor');$('#vyLoop').onclick=()=>valjVy('loop');$('#vyP').onclick=()=>valjVy('pads');$('#vyL').onclick=()=>valjVy('lat');$('#bLoopStatus').onclick=()=>valjVy('loop');
 $('.kit.vy').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;const ids=Object.values(vyer),current=ids.indexOf(e.target.id);if(current<0)return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?ids.length-1:(current+(e.key==='ArrowRight'?1:-1)+ids.length)%ids.length;document.getElementById(ids[next])?.click();document.getElementById(ids[next])?.focus()});
 $("#melod").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.closest(".rl-spar"))return;
@@ -1698,6 +1745,46 @@ window.MPTrummaskin.hand={vy:()=>aktuellVy,toast:toast,startaLjud:startaLjud,
   spelaAckord:(c,hog)=>{startaLjud();if(!ctx||!master)return;const pc=(S.key+c[0])%12,base=50+((pc-50)%12+12)%12+(hog?12:0),v=ACKV[S.ack.v][1],t=ctx.currentTime+.02,iv=ACKI[c[1]];
     iv.forEach((x,j)=>ackNota(v,base+x,t+j*.035,1.3,1.5/iv.length));if(S.ack.b&&!hog)ackNota("sub",36+((pc-36)%12+12)%12,t,.9,1)}};
 window.PPSyntHand&&PPSyntHand.meny($("#bHand"));
+/* 🎚️ Nivåmätare i Mixern + flik-aktivitet (synt/matare.js) */
+window.PPMetrar&&PPMetrar.mount(()=>({ctx,master,comp,drumBus,melBus,loopBus,pdBus,synBus}));
+/* ✨ Proffsiga stilmallar (synt/mallar.js) */
+window.PPStilmallar&&PPStilmallar.mount({
+  laddaStil(st){
+    stopp();delLoop=null;
+    const oldBpm=S.bpm,lk=harLoopar();
+    S.namn=st.namn.replace(/^[^\wÅÄÖåäö]+\s*/,"").slice(0,18);
+    if(!lk)S.bpm=st.bpm;
+    S.swing=st.swing||0;S.key=st.key;S.scale=st.scale;
+    S.ack.p=st.ackP;S.ack.v=st.ackV;S.ack.k=st.ackK;S.ack.mute=false;S.ack.b=true;
+    // Sätt mönster A (vers) och B (refräng) + trumkit
+    S.pat[0]=st.patA.slice();S.pat[1]=st.patB.slice();
+    S.t.forEach((t,i)=>{t.s=st.patA[i];t.mute=false;const v=roster(i);if(st.kit&&st.kit[i]!=null)t.v=st.kit[i]%v.length;});
+    S.cur=0;
+    if(S.synth){
+      const bTr=S.synth.tracks[0],lTr=S.synth.tracks[1];
+      bTr.len=1;bTr.mute=false;lTr.len=1;lTr.mute=false;
+      bTr.notes[0]=tillSynt(0,st.basA);bTr.notes[1]=tillSynt(0,st.basB);
+      lTr.notes[0]=tillSynt(1,st.leadA);lTr.notes[1]=tillSynt(1,st.leadB);
+    }
+    // 16-takters färdig låtform (Intro 2 + Vers 4 + Refräng 8 + Outro 2)
+    S.song=Array(32).fill(-1);S.bld=".".repeat(32);
+    const form=[[0,2,0,"Intro"],[0,4,1,"Vers"],[1,8,2,"Refräng"],[0,2,3,"Outro"]];
+    S.del=[];let pos=0;
+    form.forEach(([pt,n,dl,lbl])=>{for(let q=0;q<n;q++)S.song[pos+q]=pt;S.del.push([pos,n,dl,lbl]);pos+=n;});
+    S.songOn=false;S.loop=true;
+    const mp=$("#merpan"),bd=$("#ldbd");if(mp)mp.hidden=true;if(bd)bd.hidden=true;$("#bMer")?.setAttribute("aria-expanded","false");
+    visa();toast(`Stilmall laddad: ${st.namn} (${st.besk}). Tryck START!`);
+  }
+});
+/* 🎹 USB-MIDI-klaviatur (synt/midi.js) */
+window.PPMidi&&PPMidi.mount({
+  vy:()=>aktuellVy,
+  slag:slag,
+  noteOn:(n,id)=>{startaLjud();PPSynt.preview(n,id);},
+  noteOff:id=>PPSynt.release(id),
+  padOn:(idx,id)=>{startaLjud();PPSynt.preview(idx,id);},
+  padOff:id=>PPSynt.release(id)
+});
 })();
 </script>
 </body>

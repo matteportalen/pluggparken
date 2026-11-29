@@ -298,5 +298,5 @@ function spelaTon(i,midi,d){const c=host.context();if(!c)return;engine(c,utFor(i
 /* tonarten flyttar alla instrumentspårs toner; med Bara skalan följer tonerna skalans steg när skalan byts */
 function transponera(d){if(!d)return;state().tracks.forEach((t,i)=>{if(i<PADSTART)t.notes.forEach(a=>a.forEach(q=>{let n=q[2]+d;while(n>84)n-=12;while(n<36)n+=12;q[2]=n}))})}
 function bytSkala(fran,till,ton){state().tracks.forEach((t,i)=>{if(i<PADSTART)t.notes.forEach(a=>a.forEach(q=>{const rel=q[2]-ton,o=Math.floor(rel/12),j=fran.indexOf(((rel%12)+12)%12);if(j>=0)q[2]=Math.min(84,ton+o*12+till[j])}))})}
-window.PPSynt={lage:setLage,spelaTon,transponera,bytSkala,PADSTART,rulleRita:()=>{if(rulle&&root&&!root.querySelector('#sy-rulle').hidden)rulle.rita()},fresh,clean,has,configured,mount,tick,render,setVisible,mark,recordUI,allOff,finishRecord,importClips,selectedTrack:()=>selected,demo,show};
+window.PPSynt={lage:setLage,spelaTon,preview,release,transponera,bytSkala,PADSTART,rulleRita:()=>{if(rulle&&root&&!root.querySelector('#sy-rulle').hidden)rulle.rita()},fresh,clean,has,configured,mount,tick,render,setVisible,mark,recordUI,allOff,finishRecord,importClips,selectedTrack:()=>selected,demo,show};
 })();

@@ -15,6 +15,9 @@ Kortet ligger i **Fler ämnen under 🎵 Musik** (flyttat från Extra 16 nov 202
 | `synt/rulle.js`, `synt/rulle.css` | Pianorullens rutnät (`PPRulle.rutnat`) som syntens instrumentspår skrivs i, plus `rensaNoter`, `kortaAlla` och `franStrang` (skalsträngar från förslag, slump och låtgeneratorn). Stilar börjar med `.rl-`. |
 | `synt/rostloop.js` | Röstloopens ljudbehandling (`PPRostloop`): tonhöjd med samma längd (`pitch`, används även av loopstationens TONHÖJD och RÖST), HACK, FRYS, GRIND, baklänges. Panelen ligger i `synt.js`. |
 | `synt/hand.js` | Styr med handen (`PPSyntHand`): 🖐 HAND i översta raden, fem lägen (effektplatta, theremin, ackordharpa, dirigent, loopmixer). Musiklabbet ger det den behöver via `MPTrummaskin.hand`. Modellen ligger i `lib/mediapipe/` (se `LICENS.txt` där). |
+| `synt/matare.js` | Nivåmätare (`PPMetrar`): VU-mätare i Mixern (huvudvolym + fem källor) och live aktivitetsprickar på flikarna. Kopplas bara till live `AudioContext`. |
+| `synt/mallar.js` | Proffsiga stilmallar (`PPStilmallar`): 5 startskisser i `⋯ MER` (Lo-fi, Pop, Hip-hop, Synthwave, Spelmusik) med mönster A + B, trumkit, ackord, bas, lead och 16-takters låtform. |
+| `synt/midi.js` | USB-MIDI (`PPMidi`): Web MIDI-stöd för inkopplat keyboard (spelar `INSTRUMENT`, `PADS` och `TRUMMASKIN`) med statusrad i `⋯ MER`. |
 | `pad.wav`, `pad2.wav`, `samples.wav` med `.json` | Samplingarna. Källor och licens i `LICENS-pad.txt` (alla CC0 eller fria). Hämtas med `?v=N`: höj siffran när en fil byts. |
 | `lib/lamejs/` | Mp3-kodaren (lokal). |
 
@@ -77,5 +80,5 @@ Ljuden är bara mätta (nivå, tonhöjd, inga NaN), aldrig avlyssnade. Skriv all
 ## Väntar
 
 - Effekter på mikrofoningången avråddes (rundgång utan hörlurar).
-- Synten: fler röster eller lättläge, MIDI, fler motorer. Egna moduler som fil bara bakom en "Utvecklare"-flik.
-- Namn på låtens delar när man själv ändrar takterna.
+- Synten: fler röster eller lättläge, fler motorer. Egna moduler som fil bara bakom en "Utvecklare"-flik.
+- **LÅT-läge (nov 2026):** delar kan döpas om direkt genom att klicka på delnamnet och loopas enskilt med `🔁` per del.
