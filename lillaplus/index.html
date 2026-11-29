@@ -201,6 +201,7 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 
 <!-- Start -->
 <section id="home" class="screen">
+  <div class="filmrow"><button class="filmpill" id="filmBtn" type="button">🎬 Se hur man gör</button></div>
   <div class="party"><div class="ppet pet" id="homePet" aria-hidden="true"></div>
     <div><h1>Lilla plus &amp; minus <span class="world">🐔 Hönsgården</span></h1><p class="lead" id="homeLead">Huvudräkning med tal upp till 10. Välj räknesätt och sedan hur du vill träna.</p></div></div>
   <div class="ops" id="ops">
@@ -214,6 +215,7 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
     <button class="mcard" data-mode="blitz"><span class="ic">⚡</span><b>Blixtrunda</b><span class="sub">60 sekunder</span><span class="best" id="bestBlitz"></span></button>
   </div>
   <div class="subrow">
+    <button class="subpill" data-mode="klur"><span>🔍</span><span>Saknat tal &amp; Stämmer det?</span></button>
     <button class="subpill" data-mode="hard"><span>🎯</span><span>Mina svåra</span></button>
     <button class="subpill" data-mode="snabb"><span>🃏</span><span>Snabbkort (helklass)</span></button>
   </div>
@@ -265,6 +267,7 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 
 <!-- Snabbkort -->
 <section id="snabb" class="screen" hidden></section>
+<section id="film" class="screen" hidden></section>
 
 </div>
 <div class="count" id="count" hidden></div>
@@ -272,6 +275,7 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 <canvas id="fx" hidden></canvas>
 
 <script src="../ljud.js"></script>
+<script src="../film.js"></script>
 <script src="../djur.js"></script>
 <script src="../snabbkort.js"></script>
 <script src="../huvud.js" data-titel="Lilla plus & minus" data-ikon="➕"></script>
@@ -377,7 +381,7 @@ function startGame(mode,custom){
   const pool=custom||allFacts(op);
   G={mode,custom,pool,queue:[],cur:null,correct:0,streak:0,missed:new Set(),slow:{},times:[],recent:[],
      paused:0,pauseStart:0,start:performance.now(),busy:true,over:false,retry:false,raf:0};
-  if(mode==='practice'){G.queue=custom?shuffle([...custom,...custom]):buildQueue(pool,15);G.total=G.queue.length;}
+  if(mode==='practice'||mode==='klur'){G.queue=custom?shuffle([...custom,...custom]):buildQueue(pool.filter(f=>mode!=='klur'||(f.a>0&&f.b>0)),15);G.total=G.queue.length;}
   if(mode==='race'){G.queue=buildQueue(pool,RACE_LEN);G.total=RACE_LEN;G.best=custom?null:data.race[op];}
   $('#raceBox').hidden=mode!=='race';$('#blitzBar').hidden=mode!=='blitz';
   $('#help').hidden=true;$('#answers').hidden=false;$('#qbox').hidden=false;
@@ -389,7 +393,7 @@ function startGame(mode,custom){
   }
   if(mode==='blitz')$('#blitzFill').style.width='100%';
   $('#jar').hidden=mode!=='blitz';$('#jarIn').innerHTML='';
-  $('#prog').hidden=mode!=='practice';$('#prog').innerHTML=mode==='practice'?'<i></i>'.repeat(G.total):'';$('#prog').style.setProperty('--n',G.total||15);
+  $('#prog').hidden=mode!=='practice'&&mode!=='klur';$('#prog').innerHTML=(mode==='practice'||mode==='klur')?'<i></i>'.repeat(G.total):'';$('#prog').style.setProperty('--n',G.total||15);
   $('#question').textContent='';$('#answer').textContent='?';$('#feedback').textContent='';$('#qbox').className='qbox';$('#info').textContent='';
   if(document.activeElement)document.activeElement.blur();
   show('game');
@@ -413,7 +417,7 @@ function loop(){
   G.raf=requestAnimationFrame(loop);
 }
 function updateInfo(){
-  if(G.mode==='practice')$('#info').textContent=`${Math.min(G.correct+1,G.total)} av ${G.total}`;
+  if(G.mode==='practice'||G.mode==='klur')$('#info').textContent=`${Math.min(G.correct+1,G.total)} av ${G.total}`;
   if(G.mode==='race')$('#info').textContent=`${G.correct} / ${RACE_LEN}`;
 }
 function nextQ(){
@@ -422,7 +426,8 @@ function nextQ(){
   else{if(!G.queue.length)return finish();G.cur=G.queue.shift();}
   /* I Öva blandas ibland andra sorters uppgifter in: __ + 4 = 9, 3 + __ = 7 och "Stämmer det?" */
   G.kind='q';
-  if(G.mode==='practice'&&G.cur.a>0&&G.cur.b>0){const r=Math.random();G.kind=r<.13?'n':r<.26?'m':r<.38?'tf':'q';}
+  if(G.mode==='klur'){const r=Math.random();G.kind=r<.36?'n':r<.72?'m':'tf';}
+  else if(G.mode==='practice'&&G.cur.a>0&&G.cur.b>0){const r=Math.random();G.kind=r<.13?'n':r<.26?'m':r<.38?'tf':'q';}
   if(G.kind==='tf'){const s=ans(G.cur),w=[s+1,s-1,s+2,s-2].filter(v=>v>=0&&v<=10);G.tfv=Math.random()<.5?s:w[Math.floor(Math.random()*w.length)];}
   G.qStart=performance.now();showQ();
 }
@@ -433,9 +438,9 @@ function showQ(){
   $('#question').innerHTML=qText(k,G.cur);$('#answer').textContent='?';$('#answer').hidden=k!=='q';
   $('#tf').hidden=k!=='tf';$('#answers').hidden=k==='tf'||!$('#help').hidden;
   $('#feedback').textContent='';$('#qbox').className='qbox';G.busy=false;updateInfo();
-  if(G.mode==='practice'){const c=$('#prog').children[G.correct];if(c&&!c.className)c.className='nu';}
+  if(G.mode==='practice'||G.mode==='klur'){const c=$('#prog').children[G.correct];if(c&&!c.className)c.className='nu';}
   /* 🥚 Visa med ägg: bara i Öva, inte på "Stämmer det?" och inte efter att hjälprutan redan visat äggen */
-  $('#visaAgg').hidden=!(G.mode==='practice'&&k!=='tf'&&!G.retry&&!G.agg);$('#qFrame').hidden=!G.agg;
+  $('#visaAgg').hidden=!((G.mode==='practice'||G.mode==='klur')&&k!=='tf'&&!G.retry&&!G.agg);$('#qFrame').hidden=!G.agg;
 }
 $('#visaAgg').onclick=()=>{if(!G||G.busy||G.over||G.mode!=='practice')return;G.agg=true;const f=G.cur,fr=$('#qFrame');fyllKartong(fr,f);
   fr.setAttribute('aria-label',f.s==='+'?`${f.a} vita och ${f.b} bruna ägg`:`${f.a} ägg, ${f.b} kläcks`);fr.hidden=false;$('#visaAgg').hidden=true;};
@@ -453,7 +458,7 @@ function answer(v,tfYes){
     $('#feedback').textContent=G.streak>=5?`${G.streak} rätt i rad!`:PRAISE[Math.floor(Math.random()*PRAISE.length)];
     if(G.mode==='race'){G.times.push(elapsed());setPos($('#carMe'),G.correct/RACE_LEN);updateInfo();if(G.correct>=RACE_LEN){setTimeout(finish,500);return;}}
     if(G.mode==='blitz'&&G.correct<=90)$('#jarIn').insertAdjacentHTML('beforeend','<span>🥚</span>');
-    if(G.mode==='practice'){const c=$('#prog').children[G.correct-1];if(c)c.className='e';}
+    if(G.mode==='practice'||G.mode==='klur'){const c=$('#prog').children[G.correct-1];if(c)c.className='e';}
     setTimeout(nextQ,G.mode==='blitz'?200:380);
   }else{
     G.streak=0;$('#qbox').classList.add('bad');window.Ljud&&Ljud.bad();
@@ -571,6 +576,42 @@ function skPick(){const pool=allFacts(op).filter(f=>!skSenast.includes(fkey(f)))
   skSenast.push(fkey(v));if(skSenast.length>6)skSenast.shift();return{q:ftext(v),a:ans(v)};}
 const SK=MPSnabbkort.skapa($('#snabb'),{nasta:skPick,tid:()=>data.skTid,satTid:ms=>{data.skTid=ms;save();},svar:()=>data.skSvar!==false,satSvar:b=>{data.skSvar=b;save();},visa:()=>show('snabb'),avsluta:openHome,fira:confetti});
 const openSnabb=()=>SK.oppna();
+
+/* ---------- Instruktionsfilm (film.js): Se hur man gör med äggkartongen ---------- */
+const FM=MPFilm.make({
+  section:$('#film'),goText:'Nu provar jag! →',
+  onGo:()=>startGame('practice'),onClose:()=>openHome(),
+  speak:t=>{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';u.rate=.92;speechSynthesis.speak(u);}
+});
+const F=FM,{to,el,wait,sfx,cap,eq,sparks,BOUNCE}=FM;
+FM.build=()=>{
+  F.box=el('lp-fbox','',{x:30,y:190,o:0});
+  F.box.style.cssText+='width:300px;height:132px;border-radius:20px;background:#F3E7D3;border:4px solid #C9B290;box-shadow:0 8px 0 #B69B74;';
+  F.slots=Array.from({length:10},(_,i)=>{
+    const s=el('lp-fslot','',{x:46+(i%5)*56,y:206+Math.floor(i/5)*58,o:0});
+    s.style.cssText+='width:46px;height:46px;border-radius:50%;background:rgba(160,130,90,.28);';
+    return s;
+  });
+  F.eggs=Array.from({length:10},(_,i)=>{
+    const e=el('lp-fegg','🥚',{x:46+(i%5)*56,y:120,o:0,sc:.5});
+    e.style.cssText+='width:46px;height:46px;display:grid;place-items:center;font-size:32px;';
+    return e;
+  });
+};
+FM.scenes=[
+  async()=>{cap('En äggkartong har alltid 10 platser: 5 uppe och 5 nere.');eq('<span>6 + 3 =</span><span class="q">?</span>');
+    to(F.box,{o:1},450);F.slots.forEach((s,i)=>to(s,{o:1},350,{delay:i*40}));await wait(1100);},
+  async()=>{cap('Vi lägger först i 6 vita ägg: hela övre raden (5) plus 1.');
+    for(let i=0;i<6;i++){to(F.eggs[i],{y:206+Math.floor(i/5)*58,o:1,sc:1},500,{delay:i*110,ease:BOUNCE});sfx('pop',i*110+200,i);}
+    await wait(1500);},
+  async()=>{cap('Sedan adderar vi 3 ägg till. Det blir 9 ägg — bara 1 plats tom!');
+    for(let i=6;i<9;i++){F.eggs[i].textContent='🟤';to(F.eggs[i],{y:206+Math.floor(i/5)*58,o:1,sc:1},500,{delay:(i-6)*150,ease:BOUNCE});sfx('pop',(i-6)*150+200,i);}
+    await wait(1200);eq('<span>6 + 3 =</span><span class="n">9</span>');sfx('ok');sparks(180,260,'#2BB673',10);await wait(2000);},
+  async()=>{cap('Ett ägg till fyller hela kartongen! 6 och 4 är tiokompisar.');
+    F.eggs[9].textContent='🟤';to(F.eggs[9],{y:264,o:1,sc:1},550,{ease:BOUNCE});sfx('fanfare',200);sparks(270,264,'#F2B707',14);
+    eq('<span>6 + 4 =</span><span class="n">10</span>');await wait(2400);}
+];
+$('#filmBtn').onclick=()=>{show('film');FM.open();};
 
 openHome();
 </script>

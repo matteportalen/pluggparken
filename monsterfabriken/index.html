@@ -96,7 +96,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:50}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="monsterbygge.css?v=2">
+<link rel="stylesheet" href="monsterbygge.css?v=3">
 </head>
 <body>
 <script src="../ljud.js"></script>
@@ -139,7 +139,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </section>
 </main>
 <canvas id="fx" hidden></canvas>
-<script src="monsterbygge.js?v=2"></script>
+<script src="monsterbygge.js?v=3"></script>
 <script>
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -153,9 +153,11 @@ const ljud=n=>{window.Ljud&&Ljud[n]&&Ljud[n]()};
 
 /* ---------- monstret ---------- */
 const FARG={red:["#E5484D","röd"],blue:["#3D8BFD","blå"],green:["#2BB673","grön"],yellow:["#F7C531","gul"],purple:["#7B61FF","lila"],orange:["#FF9F43","orange"],pink:["#FF5FA2","rosa"]};
+const FORM={round:"Rund",tall:"Lång",square:"Fyrkantig"};
 const MONSTER={plain:"Slät",spots:"Prickar",stripes:"Ränder"};
 const DELAR=[
   {k:"farg",tab:"kropp",en:"body",sv:"kroppen",val:Object.keys(FARG)},
+  {k:"form",tab:"kropp",en:"shape",sv:"form",val:["round","tall","square"]},
   {k:"monster",tab:"kropp",en:"pattern",sv:"mönster",val:["plain","spots","stripes"]},
   {k:"ogon",tab:"kropp",en:"eyes",sv:"ögon",val:[1,2,3,4,5,6]},
   {k:"armar",tab:"kropp",en:"arms",sv:"armar",val:[0,2,4,6]},
@@ -174,6 +176,7 @@ const TAL=["no","one","two","three","four","five","six"],TALSV=["inga","ett","tv
 
 function mening(k,v){
   if(k==="farg")return`Its body is ${v}.`;
+  if(k==="form")return`It has a ${v} body.`;
   if(k==="monster")return v==="plain"?"Its body has no pattern.":`It has ${v}.`;
   if(k==="mun")return`It has a ${v} mouth.`;
   if(k==="huvud")return v?`It is wearing a ${v}.`:"It has no hat or crown.";
@@ -186,6 +189,7 @@ function mening(k,v){
 
 function svensk(k,v){
   if(k==="farg")return`Kroppen är ${FARG[v][1]}.`;
+  if(k==="form")return{round:"Den har en rund kropp.",tall:"Den har en lång kropp.",square:"Den har en fyrkantig kropp."}[v]||"";
   if(k==="monster")return v==="plain"?"Kroppen är slät.":v==="spots"?"Den har prickar.":"Den har ränder.";
   if(k==="mun")return{big:"Den har en stor mun.",small:"Den har en liten mun.",sad:"Den har en ledsen mun.",surprised:"Den har en förvånad mun."}[v]||"";
   if(k==="huvud")return v==="hat"?"Den har en hatt.":v==="crown"?"Den har en krona.":"Den har ingen hatt eller krona.";
@@ -197,9 +201,10 @@ function svensk(k,v){
 }
 
 function rita(m,parts){return MonsterBygge.picture(m,parts)}
-const START={farg:"green",monster:"plain",ogon:2,armar:2,ben:2,horn:0,oron:0,vingar:0,svans:0,mun:"small",huvud:null,glasogon:0,fluga:0};
+const START={farg:"green",form:"round",monster:"plain",ogon:2,armar:2,ben:2,horn:0,oron:0,vingar:0,svans:0,mun:"small",huvud:null,glasogon:0,fluga:0};
 const slump=()=>({
   farg:pick(Object.keys(FARG)),
+  form:pick(["round","tall","square"]),
   monster:pick(["plain","plain","spots","stripes"]),
   ogon:rnd(1,6),
   armar:pick([0,2,4,6]),
@@ -215,7 +220,7 @@ const slump=()=>({
 });
 
 /* ---------- rösten (Philippa, ljud/monster/) ---------- */
-const LJUDBAS="../ljud/monster/",LJUD_V=4;let karta=null,spelar=null;
+const LJUDBAS="../ljud/monster/",LJUD_V=5;let karta=null,spelar=null;
 fetch(LJUDBAS+"karta.json?v="+LJUD_V).then(r=>r.json()).then(k=>karta=k).catch(()=>{});
 function tystna(){if(spelar){spelar.stop=true;if(spelar.a)spelar.a.pause();spelar=null}if(window.speechSynthesis)speechSynthesis.cancel();}
 function reserv(t,klar){if(!("speechSynthesis" in window)){klar();return}const u=new SpeechSynthesisUtterance(t);u.lang="en-GB";u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/^en-GB/i.test(v.lang));if(v)u.voice=v;u.onend=klar;u.onerror=klar;speechSynthesis.speak(u);}
@@ -316,6 +321,7 @@ function uppdateraFriText(){
 
 function allaMeningar(m){
   const ut=[mening("farg",m.farg)];
+  if(m.form)ut.push(mening("form",m.form));
   if(m.monster&&m.monster!=="plain")ut.push(mening("monster",m.monster));
   if(m.ogon)ut.push(mening("ogon",m.ogon));
   if(m.horn)ut.push(mening("horn",m.horn));
@@ -355,7 +361,8 @@ function lastext(m){
   if(!m.ben&&G&&!G.fri&&G.mal&&"ben" in G.mal)inga.push("legs");
   if(inga.length)t+=`It has no ${inga.join(" and no ")}. `;
   const pat=m.monster==="spots"?" with spots":m.monster==="stripes"?" with stripes":"";
-  t+=`Its body is ${m.farg}${pat}`;
+  const fm=m.form&&m.form!=="round"?` ${m.form}`:" round";
+  t+=`It has a${fm} ${m.farg} body${pat}`;
   if(m.mun)t+=`, and it has a ${m.mun} mouth.`;else t+=".";
   return t;
 }
@@ -393,7 +400,7 @@ function ny(){
     G.bygg={...START};
     const m=slump();
     // Slumpa så att det inte alltid blir för plottrigt: välj 2 av tillbehören/extradelarna som aktiva eller 0
-    G.mal={farg:m.farg,monster:m.monster,ogon:m.ogon,armar:m.armar,ben:m.ben,horn:m.horn,mun:m.mun};
+    G.mal={farg:m.farg,form:m.form,monster:m.monster,ogon:m.ogon,armar:m.armar,ben:m.ben,horn:m.horn,mun:m.mun};
     const extra=shuffle(["vingar","svans","oron","huvud","glasogon","fluga"]).slice(0,3);
     extra.forEach(k=>{
       const d=DELAR.find(x=>x.k===k);
@@ -456,6 +463,7 @@ function tray(){
     </div>
     <div id="tab-kropp" ${aktivFlik==='kropp'?'':'hidden'}>
       <div class="rad" data-k="farg"><span class="namn">Body<small>Färg</small></span><span class="val">${Object.entries(FARG).map(([k,v])=>`<button class="f" type="button" data-color="${k}" aria-label="${k}" aria-pressed="${G.bygg.farg===k}" style="background:${v[0]}"></button>`).join('')}</span></div>
+      <div class="rad" data-k="form"><span class="namn">Shape<small>Form</small></span><span class="val">${Object.entries(FORM).map(([k,sv])=>`<button class="mknapp" type="button" data-shape="${k}" aria-pressed="${(G.bygg.form||'round')===k}">${sv}</button>`).join('')}</span></div>
       <div class="rad" data-k="monster"><span class="namn">Pattern<small>Mönster</small></span><span class="val">${Object.entries(MONSTER).map(([k,sv])=>`<button class="mknapp" type="button" data-pattern="${k}" aria-pressed="${(G.bygg.monster||'plain')===k}">${sv}</button>`).join('')}</span></div>
       <div class="dellada">${KROPP_KNAPPAR.map(delBtn).join('')}</div>
     </div>
@@ -475,6 +483,7 @@ function bytFlik(t){
 
 function counts(){
   document.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===G.bygg.farg)));
+  document.querySelectorAll('[data-shape]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shape===(G.bygg.form||'round'))));
   document.querySelectorAll('[data-pattern]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pattern===(G.bygg.monster||'plain'))));
   document.querySelectorAll('[data-count]').forEach(b=>{
     const k=b.dataset.count;
@@ -519,6 +528,8 @@ $('byggare').onclick=e=>{
   if(tab){bytFlik(tab.dataset.tab);return}
   const c=e.target.closest('[data-color]');
   if(c&&!G.lost){builder.color(c.dataset.color);return}
+  const s=e.target.closest('[data-shape]');
+  if(s&&!G.lost){builder.shape(s.dataset.shape);return}
   const p=e.target.closest('[data-pattern]');
   if(p&&!G.lost){builder.pattern(p.dataset.pattern);return}
 };

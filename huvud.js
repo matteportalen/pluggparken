@@ -178,6 +178,8 @@ body.mph-mini #quit{display:none}
     // en avklarad runda (anropas av huvud.js när skärmen "result" visas, eller av en sida själv)
     runda(n){const m=myntLas(),nu=Date.now();if(nu-(m.senast||0)<15000)return 0;let f=n==null?6:n;if(m.dag!==idag()){f+=10;m.dag=idag();}
       m.m+=f;m.tj+=f;m.senast=nu;myntSpara(m);myntVisa(f);window.MPKonto&&MPKonto.puffa();return f;},
+    bonus(id,n){if(!id||!(n>0))return 0;const m=myntLas();if((m.bon||[]).includes(id))return 0;
+      m.m+=n;m.tj+=n;m.bon=[...(m.bon||[]),id].slice(-60);myntSpara(m);myntVisa(n);window.MPKonto&&MPKonto.puffa();return n;},
     kop(id,pris){const m=myntLas();if((m.kopt||[]).includes(id))return true;   // redan köpt: dra aldrig mynt två gånger
       if(m.m<pris)return false;m.m-=pris;m.kopt=[...new Set([...(m.kopt||[]),id])];myntSpara(m);const el=document.querySelector('.mph-m');if(el)el.textContent=m.m;return true;},
     spara:myntSpara};
@@ -196,6 +198,15 @@ body.mph-mini #quit{display:none}
     <span class="mph-title">${titel?`<span class="mph-sep">›</span> ${ikon?ikon+' ':''}${esc(titel)}`:''}</span>
     <span class="mph-right"><a class="mph-pet" href="${hem}#garderob" aria-label="Ditt djur och dina stjärnor">${pet}${namn?`<span class="mph-name">${esc(namn)}</span>`:''}<span>⭐&nbsp;<span class="mph-n">${MPStjarnor()}</span></span><span class="mph-mynt">🪙&nbsp;<span class="mph-m">${myntLas().m}</span></span></a><button class="mph-sok" aria-label="Sök övning" title="Sök (tryck /)">🔍</button><button class="mph-snd" aria-label="Ljud av eller på"></button><button class="mph-tema" aria-label="Byt mellan ljust och mörkt läge"></button></span>`;
   document.body.prepend(h);
+  // spara senaste besökta övningar (för "Fortsätt där du var" på startsidan)
+  try{
+    const rel=location.pathname.replace(/^\/+/, '').replace(/index\.html$/, '');
+    if(titel&&rel&&!/^(matte|svenska|no|so|engelska|fler|extra|ovriga|uppdrag|mittrum|larare|skriv-ut|integritet|flytta|varlden)\/?$/.test(rel)){
+      const s=JSON.parse(localStorage.getItem('mp-senast')||'[]').filter(x=>x&&x.u&&x.u!==rel);
+      s.unshift({u:rel,t:titel,i:ikon||'⭐'});
+      localStorage.setItem('mp-senast',JSON.stringify(s.slice(0,3)));
+    }
+  }catch(e){}
   // kom man hit från Pluggparken-världen (varlden/) finns en 🌍-knapp som går tillbaka dit
   try{if(sessionStorage.getItem('mp-fran-varlden')==='1'&&!/\/varlden\/?$/.test(location.pathname)){
     if(!document.getElementById('mph-varld-css')){const vs=document.createElement('style');vs.id='mph-varld-css';

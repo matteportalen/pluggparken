@@ -19,6 +19,7 @@ const SINGLE={mun:true,huvud:true,svans:true,glasogon:true,fluga:true};
 const SKIN={armar:true,ben:true,vingar:true,oron:true,svans:true};
 const MIRRORABLE={armar:true,vingar:true,oron:true,svans:true};
 const HUE={green:35,red:-70,blue:150,yellow:-15,purple:210,orange:-40,pink:245};
+const BODY={round:'body',tall:'body-tall',square:'body-square'};
 let uid=0;
 
 function imgFor(k,v){
@@ -27,14 +28,14 @@ function imgFor(k,v){
 }
 
 function defaults(m){
-  const out=[];
+  const out=[],f=m.form||'round',dx=f==='tall'?-5:f==='square'?3:0,topY=f==='tall'?12:f==='square'?18:15;
   const add=(k,x,y,v)=>out.push({id:++uid,k,x,y,v});
-  for(let i=0;i<(m.vingar||0);i++)add('vingar',i%2?84:16,38);
-  for(let i=0;i<(m.svans||0);i++)add('svans',80,73);
-  for(let i=0;i<(m.oron||0);i++)add('oron',i%2?72:28,25);
-  for(let i=0;i<(m.armar||0);i++)add('armar',i%2?82:18,46+Math.floor(i/2)*13);
-  for(let i=0;i<(m.ben||0);i++)add('ben',50+(i-(m.ben-1)/2)*13,84);
-  for(let i=0;i<(m.horn||0);i++)add('horn',50+(i-(m.horn-1)/2)*14,19);
+  for(let i=0;i<(m.vingar||0);i++)add('vingar',i%2?84+dx:16-dx,38);
+  for(let i=0;i<(m.svans||0);i++)add('svans',80+dx,73);
+  for(let i=0;i<(m.oron||0);i++)add('oron',i%2?72+dx:28-dx,f==='tall'?21:25);
+  for(let i=0;i<(m.armar||0);i++)add('armar',i%2?82+dx:18-dx,46+Math.floor(i/2)*13);
+  for(let i=0;i<(m.ben||0);i++)add('ben',50+(i-(m.ben-1)/2)*13,85);
+  for(let i=0;i<(m.horn||0);i++)add('horn',50+(i-(m.horn-1)/2)*14,topY+4);
   for(let i=0;i<(m.ogon||0);i++){
     const n=Math.min(m.ogon,3),row=Math.floor(i/3),nr=row?m.ogon-3:n;
     add('ogon',50+(i%3-(nr-1)/2)*13,41+row*12);
@@ -42,7 +43,7 @@ function defaults(m){
   if(m.glasogon)add('glasogon',50,41);
   if(m.mun)add('mun',50,64,m.mun);
   if(m.fluga)add('fluga',50,77);
-  if(m.huvud)add('huvud',50,15,m.huvud);
+  if(m.huvud)add('huvud',50,topY,m.huvud);
   return out;
 }
 
@@ -53,8 +54,9 @@ function partHTML(p,color,interactive=false,selected=false){
 }
 
 function picture(m,parts=defaults(m),interactive=false,selected=null){
-  const pat=m.monster&&m.monster!=='plain'?`<div class="monster-pattern ${m.monster}" aria-hidden="true"></div>`:'';
-  return `<div class="monster-art${interactive?' editable':''}" ${interactive?'tabindex="0" role="group" aria-label="Byggyta. Välj en del och tryck här, eller dra en del hit. Piltangenter flyttar vald del; Delete tar bort den."':'role="img" aria-label="Ditt byggda monster"'}><div class="monster-shadow"></div><img class="monster-body" src="bilder/body.webp" alt="" draggable="false" style="--hue:${HUE[m.farg]||0}deg">${pat}${parts.map(p=>partHTML(p,m.farg,interactive,p.id===selected)).join('')}</div>`;
+  const form=BODY[m.form]?m.form:'round',bf=`bilder/${BODY[form]}.webp`;
+  const pat=m.monster&&m.monster!=='plain'?`<div class="monster-pattern ${m.monster} ${form}" style="-webkit-mask-image:url(${bf});mask-image:url(${bf})" aria-hidden="true"></div>`:'';
+  return `<div class="monster-art${interactive?' editable':''}" ${interactive?'tabindex="0" role="group" aria-label="Byggyta. Välj en del och tryck här, eller dra en del hit. Piltangenter flyttar vald del; Delete tar bort den."':'role="img" aria-label="Ditt byggda monster"'}><div class="monster-shadow"></div><img class="monster-body ${form}" src="${bf}" alt="" draggable="false" style="--hue:${HUE[m.farg]||0}deg">${pat}${parts.map(p=>partHTML(p,m.farg,interactive,p.id===selected)).join('')}</div>`;
 }
 
 function mount(host,options){
@@ -69,7 +71,7 @@ function mount(host,options){
     options.changed(parts);
   }
   function snapshot(){
-    undo.push({parts:parts.map(p=>({...p})),farg:model.farg,monster:model.monster||'plain'});
+    undo.push({parts:parts.map(p=>({...p})),farg:model.farg,monster:model.monster||'plain',form:model.form||'round'});
     if(undo.length>30)undo.shift();
   }
   function render(){
@@ -203,6 +205,7 @@ function mount(host,options){
     render,remove,
     color(value){if(options.locked())return;snapshot();model.farg=value;sync();render()},
     pattern(value){if(options.locked())return;snapshot();model.monster=value;sync();render()},
+    shape(value){if(options.locked())return;snapshot();model.form=value;sync();render()},
     replace(newModel,newParts){
       if(options.locked())return;
       snapshot();
@@ -213,7 +216,7 @@ function mount(host,options){
     undo(){
       if(options.locked()||!undo.length)return;
       const old=undo.pop();
-      parts=old.parts;model.farg=old.farg;model.monster=old.monster||'plain';
+      parts=old.parts;model.farg=old.farg;model.monster=old.monster||'plain';model.form=old.form||'round';
       selected=null;clearChoice();sync();render();
     },
     destroy(){

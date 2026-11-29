@@ -34,3 +34,8 @@ Use case: stylized-concept. Transparent PNG game sprite for a children's build-a
 - **niv2.webp:** Orange monster med krona, glasögon och vingar på persikobakgrund (Nivå 2: Tre saker).
 - **niv3.webp:** Lila monster med glasögon som läser en bok på lavendelbakgrund (Nivå 3: Läs och bygg).
 - **niv4.webp:** Blått monster med horn, fluga och leksaksskiftnyckel på ljusblå bakgrund (Nivå 4: Fixa felet!).
+
+## Extra kroppsformer (29 nov 2026)
+
+- **body-tall.webp:** Tall slender lime-green furry monster torso matching `body.webp`, transparent WebP.
+- **body-square.webp:** Chunky cute rounded-square lime-green furry monster torso matching `body.webp`, transparent WebP.
