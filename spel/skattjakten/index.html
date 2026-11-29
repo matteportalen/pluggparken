@@ -620,6 +620,33 @@ function newGame(){
     if(!used.has(gx+","+gy)&&g[gy][gx]===0){put(gx,gy,{t:"foe",f:foeForBiome(biome[gy][gx]),bypass:true});foesLeft--;}
   }
 
+  // Fällor (1-2 per biom, på fria golvrutor utan objekt/start/mål)
+  const traps=[];
+  const trapKeys=new Set();
+  for(const [bm,kind] of [['skog','pendel'],['is','spikar'],['grotta','pil']]){
+    const cands=shuffle(free.filter(([x,y])=>{
+      if(biome[y][x]!==bm||used.has(x+","+y)||trapKeys.has(x+","+y))return false;
+      if(Math.hypot(x-st[0],y-st[1])<3)return false;
+      // Undvik två fällor bredvid varandra
+      if(traps.some(t=>Math.abs(t.x-x)+Math.abs(t.y-y)<3))return false;
+      if(kind==='pil'){
+        // Pilfälla behöver en vägg intill att skjuta ifrån
+        return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>g[y+dy]?.[x+dx]===1);
+      }
+      return true;
+    }));
+    const count=data.level===1?1:2;
+    for(const [tx,ty] of cands.slice(0,count)){
+      let dir=[1,0];
+      if(kind==='pil'){
+        const w=[[1,0],[-1,0],[0,1],[0,-1]].find(([dx,dy])=>g[ty+dy]?.[tx+dx]===1)||[1,0];
+        dir=[-w[0],-w[1]]; // skjuter UT från väggen
+      }
+      traps.push({x:tx,y:ty,kind,dir,phase:traps.length*1.15});
+      trapKeys.add(tx+","+ty);
+    }
+  }
+
   put(ex[0],ex[1],{t:"exit"});
   const look=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()));
   let total=0;Object.entries(objs).forEach(([k,o])=>{if(o.t!=="chest")return;const[cx,cy]=k.split(",").map(Number);const k2=Math.random()<.45?1:Math.random()<.73?2:3;o.items=[];
@@ -627,8 +654,9 @@ function newGame(){
   const steg=data.level===1?1:data.level===2?5:10,rund=v=>Math.max(steg,Math.round(v/steg)*steg);
   const tak=data.level===1?[15,6]:data.level===2?[90,30]:[900,300];
   const pris={nyckel:Math.min(tak[0],rund(total*.45)),lykta:Math.min(tak[1],rund(total*.13)),karta:Math.min(tak[1],rund(total*.16)),skor:Math.min(tak[1],rund(total*.1))};
-  G={n,g,biome,objs,look,th,sheet:sheetOf("grottan"),start:st,px:st[0],py:st[1],ax:st[0],ay:st[1],seen:Array.from({length:n},()=>Array(n).fill(false)),
+  G={n,g,biome,objs,look,th,sheet:sheetOf("grottan"),start:st,px:st[0],py:st[1],ax:st[0],ay:st[1],lastSafe:[st[0],st[1]],seen:Array.from({length:n},()=>Array(n).fill(false)),
      chests:Object.values(objs).filter(o=>o.t==="chest").length,found:0,loot:{},solved:0,firstTry:0,busy:false,over:false,anim:null,sparks:[],
+     traps,trapTime:0,trapLastNow:performance.now(),trapImmunity:0,trapWarned:false,
      R:5.4,bag:[],coins:0,owned:{},pris,shops,shop:shops[0],questSpots:D.quests,total,sold:0,walkQueue:[],curBiome:"skog",visitedBiomes:new Set(["skog"])};
   questSetup(free,used,put,d);Object.values(objs).filter(o=>o.t==='foe').slice(0,2).forEach(contextualObstacle);
   shops.forEach(([sx,sy])=>G.seen[sy][sx]=true);
@@ -648,10 +676,44 @@ function newGame(){
   }
   resize();hint(G.adventure.intro+" Tryck på golvet för att gå, och vrid kameran med ⟲ ⟳!",6000);
 }
+function trapPhase(tr,t){
+  const cyc=3.4, u=((t+tr.phase)%cyc+cyc)%cyc;
+  if(u<1.8)return{state:"safe",p:u/1.8};
+  if(u<2.5)return{state:"warn",p:(u-1.8)/0.7};
+  return{state:"active",p:(u-2.5)/0.9};
+}
+function trapAt(x,y){return G?.traps?.find(tr=>tr.x===x&&tr.y===y)||null;}
+function tickTraps(now){
+  if(!G||G.over||!G.traps?.length)return;
+  const dt=Math.min(0.1,(now-(G.trapLastNow||now))*0.001);
+  G.trapLastNow=now;
+  // Fällor pausar alltid när en matteruta/affär är öppen!
+  if(!$("dlg").hidden)return;
+  G.trapTime=(G.trapTime||0)+dt*(reduced()?0.65:1);
+  const tr=trapAt(G.px,G.py);
+  if(!tr){G.lastSafe=[G.px,G.py];return;}
+  if(now<(G.trapImmunity||0))return;
+  const st=trapPhase(tr,G.trapTime);
+  if(st.state==="active"){
+    G.trapImmunity=now+1300;
+    G.walkQueue=[];R3D?.setTarget(null);
+    window.Ljud&&Ljud.clonk&&Ljud.clonk();
+    R3D?.burst(G.px,G.py,0xff7b54);
+    const lost=Math.min(2,G.points||0);
+    if(lost){G.points-=lost;updHud();}
+    const [sx,sy]=G.lastSafe||G.start;
+    if(sx!==G.px||sy!==G.py){
+      G.anim={fx:G.px,fy:G.py,t0:now,ms:150};
+      G.px=sx;G.py=sy;
+    }
+    hint(lost?`Aj! Fällan knuffade tillbaka dig (−${lost} poäng). Vänta tills vägen är lugn!`:`Aj! Fällan knuffade tillbaka dig. Vänta tills vägen är lugn!`,2600);
+  }
+}
 function start3DLoop(){
   cancelAnimationFrame(raf3d);
   function tick(now){
     if(!G||G.over||$("game").hidden){raf3d=0;return;}
+    tickTraps(now);
     if(G.anim){
       const t=Math.min(1,(now-G.anim.t0)/G.anim.ms);
       const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
@@ -659,9 +721,16 @@ function start3DLoop(){
       if(t>=1){G.ax=G.px;G.ay=G.py;G.anim=null;arrive();}
     }
     if(!G.anim&&G.walkQueue&&G.walkQueue.length&&$("dlg").hidden&&!G.over){
-      const[nx,ny]=G.walkQueue.shift();
-      if(!G.walkQueue.length)R3D?.setTarget(null);
-      move(nx-G.px,ny-G.py,true);
+      const[nx,ny]=G.walkQueue[0];
+      const tr=trapAt(nx,ny);
+      if(tr&&trapPhase(tr,G.trapTime).state!=="safe"){
+        G.walkQueue=[];R3D?.setTarget(null);
+        if(!G.trapWarned){G.trapWarned=true;hint("Akta fällan! Vänta tills den lugnar sig och gå sedan över.",2800);}
+      }else{
+        G.walkQueue.shift();
+        if(!G.walkQueue.length)R3D?.setTarget(null);
+        move(nx-G.px,ny-G.py,true);
+      }
     }
     R3D?.render(now);
     raf3d=requestAnimationFrame(tick);

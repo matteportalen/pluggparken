@@ -279,6 +279,70 @@ function createFoeMesh(biome, worldObs) {
   return g;
 }
 
+function createTrapMesh(tr) {
+  const g = new THREE.Group();
+  const warnMat = new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.14, side: THREE.DoubleSide });
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.86), warnMat);
+  plate.rotation.x = -Math.PI / 2; plate.position.y = 0.018;
+  g.add(plate);
+
+  if (tr.kind === 'pendel') {
+    // 🌲 Skogsruinen: svängande träpendel i en ställning över stigen
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6f472a, roughness: 0.8 });
+    const band = new THREE.MeshStandardMaterial({ color: 0x3b4454, roughness: 0.5, metalness: 0.4 });
+    const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 1.55, 6), wood); pL.position.set(-0.44, 0.77, 0);
+    const pR = pL.clone(); pR.position.x = 0.44;
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.10, 0.12), wood); beam.position.set(0, 1.54, 0);
+    const pivot = new THREE.Group(); pivot.position.set(0, 1.52, 0);
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.05, 5), band); rope.position.y = -0.52;
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.52, 8), wood); log.rotation.x = Math.PI / 2; log.position.y = -1.08;
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.10, 8), band); ring.rotation.x = Math.PI / 2; ring.position.y = -1.08;
+    pivot.add(rope, log, ring);
+    pivot.rotation.z = 0.95;
+    g.add(pL, pR, beam, pivot);
+    g.userData = { tr, warnMat, pivot };
+  } else if (tr.kind === 'spikar') {
+    // ❄️ Frostborgen: fyra iskristall-spikar som skjuter upp ur golvplattan
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.05, 0.82), new THREE.MeshStandardMaterial({ color: 0x6e9bc2, roughness: 0.45 }));
+    base.position.y = 0.02;
+    const spikesGrp = new THREE.Group();
+    const spikeM = new THREE.MeshStandardMaterial({ color: 0x9cecff, emissive: 0x2a88c4, emissiveIntensity: 0.55, roughness: 0.15 });
+    for (const [sx, sz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.62, 5), spikeM);
+      sp.position.set(sx, 0.31, sz);
+      spikesGrp.add(sp);
+    }
+    spikesGrp.position.y = -0.58;
+    g.add(base, spikesGrp);
+    g.userData = { tr, warnMat, spikesGrp };
+  } else {
+    // 🔥 Fackelgrottan: pilfälla i angränsande vägg + glödande eldpil
+    const [dx, dy] = tr.dir || [1, 0];
+    const ang = Math.atan2(dx, dy);
+    const holder = new THREE.Group();
+    holder.rotation.y = ang;
+    const stone = new THREE.MeshStandardMaterial({ color: 0x454e66, roughness: 0.8 });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.36, 0.18), stone);
+    box.position.set(0, 0.48, -0.46);
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xff9f43 });
+    const eye = new THREE.Mesh(new THREE.CircleGeometry(0.08, 10), glowMat);
+    eye.position.set(0, 0.48, -0.36);
+    const arrow = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.52, 6), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+    shaft.rotation.x = Math.PI / 2;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 6), new THREE.MeshBasicMaterial({ color: 0xff6b35 }));
+    tip.rotation.x = Math.PI / 2; tip.position.z = 0.30;
+    arrow.add(shaft, tip);
+    arrow.position.set(0, 0.48, -0.40);
+    arrow.visible = false;
+    holder.add(box, eye, arrow);
+    g.add(holder);
+    g.userData = { tr, warnMat, glowMat, arrow };
+  }
+  g.position.set(tr.x, 0, tr.y);
+  return g;
+}
+
 class Skatt3D {
   constructor(stageEl, onTileClick) {
     this.stageEl = stageEl;
@@ -316,6 +380,7 @@ class Skatt3D {
     this.worldGroup = new THREE.Group();
     this.scene.add(this.worldGroup);
     this.objMeshes = new Map();
+    this.trapMeshes = [];
     this.dying = [];
     this.torches = [];
     this.particles = [];
@@ -397,6 +462,7 @@ class Skatt3D {
     // Rensa gammal värld
     while (this.worldGroup.children.length) this.worldGroup.remove(this.worldGroup.children[0]);
     this.objMeshes.clear();
+    this.trapMeshes = [];
     this.dying = [];
     this.torches = [];
     this.particles = [];
@@ -566,6 +632,13 @@ class Skatt3D {
 
     this.curLook.set(G.ax, 0.2, G.ay);
     this.curCam.set(G.ax + 2.6, 12.2, G.ay + 8.6);
+    if (G.traps && G.traps.length) {
+      for (const tr of G.traps) {
+        const tm = createTrapMesh(tr);
+        this.worldGroup.add(tm);
+        this.trapMeshes.push(tm);
+      }
+    }
     this.syncObjects();
   }
 
@@ -669,6 +742,46 @@ class Skatt3D {
     const wantTorch = cfg.torchI * (G.owned.lykta ? 1.45 : 1) + flicker;
     this.playerLight.intensity += (wantTorch - this.playerLight.intensity) * 0.15;
     this.playerLight.distance = G.owned.lykta ? 12.5 : 8.2;
+
+    // Animera fällor (synkade med G.trapTime så de pausar när matterutan är öppen)
+    const tt = G.trapTime || 0;
+    for (const tm of this.trapMeshes) {
+      const u = tm.userData, tr = u.tr;
+      tm.visible = G.seen[tr.y]?.[tr.x] || G.owned.karta;
+      const cyc = 3.4, ph = ((tt + tr.phase) % cyc + cyc) % cyc;
+      const state = ph < 1.8 ? 'safe' : ph < 2.5 ? 'warn' : 'active';
+      const p = state === 'safe' ? ph / 1.8 : state === 'warn' ? (ph - 1.8) / 0.7 : (ph - 2.5) / 0.9;
+
+      if (state === 'safe') {
+        u.warnMat.color.setHex(0xffd166);
+        u.warnMat.opacity = 0.08;
+      } else if (state === 'warn') {
+        u.warnMat.color.setHex(0xffb703);
+        u.warnMat.opacity = 0.28 + Math.sin(p * Math.PI * 6) * 0.14;
+      } else {
+        u.warnMat.color.setHex(0xff595e);
+        u.warnMat.opacity = 0.42;
+      }
+
+      if (tr.kind === 'pendel' && u.pivot) {
+        if (state === 'safe') u.pivot.rotation.z = 0.95;
+        else if (state === 'warn') u.pivot.rotation.z = 0.95 + Math.sin(p * Math.PI * 8) * 0.08;
+        else u.pivot.rotation.z = Math.cos(p * Math.PI * 2) * 0.95; // sveper fram och tillbaka genom mitten!
+      } else if (tr.kind === 'spikar' && u.spikesGrp) {
+        if (state === 'safe') u.spikesGrp.position.y = -0.58;
+        else if (state === 'warn') u.spikesGrp.position.y = -0.46 + Math.sin(p * Math.PI * 6) * 0.03;
+        else u.spikesGrp.position.y = -0.58 + Math.sin(p * Math.PI) * 0.62;
+      } else if (tr.kind === 'pil' && u.arrow) {
+        if (state === 'active') {
+          u.arrow.visible = true;
+          u.arrow.position.z = -0.42 + p * 1.15;
+          u.glowMat.color.setHex(0xff595e);
+        } else {
+          u.arrow.visible = false;
+          u.glowMat.color.setHex(state === 'warn' ? 0xffe066 : 0x6b4b3e);
+        }
+      }
+    }
 
     // Animera facklor, broar, portaler, altare, fiender och kistor
     for (const f of this.torches) {
