@@ -202,8 +202,16 @@ body.mph-mini #quit{display:none}
       vs.textContent='.mph .mph-varld{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 12px;border-radius:999px;background:#1E9E5E;color:#fff;font-weight:800;font-size:.95rem;box-shadow:0 2px 0 rgba(0,0,0,.25);white-space:nowrap}.mph .mph-varld:active{transform:translateY(2px)}.mph-varld em{font-style:normal}@media(max-width:560px){.mph-varld em{display:none}}';document.head.appendChild(vs);}
     const va=document.createElement('a');va.className='mph-varld';va.href=hem+'varlden/';va.setAttribute('aria-label','Tillbaka till Pluggparken-världen');va.innerHTML='🏝️<em>Världen</em>';
     const hr=h.querySelector('.mph-right');if(hr)hr.prepend(va);}}catch(e){}
-  // kom man hit från ett uppdrag (uppdrag/, QR-koden från läraren) finns en lila 📋-knapp tillbaka till listan, även under räknandet
-  try{const up=sessionStorage.getItem('mp-uppdrag');if(up&&/\/uppdrag\/#/.test(up)&&!/\/uppdrag\/?$/.test(location.pathname)){
+  // uppdrag från läraren (uppdrag/): lila 📋-knapp i baren — både under pågående session (sessionStorage)
+  // och från sparade/synkade ej klara uppdrag (localStorage, matteportalen-uppdrag) så att baren räcker utan ruta på startsidan
+  try{let up=sessionStorage.getItem('mp-uppdrag');
+    if(!(up&&/\/uppdrag\/#/.test(up))){up='';
+      const d=JSON.parse(localStorage.getItem('matteportalen-uppdrag')||'{}'),nu=Date.now();
+      const akt=Object.values(d).map(p=>{if(!p||!p.kod)return null;const slut=p.slut||((p.tid||p.sedd||0)+7*864e5);if(slut<nu)return null;
+        const n=((new URLSearchParams(p.kod).get('o'))||'').split('~').filter(Boolean).length,k=(p.klar||[]).filter(i=>i<n).length;
+        return n&&k<n?{p,n,k}:null;}).filter(Boolean).sort((a,b)=>(b.p.sedd||0)-(a.p.sedd||0));
+      if(akt.length===1)up=hem+'uppdrag/#'+akt[0].p.kod;else if(akt.length>1)up=hem+'uppdrag/';}
+    if(up&&!/\/uppdrag\/?$/.test(location.pathname)){
     if(!document.getElementById('mph-upp-css')){const us=document.createElement('style');us.id='mph-upp-css';
       us.textContent='.mph .mph-upp{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:999px;background:#7B61FF;color:#fff;font-weight:800;font-size:.98rem;box-shadow:0 3px 0 #4B36B8;white-space:nowrap;text-decoration:none}.mph .mph-upp:active{transform:translateY(2px);box-shadow:0 1px 0 #4B36B8}.mph-upp i{font-style:normal;font-size:1.15rem}.mph-upp .k{display:none}.mph.has-upp .mph-title{display:none}.mph.mini.has-upp .mph-title{display:none}@media(max-width:560px){.mph-upp .l{display:none}.mph-upp .k{display:inline}.mph .mph-upp{padding:0 11px}}@media(max-width:430px){.mph.has-upp .mph-pet{display:none}}@media(max-width:340px){.mph-upp .k{display:none}}@media print{.mph-upp{display:none}}';
       document.head.appendChild(us);}
