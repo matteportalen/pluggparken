@@ -30,7 +30,7 @@ const IDX=[
  ['index.html#garderob','Garderoben','Köp kläder och saker till ditt djur','👗','kläder hatt djur mynt klistermärken stjärnor','Matte'],
  ['spel/','Spelhörnan','Spel där man räknar för att vinna','🎮','spel alla spel','Matte'],
  ['verktyg/','Verktygslådan','Verktyg att räkna och visa med','🧰','verktyg material laborativt','Matte'],
- ['spel/skattjakten/','Skattjakten','Labyrint med textuppgifter och skatter','🗺️','labyrint skatt kista affär nyckel','Spelhörnan'],
+ ['spel/skattjakten/','Skattjakten','3D-äventyr med runlås, tre världar och skatter','🗺️','labyrint skatt kista affär nyckel 3d runlås','Spelhörnan'],
  ['rutjakten/','Rutjakten','Hitta de tre talen som hör ihop i varje ruta','🟩','kors ruta addition multiplikation tid femhörning rutnät','Spelhörnan'],
  ['spel/kulbanan/','Kulbanan','Skjut svaret dit där tre kulor blir samma tal','🔺','kulor pyramid skjuta tabeller zuma','Spelhörnan'],
  ['spel/tradgard/','Trädgårdsvakten','Placera djur i trädgården och stoppa slemmen: räkna ut skada, hälsa och omgångar','🌻','plants vs zombies försvar strategi multiplikation division uttryck skada tabeller','Spelhörnan'],
