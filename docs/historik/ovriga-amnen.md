@@ -180,3 +180,14 @@ Nivåer, rättningsregler, Philippas ljud och `mattespel-varkatten-v1` behålls.
 Engelska ord: djur, saker, kroppsdelar och mat ersatta via gemensam bildmappning. Även startbild och ämneskort uppdaterade. Testat bildval och rättning. Gemensamt bibliotek: 52 WebP-bilder i `bilder/illustrationer/`, källor och fulla promptar i `PROMPTS.md`; `illustrationer.js/css` kopplar bild till föremål. Användarens godkända äpple och sked är stilreferenser.
 
 Validering: `skript/test-illustrationer.cjs` passerar på 390×844 och 1200×844; bildladdning, skärmbilder och skriptsyntax kontrollerade. Scrolljämförelse mot HEAD med samma slumpfrö i 375×667 och 1200×760: oförändrad höjd på alla fyra sidor, ingen horisontell overflow. Engelska/Flyta 0/0 px, Bråk 155/40 px, Ordgömman 163/30 px.
+
+
+## 29 november 2026 – Monsterfabriken: kortbilder, nya delar, Nivå 4 och Fri verkstad
+
+Utvecklade Monsterfabriken för högre omspelbarhet och rikare engelskt ordförråd:
+- **Nivåkorten:** Fyra nya målade kortbilder (`niv1.webp`–`niv4.webp`) i samma gouache/plysch-stil som monstret; 4 kolumner på dator och 2×2 på mobil.
+- **Nya delar (9 transparenta WebP-sprites i samma stil):** vingar (`wing.webp`), svans (`tail.webp`), öron (`ear.webp`), ledsen mun (`mouth-sad.webp`), förvånad mun (`mouth-surprised.webp`), hatt (`hat.webp`), krona (`crown.webp`), glasögon (`glasses.webp`), fluga (`bowtie.webp`), samt mönster på kroppen (`spots`/`stripes` maskade mot `body.webp`). Dellådan delad i två flikar (`Kropp & delar` och `Saker & mun`) med röd felprick på den inaktiva fliken vid rättning.
+- **Nivå 4: Fixa felet!** Ett slumpat färdigt monster med 3 fel att rätta (både ta bort och lägga till). Uppdaterade `delar.js`.
+- **Fri monsterverkstad & Mina monster:** Bygg fritt, slumpa monster, lyssna på live-beskrivning på engelska och spara upp till 12 monster i `data.galleri` (samma sparnyckel `mattespel-monsterfabriken-v1`).
+- **Nya ElevenLabs-meningar:** 18 nya meningar (m29–m46) samlade i `manus/monster-manus-nytt.txt` för senare inspelning; tills vidare används `speechSynthesis` (`en-GB`) som reserv medan `m1`–`m28` spelar Philippas mp3-filer.
+- Testat med `node --check` och Playwright i 1200×844 och 390×844 (startskärm, alla 4 nivåer, Fri verkstad, flikar, mönster, nya delar, galleri, noll konsolfel och noll horisontell overflow; skärmbilder visuellt granskade och putsade).
