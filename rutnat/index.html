@@ -189,7 +189,21 @@ const NIV=[null,
   {namn:"Liten karta",txt:"Rutor som A1 och C3. Bokstaven först, sedan siffran.",col:"#2BB673",n:5,typer:["grav","grav","grav","grav","grav","las","las","las"]},
   {namn:"Stor karta",txt:"Fler rutor, och vägar att gå.",col:"#FF9F43",n:7,typer:["grav","grav","grav","las","las","vag","vag","vag"]},
   {namn:"Koordinater",txt:"Två tal, som (3, 5). Först åt sidan, sedan uppåt.",col:"#7B61FF",n:8,pkt:true,typer:["grav","grav","grav","grav","las","las","vag","vag"]}];
-const SKATTER=["💎","👑","🗝️","🏆","💰","⭐","🔔","🍎"],DEKO=["🌴","⛰️","🌊","🪨","🌵","🌲"];
+const SKATTER=[
+  {src:"bilder/gem.webp",alt:"diamanten"},
+  {src:"../monsterfabriken/bilder/crown.webp",alt:"kronan"},
+  {src:"../bilder/illustrationer/key.webp",alt:"nyckeln"},
+  {src:"bilder/chest.webp",alt:"skattkistan"},
+  {src:"../bilder/illustrationer/coin.webp",alt:"guldmyntet"},
+  {src:"../bilder/illustrationer/star.webp",alt:"stjärnan"},
+  {src:"../bilder/illustrationer/flag.webp",alt:"flaggan"},
+  {src:"../bilder/illustrationer/apple.webp",alt:"äpplet"}
+];
+const DEKO=[
+  "bilder/palm.webp","bilder/mountain.webp","bilder/pine.webp",
+  "../bilder/illustrationer/flower.webp","../bilder/illustrationer/log.webp","../bilder/illustrationer/leaf.webp"
+];
+const FLAGG={src:"../bilder/illustrationer/flag.webp",alt:"flaggan"};
 const BOK="ABCDEFGH";
 const kodX=(x,N)=>N.pkt?String(x):BOK[x],kodY=(y,N)=>N.pkt?String(y):String(y+1);
 const kod=(p,N)=>N.pkt?`(${p[0]}, ${p[1]})`:BOK[p[0]]+(p[1]+1);
@@ -204,7 +218,7 @@ function gorRunda(lvl){const N=NIV[lvl],m=max(N),tagna=[],ny=(lo)=>{let p;do{p=[
 function stegText(d){const a=Math.abs(d[0]),b=Math.abs(d[1]);return [`${a} steg åt ${d[0]>0?"höger":"vänster"}`,`${b} steg ${d[1]>0?"uppåt":"nedåt"}`];}
 function fragaHtml(T,N){const k=`<b class="kod">${kod(T.mal,N)}</b>`;
   if(T.typ==="grav")return N.pkt?`Skatten ligger på ${k}. Sätt krysset där!`:`Skatten ligger i ${k}. Var ska vi gräva?`;
-  if(T.typ==="las")return `Var ligger ${T.sak}?`;
+  if(T.typ==="las")return `Var ligger ${T.sak.alt} <img src="${T.sak.src}" alt="" style="height:1.45em;width:1.45em;object-fit:contain;vertical-align:-.32em">?`;
   const [a,b]=stegText(T.d);return `${djurNamn(true)} står ${N.pkt?"på":"i"} ${kod(T.start,N)}. Gå <b>${a}</b> och <b>${b}</b>. Var hamnar ${djurNamn()}?`;}
 function forklara(T,N){const p=T.mal;
   if(T.typ==="vag"){const [a,b]=stegText(T.d);return `${a}, sedan ${b}: ${kod(p,N)}.`;}
@@ -218,14 +232,14 @@ function rita(o){o=o||{};const N=G.N,n=N.n,c=cs(N),top=BOT-n*c;let g="";
   /* band: den kolumn och rad som ledtråden lyfter fram */
   if(o.bx!=null)g+=N.pkt?`<rect class="band ny" x="${KL+o.bx*c-7}" y="${top-6}" width="14" height="${n*c+12}" rx="7"/>`:`<rect class="band ny" x="${KL+o.bx*c}" y="${top}" width="${c}" height="${n*c}"/>`;
   if(o.by!=null)g+=N.pkt?`<rect class="band ny" x="${KL-6}" y="${BOT-o.by*c-7}" width="${n*c+12}" height="14" rx="7"/>`:`<rect class="band ny" x="${KL}" y="${BOT-(o.by+1)*c}" width="${n*c}" height="${c}"/>`;
-  (G.deko||[]).forEach(d=>{const [x,y]=mitt(d.p,{n,pkt:false});g+=`<text class="deko" x="${x}" y="${y+c*.2}" font-size="${c*.5}" text-anchor="middle">${d.e}</text>`;});
+  (G.deko||[]).forEach(d=>{const [x,y]=mitt(d.p,{n,pkt:false}),sz=c*.64;g+=`<image class="deko" href="${d.e}" x="${x-sz/2}" y="${y-sz/2}" width="${sz}" height="${sz}" preserveAspectRatio="xMidYMid meet"/>`;});
   for(let i=0;i<=n;i++){const ax=N.pkt&&i===0;g+=`<line class="rl${ax?" ax":""}" x1="${KL+i*c}" y1="${top}" x2="${KL+i*c}" y2="${BOT}"/><line class="rl${ax?" ax":""}" x1="${KL}" y1="${BOT-i*c}" x2="${KL+n*c}" y2="${BOT-i*c}"/>`;}
   const etik=(v,ax)=>{const hl=(ax==="x"?o.bx:o.by)===v,t=ax==="x"?kodX(v,N):kodY(v,N),x=ax==="x"?(N.pkt?KL+v*c:KL+(v+.5)*c):KL-18,y=ax==="x"?BOT+24:(N.pkt?BOT-v*c:BOT-(v+.5)*c)+6;
     return (hl?`<circle class="ny" cx="${x}" cy="${y-6}" r="12" fill="#E58A1F"/>`:"")+`<text class="rt${n>6?" s":""}${hl?" hl":""}" x="${x}" y="${y}">${t}</text>`;};
   for(let v=0;v<=max(N);v++)g+=etik(v,"x")+etik(v,"y");
   (o.hal||[]).forEach(p=>{const [x,y]=mitt(p,N);g+=`<g opacity=".8"><circle cx="${x}" cy="${y}" r="${N.pkt?7:c*.2}" fill="#D9A46A"/><text x="${x}" y="${y+4}" font-size="11" font-weight="800" text-anchor="middle" fill="#7A4B16" font-family="Baloo 2, sans-serif">${N.pkt?"":""}</text></g>`;});
   if(o.vag){const [a,b,d]=o.vag.map(p=>mitt(p,N));g+=`<path class="ny" d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}${d?`L${d[0]} ${d[1]}`:""}" fill="none" stroke="#3D5AFE" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>`;}
-  (o.saker||[]).forEach(s=>{const [x,y]=mitt(s.p,N),fs=N.pkt?c*.62:c*.58;if(N.pkt)g+=`<circle cx="${x}" cy="${y}" r="5" fill="#5A4518"/>`;g+=`<text class="${s.pop?"pop":""}" x="${x}" y="${y+fs*.36-(N.pkt?fs*.62:0)}" font-size="${fs}" text-anchor="middle">${s.e}</text>`;});
+  (o.saker||[]).forEach(s=>{const [x,y]=mitt(s.p,N),sz=N.pkt?c*.74:c*.72,cy=N.pkt?y-sz*.56:y;if(N.pkt)g+=`<circle cx="${x}" cy="${y}" r="5" fill="#5A4518"/>`;g+=`<image class="${s.pop?"pop":""}" href="${s.e.src}" x="${x-sz/2}" y="${cy-sz/2}" width="${sz}" height="${sz}" preserveAspectRatio="xMidYMid meet"/>`;});
   if(o.kryss){const [x,y]=mitt(o.kryss,N),r=N.pkt?9:c*.22,col=o.krF||"#E5484D";g+=`<g class="pop"><path d="M${x-r} ${y-r}L${x+r} ${y+r}M${x+r} ${y-r}L${x-r} ${y+r}" stroke="${col}" stroke-width="${N.pkt?5:6}" stroke-linecap="round"/></g>`;}
   $("rut").innerHTML=`<svg class="rut" viewBox="0 0 ${VW} ${VW}" role="img" aria-label="Karta med rutnät">${g}</svg>`;}
 function stallDjur(p,direkt){const N=G.N,d=$("djur"),[x,y]=mitt(p,N);d.style.width=(Math.min(cs(N)*.86,70)/VW*100)+"%";if(direkt){d.style.transition="none";}d.style.left=(x/VW*100)+"%";d.style.top=(y/VW*100)+"%";if(direkt){void d.offsetWidth;d.style.transition="";}}
@@ -289,7 +303,7 @@ function klar(){if(!G||G.last)return;const T=G.T,N=G.N,k=$("karta"),svar=T.typ==
   const vag=T.typ==="vag"?[T.start,[T.start[0]+T.d[0],T.start[1]],T.mal]:null;
   if(lika(svar,T.mal)){k.classList.remove("fel","skaka");k.classList.add("ratt");ljud("ok");
     if(T.typ==="las"){$("visa").className="visa ratt";G.last=true;ritaSvar();ritaNu({bx:T.mal[0],by:T.mal[1]});}
-    else if(T.typ==="vag"){ritaNu({kryss:null,vag,saker:[{p:T.mal,e:"🚩",pop:true}]});gaVagen();}
+    else if(T.typ==="vag"){ritaNu({kryss:null,vag,saker:[{p:T.mal,e:FLAGG,pop:true}]});gaVagen();}
     else ritaNu({kryss:null,saker:[{p:T.mal,e:T.sak,pop:true}]});
     fb("Rätt! ✓ "+forklara(T,N),"ratt");avsluta();return;}
   G.felNu=true;ljud("bad");k.classList.remove("skaka");void k.offsetWidth;k.classList.add("fel","skaka");
@@ -301,7 +315,7 @@ function klar(){if(!G||G.last)return;const T=G.T,N=G.N,k=$("karta"),svar=T.typ==
     ritaNu({bx:T.mal[0]});fb(bytt?`Det där är ${kod(svar,N)}. Du bytte plats på dem: ${N.pkt?"första talet":"bokstaven"} är åt sidan.`:`Det där är ${kod(svar,N)}. Börja åt sidan: gå till ${kodX(T.mal[0],N)}. Gå sedan uppåt till ${kodY(T.mal[1],N)}.`,"fel");return;}
   /* andra felet: visa svaret, uppgiften kommer tillbaka sist */
   if(T.typ==="las"){G.inp=T.mal.slice();G.last=true;$("visa").className="visa ratt";ritaSvar();ritaNu({bx:T.mal[0],by:T.mal[1]});}
-  else if(T.typ==="vag"){G.hal.push(svar);ritaNu({kryss:null,vag,saker:[{p:T.mal,e:"🚩",pop:true}]});gaVagen();}
+  else if(T.typ==="vag"){G.hal.push(svar);ritaNu({kryss:null,vag,saker:[{p:T.mal,e:FLAGG,pop:true}]});gaVagen();}
   else{G.hal.push(svar);ritaNu({kryss:null,bx:T.mal[0],by:T.mal[1],saker:[{p:T.mal,e:T.sak,pop:true}]});}
   fb(`Titta: ${forklara(T,N)}`,"fel");igenSist();avsluta();}
 $("klar").onclick=klar;$("nasta").onclick=nasta;
