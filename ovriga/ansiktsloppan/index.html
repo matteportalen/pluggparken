@@ -75,7 +75,14 @@ ol.steps li::before{content:counter(s);width:34px;height:34px;border-radius:50%;
 input[type=range]{width:100%;accent-color:var(--rose);height:30px}
 .chk{display:inline-flex;gap:8px;align-items:center;font-weight:700;cursor:pointer}
 .chk input{width:22px;height:22px;accent-color:var(--rose)}
-select{font:inherit;font-weight:700;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 10px;min-height:44px}
+select{font:inherit;font-weight:700;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 10px;min-height:44px;max-width:100%}
+.munval{max-width:520px;margin:10px auto 6px;text-align:center}
+.munval-h{font-size:.9rem;font-weight:800;color:var(--muted);margin-bottom:6px}
+.munval-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.munbtn{background:var(--card);border:3px solid transparent;border-radius:16px;padding:6px 6px 8px;box-shadow:0 3px 0 var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:.9rem;min-height:48px}
+.munbtn img{width:56px;height:56px;border-radius:12px;object-fit:cover;display:block}
+.munbtn.on{background:#FFF4CC;border-color:var(--gold);box-shadow:0 3px 0 #E0BC4A}
+.munbtn:active{transform:translateY(2px)}
 .sw{display:flex;gap:8px;justify-content:center;margin-top:10px}
 .sw button{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
 .sw button.on{box-shadow:0 0 0 3px var(--ink)}
@@ -134,6 +141,7 @@ details.fb img{width:100%;max-width:420px;border:2px solid var(--line);border-ra
   </div>
   <div class="stage"><canvas id="ed" width="640" height="640" aria-label="Förhandsvisning av bilden"></canvas></div>
   <p class="hint" id="edhint"></p>
+  <div class="munval" id="munval" hidden><div class="munval-h">Välj en färdig mun (eller ta foto på din egen nedan)</div><div class="munval-g" id="munGrid" role="group" aria-label="Välj färdig mun"></div></div>
   <div id="swapBox" hidden style="text-align:center;margin:6px 0 10px"><label for="insMode" style="font-weight:800">Insidan visar: </label><select id="insMode"><option value="both">Min mun + färdig bild (hjärna, tänder, tunga)</option><option value="own">Bara min egen mun (som förut)</option><option value="pre">Bara den färdiga bilden</option></select><label class="chk" for="swapInt" id="swapLbl" style="margin-top:6px"><input type="checkbox" id="swapInt">Byt plats mellan de två öppningarna</label></div>
   <label class="ctl" for="zoom">Zooma <input type="range" id="zoom" min="0.4" max="8" step="0.01" value="1"><output id="zoomv">1,0×</output></label>
   <label class="ctl" for="hsize" id="hsizeBox" hidden>Huvud <input type="range" id="hsize" min="0.12" max="0.5" step="0.005" value="0.32"><output id="hsizev"></output></label>
@@ -275,10 +283,24 @@ function sample(kind){
   g.fillStyle='rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(300,282,40,9,0,0,7); g.fill();
   return c;
 }
-var munImg=null;
-(function(){var im=new Image();im.onload=function(){munImg=im;if(layers&&layers.int&&layers.int.sample){layers.int.img=im;update()}};im.src='mun.jpg';})();
-function mk(kind){return {img:(kind==='int'&&munImg)?munImg:sample(kind),sample:true,x:0,y:0,zoom:1,rot:0,flip:false,kind:kind}}
-layers={ext:mk('ext'),int:mk('int')};
+var MUNNAR=[['fin','Fin','mun.jpg'],['tokig','Tokig','mun-tokig.jpg'],['sliten','Sliten','mun-sliten.jpg'],['vampyr','Vampyr','mun-vampyr.jpg'],['monster','Monster','mun-monster.jpg'],['robot','Robot','mun-robot.jpg']];
+var munVal='fin', munCache={};
+function laddaMun(id,cb){
+  var post=MUNNAR.find(function(x){return x[0]===id})||MUNNAR[0];
+  if(munCache[post[0]]){if(cb)cb(munCache[post[0]]);return;}
+  var im=new Image();
+  im.onload=function(){munCache[post[0]]=im;if(cb)cb(im)};
+  im.src=post[2];
+}
+function mk(kind,mid){
+  if(kind==='int'){
+    var id=mid||munVal||'fin';
+    return {img:munCache[id]||sample('int'),sample:true,munId:id,x:0,y:0,zoom:1,rot:0,flip:false,kind:'int'};
+  }
+  return {img:sample(kind),sample:true,x:0,y:0,zoom:1,rot:0,flip:false,kind:kind};
+}
+layers={ext:mk('ext'),int:mk('int','fin')};
+laddaMun('fin',function(im){if(layers&&layers.int&&layers.int.sample&&layers.int.munId==='fin'){layers.int.img=im;update()}});
 var cur='ext';
 
 /* ---------- tecknad mun (ritas på utsidans bild innan paint) ---------- */
@@ -495,6 +517,8 @@ function syncCtl(){
   var hs=cur==='ext'&&!!layers.ext.pts;$('hsizeBox').hidden=!hs;$('fishBox').hidden=!hs;$('fishv').textContent=fish>0?Math.round(fish*100)+' %':'Av';$('hsizeHint').hidden=!hs;
   if(hs){$('hsize').value=layers.ext.abst;$('hsizev').textContent=layers.ext.abst<.2?'Hela':layers.ext.abst>.38?'Nära':'';}
   $('swapBox').hidden=cur!=='int';
+  $('munval').hidden=cur!=='int';
+  if($('munGrid'))[].forEach.call($('munGrid').children,function(b){var on=!!(layers.int.sample&&layers.int.img&&layers.int.munId===b.dataset.mun);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
   $('eFit').textContent=cur==='ext'?'🎯 Peka ut ögon och mun':'🎯 Peka ut munnen';
   $('mouthbox').hidden=cur!=='ext';
   ['ext','int'].forEach(function(k){$('tab-'+k).setAttribute('aria-selected',String(k===cur))});
@@ -523,6 +547,15 @@ $('guides').onchange=update;
 $('swapInt').onchange=function(){swapInt=this.checked;update()};
 $('insMode').onchange=function(){insMode=this.value;$('swapLbl').style.display=insMode==='both'?'':'none';update()};
 $('clear').onclick=function(){var L=layers[cur];if(L.img){L.img=null;L.sample=false}else{layers[cur]=mk(cur)}syncCtl();update()};
+
+/* munväljare på fliken Insida */
+$('munGrid').innerHTML=MUNNAR.map(function(m){return '<button type="button" class="munbtn" data-mun="'+m[0]+'" aria-pressed="false"><img src="'+m[2]+'" alt="" loading="lazy"><span>'+m[1]+'</span></button>'}).join('');
+$('munGrid').onclick=function(e){
+  var b=e.target.closest('[data-mun]');if(!b)return;
+  var id=b.dataset.mun;munVal=id;
+  layers.int=mk('int',id);syncCtl();update();
+  laddaMun(id,function(im){if(layers.int.sample&&layers.int.munId===id){layers.int.img=im;update()}});
+};
 
 /* mun-val */
 $('msw').innerHTML=MCOL.map(function(c,i){return '<button type="button" data-c="'+c+'" style="background:'+c+'" aria-label="Färg '+(i+1)+'" class="'+(c===mouth.color?'on':'')+'"></button>'}).join('');
