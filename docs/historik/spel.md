@@ -468,3 +468,11 @@ Verifiering: 400 seedade spel genom alla fem världar, uttryckens värden, stabi
 
 ## Sagoriket: första banan i varje värld öppen (18 nov 2026)
 - `upplast(vid,nr)` = `nr===0` eller föregående bana klar. Tidigare krävdes förra världens bana 6 för bana 1. Testat i Playwright mobil och dator: alla sex bana 1 öppna och startar.
+
+
+## 30 november 2026 – Skattjakten (Steg 1): öar, klyftor, broar och höjdnivåer
+
+Ersatte den igenmurade kub-kvadraten i `spel/skattjakten/` med en öppen Dungeons-inspirerad banform av organiska platåer, klyftor, broar och flera höjdnivåer:
+- **`makeDungeon` (`spel/skattjakten/index.html`):** ritar rundade, oregelbundna öar (`island`) sammanbundna av smala broar (`tileKind = 'bridge'`) över öppna klyftor (`tileKind = 'chasm'`), med enstaka dramatiska klippor/ruinväggar (`'cliff'`) främst längs bakkanterna. Tre höjdskiftande zoner (`elev`): Skogsruinen (0.0 → 0.35), Frostborgen klättrar upp (0.8 → 1.2) och Fackelgrottan stiger ner i lavagrottan (0.65 → 0.2). Pilfällor kräver nu en riktig `cliff`-klippa intill.
+- **`skatt3d.js`:** lade till avgrundsplan under öarna (skimrande vatten under Skogsruinen, djup isravin under Frostborgen, pulserande glödande lava under Fackelgrottan), djupa klipp-pelare under varje platå, brodäck med bropelare och låga sidostolpar/räcken mot stup, automatiska 3D-trappsteg i matchande bro-/biomfärg mellan olika höjdnivåer, höjdmedveten placering (`elevAt`) av spelare, objekt, fällor, kamera och partiklar, samt 3D-raycast mot faktiska golv- och bro-meshar (`walkMeshes`) för exakt klicka-för-att-gå på alla höjder.
+- Testat med `node --check` samt Playwright (SwiftShader WebGL) på alla tre nivåer i datorstorlek (1100 × 820) och mobil (390 × 800): noll konsol-/sidfel, ingen sidledsscroll, skärmbilder visuellt granskade och trappfärg putsad efter granskning.

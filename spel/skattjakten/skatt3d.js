@@ -384,6 +384,9 @@ class Skatt3D {
     this.dying = [];
     this.torches = [];
     this.particles = [];
+    this.walkMeshes = [];
+    this.lavaMat = null;
+    this.waterMat = null;
     this.playerGroup = null;
     this.playerLight = null;
     this.targetRing = null;
@@ -412,12 +415,24 @@ class Skatt3D {
       this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       this.raycaster.setFromCamera(this.pointer, this.camera);
-      const hit = new THREE.Vector3();
-      if (this.raycaster.ray.intersectPlane(this.groundPlane, hit)) {
-        const tx = Math.round(hit.x), ty = Math.round(hit.z);
-        if (tx >= 0 && ty >= 0 && tx < this.G.n && ty < this.G.n) {
-          this.onTileClick?.(tx, ty);
+      let tx = null, ty = null;
+      if (this.walkMeshes.length) {
+        const hits = this.raycaster.intersectObjects(this.walkMeshes, false);
+        if (hits.length) {
+          tx = Math.round(hits[0].point.x);
+          ty = Math.round(hits[0].point.z);
         }
+      }
+      if (tx === null) {
+        const hit = new THREE.Vector3();
+        const curEv = this.elevAt(this.G.px, this.G.py);
+        this.groundPlane.constant = -curEv;
+        if (this.raycaster.ray.intersectPlane(this.groundPlane, hit)) {
+          tx = Math.round(hit.x); ty = Math.round(hit.z);
+        }
+      }
+      if (tx !== null && tx >= 0 && ty >= 0 && tx < this.G.n && ty < this.G.n) {
+        this.onTileClick?.(tx, ty);
       }
     });
 
@@ -457,6 +472,19 @@ class Skatt3D {
     this.dying.push({ m, kind: 'chest', t: 0, dur: 0.85 });
   }
 
+  elevAt(x, y) {
+    const G = this.G;
+    if (!G || !G.elev) return 0;
+    const x0 = Math.max(0, Math.min(G.n - 1, Math.floor(x)));
+    const y0 = Math.max(0, Math.min(G.n - 1, Math.floor(y)));
+    const x1 = Math.max(0, Math.min(G.n - 1, Math.ceil(x)));
+    const y1 = Math.max(0, Math.min(G.n - 1, Math.ceil(y)));
+    const fx = x - x0, fy = y - y0;
+    const e00 = G.elev[y0][x0] || 0, e10 = G.elev[y0][x1] || 0;
+    const e01 = G.elev[y1][x0] || 0, e11 = G.elev[y1][x1] || 0;
+    return (e00 * (1 - fx) + e10 * fx) * (1 - fy) + (e01 * (1 - fx) + e11 * fx) * fy;
+  }
+
   build(G, petImg) {
     this.G = G;
     // Rensa gammal värld
@@ -466,66 +494,146 @@ class Skatt3D {
     this.dying = [];
     this.torches = [];
     this.particles = [];
+    this.walkMeshes = [];
+    this.lavaMat = null;
+    this.waterMat = null;
     this.camAngle = 0.28;
     this.targetAngle = 0.28;
 
     const n = G.n;
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
+    const ABYSS_Y = -2.25;
 
-    // Dela upp golv och väggar per biom för InstancedMesh (3 draw calls totalt för hela labyrinten!)
+    // Avgrundsplan under öarna: vatten i Skogsruinen, djup isravin i Frostborgen, glödande lava i Fackelgrottan!
+    const qBridgeY = G.questSpots?.[0]?.[1] ?? Math.floor(n / 3);
+    const qPortalY = G.questSpots?.[1]?.[1] ?? Math.floor((2 * n) / 3);
+    const mkAbyss = (zStart, zEnd, mat, yPos) => {
+      const w = n + 26, h = Math.max(2, zEnd - zStart);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(n / 2, yPos, (zStart + zEnd) / 2);
+      this.worldGroup.add(m);
+    };
+    this.waterMat = new THREE.MeshStandardMaterial({ color: 0x1d6878, emissive: 0x0c3442, emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.15 });
+    const iceAbyssMat = new THREE.MeshStandardMaterial({ color: 0x183452, emissive: 0x102a46, emissiveIntensity: 0.5, roughness: 0.35 });
+    this.lavaMat = new THREE.MeshStandardMaterial({ color: 0xd94b16, emissive: 0xff5a1f, emissiveIntensity: 0.85, roughness: 0.35 });
+    mkAbyss(-12, qBridgeY, this.waterMat, ABYSS_Y);
+    mkAbyss(qBridgeY, qPortalY, iceAbyssMat, ABYSS_Y - 0.15);
+    mkAbyss(qPortalY, n + 12, this.lavaMat, ABYSS_Y - 0.05);
+
+    // Dela upp platåer ('floor'), broar ('bridge') och enstaka klippor ('cliff') per biom
     const floors = { skog: [], is: [], grotta: [] };
-    const walls = { skog: [], is: [], grotta: [] };
+    const bridges = { skog: [], is: [], grotta: [] };
+    const cliffs = { skog: [], is: [], grotta: [] };
     const trees = [], crystals = [], wallTorches = [];
 
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
         const b = G.biome[y][x];
         const lk = G.look[y][x];
+        const ev = G.elev ? (G.elev[y][x] || 0) : 0;
+        const kind = G.tileKind ? G.tileKind[y][x] : (G.g[y][x] === 0 ? 'floor' : 'cliff');
         if (G.g[y][x] === 0) {
-          floors[b].push({ x, y, lk });
-        } else {
-          walls[b].push({ x, y, lk });
-          // Dekorationer på väggar som gränsar till gång
+          if (kind === 'bridge') bridges[b].push({ x, y, lk, ev });
+          else floors[b].push({ x, y, lk, ev });
+        } else if (kind === 'cliff') {
+          cliffs[b].push({ x, y, lk, ev });
           const adj = (G.g[y - 1]?.[x] === 0) || (G.g[y + 1]?.[x] === 0) || (G.g[y]?.[x - 1] === 0) || (G.g[y]?.[x + 1] === 0);
           if (adj) {
-            if (b === 'skog' && lk > 0.52) trees.push({ x, y, lk });
-            else if (b === 'is' && lk > 0.65) crystals.push({ x, y, lk });
-            else if (b === 'grotta' && lk > 0.78 && wallTorches.length < 18) wallTorches.push({ x, y, lk });
+            if (b === 'skog' && lk > 0.38) trees.push({ x, y, lk, ev });
+            else if (b === 'is' && lk > 0.45) crystals.push({ x, y, lk, ev });
+            else if (b === 'grotta' && lk > 0.62 && wallTorches.length < 18) wallTorches.push({ x, y, lk, ev });
           }
         }
       }
     }
 
     const floorGeo = new THREE.BoxGeometry(0.98, 0.22, 0.98);
-    const wallGeo = new THREE.BoxGeometry(0.98, 1.05, 0.98);
+    const pillarGeo = new THREE.BoxGeometry(0.96, 1, 0.96);
+    const cliffGeo = new THREE.BoxGeometry(0.98, 1, 0.98);
+    const bridgeGeo = new THREE.BoxGeometry(0.94, 0.14, 0.94);
+    const bPostGeo = new THREE.CylinderGeometry(0.06, 0.08, 1, 6);
+    const railGeo = new THREE.BoxGeometry(0.92, 0.14, 0.07);
+    const underCols = { skog: 0x5c4632, is: 0x456c91, grotta: 0x262b3d };
+    const bridgeCols = { skog: 0x9b6538, is: 0x7cb7dc, grotta: 0x525a70 };
 
     for (const b of ['skog', 'is', 'grotta']) {
       const cfg = BIOME_CFG[b];
       if (floors[b].length) {
         const mat = new THREE.MeshStandardMaterial({ map: this.textures[b], roughness: b === 'is' ? 0.35 : 0.85, metalness: b === 'is' ? 0.15 : 0.05 });
         const im = new THREE.InstancedMesh(floorGeo, mat, floors[b].length);
+        const underMat = new THREE.MeshStandardMaterial({ color: underCols[b], roughness: 0.92 });
+        const underIm = new THREE.InstancedMesh(pillarGeo, underMat, floors[b].length);
         floors[b].forEach((c, i) => {
-          dummy.position.set(c.x, -0.11 + (c.lk - 0.5) * 0.03, c.y);
+          const topY = c.ev + (c.lk - 0.5) * 0.025;
+          dummy.position.set(c.x, topY - 0.11, c.y);
           dummy.rotation.set(0, 0, 0);
           dummy.scale.set(1, 1, 1);
           dummy.updateMatrix();
           im.setMatrixAt(i, dummy.matrix);
           col.setHex(cfg.floorCols[i % cfg.floorCols.length]);
           im.setColorAt(i, col);
+
+          // Klipp-pelare ner i avgrunden under platån
+          const ph = Math.max(0.4, (topY - 0.21) - (ABYSS_Y - 0.2));
+          dummy.position.set(c.x, (ABYSS_Y - 0.2) + ph * 0.5, c.y);
+          dummy.scale.set(1, ph, 1);
+          dummy.updateMatrix();
+          underIm.setMatrixAt(i, dummy.matrix);
         });
         im.instanceMatrix.needsUpdate = true;
         if (im.instanceColor) im.instanceColor.needsUpdate = true;
-        this.worldGroup.add(im);
+        underIm.instanceMatrix.needsUpdate = true;
+        this.worldGroup.add(im, underIm);
+        this.walkMeshes.push(im);
       }
-      if (walls[b].length) {
-        const mat = new THREE.MeshStandardMaterial({ map: this.textures[b], roughness: b === 'is' ? 0.3 : 0.9, metalness: b === 'is' ? 0.12 : 0.05 });
-        const im = new THREE.InstancedMesh(wallGeo, mat, walls[b].length);
-        walls[b].forEach((c, i) => {
-          const h = 0.82 + c.lk * 0.55;
-          dummy.position.set(c.x, h * 0.5 - 0.05, c.y);
+
+      if (bridges[b].length) {
+        const bMat = new THREE.MeshStandardMaterial({ color: bridgeCols[b], roughness: 0.78 });
+        const bIm = new THREE.InstancedMesh(bridgeGeo, bMat, bridges[b].length);
+        const postMat = new THREE.MeshStandardMaterial({ color: b === 'skog' ? 0x613e22 : b === 'is' ? 0x4b7ca1 : 0x343a4d, roughness: 0.85 });
+        const postIm = new THREE.InstancedMesh(bPostGeo, postMat, bridges[b].length);
+        bridges[b].forEach((c, i) => {
+          dummy.position.set(c.x, c.ev - 0.07, c.y);
           dummy.rotation.set(0, 0, 0);
-          dummy.scale.set(1, h, 1);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          bIm.setMatrixAt(i, dummy.matrix);
+
+          const ph = Math.max(0.4, (c.ev - 0.12) - (ABYSS_Y - 0.2));
+          dummy.position.set(c.x, (ABYSS_Y - 0.2) + ph * 0.5, c.y);
+          dummy.scale.set(1, ph, 1);
+          dummy.updateMatrix();
+          postIm.setMatrixAt(i, dummy.matrix);
+
+          // Låga broräcken mot stupkanter
+          const addRail = (rx, rz, rotY) => {
+            const rm = new THREE.Mesh(railGeo, postMat);
+            rm.position.set(c.x + rx, c.ev + 0.14, c.y + rz);
+            rm.rotation.y = rotY;
+            this.worldGroup.add(rm);
+          };
+          if (G.g[c.y - 1]?.[c.x] === 1 && G.tileKind?.[c.y - 1]?.[c.x] === 'chasm') addRail(0, -0.44, 0);
+          if (G.g[c.y + 1]?.[c.x] === 1 && G.tileKind?.[c.y + 1]?.[c.x] === 'chasm') addRail(0, 0.44, 0);
+          if (G.g[c.y]?.[c.x - 1] === 1 && G.tileKind?.[c.y]?.[c.x - 1] === 'chasm') addRail(-0.44, 0, Math.PI / 2);
+          if (G.g[c.y]?.[c.x + 1] === 1 && G.tileKind?.[c.y]?.[c.x + 1] === 'chasm') addRail(0.44, 0, Math.PI / 2);
+        });
+        bIm.instanceMatrix.needsUpdate = true;
+        postIm.instanceMatrix.needsUpdate = true;
+        this.worldGroup.add(bIm, postIm);
+        this.walkMeshes.push(bIm);
+      }
+
+      if (cliffs[b].length) {
+        const mat = new THREE.MeshStandardMaterial({ map: this.textures[b], roughness: b === 'is' ? 0.3 : 0.9, metalness: b === 'is' ? 0.12 : 0.05 });
+        const im = new THREE.InstancedMesh(cliffGeo, mat, cliffs[b].length);
+        cliffs[b].forEach((c, i) => {
+          const topH = c.ev + 0.82 + c.lk * 0.58;
+          const totalH = topH - (ABYSS_Y - 0.2);
+          dummy.position.set(c.x, (ABYSS_Y - 0.2) + totalH * 0.5, c.y);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, totalH, 1);
           dummy.updateMatrix();
           im.setMatrixAt(i, dummy.matrix);
           col.setHex(cfg.wallCols[i % cfg.wallCols.length]);
@@ -537,14 +645,49 @@ class Skatt3D {
       }
     }
 
-    // Skogsträd på väggtoppar i Skogsruinen
+    // Riktiga 3D-trappsteg mellan rutor med olika höjdnivå (matchar bro- eller biomfärg!)
+    const stepMats = {
+      bridge: new THREE.MeshStandardMaterial({ color: 0x87562e, roughness: 0.8 }),
+      skog: new THREE.MeshStandardMaterial({ color: 0x8c7b65, roughness: 0.88 }),
+      is: new THREE.MeshStandardMaterial({ color: 0x9bcbe8, roughness: 0.4 }),
+      grotta: new THREE.MeshStandardMaterial({ color: 0x5c647d, roughness: 0.85 })
+    };
+    const stepGeo = new THREE.BoxGeometry(0.92, 0.14, 0.32);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        if (G.g[y][x] !== 0) continue;
+        const e1 = G.elev ? (G.elev[y][x] || 0) : 0;
+        for (const [dx, dy] of [[1, 0], [0, 1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (G.g[ny]?.[nx] !== 0) continue;
+          const e2 = G.elev ? (G.elev[ny][nx] || 0) : 0;
+          if (Math.abs(e1 - e2) > 0.08) {
+            const lo = Math.min(e1, e2), hi = Math.max(e1, e2);
+            const towardHi = e2 > e1 ? 1 : -1;
+            const b = G.biome[y][x];
+            const onWoodBridge = b === 'skog' && (G.tileKind?.[y]?.[x] === 'bridge' || G.tileKind?.[ny]?.[nx] === 'bridge');
+            const sMat = onWoodBridge ? stepMats.bridge : (stepMats[b] || stepMats.skog);
+            for (let s = 0; s < 3; s++) {
+              const t = (s + 0.5) / 3;
+              const sm = new THREE.Mesh(stepGeo, sMat);
+              const off = (t - 0.5) * 0.55 * towardHi;
+              sm.position.set(x + dx * 0.5 + dx * off, lo + (hi - lo) * t - 0.07, y + dy * 0.5 + dy * off);
+              if (dx !== 0) sm.rotation.y = Math.PI / 2;
+              this.worldGroup.add(sm);
+            }
+          }
+        }
+      }
+    }
+
+    // Skogsträd på klipptoppar i Skogsruinen
     if (trees.length) {
       const coneGeo = new THREE.ConeGeometry(0.42, 0.95, 7);
       const coneMat = new THREE.MeshStandardMaterial({ color: 0x3b7a47, roughness: 0.85 });
       const im = new THREE.InstancedMesh(coneGeo, coneMat, trees.length);
       trees.forEach((t, i) => {
         const sc = 0.75 + (t.lk - 0.5) * 0.9;
-        dummy.position.set(t.x, 1.15 + sc * 0.25, t.y);
+        dummy.position.set(t.x, t.ev + 1.15 + sc * 0.25, t.y);
         dummy.scale.set(sc, sc, sc);
         dummy.rotation.set(0, t.lk * 6, 0);
         dummy.updateMatrix();
@@ -561,7 +704,7 @@ class Skatt3D {
       const im = new THREE.InstancedMesh(cryGeo, cryMat, crystals.length);
       crystals.forEach((c, i) => {
         const sc = 0.7 + c.lk * 0.6;
-        dummy.position.set(c.x, 1.12, c.y);
+        dummy.position.set(c.x, c.ev + 1.12, c.y);
         dummy.scale.set(sc * 0.7, sc * 1.4, sc * 0.7);
         dummy.rotation.set(0.2, c.lk * 5, 0.15);
         dummy.updateMatrix();
@@ -581,7 +724,7 @@ class Skatt3D {
       const st = new THREE.Mesh(stickGeo, stickMat); st.position.y = 0.18;
       const fl = new THREE.Mesh(flameGeo, flameMat); fl.position.y = 0.42;
       tg.add(st, fl);
-      tg.position.set(t.x, 1.05, t.y);
+      tg.position.set(t.x, t.ev + 1.05, t.y);
       if (idx < 6) {
         const pl = new THREE.PointLight(0xff8c33, 1.9, 5.5, 1.8);
         pl.position.y = 0.6;
@@ -627,14 +770,16 @@ class Skatt3D {
     this.playerLight.position.set(0, 1.25, 0.25);
     this.playerGroup.add(this.playerLight);
 
-    this.playerGroup.position.set(G.ax, 0, G.ay);
+    const stEv = this.elevAt(G.ax, G.ay);
+    this.playerGroup.position.set(G.ax, stEv, G.ay);
     this.worldGroup.add(this.playerGroup);
 
-    this.curLook.set(G.ax, 0.2, G.ay);
-    this.curCam.set(G.ax + 2.6, 12.2, G.ay + 8.6);
+    this.curLook.set(G.ax, stEv + 0.2, G.ay);
+    this.curCam.set(G.ax + 2.6, stEv + 12.2, G.ay + 8.6);
     if (G.traps && G.traps.length) {
       for (const tr of G.traps) {
         const tm = createTrapMesh(tr);
+        tm.position.set(tr.x, this.elevAt(tr.x, tr.y), tr.y);
         this.worldGroup.add(tm);
         this.trapMeshes.push(tm);
       }
@@ -658,7 +803,9 @@ class Skatt3D {
         else if (o.t === 'quest') m = createQuestMesh(o.index);
         else if (o.t === 'foe') m = createFoeMesh(b, o.world);
         if (m) {
-          m.position.set(x, 0, y);
+          const ev = this.elevAt(x, y);
+          m.position.set(x, ev, y);
+          m.userData.baseY = ev;
           this.worldGroup.add(m);
           this.objMeshes.set(key, m);
         }
@@ -701,16 +848,17 @@ class Skatt3D {
   setTarget(tx, ty) {
     if (!this.targetRing) return;
     if (tx == null) { this.targetRing.visible = false; return; }
-    this.targetRing.position.set(tx, 0.03, ty);
+    this.targetRing.position.set(tx, this.elevAt(tx, ty) + 0.03, ty);
     this.targetRing.visible = true;
   }
 
   burst(x, y, colorHex = 0xffe066) {
     const geo = new THREE.OctahedronGeometry(0.09, 0);
     const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    const ev = this.elevAt(x, y);
     for (let i = 0; i < 10; i++) {
       const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, 0.45, y);
+      m.position.set(x, ev + 0.45, y);
       const a = Math.random() * Math.PI * 2, sp = 0.03 + Math.random() * 0.05;
       this.worldGroup.add(m);
       this.particles.push({ m, vx: Math.cos(a) * sp, vy: 0.06 + Math.random() * 0.06, vz: Math.sin(a) * sp, life: 1 });
@@ -722,10 +870,13 @@ class Skatt3D {
     const t = now * 0.001;
     this.syncObjects();
 
-    // Uppdatera spelarposition + litet gå-skutt
+    // Uppdatera spelarposition + litet gå-skutt (följer mjukt höjdnivån!)
+    const curEv = this.elevAt(G.ax, G.ay);
     const hop = G.anim ? Math.sin(((now - G.anim.t0) / G.anim.ms) * Math.PI) * 0.22 : 0;
-    this.playerGroup.position.set(G.ax, 0, G.ay);
+    this.playerGroup.position.set(G.ax, curEv, G.ay);
     this.playerSprite.position.y = 0.56 + hop;
+    if (this.lavaMat) this.lavaMat.emissiveIntensity = 0.78 + Math.sin(t * 2.4) * 0.18;
+    if (this.waterMat) this.waterMat.emissiveIntensity = 0.42 + Math.sin(t * 1.8) * 0.1;
 
     // Biom-övergång (mjuk lerp av ljus, bakgrund och dimma!)
     const curB = G.biome[G.py]?.[G.px] || 'skog';
@@ -828,7 +979,7 @@ class Skatt3D {
         }
         if (u.ring) u.ring.scale.setScalar(0.95 + Math.sin(t * 4 + b) * 0.08);
       } else if (u.bob != null) {
-        m.position.y = Math.sin(t * 3 + u.bob) * 0.03;
+        m.position.y = (u.baseY || 0) + Math.sin(t * 3 + u.bob) * 0.03;
       }
     }
     // Animera besegrade fiender, undanrullande hinder och kistor som fälls upp
@@ -869,10 +1020,10 @@ class Skatt3D {
     this.camAngle += (this.targetAngle - this.camAngle) * 0.12;
     const zoom = this.W < 600 ? 1.22 : 1.0;
     const dist = 9.0 * zoom;
-    const goalLook = new THREE.Vector3(G.ax, 0.25, G.ay);
+    const goalLook = new THREE.Vector3(G.ax, curEv + 0.25, G.ay);
     const goalCam = new THREE.Vector3(
       G.ax + Math.sin(this.camAngle) * dist,
-      11.6 * zoom,
+      curEv + 11.6 * zoom,
       G.ay + Math.cos(this.camAngle) * dist
     );
     this.curLook.lerp(goalLook, 0.14);
