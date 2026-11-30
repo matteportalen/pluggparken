@@ -287,3 +287,10 @@ Samma dag: **rundor och antal gånger**. `MPS.visa('result')` anropar `__mpUppRu
 - **Uppställning (`uppstallning/index.html`):** nytt tredje läge **🔍 Hitta felet** med färdigräknade uppställningar som har ett autentiskt växlings- eller räknefel i en svarskolumn; eleven trycker på den felaktiga siffran och skriver rätt siffra.
 - **Multiplikation (`multiplikation/index.html`):** nytt valbart läge **🔍 Saknat tal** (`? · 5 = 15`, `10 · ? = 50`, 15 uppgifter).
 - Testat i Playwright (1200×844 och 390×844) med 0 fel och 0 horisontell overflow; skärmbilder visuellt granskade.
+
+
+## 30 november 2026 – Garderoben: fler julgrejer och buggfix i säsongskoll
+
+- **Sju nya julprylar i `djur.js`** (alla med `s:"jul"`, aktiva 1 december – 6 januari): **Renhorn** (90 🪙) och **Luciakrona** (100 🪙) under Hatt; **Julhalsduk** (60 🪙) och **Tomteskägg** (70 🪙) under Halsband; **Julklapp** (60 🪙) och **Pepparkaka** (50 🪙) under I handen; **Klappsäck** (140 🪙) under På ryggen. Totalt 9 julprylar i Garderoben tillsammans med befintliga Tomteluva och Polkagris (3 jämna rader i fliken 🎄 Jul).
+- **Buggfix i `index.html`:** rensade felinklistrade `mattespel-…`-nycklar ur fallback-listan i `sasongItems()` (rad 859, tillbaka till `[]`) så att `wardBadge()` och `openWard()` inte kraschar utanför säsong.
+- Testat med `node --check` på `djur.js` och `index.html`, datumgränser (30 nov → ingen säsong, 1 dec–6 jan → jul, 7 jan → ingen säsong), köp i Garderoben, samt visuell granskning i Playwright på 1100 × 900 och 390 × 844 (noll horisontell overflow).
