@@ -78,17 +78,20 @@ h2{font-size:1.25rem;margin:18px 0 8px;font-weight:800}
 .stage{flex:1;min-height:0;position:relative}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
 .hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--wa-92,rgba(255,255,255,.92));color:var(--ink);border-radius:12px;padding:4px 12px;font-weight:700;font-size:.95rem;max-width:92%;text-align:center;pointer-events:none;transition:opacity .4s}
-.pad{display:flex;justify-content:center;align-items:center;padding:8px 0 10px;touch-action:none}
-.joy{position:relative;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.14),rgba(0,0,0,.28));border:2px solid rgba(255,255,255,.22);box-shadow:inset 0 4px 12px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25);touch-action:none}
+.pad{display:flex;justify-content:space-between;align-items:center;padding:8px 22px 12px;touch-action:none}
+.joy-col{display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto}
+.joy-lbl{font-size:.72rem;font-weight:800;letter-spacing:.04em;color:rgba(255,255,255,.65);pointer-events:none}
+.joy{position:relative;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.14),rgba(0,0,0,.28));border:2px solid rgba(255,255,255,.22);box-shadow:inset 0 4px 12px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25);touch-action:none}
 .joy::before,.joy::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
-.joy::before{width:70px;height:70px;border:1px dashed rgba(255,255,255,.14)}
-.joy-knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#8ec49e,#477a63 68%,#2a4d3f);border:2px solid rgba(255,255,255,.45);box-shadow:0 5px 10px rgba(0,0,0,.45),inset 0 2px 4px rgba(255,255,255,.35);pointer-events:none;transition:transform .08s ease-out}
+.joy::before{width:64px;height:64px;border:1px dashed rgba(255,255,255,.14)}
+.joy-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#8ec49e,#477a63 68%,#2a4d3f);border:2px solid rgba(255,255,255,.45);box-shadow:0 5px 10px rgba(0,0,0,.45),inset 0 2px 4px rgba(255,255,255,.35);pointer-events:none;transition:transform .08s ease-out}
+.joy.cam .joy-knob{background:radial-gradient(circle at 38% 32%,#8abbe8,#3f6e9c 68%,#22405e)}
 .joy.on .joy-knob{transition:none;background:radial-gradient(circle at 38% 32%,#ffe38a,#e2aa2e 70%,#a87210);border-color:#fff5cc}
-.joy-knob::after{content:"";position:absolute;inset:10px;border-radius:50%;border:2px solid rgba(255,255,255,.28)}
+.joy-knob::after{content:"";position:absolute;inset:9px;border-radius:50%;border:2px solid rgba(255,255,255,.28)}
 #game,#game *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 @media (min-width:900px) and (pointer:fine){.pad{display:none}}
-/* liggande mobil: styrspaken ligger i hörnet ovanpå spelplanen, så att labyrinten får hela höjden */
-@media (orientation:landscape) and (max-height:520px){.pad{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));padding:0;z-index:3;background:none}.joy{width:96px;height:96px;backdrop-filter:blur(3px)}.toast{bottom:16px}}
+/* liggande mobil: vänster och höger spak i varsitt nedre hörn ovanpå spelplanen */
+@media (orientation:landscape) and (max-height:520px){.pad{position:absolute;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));padding:0;z-index:3;background:none;pointer-events:none}.joy{width:92px;height:92px;backdrop-filter:blur(3px)}.joy-lbl{display:none}.toast{bottom:16px}}
 
 /* Hindrets pratbubbla med uppgiften */
 .dlg{position:fixed;inset:0;background:rgba(14,24,56,.6);display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:10px}
@@ -258,8 +261,9 @@ h2{font-size:1.25rem;margin:18px 0 8px;font-weight:800}
     <span class="hl"><span id="hudChest"></span><button class="snd" id="snd" aria-label="Ljud av eller på">🔊</button></span></div>
   <div class="quest-progress"><small>DITT ÄVENTYR</small><button id="questProgress" type="button">Visa uppdrag</button></div><div class="stage" id="stage"><canvas id="cv"></canvas><div class="camctl" id="camctl"><button type="button" id="camL" title="Vrid kameran vänster (Q)" aria-label="Vrid kameran vänster">⟲</button><button type="button" id="camR" title="Vrid kameran höger (E)" aria-label="Vrid kameran höger">⟳</button></div><div class="hint" id="hint"></div></div>
   <div class="lootbar" id="lootbar" aria-label="Ryggsäcken och dina mynt"><span class="lbl">🎒</span><span class="bag" id="slots"></span><span class="wallet" id="wallet">🪙 0</span><span class="owned" id="owned"></span></div>
-  <div class="pad" id="pad" aria-label="Styrspak">
-    <div class="joy" id="joy" role="application" aria-label="Dra för att styra"><div class="joy-knob" id="joyKnob"></div></div>
+  <div class="pad" id="pad" aria-label="Styrspakar">
+    <div class="joy-col"><div class="joy" id="joy" role="application" aria-label="Vänster spak: gå"><div class="joy-knob" id="joyKnob"></div></div><span class="joy-lbl">GÅ</span></div>
+    <div class="joy-col"><div class="joy cam" id="joyCam" role="application" aria-label="Höger spak: titta runt"><div class="joy-knob" id="joyCamKnob"></div></div><span class="joy-lbl">TITTA</span></div>
   </div>
 </section>
 
@@ -1252,44 +1256,47 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("keyup",e=>{heldKeys.delete(e.key);});
 window.addEventListener("blur",()=>{heldKeys.clear();resetJoy();});
 $("game").addEventListener("contextmenu",e=>e.preventDefault());
-/* 360°-tumspak (analog styrspak för mobil/pekskärm, helt låst mot långtryck & textmarkering) */
-let holdT=null, joyPid=null;
-const joyEl=$("joy"), joyKnob=$("joyKnob");
-function resetJoy(){
-  joyPid=null;padHeld.x=0;padHeld.y=0;
-  clearInterval(holdT);holdT=null;
-  if(joyEl)joyEl.classList.remove("on");
-  if(joyKnob)joyKnob.style.transform="translate3d(0,0,0)";
-}
-if(joyEl){
-  const updateJoy=e=>{
-    const r=joyEl.getBoundingClientRect();
+/* Två 360°-tumspakar (PS5-stil: vänster = Gå, höger = Titta/vrida kamera, full multi-touch & låst mot långtryck) */
+let holdT=null;
+const resetJoys=[];
+function bindStick(el,knob,onVec,onDown){
+  if(!el||!knob)return;
+  let pid=null;
+  const reset=()=>{pid=null;el.classList.remove("on");knob.style.transform="translate3d(0,0,0)";onVec(0,0);};
+  resetJoys.push(reset);
+  const upd=e=>{
+    const r=el.getBoundingClientRect();
     const cx=r.left+r.width/2, cy=r.top+r.height/2, maxR=r.width*0.33;
     let vx=e.clientX-cx, vy=e.clientY-cy;
     const d=Math.hypot(vx,vy);
     if(d>maxR){vx=vx/d*maxR;vy=vy/d*maxR;}
-    joyKnob.style.transform=`translate3d(${vx.toFixed(1)}px,${vy.toFixed(1)}px,0)`;
+    knob.style.transform=`translate3d(${vx.toFixed(1)}px,${vy.toFixed(1)}px,0)`;
     const nx=vx/maxR, ny=vy/maxR;
-    if(Math.hypot(nx,ny)<0.16){padHeld.x=0;padHeld.y=0;}
-    else{padHeld.x=nx;padHeld.y=ny;}
+    if(Math.hypot(nx,ny)<0.15)onVec(0,0);else onVec(nx,ny);
   };
-  joyEl.addEventListener("pointerdown",e=>{
-    e.preventDefault();
-    joyPid=e.pointerId;
-    try{joyEl.setPointerCapture(e.pointerId);}catch(_){}
-    joyEl.classList.add("on");
-    updateJoy(e);
-    if(!R3D){
-      const step2d=()=>{if(Math.hypot(padHeld.x,padHeld.y)<0.2)return;Math.abs(padHeld.x)>Math.abs(padHeld.y)?moveScreen(Math.sign(padHeld.x),0):moveScreen(0,Math.sign(padHeld.y));};
-      step2d();clearInterval(holdT);holdT=setInterval(step2d,G&&G.owned.skor?100:170);
-    }
+  el.addEventListener("pointerdown",e=>{
+    e.preventDefault();pid=e.pointerId;
+    try{el.setPointerCapture(e.pointerId);}catch(_){}
+    el.classList.add("on");upd(e);
+    if(onDown)onDown();
   });
-  joyEl.addEventListener("pointermove",e=>{if(e.pointerId===joyPid){e.preventDefault();updateJoy(e);}});
-  const endJoy=e=>{if(e.pointerId===joyPid)resetJoy();};
-  joyEl.addEventListener("pointerup",endJoy);
-  joyEl.addEventListener("pointercancel",endJoy);
-  joyEl.addEventListener("lostpointercapture",resetJoy);
+  el.addEventListener("pointermove",e=>{if(e.pointerId===pid){e.preventDefault();upd(e);}});
+  const end=e=>{if(e.pointerId===pid)reset();};
+  el.addEventListener("pointerup",end);
+  el.addEventListener("pointercancel",end);
+  el.addEventListener("lostpointercapture",reset);
 }
+function resetJoy(){
+  clearInterval(holdT);holdT=null;
+  resetJoys.forEach(fn=>fn());
+}
+bindStick($("joy"),$("joyKnob"),(x,y)=>{padHeld.x=x;padHeld.y=y;},()=>{
+  if(!R3D){
+    const step2d=()=>{if(Math.hypot(padHeld.x,padHeld.y)<0.2)return;Math.abs(padHeld.x)>Math.abs(padHeld.y)?moveScreen(Math.sign(padHeld.x),0):moveScreen(0,Math.sign(padHeld.y));};
+    step2d();clearInterval(holdT);holdT=setInterval(step2d,G&&G.owned.skor?100:170);
+  }
+});
+bindStick($("joyCam"),$("joyCamKnob"),(x,y)=>{R3D?.setCamStick?.(x,y);});
 /* svep på spelplanen */
 let sw=null;
 cv.addEventListener("pointerdown",e=>{sw={x:e.clientX,y:e.clientY};});

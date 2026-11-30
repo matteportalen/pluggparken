@@ -523,6 +523,7 @@ class Skatt3D {
     this.lastBiome = 'skog';
     this.camAngle = 0.28;
     this.targetAngle = 0.28;
+    this.camStick = { x: 0, y: 0 };
     this.curCam = new THREE.Vector3(4, 13.5, 11);
     this.curLook = new THREE.Vector3(1, 0.2, 1);
 
@@ -579,6 +580,11 @@ class Skatt3D {
 
   rotate(dir) {
     this.targetAngle += (dir >= 0 ? 1 : -1) * (Math.PI / 2);
+  }
+
+  setCamStick(x, y) {
+    this.camStick.x = x || 0;
+    this.camStick.y = y || 0;
   }
 
   screenDir(dx, dy) {
@@ -1172,7 +1178,7 @@ class Skatt3D {
 
     // 4. Stora landmärken (skogskoja, utkikstorn, vattenhjul, borgtorn, igloo, grottsmedja) på bakre klippor!
     const usedLm = [];
-    const pickCliff = (list, minD = 5) => list.find(c => !usedLm.some(u => Math.hypot(u.x - c.x, u.y - c.y) < minD));
+    const pickCliff = (list, minD = 5) => list.find(c => !usedLm.some(u => Math.hypot(u.x - c.x, u.y - c.y) < minD) && !trees.includes(c) && !snowTrees.includes(c)) || list.find(c => !usedLm.some(u => Math.hypot(u.x - c.x, u.y - c.y) < minD));
     const placeLm = (c, type) => {
       if (!c) return;
       usedLm.push(c);
@@ -1668,15 +1674,21 @@ class Skatt3D {
       if (p.life <= 0) { this.worldGroup.remove(p.m); this.particles.splice(i, 1); }
     }
 
-    // Vridbar isometrisk 3D-kamera med mjuk interpolation
-    this.camAngle += (this.targetAngle - this.camAngle) * 0.12;
-    const zoom = this.W < 600 ? 1.22 : 1.0;
+    // Vridbar isometrisk 3D-kamera med mjuk interpolation + höger PS5-kameraspak!
+    if (Math.abs(this.camStick.x) > 0.05) {
+      this.targetAngle -= this.camStick.x * 0.042;
+    }
+    this.camAngle += (this.targetAngle - this.camAngle) * 0.14;
+    const zoom = (this.W < 600 ? 1.22 : 1.0) * (1 + Math.max(0, this.camStick.y) * 0.35);
     const dist = 9.0 * zoom;
-    const goalLook = new THREE.Vector3(G.ax, curEv + 0.25, G.ay);
+    const peek = Math.max(0, -this.camStick.y) * 3.4;
+    const lookX = G.ax - Math.sin(this.camAngle) * peek;
+    const lookZ = G.ay - Math.cos(this.camAngle) * peek;
+    const goalLook = new THREE.Vector3(lookX, curEv + 0.25, lookZ);
     const goalCam = new THREE.Vector3(
-      G.ax + Math.sin(this.camAngle) * dist,
+      lookX + Math.sin(this.camAngle) * dist,
       curEv + 11.6 * zoom,
-      G.ay + Math.cos(this.camAngle) * dist
+      lookZ + Math.cos(this.camAngle) * dist
     );
     this.curLook.lerp(goalLook, 0.14);
     this.curCam.lerp(goalCam, 0.14);
