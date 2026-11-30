@@ -366,10 +366,11 @@ class Skatt3D {
     this.scene.fog = new THREE.FogExp2(BIOME_CFG.skog.fog.getHex(), 0.048);
 
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.5, 80);
-    this.ambLight = new THREE.AmbientLight(0xc8ebd0, 0.9);
-    this.dirLight = new THREE.DirectionalLight(0xfff1cc, 0.9);
-    this.dirLight.position.set(8, 18, 10);
-    this.scene.add(this.ambLight, this.dirLight);
+    this.ambLight = new THREE.AmbientLight(0xc8ebd0, 0.72);
+    this.hemiLight = new THREE.HemisphereLight(0xe4f7e8, 0x3a5244, 0.65);
+    this.dirLight = new THREE.DirectionalLight(0xfff1cc, 1.05);
+    this.dirLight.position.set(9, 18, 11);
+    this.scene.add(this.ambLight, this.hemiLight, this.dirLight);
 
     this.textures = {
       skog: makeTileTexture('#6c9a5e', '#46703d', 'skog'),
@@ -384,9 +385,11 @@ class Skatt3D {
     this.dying = [];
     this.torches = [];
     this.particles = [];
+    this.ambParts = [];
     this.walkMeshes = [];
     this.lavaMat = null;
     this.waterMat = null;
+    this.reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.playerGroup = null;
     this.playerLight = null;
     this.targetRing = null;
@@ -494,6 +497,7 @@ class Skatt3D {
     this.dying = [];
     this.torches = [];
     this.particles = [];
+    this.ambParts = [];
     this.walkMeshes = [];
     this.lavaMat = null;
     this.waterMat = null;
@@ -680,54 +684,190 @@ class Skatt3D {
       }
     }
 
-    // Skogsträd på klipptoppar i Skogsruinen
-    if (trees.length) {
-      const coneGeo = new THREE.ConeGeometry(0.42, 0.95, 7);
-      const coneMat = new THREE.MeshStandardMaterial({ color: 0x3b7a47, roughness: 0.85 });
-      const im = new THREE.InstancedMesh(coneGeo, coneMat, trees.length);
-      trees.forEach((t, i) => {
-        const sc = 0.75 + (t.lk - 0.5) * 0.9;
-        dummy.position.set(t.x, t.ev + 1.15 + sc * 0.25, t.y);
+    // Flerstegs-granar med stam på klipptoppar i Skogsruinen (och snötäckta granar i Frostborgen!)
+    const snowTrees = [];
+    cliffs.is.forEach(c => { if (c.lk < 0.34) snowTrees.push(c); });
+    const buildTreeSet = (list, trunkCol, leaf1Col, leaf2Col, snowCap) => {
+      if (!list.length) return;
+      const trGeo = new THREE.CylinderGeometry(0.08, 0.13, 0.52, 6);
+      const c1Geo = new THREE.ConeGeometry(0.46, 0.72, 7);
+      const c2Geo = new THREE.ConeGeometry(0.35, 0.66, 7);
+      const c3Geo = new THREE.ConeGeometry(0.22, 0.48, 7);
+      const trIm = new THREE.InstancedMesh(trGeo, new THREE.MeshStandardMaterial({ color: trunkCol, roughness: 0.9 }), list.length);
+      const l1Im = new THREE.InstancedMesh(c1Geo, new THREE.MeshStandardMaterial({ color: leaf1Col, roughness: 0.82 }), list.length);
+      const l2Im = new THREE.InstancedMesh(c2Geo, new THREE.MeshStandardMaterial({ color: leaf2Col, roughness: 0.8 }), list.length);
+      const l3Im = new THREE.InstancedMesh(c3Geo, new THREE.MeshStandardMaterial({ color: snowCap ? 0xeaf6ff : leaf2Col, roughness: snowCap ? 0.45 : 0.78 }), list.length);
+      list.forEach((t, i) => {
+        const sc = 0.78 + (t.lk - 0.3) * 0.65;
+        const baseY = t.ev + 0.82 + t.lk * 0.58;
+        const ry = t.lk * 6.28;
+        dummy.position.set(t.x, baseY + 0.24 * sc, t.y);
         dummy.scale.set(sc, sc, sc);
-        dummy.rotation.set(0, t.lk * 6, 0);
-        dummy.updateMatrix();
-        im.setMatrixAt(i, dummy.matrix);
-      });
-      im.instanceMatrix.needsUpdate = true;
-      this.worldGroup.add(im);
-    }
+        dummy.rotation.set(0, ry, 0);
+        dummy.updateMatrix(); trIm.setMatrixAt(i, dummy.matrix);
 
-    // Iskristaller i Frostborgen
+        dummy.position.set(t.x, baseY + 0.74 * sc, t.y);
+        dummy.updateMatrix(); l1Im.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(t.x, baseY + 1.14 * sc, t.y);
+        dummy.rotation.set(0, ry + 0.5, 0);
+        dummy.updateMatrix(); l2Im.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(t.x, baseY + 1.48 * sc, t.y);
+        dummy.rotation.set(0, ry + 1.0, 0);
+        dummy.updateMatrix(); l3Im.setMatrixAt(i, dummy.matrix);
+      });
+      [trIm, l1Im, l2Im, l3Im].forEach(im => { im.instanceMatrix.needsUpdate = true; this.worldGroup.add(im); });
+    };
+    buildTreeSet(trees, 0x6b4428, 0x2e6b3e, 0x428a4f, false);
+    buildTreeSet(snowTrees, 0x543c2e, 0x3b6e78, 0x5c96a6, true);
+
+    // Iskristall-kluster (3 vinklade kristaller per klippa) i Frostborgen
     if (crystals.length) {
-      const cryGeo = new THREE.OctahedronGeometry(0.24, 0);
-      const cryMat = new THREE.MeshStandardMaterial({ color: 0x9ce8ff, emissive: 0x2a88c4, emissiveIntensity: 0.45, roughness: 0.15 });
-      const im = new THREE.InstancedMesh(cryGeo, cryMat, crystals.length);
-      crystals.forEach((c, i) => {
-        const sc = 0.7 + c.lk * 0.6;
-        dummy.position.set(c.x, c.ev + 1.12, c.y);
-        dummy.scale.set(sc * 0.7, sc * 1.4, sc * 0.7);
-        dummy.rotation.set(0.2, c.lk * 5, 0.15);
-        dummy.updateMatrix();
-        im.setMatrixAt(i, dummy.matrix);
+      const cryGeo = new THREE.OctahedronGeometry(0.22, 0);
+      const cryMat = new THREE.MeshStandardMaterial({ color: 0xa4ecff, emissive: 0x2a88c4, emissiveIntensity: 0.48, roughness: 0.14, metalness: 0.1 });
+      const im = new THREE.InstancedMesh(cryGeo, cryMat, crystals.length * 3);
+      let idx = 0;
+      crystals.forEach(c => {
+        const sc = 0.65 + c.lk * 0.55;
+        const baseY = c.ev + 0.82 + c.lk * 0.58;
+        const specs = [
+          [0, 0.28, 0, sc * 0.72, sc * 1.55, sc * 0.72, 0.08, c.lk * 5, 0.06],
+          [-0.18, 0.18, 0.12, sc * 0.48, sc * 1.0, sc * 0.48, 0.35, c.lk * 5 + 1, 0.32],
+          [0.18, 0.16, -0.10, sc * 0.44, sc * 0.9, sc * 0.44, -0.28, c.lk * 5 + 2.2, -0.3]
+        ];
+        for (const [ox, oy, oz, sx, sy, sz, rx, ry, rz] of specs) {
+          dummy.position.set(c.x + ox, baseY + oy * sc, c.y + oz);
+          dummy.scale.set(sx, sy, sz);
+          dummy.rotation.set(rx, ry, rz);
+          dummy.updateMatrix();
+          im.setMatrixAt(idx++, dummy.matrix);
+        }
       });
       im.instanceMatrix.needsUpdate = true;
       this.worldGroup.add(im);
     }
 
-    // Fladdrande facklor i Fackelgrottan
+    // Vulkaniska bergspetsar (stalagmiter) på klippor i Fackelgrottan
+    const stalagmites = cliffs.grotta.filter(c => c.lk < 0.52);
+    if (stalagmites.length) {
+      const stGeo = new THREE.ConeGeometry(0.32, 0.95, 5);
+      const stMat = new THREE.MeshStandardMaterial({ color: 0x31384d, roughness: 0.88 });
+      const stIm = new THREE.InstancedMesh(stGeo, stMat, stalagmites.length);
+      stalagmites.forEach((c, i) => {
+        const sc = 0.7 + c.lk * 0.8;
+        const baseY = c.ev + 0.82 + c.lk * 0.58;
+        dummy.position.set(c.x, baseY + 0.42 * sc, c.y);
+        dummy.scale.set(sc, sc * 1.15, sc);
+        dummy.rotation.set(0, c.lk * 6, 0);
+        dummy.updateMatrix();
+        stIm.setMatrixAt(i, dummy.matrix);
+      });
+      stIm.instanceMatrix.needsUpdate = true;
+      this.worldGroup.add(stIm);
+    }
+
+    // Små detaljer på ö-kanter: röda flugsvampar & buskar i skogen, snödrivor i is, glödstenar i grottan!
+    const edgeProps = { skog: [], is: [], grotta: [] };
+    for (const b of ['skog', 'is', 'grotta']) {
+      for (const c of floors[b]) {
+        const key = c.x + ',' + c.y;
+        if (G.objs[key] || (c.x === G.start[0] && c.y === G.start[1])) continue;
+        // Bara på rutor intill stupkant/klippa så stigen i mitten förblir ren
+        const nearEdge = [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) => G.g[c.y+dy]?.[c.x+dx] === 1);
+        if (nearEdge && c.lk > 0.74 && edgeProps[b].length < 22) edgeProps[b].push(c);
+      }
+    }
+    if (edgeProps.skog.length) {
+      const stemM = new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 0.8 });
+      const capM = new THREE.MeshStandardMaterial({ color: 0xd94444, roughness: 0.55 });
+      const bushM = new THREE.MeshStandardMaterial({ color: 0x3c8449, roughness: 0.85 });
+      edgeProps.skog.forEach((c, i) => {
+        const ox = (c.lk - 0.85) * 2.2, oz = ((i % 2) ? 0.34 : -0.34);
+        if (i % 2 === 0) {
+          // Liten röd svamp i hörnet av rutan
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.14, 6), stemM);
+          st.position.set(c.x + ox, c.ev + 0.07, c.y + oz);
+          const cp = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), capM);
+          cp.position.set(c.x + ox, c.ev + 0.13, c.y + oz);
+          this.worldGroup.add(st, cp);
+        } else {
+          // Liten rundad buske
+          const bu = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), bushM);
+          bu.scale.set(1.1, 0.78, 1.1);
+          bu.position.set(c.x + ox, c.ev + 0.10, c.y + oz);
+          this.worldGroup.add(bu);
+        }
+      });
+    }
+    if (edgeProps.is.length) {
+      const snowM = new THREE.MeshStandardMaterial({ color: 0xeaf6ff, roughness: 0.45 });
+      edgeProps.is.forEach((c, i) => {
+        const dr = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 6), snowM);
+        dr.scale.set(1.3, 0.42, 0.9);
+        dr.position.set(c.x + ((i % 2) ? 0.32 : -0.32), c.ev + 0.04, c.y - 0.32);
+        this.worldGroup.add(dr);
+      });
+    }
+    if (edgeProps.grotta.length) {
+      const emberM = new THREE.MeshStandardMaterial({ color: 0xff6b2b, emissive: 0xff4d00, emissiveIntensity: 0.75, roughness: 0.4 });
+      edgeProps.grotta.forEach((c, i) => {
+        const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), emberM);
+        st.position.set(c.x + ((i % 2) ? 0.34 : -0.34), c.ev + 0.07, c.y - 0.32);
+        this.worldGroup.add(st);
+      });
+    }
+
+    // Stenbågar / Ruinvalv man går UNDER (vid bro-entréer i varje biom!)
+    const archCoords = [];
+    for (const b of ['skog', 'is', 'grotta']) {
+      for (const c of bridges[b]) {
+        // Hitta bro-rutor som har en gångbar bro-granne längs ena axeln och klyfta på sidorna
+        const hBridge = G.g[c.y]?.[c.x - 1] === 0 && G.g[c.y]?.[c.x + 1] === 0 && G.g[c.y - 1]?.[c.x] === 1 && G.g[c.y + 1]?.[c.x] === 1;
+        const vBridge = G.g[c.y - 1]?.[c.x] === 0 && G.g[c.y + 1]?.[c.x] === 0 && G.g[c.y]?.[c.x - 1] === 1 && G.g[c.y]?.[c.x + 1] === 1;
+        const key = c.x + ',' + c.y;
+        if ((hBridge || vBridge) && !G.objs[key] && !archCoords.some(a => Math.hypot(a.x - c.x, a.y - c.y) < 5)) {
+          archCoords.push({ x: c.x, y: c.y, ev: c.ev, b, rotY: hBridge ? Math.PI / 2 : 0 });
+        }
+      }
+    }
+    archCoords.slice(0, 6).forEach(a => {
+      const ag = new THREE.Group();
+      const sCol = a.b === 'skog' ? 0x7b8878 : a.b === 'is' ? 0x7ec2e6 : 0x454d66;
+      const trimCol = a.b === 'skog' ? 0x487d4b : a.b === 'is' ? 0xdbf4ff : 0xff8c33;
+      const stoneM = new THREE.MeshStandardMaterial({ color: sCol, roughness: a.b === 'is' ? 0.3 : 0.85 });
+      const trimM = new THREE.MeshStandardMaterial({ color: trimCol, emissive: a.b === 'grotta' ? 0xff5a1a : 0x000000, emissiveIntensity: a.b === 'grotta' ? 0.55 : 0, roughness: 0.6 });
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.38, 0.22), stoneM); pL.position.set(-0.46, 0.69, 0);
+      const pR = pL.clone(); pR.position.x = 0.46;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.22, 0.26), stoneM); top.position.set(0, 1.44, 0);
+      const keyStone = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.30), trimM); keyStone.position.set(0, 1.48, 0);
+      ag.add(pL, pR, top, keyStone);
+      ag.position.set(a.x, a.ev, a.y);
+      ag.rotation.y = a.rotY;
+      this.worldGroup.add(ag);
+    });
+
+    // Fladdrande facklor i två lager på klippor i Fackelgrottan + lyktstolpe nära start!
     const flameGeo = new THREE.OctahedronGeometry(0.14, 0);
-    const flameMat = new THREE.MeshBasicMaterial({ color: 0xffb84d });
-    const stickGeo = new THREE.CylinderGeometry(0.04, 0.03, 0.35, 5);
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xff942e });
+    const innerFlGeo = new THREE.OctahedronGeometry(0.08, 0);
+    const innerFlMat = new THREE.MeshBasicMaterial({ color: 0xfff0a0 });
+    const stickGeo = new THREE.CylinderGeometry(0.04, 0.03, 0.38, 5);
     const stickMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21 });
+    const ringGeo = new THREE.TorusGeometry(0.075, 0.018, 5, 8);
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x2c3342, metalness: 0.5, roughness: 0.5 });
     wallTorches.forEach((t, idx) => {
       const tg = new THREE.Group();
-      const st = new THREE.Mesh(stickGeo, stickMat); st.position.y = 0.18;
-      const fl = new THREE.Mesh(flameGeo, flameMat); fl.position.y = 0.42;
-      tg.add(st, fl);
-      tg.position.set(t.x, t.ev + 1.05, t.y);
+      const baseY = t.ev + 0.82 + t.lk * 0.58;
+      const st = new THREE.Mesh(stickGeo, stickMat); st.position.y = 0.19;
+      const rn = new THREE.Mesh(ringGeo, ironMat); rn.rotation.x = Math.PI / 2; rn.position.y = 0.34;
+      const fl = new THREE.Mesh(flameGeo, flameMat); fl.position.y = 0.46;
+      const inFl = new THREE.Mesh(innerFlGeo, innerFlMat); inFl.position.y = 0.45;
+      tg.add(st, rn, fl, inFl);
+      tg.position.set(t.x, baseY, t.y);
       if (idx < 6) {
-        const pl = new THREE.PointLight(0xff8c33, 1.9, 5.5, 1.8);
-        pl.position.y = 0.6;
+        const pl = new THREE.PointLight(0xff8c33, 2.0, 5.8, 1.8);
+        pl.position.y = 0.62;
         tg.add(pl);
         this.torches.push({ fl, pl, phase: idx * 1.7 });
       } else {
@@ -735,6 +875,25 @@ class Skatt3D {
       }
       this.worldGroup.add(tg);
     });
+
+    // Svävande atmosfärpartiklar (eldflugor i skog, snöflingor i Frostborgen, glödgnistor i grottan)
+    if (!this.reducedMotion) {
+      const pGeo = new THREE.OctahedronGeometry(0.055, 0);
+      for (let i = 0; i < 42; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xffe87a, transparent: true, opacity: 0.78 });
+        const m = new THREE.Mesh(pGeo, mat);
+        const p = {
+          m, mat,
+          ox: (Math.random() - 0.5) * 14,
+          oy: 0.3 + Math.random() * 4.2,
+          oz: (Math.random() - 0.5) * 14,
+          phase: Math.random() * 6.28,
+          sp: 0.5 + Math.random() * 0.9
+        };
+        this.worldGroup.add(m);
+        this.ambParts.push(p);
+      }
+    }
 
     // Målring när man klickar på en golvruta
     this.targetRing = new THREE.Mesh(
@@ -886,9 +1045,43 @@ class Skatt3D {
     const targetDensity = (curB === 'grotta' ? 0.062 : curB === 'is' ? 0.044 : 0.038) * (G.owned.lykta ? 0.72 : 1);
     this.scene.fog.density += (targetDensity - this.scene.fog.density) * 0.06;
     this.ambLight.color.lerp(cfg.amb, 0.06);
-    this.ambLight.intensity += (cfg.ambI - this.ambLight.intensity) * 0.06;
+    this.ambLight.intensity += (cfg.ambI * 0.65 - this.ambLight.intensity) * 0.06;
+    if (this.hemiLight) {
+      const gndCol = curB === 'grotta' ? 0x9c3a14 : curB === 'is' ? 0x2c567a : 0x35593c;
+      this.hemiLight.color.lerp(cfg.amb, 0.06);
+      this.hemiLight.groundColor.lerp(new THREE.Color(gndCol), 0.06);
+    }
     this.dirLight.color.lerp(cfg.dir, 0.06);
     this.dirLight.intensity += (cfg.dirI - this.dirLight.intensity) * 0.06;
+
+    // Animera svävande atmosfärpartiklar runt spelaren (eldflugor / snöflingor / glödgnistor)
+    if (this.ambParts.length) {
+      const pCol = curB === 'is' ? 0xeef9ff : curB === 'grotta' ? 0xff8c33 : 0xdcff78;
+      for (const p of this.ambParts) {
+        p.mat.color.setHex(pCol);
+        if (curB === 'is') {
+          // Dalande snöflingor
+          p.oy -= 0.025 * p.sp;
+          if (p.oy < -0.5) p.oy = 4.6;
+          p.m.position.set(G.ax + p.ox + Math.sin(t * p.sp + p.phase) * 0.5, curEv + p.oy, G.ay + p.oz + Math.cos(t * 0.8 + p.phase) * 0.4);
+          p.mat.opacity = 0.78;
+        } else if (curB === 'grotta') {
+          // Stigande glödgnistor ur lavan
+          p.oy += 0.022 * p.sp;
+          if (p.oy > 4.4) p.oy = -1.6;
+          p.m.position.set(G.ax + p.ox + Math.sin(t * 2 * p.sp + p.phase) * 0.35, curEv + p.oy, G.ay + p.oz + Math.cos(t * 1.5 + p.phase) * 0.35);
+          p.mat.opacity = 0.5 + Math.sin(t * 6 + p.phase) * 0.35;
+        } else {
+          // Svävande eldflugor i Skogsruinen
+          p.m.position.set(
+            G.ax + p.ox + Math.sin(t * 0.9 * p.sp + p.phase) * 0.85,
+            curEv + 0.5 + (p.oy % 2.6) + Math.sin(t * 1.6 * p.sp + p.phase) * 0.35,
+            G.ay + p.oz + Math.cos(t * 0.8 * p.sp + p.phase) * 0.85
+          );
+          p.mat.opacity = 0.35 + Math.sin(t * 3.2 + p.phase) * 0.4;
+        }
+      }
+    }
     const flicker = Math.sin(t * 9) * 0.14 + Math.cos(t * 15) * 0.08;
     const wantTorch = cfg.torchI * (G.owned.lykta ? 1.45 : 1) + flicker;
     this.playerLight.intensity += (wantTorch - this.playerLight.intensity) * 0.15;
