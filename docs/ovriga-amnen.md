@@ -135,7 +135,7 @@ Kartorna är gjorda ur Natural Earth (public domain). Europakartan, Världskarta
 - Utsidan speglas per kvadrant före vikningen (rättat efter lärarens vikta testark).
 - Testark: `ovriga/ansiktsloppan/?test`. **Vikningen går inte att bedöma på skärmen:** be läraren skriva ut, vika och fota innan något ändras i placeringen.
 - Standard är ett stort ansikte (`ABST` 0,32), reglagen Huvud och Fisheye. Tomma kanter fylls med en utvidgning av fotot.
-- Jag ritar inte snygga figurer: hjärnan är en fri bild (`hjarna.png`, CC0), och ligger `insida.jpg` i mappen ersätter den hela den ritade insidan.
+- Standardbilderna på insidan är fotorealistiska rasterbilder (1024 × 1024): `mun.jpg` (öppen mun utan hudfärg för A–D) och `insida.jpg` (hjärna, tänder och tunga för E–H). `sample('int')` och `hjarna.png` ligger kvar som snabb reserv medan bilderna laddar.
 - Allt sker i webbläsaren, inget laddas upp, inget sparas. Sidan har `data-nav="av"` så att ← lämnar med ett tryck.
 
 ## Väntar

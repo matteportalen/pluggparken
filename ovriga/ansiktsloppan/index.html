@@ -275,7 +275,9 @@ function sample(kind){
   g.fillStyle='rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(300,282,40,9,0,0,7); g.fill();
   return c;
 }
-function mk(kind){return {img:sample(kind),sample:true,x:0,y:0,zoom:1,rot:0,flip:false,kind:kind}}
+var munImg=null;
+(function(){var im=new Image();im.onload=function(){munImg=im;if(layers&&layers.int&&layers.int.sample){layers.int.img=im;update()}};im.src='mun.jpg';})();
+function mk(kind){return {img:(kind==='int'&&munImg)?munImg:sample(kind),sample:true,x:0,y:0,zoom:1,rot:0,flip:false,kind:kind}}
 layers={ext:mk('ext'),int:mk('int')};
 var cur='ext';
 
@@ -422,9 +424,10 @@ function presetInt(){
     g.restore();
   }
   bygg(null);presetCv=c;
-  var hj=new Image();hj.onload=function(){bygg(hj);update()};hj.src='hjarna.png';
+  var harBild=false;
+  var hj=new Image();hj.onload=function(){if(!harBild){bygg(hj);update()}};hj.src='hjarna.png';
   // en riktig bild (insida.jpg, kvadratisk, ritad som man ser öppningen) ersätter ritningen när den finns i mappen
-  var im=new Image();im.onload=function(){var q=c.getContext('2d'),m=Math.min(im.naturalWidth,im.naturalHeight);q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,600,600);q.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,600,600);update()};im.src='insida.jpg';
+  var im=new Image();im.onload=function(){harBild=true;var m=Math.min(im.naturalWidth,im.naturalHeight);c.width=c.height=m;var q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,m,m);q.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,m,m);update()};im.src='insida.jpg';
   return c;
 }
 function comboInt(n,L){

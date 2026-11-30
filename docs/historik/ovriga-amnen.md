@@ -193,3 +193,11 @@ Utvecklade Monsterfabriken för högre omspelbarhet och rikare engelskt ordförr
 - Testat med `node --check` och Playwright i 1200×844 och 390×844 (startskärm, alla 4 nivåer, Fri verkstad, flikar, mönster, nya delar, galleri, noll konsolfel och noll horisontell overflow; skärmbilder visuellt granskade och putsade).
 - **ElevenLabs-ljud för nya delar (29 nov 2026):** 18 nya klipp (`m29.mp3`–`m46.mp3`) genererade med Philippa (`IbXTsH7MlHi5GQco8zZH`, `eleven_multilingual_v2`, `speed: 0.85`, `stability: 0.55`, `similarity_boost: 0.75`, `mp3_44100_64`, ca 1,5–2,2 s per mening). `ljud/monster/karta.json` uppdaterad till 46 meningar totalt, `LJUD_V` höjd till 4 (även på `karta.json?v=4`). Alla 46 MP3-filer verifierade.
 - **Förinspelade kroppsformsljud (29 nov 2026):** 3 klipp för kroppsformer (`m47.mp3`–`m49.mp3`: round/tall/square body) genererade i förväg med Philippa (`speed: 0.85`), `karta.json` uppdaterad till 49 meningar. Bilderna `body-tall.webp` och `body-square.webp` återstår när bildkvotan släpper.
+
+
+## 30 november 2026 – Ansiktsloppan: fotorealistiska insidor
+
+Ersatte de canvas-ritade insidorna med två fotorealistiska, klassrumsvänliga bilder i 1024 × 1024 px (`ovriga/ansiktsloppan/mun.jpg`, 200 kB, och `ovriga/ansiktsloppan/insida.jpg`, 114 kB) utan att röra vikgeometrin (`EXT`, `INT`, `renderInto`, `paint`, `compose`, `VYKARTA`, `affin`, `vyTill`, `comboInt`, `composeUt`):
+- `mun.jpg`: rakt framifrån, vidöppen mun med tänder, tandkött, mörk munhåla med gomspene, tunga och läppar ut till kanterna (beskuren så att ingen hudfärg syns i romben). Laddas för standardinsidan i `mk('int')` med `sample('int')` kvar som omedelbar reserv.
+- `insida.jpg`: exakt samma rombkomposition som tidigare (mörk håla upptill utan tänder, rosa hjärna med mittfåra i mitten, tunga nertill, sammanhängande tänder + tandkött längs nedre diagonalerna och två breda framtänder i bottenspetsen). `presetInt()` använder nu bildens fulla upplösning (1024 × 1024 i stället för 600 × 600) för skarpare A4-utskrift, och `hj.onload` skriver inte över `insida.jpg`.
+- Testat med `node --check` och Playwright i 1100 × 900 och 390 × 844 (noll JS-fel, `presetInt()` 1024 × 1024, alla tre `insMode`-lägen + "Byt plats", ingen horisontell overflow; skärmbilder och utskriftsark visuellt granskade).
