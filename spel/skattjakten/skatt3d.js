@@ -376,6 +376,90 @@ function createPropMesh(biome) {
   return g;
 }
 
+function createLandmarkMesh(type) {
+  const g = new THREE.Group();
+  const anim = {};
+  if (type === 'cottage') {
+    // 🌲 Skogskoja med sadeltak, varmt lysande fönster och skorsten
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.84), new THREE.MeshStandardMaterial({ color: 0x9c6b43, roughness: 0.82 }));
+    wall.position.y = 0.36;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.78, 0.56, 4), new THREE.MeshStandardMaterial({ color: 0xb8463a, roughness: 0.72 }));
+    roof.rotation.y = Math.PI / 4; roof.position.y = 0.98;
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.40, 0.06), new THREE.MeshStandardMaterial({ color: 0x5c361d, roughness: 0.85 }));
+    door.position.set(0, 0.20, 0.42);
+    const winM = new THREE.MeshBasicMaterial({ color: 0xffe484 });
+    const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.06), winM); w1.position.set(-0.26, 0.42, 0.42);
+    const w2 = w1.clone(); w2.position.x = 0.26;
+    const chim = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.38, 0.16), new THREE.MeshStandardMaterial({ color: 0x6b727d, roughness: 0.9 }));
+    chim.position.set(0.24, 1.05, -0.18);
+    const pl = new THREE.PointLight(0xffcf70, 1.5, 4.5, 1.6); pl.position.set(0, 0.55, 0.65);
+    g.add(wall, roof, door, w1, w2, chim, pl);
+    anim.smokePos = [0.24, 1.28, -0.18];
+  } else if (type === 'watchtower') {
+    // 🌲 Högt utkikstorn i trä med plattform, spetstak och fladdrande vimpel
+    const wood = new THREE.MeshStandardMaterial({ color: 0x7c4e2c, roughness: 0.85 });
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.12, 0.88), new THREE.MeshStandardMaterial({ color: 0x9e6a3e, roughness: 0.8 }));
+    deck.position.y = 1.12;
+    for (const sx of [-0.32, 0.32]) for (const sz of [-0.32, 0.32]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 1.78, 6), wood);
+      leg.position.set(sx, 0.89, sz); g.add(leg);
+    }
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.52, 4), new THREE.MeshStandardMaterial({ color: 0x3b7a47, roughness: 0.78 }));
+    roof.rotation.y = Math.PI / 4; roof.position.y = 2.02;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.48, 5), wood); pole.position.y = 2.46;
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.03), new THREE.MeshStandardMaterial({ color: 0xe5484d, roughness: 0.6 }));
+    flag.position.set(0.18, 2.58, 0);
+    g.add(deck, roof, pole, flag);
+    anim.flag = flag;
+  } else if (type === 'waterwheel') {
+    // 🌲 Snurrande vattenhjul vid kanten av skogsön
+    const wood = new THREE.MeshStandardMaterial({ color: 0x784a28, roughness: 0.82 });
+    const hub = new THREE.Group(); hub.position.set(0, -0.18, 0);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.06, 6, 14), wood);
+    hub.add(rim);
+    for (let i = 0; i < 6; i++) {
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.07, 0.16), wood);
+      sp.rotation.z = (i / 6) * Math.PI;
+      hub.add(sp);
+    }
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.9, 0.22), new THREE.MeshStandardMaterial({ color: 0x5c665c, roughness: 0.9 }));
+    post.position.set(0, 0.15, -0.22);
+    g.add(post, hub);
+    anim.wheel = hub;
+  } else if (type === 'icetower') {
+    // ❄️ Borgtorn i is och sten med tinnar och blå vimpel
+    const stone = new THREE.MeshStandardMaterial({ color: 0x6b9ac2, roughness: 0.35, metalness: 0.1 });
+    const ice = new THREE.MeshStandardMaterial({ color: 0xb6eaff, roughness: 0.2, metalness: 0.15 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.85, 8), stone); body.position.y = 0.92;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.46, 0.24, 8), ice); top.position.y = 1.92;
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.72, 8), ice); spire.position.y = 2.38;
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.28, 0.08), new THREE.MeshBasicMaterial({ color: 0xffe999 })); win.position.set(0, 1.25, 0.42);
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.15, 0.03), new THREE.MeshStandardMaterial({ color: 0x3d8bfd, roughness: 0.5 }));
+    flag.position.set(0.18, 2.74, 0);
+    g.add(body, top, spire, win, flag);
+    anim.flag = flag;
+  } else if (type === 'igloo') {
+    // ❄️ Mysig igloo / vinterstuga med varmt ljus
+    const snow = new THREE.MeshStandardMaterial({ color: 0xe6f4ff, roughness: 0.45 });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.52, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), snow);
+    const ent = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.28, 0.34), snow); ent.position.set(0, 0.14, 0.42);
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.20, 0.05), new THREE.MeshBasicMaterial({ color: 0xffdf80 })); glow.position.set(0, 0.12, 0.58);
+    g.add(dome, ent, glow);
+  } else {
+    // 🔥 Dvärgsmedja / grottorn med glödande smedjefönster
+    const dark = new THREE.MeshStandardMaterial({ color: 0x343b52, roughness: 0.85 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.55, 0.88), dark); body.position.y = 0.78;
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.18, 1.02), new THREE.MeshStandardMaterial({ color: 0x4b5470, roughness: 0.8 })); rim.position.y = 1.62;
+    const forge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.06), new THREE.MeshBasicMaterial({ color: 0xff7b1c })); forge.position.set(0, 0.52, 0.44);
+    const fl = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: 0xff9e3d })); fl.position.y = 1.92;
+    const pl = new THREE.PointLight(0xff7b1c, 2.0, 5.2, 1.6); pl.position.set(0, 2.0, 0.2);
+    g.add(body, rim, forge, fl, pl);
+    anim.flame = fl; anim.light = pl;
+  }
+  g.userData.lm = anim;
+  return g;
+}
+
 class Skatt3D {
   constructor(stageEl, onTileClick) {
     this.stageEl = stageEl;
@@ -422,6 +506,8 @@ class Skatt3D {
     this.ambParts = [];
     this.butterflies = [];
     this.lavaBubbles = [];
+    this.landmarks = [];
+    this.smokePuffs = [];
     this.walkMeshes = [];
     this.lavaMat = null;
     this.waterMat = null;
@@ -569,6 +655,8 @@ class Skatt3D {
     this.ambParts = [];
     this.butterflies = [];
     this.lavaBubbles = [];
+    this.landmarks = [];
+    this.smokePuffs = [];
     this.walkMeshes = [];
     this.lavaMat = null;
     this.waterMat = null;
@@ -790,7 +878,31 @@ class Skatt3D {
       });
       [trIm, l1Im, l2Im, l3Im].forEach(im => { im.instanceMatrix.needsUpdate = true; this.worldGroup.add(im); });
     };
-    buildTreeSet(trees, 0x6b4428, 0x2e6b3e, 0x428a4f, false);
+    // Lövträd (rundade kronor i 2–3 klot) på ungefär en tredjedel av skogsklipporna för rikare variation!
+    const leafyTrees = trees.filter((_, i) => i % 3 === 0);
+    const pineTrees = trees.filter((_, i) => i % 3 !== 0);
+    buildTreeSet(pineTrees, 0x6b4428, 0x2e6b3e, 0x428a4f, false);
+    if (leafyTrees.length) {
+      const trGeo = new THREE.CylinderGeometry(0.08, 0.12, 0.62, 6);
+      const lfGeo = new THREE.DodecahedronGeometry(0.36, 0);
+      const trM = new THREE.MeshStandardMaterial({ color: 0x70482b, roughness: 0.9 });
+      const lfM1 = new THREE.MeshStandardMaterial({ color: 0x4ca34c, roughness: 0.82 });
+      const lfM2 = new THREE.MeshStandardMaterial({ color: 0x68bf54, roughness: 0.8 });
+      leafyTrees.forEach(t => {
+        const sc = 0.8 + (t.lk - 0.3) * 0.55;
+        const baseY = t.ev + 0.82 + t.lk * 0.58;
+        const g = new THREE.Group();
+        const tr = new THREE.Mesh(trGeo, trM); tr.position.y = 0.31;
+        const c1 = new THREE.Mesh(lfGeo, lfM1); c1.position.set(0, 0.78, 0); c1.scale.set(1.15, 0.92, 1.15);
+        const c2 = new THREE.Mesh(lfGeo, lfM2); c2.position.set(0.22, 0.96, 0.14); c2.scale.set(0.75, 0.72, 0.75);
+        const c3 = new THREE.Mesh(lfGeo, lfM1); c3.position.set(-0.20, 0.88, -0.14); c3.scale.set(0.7, 0.68, 0.7);
+        g.add(tr, c1, c2, c3);
+        g.position.set(t.x, baseY, t.y);
+        g.scale.setScalar(sc);
+        g.rotation.y = t.lk * 6.28;
+        this.worldGroup.add(g);
+      });
+    }
     buildTreeSet(snowTrees, 0x543c2e, 0x3b6e78, 0x5c96a6, true);
 
     // Iskristall-kluster (3 vinklade kristaller per klippa) i Frostborgen
@@ -1058,6 +1170,85 @@ class Skatt3D {
       }
     }
 
+    // 4. Stora landmärken (skogskoja, utkikstorn, vattenhjul, borgtorn, igloo, grottsmedja) på bakre klippor!
+    const usedLm = [];
+    const pickCliff = (list, minD = 5) => list.find(c => !usedLm.some(u => Math.hypot(u.x - c.x, u.y - c.y) < minD));
+    const placeLm = (c, type) => {
+      if (!c) return;
+      usedLm.push(c);
+      const lm = createLandmarkMesh(type);
+      const baseY = c.ev + 0.82 + c.lk * 0.58;
+      lm.position.set(c.x, baseY, c.y);
+      this.worldGroup.add(lm);
+      this.landmarks.push(lm);
+      if (lm.userData.lm.smokePos && !this.reducedMotion) {
+        const sp = lm.userData.lm.smokePos;
+        const smGeo = new THREE.SphereGeometry(0.09, 6, 5);
+        for (let i = 0; i < 4; i++) {
+          const sm = new THREE.Mesh(smGeo, new THREE.MeshBasicMaterial({ color: 0xeef2f7, transparent: true, opacity: 0.55 }));
+          this.worldGroup.add(sm);
+          this.smokePuffs.push({ m: sm, bx: c.x + sp[0], by: baseY + sp[1], bz: c.y + sp[2], ph: i * 0.75 });
+        }
+      }
+    };
+    placeLm(pickCliff(cliffs.skog, 4), 'cottage');
+    placeLm(pickCliff(cliffs.skog, 5), 'watchtower');
+    placeLm(pickCliff(cliffs.is, 4), 'icetower');
+    placeLm(pickCliff(cliffs.is, 5), 'igloo');
+    placeLm(pickCliff(cliffs.grotta, 4), 'forge');
+    placeLm(pickCliff(cliffs.grotta, 6), 'forge');
+
+    // Snurrande vattenhjul vid kanten av en skogsö ner mot vattnet
+    const wheelSpot = floors.skog.find(c => G.g[c.y + 1]?.[c.x] === 1 && G.tileKind?.[c.y + 1]?.[c.x] === 'chasm' && !G.objs[c.x + ',' + c.y]);
+    if (wheelSpot) {
+      const wh = createLandmarkMesh('waterwheel');
+      wh.position.set(wheelSpot.x, wheelSpot.ev - 0.1, wheelSpot.y + 0.65);
+      this.worldGroup.add(wh);
+      this.landmarks.push(wh);
+    }
+
+    // 5. Små utsikts-holmar ute i sjön, isravinen och lavahavet (så världen fortsätter ut i horisonten!)
+    const isletCands = [];
+    for (let y = 2; y < n - 2; y += 3) {
+      for (let x = 2; x < n - 2; x += 3) {
+        if (G.g[y][x] !== 1 || G.tileKind?.[y]?.[x] !== 'chasm') continue;
+        // Minst 2 rutor bort från gångbar mark så det tydligt är ren utsikt
+        let far = true;
+        for (let dy = -2; dy <= 2 && far; dy++) for (let dx = -2; dx <= 2 && far; dx++) {
+          if (G.g[y + dy]?.[x + dx] === 0) far = false;
+        }
+        if (far) isletCands.push({ x, y, b: G.biome[y][x] });
+      }
+    }
+    const isletTopCols = { skog: 0x5c9652, is: 0x9ecae3, grotta: 0x3b4259 };
+    const isletRockCols = { skog: 0x52402f, is: 0x3c5f80, grotta: 0x222738 };
+    isletCands.slice(0, 10).forEach((isl, i) => {
+      const ig = new THREE.Group();
+      const rad = 0.65 + (i % 3) * 0.25;
+      const rock = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.15, 2.2, 7), new THREE.MeshStandardMaterial({ color: isletRockCols[isl.b], roughness: 0.9 }));
+      rock.position.y = ABYSS_Y + 0.95;
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.02, rad, 0.22, 7), new THREE.MeshStandardMaterial({ color: isletTopCols[isl.b], roughness: 0.8 }));
+      cap.position.y = ABYSS_Y + 2.08;
+      ig.add(rock, cap);
+      if (isl.b === 'skog') {
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.45, 5), new THREE.MeshStandardMaterial({ color: 0x6b4428 }));
+        tr.position.y = ABYSS_Y + 2.38;
+        const lf = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.85, 7), new THREE.MeshStandardMaterial({ color: 0x337541 }));
+        lf.position.y = ABYSS_Y + 2.85;
+        ig.add(tr, lf);
+      } else if (isl.b === 'is') {
+        const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshStandardMaterial({ color: 0x9cecff, emissive: 0x2478b0, emissiveIntensity: 0.45, roughness: 0.15 }));
+        cr.scale.set(0.75, 1.6, 0.75); cr.position.y = ABYSS_Y + 2.55;
+        ig.add(cr);
+      } else {
+        const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: 0xff7b29, emissive: 0xff4d00, emissiveIntensity: 0.75, roughness: 0.3 }));
+        cr.scale.set(0.75, 1.5, 0.75); cr.position.y = ABYSS_Y + 2.52;
+        ig.add(cr);
+      }
+      ig.position.set(isl.x, 0, isl.y);
+      this.worldGroup.add(ig);
+    });
+
     // Målring när man klickar på en golvruta
     this.targetRing = new THREE.Mesh(
       new THREE.RingGeometry(0.22, 0.34, 20),
@@ -1231,6 +1422,25 @@ class Skatt3D {
       const cyc = ((t * lb.sp + lb.ph) % 2.4) / 2.4;
       const sc = cyc < 0.82 ? Math.sin((cyc / 0.82) * Math.PI) * 1.15 : 0.01;
       lb.m.scale.set(sc, sc * 0.55, sc);
+    }
+    // Animera landmärken: vattenhjul snurrar, vimplar fladdrar, smedjelåga pulserar, skorstensrök stiger!
+    for (const lm of this.landmarks) {
+      const a = lm.userData.lm;
+      if (!a) continue;
+      if (a.wheel && !this.reducedMotion) a.wheel.rotation.z -= 0.022;
+      if (a.flag && !this.reducedMotion) a.flag.rotation.y = Math.sin(t * 5.2 + lm.position.x) * 0.25;
+      if (a.flame) {
+        const s = 0.88 + Math.sin(t * 10 + lm.position.x) * 0.18;
+        a.flame.scale.set(s, s * 1.3, s);
+        if (a.light) a.light.intensity = 1.8 + Math.sin(t * 11 + lm.position.x) * 0.4;
+      }
+    }
+    for (const sp of this.smokePuffs) {
+      const p = ((t * 0.55 + sp.ph) % 3) / 3;
+      sp.m.position.set(sp.bx + Math.sin(t * 1.6 + sp.ph) * 0.12 * p, sp.by + p * 1.2, sp.bz);
+      const sc = 0.6 + p * 1.4;
+      sp.m.scale.setScalar(sc);
+      sp.m.material.opacity = (1 - p) * 0.5;
     }
     // Synlighetskoll för krossbara tunnor/krukor
     for (const [pk, pm] of this.propMeshes) {
