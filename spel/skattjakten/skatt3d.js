@@ -343,6 +343,37 @@ function createTrapMesh(tr) {
   return g;
 }
 
+function createPropMesh(biome) {
+  const g = new THREE.Group();
+  if (biome === 'skog') {
+    // Trätunna med två järnband
+    const wood = new THREE.MeshStandardMaterial({ color: 0x8e5630, roughness: 0.78 });
+    const band = new THREE.MeshStandardMaterial({ color: 0x3b4454, metalness: 0.45, roughness: 0.5 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.36, 9), wood); body.position.y = 0.18;
+    const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.045, 9), band); b1.position.y = 0.10;
+    const b2 = b1.clone(); b2.position.y = 0.27;
+    g.add(body, b1, b2);
+  } else if (biome === 'is') {
+    // Frostig is-urna
+    const ice = new THREE.MeshStandardMaterial({ color: 0x9ce2ff, emissive: 0x1b6696, emissiveIntensity: 0.35, roughness: 0.2 });
+    const trim = new THREE.MeshStandardMaterial({ color: 0xe6f6ff, roughness: 0.3 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 7), ice); body.scale.set(1, 1.15, 1); body.position.y = 0.19;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.10, 8), trim); neck.position.y = 0.37;
+    g.add(body, neck);
+  } else {
+    // Lerkruka med guldrand
+    const clay = new THREE.MeshStandardMaterial({ color: 0xb85c38, roughness: 0.72 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xf2c230, metalness: 0.4, roughness: 0.4 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 7), clay); body.scale.set(1, 1.1, 1); body.position.y = 0.18;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.10, 0.025, 6, 10), gold); rim.rotation.x = Math.PI / 2; rim.position.y = 0.36;
+    g.add(body, rim);
+  }
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.20, 10), new THREE.MeshBasicMaterial({ color: 0x0b1220, transparent: true, opacity: 0.28 }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.015;
+  g.add(sh);
+  return g;
+}
+
 class Skatt3D {
   constructor(stageEl, onTileClick) {
     this.stageEl = stageEl;
@@ -381,6 +412,7 @@ class Skatt3D {
     this.worldGroup = new THREE.Group();
     this.scene.add(this.worldGroup);
     this.objMeshes = new Map();
+    this.propMeshes = new Map();
     this.trapMeshes = [];
     this.dying = [];
     this.torches = [];
@@ -389,6 +421,7 @@ class Skatt3D {
     this.walkMeshes = [];
     this.lavaMat = null;
     this.waterMat = null;
+    this.lastStepT0 = 0;
     this.reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.playerGroup = null;
     this.playerLight = null;
@@ -475,6 +508,31 @@ class Skatt3D {
     this.dying.push({ m, kind: 'chest', t: 0, dur: 0.85 });
   }
 
+  smashProp(x, y, bm) {
+    const key = x + ',' + y;
+    const m = this.propMeshes.get(key);
+    if (m) {
+      this.propMeshes.delete(key);
+      this.dying.push({ m, kind: 'prop', t: 0, dur: 0.38 });
+    }
+    this.burst(x, y, bm === 'is' ? 0x9cecff : bm === 'grotta' ? 0xffb347 : 0xd49b54);
+  }
+
+  stepPuff(x, y, bm) {
+    if (this.reducedMotion) return;
+    const ev = this.elevAt(x, y);
+    const col = bm === 'is' ? 0xeaf6ff : bm === 'grotta' ? 0x7b8299 : 0x9ac77d;
+    const geo = new THREE.SphereGeometry(0.055, 5, 5);
+    const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.65 });
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      const a = Math.random() * Math.PI * 2;
+      m.position.set(x + Math.cos(a) * 0.16, ev + 0.06, y + Math.sin(a) * 0.16);
+      this.worldGroup.add(m);
+      this.particles.push({ m, vx: Math.cos(a) * 0.018, vy: 0.028 + Math.random() * 0.015, vz: Math.sin(a) * 0.018, life: 0.65 });
+    }
+  }
+
   elevAt(x, y) {
     const G = this.G;
     if (!G || !G.elev) return 0;
@@ -493,6 +551,7 @@ class Skatt3D {
     // Rensa gammal värld
     while (this.worldGroup.children.length) this.worldGroup.remove(this.worldGroup.children[0]);
     this.objMeshes.clear();
+    this.propMeshes.clear();
     this.trapMeshes = [];
     this.dying = [];
     this.torches = [];
@@ -943,6 +1002,15 @@ class Skatt3D {
         this.trapMeshes.push(tm);
       }
     }
+    if (G.props) {
+      for (const [pk, pr] of Object.entries(G.props)) {
+        const [px, py] = pk.split(',').map(Number);
+        const pm = createPropMesh(pr.bm);
+        pm.position.set(px, this.elevAt(px, py), py);
+        this.worldGroup.add(pm);
+        this.propMeshes.set(pk, pm);
+      }
+    }
     this.syncObjects();
   }
 
@@ -964,7 +1032,17 @@ class Skatt3D {
         if (m) {
           const ev = this.elevAt(x, y);
           m.position.set(x, ev, y);
+          m.userData.baseX = x;
           m.userData.baseY = ev;
+          m.userData.baseZ = y;
+          // Liten patrullaxel för vakter på breda rutor (håller sig inom egen ruta så BFS/kollision är 100 % stabil)
+          if (o.t === 'foe' && !o.world) {
+            const freeX = G.g[y]?.[x - 1] === 0 && G.g[y]?.[x + 1] === 0;
+            const freeZ = G.g[y - 1]?.[x] === 0 && G.g[y + 1]?.[x] === 0;
+            m.userData.patrolAxis = freeX ? 'x' : freeZ ? 'z' : null;
+            m.userData.alerted = false;
+            m.userData.alertPop = 0;
+          }
           this.worldGroup.add(m);
           this.objMeshes.set(key, m);
         }
@@ -1034,6 +1112,15 @@ class Skatt3D {
     const hop = G.anim ? Math.sin(((now - G.anim.t0) / G.anim.ms) * Math.PI) * 0.22 : 0;
     this.playerGroup.position.set(G.ax, curEv, G.ay);
     this.playerSprite.position.y = 0.56 + hop;
+    if (G.anim && G.anim.t0 !== this.lastStepT0) {
+      this.lastStepT0 = G.anim.t0;
+      this.stepPuff(G.anim.fx, G.anim.fy, G.biome[G.py]?.[G.px] || 'skog');
+    }
+    // Synlighetskoll för krossbara tunnor/krukor
+    for (const [pk, pm] of this.propMeshes) {
+      const [px, py] = pk.split(',').map(Number);
+      pm.visible = G.seen[py]?.[px] || G.owned.karta;
+    }
     if (this.lavaMat) this.lavaMat.emissiveIntensity = 0.78 + Math.sin(t * 2.4) * 0.18;
     if (this.waterMat) this.waterMat.emissiveIntensity = 0.42 + Math.sin(t * 1.8) * 0.1;
 
@@ -1159,18 +1246,58 @@ class Skatt3D {
         u.crystal.position.y = 0.62 + Math.sin(t * 2.6 + u.bob) * 0.07;
       } else if (u.bodyGrp) {
         const b = u.bob;
-        if (u.animKind === 'skog') {
-          u.bodyGrp.position.y = Math.abs(Math.sin(t * 3.4 + b)) * 0.08;
-          u.bodyGrp.rotation.z = Math.sin(t * 2.4 + b) * 0.08;
-          if (u.parts.armL) { u.parts.armL.rotation.z = 0.25 + Math.sin(t * 4.5 + b) * 0.35; u.parts.armR.rotation.z = -0.25 - Math.sin(t * 4.5 + b) * 0.35; }
-        } else if (u.animKind === 'is') {
-          u.bodyGrp.rotation.z = Math.sin(t * 2.2 + b) * 0.11;
-          if (u.parts.armL) { u.parts.armL.rotation.z = 0.7 + Math.sin(t * 3.6 + b) * 0.25; u.parts.armR.rotation.z = -0.7 - Math.sin(t * 3.6 + b) * 0.25; }
-        } else if (u.animKind === 'grotta') {
-          u.bodyGrp.position.y = 0.08 + Math.sin(t * 3.0 + b) * 0.11;
-          u.bodyGrp.rotation.y = Math.sin(t * 1.6 + b) * 0.35;
+        const bx = u.baseX ?? m.position.x, bz = u.baseZ ?? m.position.z;
+        const dist = Math.hypot(G.ax - bx, G.ay - bz);
+        if (u.worldObs) {
+          // Världshinder (stam, isblock, stenras) skakar/knakar lätt när man närmar sig!
+          const near = dist < 2.8 && !this.reducedMotion;
+          u.bodyGrp.rotation.z = near ? Math.sin(t * 14 + b) * 0.045 : 0;
+          if (u.ring) {
+            u.ring.material.opacity = near ? 0.72 : 0.35;
+            u.ring.scale.setScalar(near ? 1.02 + Math.sin(t * 6) * 0.08 : 0.94);
+          }
+        } else {
+          // Levande väktare: patrullerar inom rutan, vänder sig mot spelaren och hoppar till med !-reaktion!
+          const near = dist < 3.6;
+          if (near && !u.alerted) { u.alerted = true; u.alertPop = 1.0; }
+          else if (dist > 4.8) { u.alerted = false; }
+          if (u.alertPop > 0) u.alertPop = Math.max(0, u.alertPop - 0.045);
+
+          if (!this.reducedMotion && u.patrolAxis && dist > 2.2) {
+            const off = Math.sin(t * 1.45 + b) * 0.22;
+            m.position.x = bx + (u.patrolAxis === 'x' ? off : 0);
+            m.position.z = bz + (u.patrolAxis === 'z' ? off : 0);
+          } else {
+            m.position.x += (bx - m.position.x) * 0.12;
+            m.position.z += (bz - m.position.z) * 0.12;
+          }
+
+          if (near) {
+            const wantRot = Math.atan2(G.ax - m.position.x, G.ay - m.position.z);
+            let diff = wantRot - u.bodyGrp.rotation.y;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            u.bodyGrp.rotation.y += diff * 0.14;
+          }
+
+          const jump = Math.sin(u.alertPop * Math.PI) * 0.34;
+          if (u.animKind === 'skog') {
+            u.bodyGrp.position.y = Math.abs(Math.sin(t * 3.4 + b)) * 0.08 + jump;
+            u.bodyGrp.rotation.z = Math.sin(t * 2.4 + b) * 0.08;
+            if (u.parts.armL) { u.parts.armL.rotation.z = 0.25 + Math.sin(t * (near ? 8 : 4.5) + b) * 0.38; u.parts.armR.rotation.z = -0.25 - Math.sin(t * (near ? 8 : 4.5) + b) * 0.38; }
+          } else if (u.animKind === 'is') {
+            u.bodyGrp.position.y = jump;
+            u.bodyGrp.rotation.z = Math.sin(t * 2.2 + b) * 0.11;
+            if (u.parts.armL) { u.parts.armL.rotation.z = 0.7 + Math.sin(t * (near ? 7.5 : 3.6) + b) * 0.3; u.parts.armR.rotation.z = -0.7 - Math.sin(t * (near ? 7.5 : 3.6) + b) * 0.3; }
+          } else if (u.animKind === 'grotta') {
+            u.bodyGrp.position.y = 0.08 + Math.sin(t * 3.0 + b) * 0.11 + jump;
+            if (!near) u.bodyGrp.rotation.y = Math.sin(t * 1.6 + b) * 0.35;
+          }
+          if (u.ring) {
+            u.ring.material.color.setHex(near ? 0xff9f43 : 0xffd166);
+            u.ring.scale.setScalar(0.95 + Math.sin(t * (near ? 7 : 4) + b) * 0.09);
+          }
         }
-        if (u.ring) u.ring.scale.setScalar(0.95 + Math.sin(t * 4 + b) * 0.08);
       } else if (u.bob != null) {
         m.position.y = (u.baseY || 0) + Math.sin(t * 3 + u.bob) * 0.03;
       }
@@ -1184,6 +1311,10 @@ class Skatt3D {
         if (d.m.userData.lidHinge) d.m.userData.lidHinge.rotation.x = -1.45 * Math.min(1, p * 2.6);
         if (d.m.userData.innerGlow) d.m.userData.innerGlow.material.opacity = p < 0.7 ? 0.9 : Math.max(0, (1 - p) * 3);
         if (p > 0.65) d.m.scale.setScalar(Math.max(0.01, 1 - (p - 0.65) / 0.35));
+      } else if (d.kind === 'prop') {
+        d.m.position.y = (d.m.position.y || 0) + 0.04;
+        d.m.rotation.y += 0.35;
+        d.m.scale.setScalar(Math.max(0.01, 1 - p));
       } else if (d.kind === 'world') {
         d.m.rotation.z = p * 1.4;
         d.m.position.y = -p * 0.6;
@@ -1237,6 +1368,29 @@ class Skatt3D {
     const G = this.G, ctx = this.hudCtx, W = this.W, H = this.H;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
+
+    // !-bubbla över vakter som fått syn på spelaren
+    for (const m of this.objMeshes.values()) {
+      const u = m.userData;
+      if (!m.visible || !u || !u.bodyGrp || u.worldObs || !u.alerted) continue;
+      const ev = u.baseY || 0;
+      const sp = this.project(m.position.x, ev + 1.15 + Math.sin(u.alertPop * Math.PI) * 0.25, m.position.z);
+      if (sp.x > 14 && sp.x < W - 14 && sp.y > 14 && sp.y < H - 14) {
+        ctx.save();
+        ctx.translate(sp.x, sp.y);
+        const sc = 1 + Math.sin(u.alertPop * Math.PI) * 0.28;
+        ctx.scale(sc, sc);
+        ctx.fillStyle = '#FFE066';
+        ctx.strokeStyle = '#C9422B';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#8B1E1E';
+        ctx.font = '800 16px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('!', 0, 1);
+        ctx.restore();
+      }
+    }
 
     // Affärspil vid skärmkanten om affären är utanför skärmen
     if (G.shop) {

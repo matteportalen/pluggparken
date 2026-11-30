@@ -717,6 +717,15 @@ function newGame(){
     }
   }
 
+  // Krossbara trätunnor (skog), is-urnor (is) och lerkrukor (grotta) längs vägen (Dungeons-känsla!)
+  const props={};
+  const propCands=shuffle(free.filter(([x,y])=>!used.has(x+","+y)&&!trapKeys.has(x+","+y)&&tileKind[y][x]==='floor'&&Math.hypot(x-st[0],y-st[1])>=2));
+  for(const [px,py] of propCands){
+    if(Object.keys(props).length>=(data.level===1?6:8))break;
+    if(Object.keys(props).some(pk=>{const[a,b]=pk.split(",").map(Number);return Math.abs(a-px)+Math.abs(b-py)<3;}))continue;
+    props[px+","+py]={bm:biome[py][px]};
+  }
+
   put(ex[0],ex[1],{t:"exit"});
   const look=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()));
   let total=0;Object.entries(objs).forEach(([k,o])=>{if(o.t!=="chest")return;const[cx,cy]=k.split(",").map(Number);const k2=Math.random()<.45?1:Math.random()<.73?2:3;o.items=[];
@@ -724,8 +733,8 @@ function newGame(){
   const steg=data.level===1?1:data.level===2?5:10,rund=v=>Math.max(steg,Math.round(v/steg)*steg);
   const tak=data.level===1?[15,6]:data.level===2?[90,30]:[900,300];
   const pris={nyckel:Math.min(tak[0],rund(total*.45)),lykta:Math.min(tak[1],rund(total*.13)),karta:Math.min(tak[1],rund(total*.16)),skor:Math.min(tak[1],rund(total*.1))};
-  G={n,g,biome,tileKind,elev,objs,look,th,sheet:sheetOf("grottan"),start:st,px:st[0],py:st[1],ax:st[0],ay:st[1],lastSafe:[st[0],st[1]],seen:Array.from({length:n},()=>Array(n).fill(false)),
-     chests:Object.values(objs).filter(o=>o.t==="chest").length,found:0,loot:{},solved:0,firstTry:0,busy:false,over:false,anim:null,sparks:[],
+  G={n,g,biome,tileKind,elev,objs,props,look,th,sheet:sheetOf("grottan"),start:st,px:st[0],py:st[1],ax:st[0],ay:st[1],lastSafe:[st[0],st[1]],seen:Array.from({length:n},()=>Array(n).fill(false)),
+     chests:Object.values(objs).filter(o=>o.t==="chest").length,found:0,loot:{},solved:0,firstTry:0,busy:false,over:false,anim:null,sparks:[],propHinted:false,
      traps,trapTime:0,trapLastNow:performance.now(),trapImmunity:0,trapWarned:false,
      R:5.4,bag:[],coins:0,owned:{},pris,shops,shop:shops[0],questSpots:D.quests,total,sold:0,walkQueue:[],curBiome:"skog",visitedBiomes:new Set(["skog"])};
   questSetup(free,used,put,d);Object.values(objs).filter(o=>o.t==='foe').slice(0,2).forEach(contextualObstacle);
@@ -867,7 +876,15 @@ function move(dx,dy,fromQueue){
   if(!R3D)kick();
 }
 function arrive(){
-  const k=G.px+","+G.py,o=G.objs[k];if(!o)return;
+  const k=G.px+","+G.py;
+  if(G.props&&G.props[k]){
+    const pr=G.props[k];delete G.props[k];
+    G.points=(G.points||0)+2;updHud();
+    R3D?.smashProp?.(G.px,G.py,pr.bm);
+    window.Ljud&&Ljud.ok&&Ljud.ok();
+    if(!G.propHinted){G.propHinted=true;const nm=pr.bm==='skog'?'tunnan':pr.bm==='is'?'is-urnan':'krukan';hint(`Krasch! +2 bonuspoäng från ${nm}!`,2200);}
+  }
+  const o=G.objs[k];if(!o)return;
   if(o.t==="chest"){G.walkQueue=[];R3D?.setTarget(null);R3D?.burst(G.px,G.py,0xffe066);openChest(o,k,G.px,G.py);updHud();if(!R3D)kick();}
   else if(o.t==="exit"||o.t==="final"){G.walkQueue=[];R3D?.setTarget(null);if(G.owned.nyckel)openFinal(o,G.px,G.py);else hint(`Porten är låst. Köp nyckeln i affären 🏪!`,3200);}
 }
