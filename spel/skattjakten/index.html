@@ -531,14 +531,14 @@ function makeDungeon(L){
   };
   const midY=(lo,hi)=>clamp(Math.round((lo+hi)/2)+rnd(-1,1),lo+1,hi-1);
 
-  // Zon 1 (🌲 Skogsruinen): 3 öar på slumpade X/Y-positioner och höjder 0.0..0.45
+  // Zon 1 (🌲 Skogsruinen): luftigare 3 öar på slumpade X/Y-positioner och höjder 0.0..0.45
   const e0=0.0, e1=pick([0.3,0.4]), e2=pick([0.25,0.4]);
-  const r0=[xPos(0.06+Math.random()*0.08), midY(z1Min,z1Max)];
+  const r0=[xPos(0.08+Math.random()*0.07), midY(z1Min,z1Max)];
   const r1=[xPos(0.42+Math.random()*0.16), midY(z1Min,z1Max)];
-  const r2=[xPos(0.84+Math.random()*0.10), midY(z1Min,z1Max)];
-  island(r0[0],r0[1],2,2,e0,z1Min,z1Max);
-  island(r1[0],r1[1],rnd(2,3),2,e1,z1Min,z1Max);
-  island(r2[0],r2[1],2,2,e2,z1Min,z1Max);
+  const r2=[xPos(0.84+Math.random()*0.09), midY(z1Min,z1Max)];
+  island(r0[0],r0[1],3,2,e0,z1Min,z1Max);
+  island(r1[0],r1[1],3,3,e1,z1Min,z1Max);
+  island(r2[0],r2[1],3,2,e2,z1Min,z1Max);
   const pf1=linkPath(r0,r1,e0,e1,2,z1Min,z1Max);
   const pf2=linkPath(r1,r2,e1,e2,2,z1Min,z1Max);
 
@@ -550,10 +550,10 @@ function makeDungeon(L){
   const z2Zig=Math.random()<0.35; // ibland extra sicksack in mot mitten!
   const r3=[bridgeX, midY(z2Min,z2Max)];
   const r4=[xPos(z2Zig?0.36+Math.random()*0.14:0.44+Math.random()*0.16), midY(z2Min,z2Max)];
-  const r5=[xPos(z2Zig?0.12+Math.random()*0.16:0.06+Math.random()*0.10), midY(z2Min,z2Max)];
-  island(r3[0],r3[1],2,2,e3,z2Min,z2Max);
-  island(r4[0],r4[1],rnd(2,3),2,e4,z2Min,z2Max);
-  island(r5[0],r5[1],2,2,e5,z2Min,z2Max);
+  const r5=[xPos(z2Zig?0.12+Math.random()*0.15:0.08+Math.random()*0.08), midY(z2Min,z2Max)];
+  island(r3[0],r3[1],3,2,e3,z2Min,z2Max);
+  island(r4[0],r4[1],3,3,e4,z2Min,z2Max);
+  island(r5[0],r5[1],3,2,e5,z2Min,z2Max);
   linkV(bridgeX,r2[1],r3[1],e2,e3);
   const pf3=linkPath(r3,r4,e3,e4,2,z2Min,z2Max);
   const pf4=linkPath(r4,r5,e4,e5,2,z2Min,z2Max);
@@ -780,6 +780,23 @@ function newGame(){
     props[px+","+py]={bm:biome[py][px]};
   }
 
+  // Hala isfläckar i Frostborgen (ger mjuk glidkänsla!)
+  const icePatches=[];
+  const iceCands=shuffle(free.filter(([x,y])=>biome[y][x]==='is'&&tileKind[y][x]==='floor'&&!used.has(x+","+y)&&!trapKeys.has(x+","+y)));
+  for(const [ix,iy] of iceCands){
+    if(icePatches.length>=4)break;
+    if(icePatches.some(([a,b])=>Math.hypot(a-ix,b-iy)<3))continue;
+    icePatches.push([ix,iy]);
+  }
+
+  // Initiera fria koordinater för levande väktare så de kan patrullera och gå på attack!
+  Object.entries(objs).forEach(([k,o])=>{
+    if(o.t==='foe'){
+      const[ox,oy]=k.split(",").map(Number);
+      o.hx=ox;o.hy=oy;o.fx=ox;o.fy=oy;o.vx=0;o.vy=0;o.chasing=false;o.stunUntil=0;o.patrolPh=Math.random()*6.28;
+    }
+  });
+
   put(ex[0],ex[1],{t:"exit"});
   const look=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()));
   let total=0;Object.entries(objs).forEach(([k,o])=>{if(o.t!=="chest")return;const[cx,cy]=k.split(",").map(Number);const k2=Math.random()<.45?1:Math.random()<.73?2:3;o.items=[];
@@ -787,10 +804,10 @@ function newGame(){
   const steg=data.level===1?1:data.level===2?5:10,rund=v=>Math.max(steg,Math.round(v/steg)*steg);
   const tak=data.level===1?[15,6]:data.level===2?[90,30]:[900,300];
   const pris={nyckel:Math.min(tak[0],rund(total*.45)),lykta:Math.min(tak[1],rund(total*.13)),karta:Math.min(tak[1],rund(total*.16)),skor:Math.min(tak[1],rund(total*.1))};
-  G={n,g,biome,tileKind,elev,objs,props,look,th,sheet:sheetOf("grottan"),start:st,px:st[0],py:st[1],ax:st[0],ay:st[1],lastSafe:[st[0],st[1]],seen:Array.from({length:n},()=>Array(n).fill(false)),
+  G={n,g,biome,tileKind,elev,objs,props,icePatches,look,th,sheet:sheetOf("grottan"),start:st,px:st[0],py:st[1],ax:st[0],ay:st[1],vx:0,vy:0,moving:false,walkDist:0,lastSafe:[st[0],st[1]],seen:Array.from({length:n},()=>Array(n).fill(false)),
      chests:Object.values(objs).filter(o=>o.t==="chest").length,found:0,loot:{},solved:0,firstTry:0,busy:false,over:false,anim:null,sparks:[],propHinted:false,
-     traps,trapTime:0,trapLastNow:performance.now(),trapImmunity:0,trapWarned:false,
-     R:5.4,bag:[],coins:0,owned:{},pris,shops,shop:shops[0],questSpots:D.quests,total,sold:0,walkQueue:[],curBiome:"skog",visitedBiomes:new Set(["skog"])};
+     traps,trapTime:0,trapLastNow:performance.now(),trapImmunity:0,trapWarned:false,dlgCooldown:{},
+     R:5.6,bag:[],coins:0,owned:{},pris,shops,shop:shops[0],questSpots:D.quests,total,sold:0,walkQueue:[],curBiome:"skog",visitedBiomes:new Set(["skog"])};
   questSetup(free,used,put,d);Object.values(objs).filter(o=>o.t==='foe').slice(0,2).forEach(contextualObstacle);
   shops.forEach(([sx,sy])=>G.seen[sy][sx]=true);
   reveal();
@@ -842,29 +859,181 @@ function tickTraps(now){
     hint(lost?`Aj! Fällan knuffade tillbaka dig (−${lost} poäng). Vänta tills vägen är lugn!`:`Aj! Fällan knuffade tillbaka dig. Vänta tills vägen är lugn!`,2600);
   }
 }
-function start3DLoop(){
-  cancelAnimationFrame(raf3d);
-  function tick(now){
-    if(!G||G.over||$("game").hidden){raf3d=0;return;}
-    tickTraps(now);
-    if(G.anim){
-      const t=Math.min(1,(now-G.anim.t0)/G.anim.ms);
-      const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-      G.ax=G.anim.fx+(G.px-G.anim.fx)*e;G.ay=G.anim.fy+(G.py-G.anim.fy)*e;
-      if(t>=1){G.ax=G.px;G.ay=G.py;G.anim=null;arrive();}
-    }
-    if(!G.anim&&G.walkQueue&&G.walkQueue.length&&$("dlg").hidden&&!G.over){
-      const[nx,ny]=G.walkQueue[0];
-      const tr=trapAt(nx,ny);
-      if(tr&&trapPhase(tr,G.trapTime).state!=="safe"){
-        G.walkQueue=[];R3D?.setTarget(null);
-        if(!G.trapWarned){G.trapWarned=true;hint("Akta fällan! Vänta tills den lugnar sig och gå sedan över.",2800);}
-      }else{
+/* ---------- Fri 360°-rörelse, glidande kollision, hal is och jagande väktare ---------- */
+const heldKeys=new Set();
+const padHeld={x:0,y:0};
+function canStand(x,y,r=0.27){
+  if(!G)return false;
+  for(const [dx,dy] of [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*0.7,r*0.7],[-r*0.7,r*0.7],[r*0.7,-r*0.7],[-r*0.7,-r*0.7]]){
+    const gx=Math.round(x+dx),gy=Math.round(y+dy);
+    if(G.g[gy]?.[gx]!==0)return false;
+  }
+  return true;
+}
+function onIcePatch(x,y){
+  return !!(G&&G.icePatches&&G.icePatches.some(([ix,iy])=>Math.hypot(x-ix,y-iy)<0.72));
+}
+function updateFreeMotion(dt,now){
+  if(!G||G.over||!$("dlg").hidden){G.vx=0;G.vy=0;G.moving=false;return;}
+  // Läs nedhållna tangenter / pek-styrplatta i skärmkoordinater
+  let sx=padHeld.x, sy=padHeld.y;
+  if(heldKeys.has('ArrowLeft')||heldKeys.has('a')||heldKeys.has('A'))sx-=1;
+  if(heldKeys.has('ArrowRight')||heldKeys.has('d')||heldKeys.has('D'))sx+=1;
+  if(heldKeys.has('ArrowUp')||heldKeys.has('w')||heldKeys.has('W'))sy-=1;
+  if(heldKeys.has('ArrowDown')||heldKeys.has('s')||heldKeys.has('S'))sy+=1;
+
+  let dx=0, dy=0;
+  if(sx!==0||sy!==0){
+    // Fri styrning avbryter klick-stig
+    if(G.walkQueue.length){G.walkQueue=[];R3D?.setTarget(null);}
+    const len=Math.hypot(sx,sy);
+    if(R3D?.screenDir){const v=R3D.screenDir(sx/len,sy/len);dx=v[0];dy=v[1];}
+    else{dx=sx/len;dy=sy/len;}
+  }else if(G.walkQueue&&G.walkQueue.length){
+    const [tx,ty]=G.walkQueue[0];
+    const tr=trapAt(tx,ty);
+    if(tr&&trapPhase(tr,G.trapTime).state!=="safe"&&Math.hypot(tx-G.ax,ty-G.ay)<1.1){
+      G.walkQueue=[];R3D?.setTarget(null);
+      if(!G.trapWarned){G.trapWarned=true;hint("Akta fällan! Vänta tills den lugnar sig och gå sedan över.",2800);}
+    }else{
+      const vx=tx-G.ax, vy=ty-G.ay, dist=Math.hypot(vx,vy);
+      if(dist<0.16){
         G.walkQueue.shift();
         if(!G.walkQueue.length)R3D?.setTarget(null);
-        move(nx-G.px,ny-G.py,true);
+      }else{dx=vx/dist;dy=vy/dist;}
+    }
+  }
+
+  const maxSpd=G.owned.skor?5.8:4.3;
+  const icy=onIcePatch(G.ax,G.ay);
+  const lerpK=icy?Math.min(1,dt*3.2):Math.min(1,dt*18);
+  G.vx+=(dx*maxSpd-G.vx)*lerpK;
+  G.vy+=(dy*maxSpd-G.vy)*lerpK;
+  if(Math.hypot(G.vx,G.vy)<0.05&&dx===0&&dy===0){G.vx=0;G.vy=0;}
+
+  const nx=G.ax+G.vx*dt, ny=G.ay+G.vy*dt;
+  let moved=false;
+  if(canStand(nx,G.ay)){G.ax=nx;moved=true;}else{G.vx=0;}
+  if(canStand(G.ax,ny)){G.ay=ny;moved=true;}else{G.vy=0;}
+  const spd=Math.hypot(G.vx,G.vy);
+  G.moving=moved&&spd>0.25;
+  if(G.moving){
+    G.walkDist=(G.walkDist||0)+spd*dt;
+    if(G.walkDist>0.85){G.walkDist=0;R3D?.stepPuff?.(G.ax,G.ay,G.biome[G.py]?.[G.px]||'skog');}
+  }
+
+  const npx=Math.round(G.ax), npy=Math.round(G.ay);
+  if(npx!==G.px||npy!==G.py){
+    if(!trapAt(G.px,G.py))G.lastSafe=[G.px,G.py];
+    G.px=npx;G.py=npy;
+    reveal();
+    const bm=G.biome[npy]?.[npx];
+    if(bm&&bm!==G.curBiome){
+      G.curBiome=bm;
+      const bName=bm==="skog"?"🌲 Skogsruinen":bm==="is"?"❄️ Frostborgen":"🔥 Fackelgrottan";
+      $("hudLv").textContent=`${bName} · Nivå ${data.level}`;
+      if(!G.visitedBiomes.has(bm)){G.visitedBiomes.add(bm);hint(`Du har kommit till ${bName}!`,3200);}
+    }
+  }
+
+  // Rensa dialog-cooldown när spelaren gått bort från objektet
+  for(const [ck,tEnd] of Object.entries(G.dlgCooldown||{})){
+    if(now>tEnd)delete G.dlgCooldown[ck];
+  }
+
+  // 1. Krossa tunnor/urnor/krukor vid närhet
+  if(G.props){
+    for(const [pk,pr] of Object.entries(G.props)){
+      const[px,py]=pk.split(",").map(Number);
+      if(Math.hypot(G.ax-px,G.ay-py)<0.64){
+        delete G.props[pk];
+        G.points=(G.points||0)+2;updHud();
+        R3D?.smashProp?.(px,py,pr.bm);
+        window.Ljud&&Ljud.ok&&Ljud.ok();
+        if(!G.propHinted){G.propHinted=true;const nm=pr.bm==='skog'?'tunnan':pr.bm==='is'?'is-urnan':'krukan';hint(`Krasch! +2 bonuspoäng från ${nm}!`,2200);}
       }
     }
+  }
+
+  // 2. Uppdatera rörliga, anfallande väktare (patrull + jakt när spelaren kommer nära!)
+  for(const [k,o] of Object.entries(G.objs)){
+    if(o.t!=='foe'||o.solved||o.world)continue;
+    const distP=Math.hypot(G.ax-o.fx,G.ay-o.fy);
+    const distHome=Math.hypot(o.fx-o.hx,o.fy-o.hy);
+    if(now<(o.stunUntil||0)){
+      o.chasing=false;
+      // Backa mjukt hemåt efter "Gå tillbaka"
+      const bx=o.hx-o.fx, by=o.hy-o.fy, bd=Math.hypot(bx,by);
+      if(bd>0.08){
+        const ux=o.fx+(bx/bd)*1.6*dt, uy=o.fy+(by/bd)*1.6*dt;
+        if(canStand(ux,o.fy,0.22))o.fx=ux;
+        if(canStand(o.fx,uy,0.22))o.fy=uy;
+      }
+      continue;
+    }
+    if(distP<3.4&&distHome<3.2){
+      o.chasing=true;
+      const spdF=2.05; // Långsammare än spelaren så man hinner reagera/ducka, men spännande!
+      const ux=o.fx+((G.ax-o.fx)/Math.max(0.01,distP))*spdF*dt;
+      const uy=o.fy+((G.ay-o.fy)/Math.max(0.01,distP))*spdF*dt;
+      if(canStand(ux,o.fy,0.22))o.fx=ux;
+      if(canStand(o.fx,uy,0.22))o.fy=uy;
+    }else{
+      o.chasing=false;
+      // Lugn patrull runt hem-rutan
+      o.patrolPh=(o.patrolPh||0)+dt*1.2;
+      const tx=o.hx+Math.cos(o.patrolPh)*0.65, ty=o.hy+Math.sin(o.patrolPh*0.7)*0.55;
+      const vx=tx-o.fx, vy=ty-o.fy, vd=Math.hypot(vx,vy);
+      if(vd>0.06){
+        const ux=o.fx+(vx/vd)*0.9*dt, uy=o.fy+(vy/vd)*0.9*dt;
+        if(canStand(ux,o.fy,0.22))o.fx=ux;
+        if(canStand(o.fx,uy,0.22))o.fy=uy;
+      }
+    }
+    if(Math.hypot(G.ax-o.fx,G.ay-o.fy)<0.68){
+      G.walkQueue=[];R3D?.setTarget(null);G.vx=0;G.vy=0;
+      o.stunUntil=now+2400; // Om eleven väljer "Gå tillbaka" får de 2,4 s andrum
+      openFoe(o,o.hx,o.hy);
+      return;
+    }
+  }
+
+  // 3. Övriga objekt på banan (kistor, affärer, delmål, världshinder, slutport)
+  for(const [k,o] of Object.entries(G.objs)){
+    if(o.t==='foe'&&!o.world)continue;
+    if(o.t==='foe'&&o.solved)continue;
+    const[ox,oy]=k.split(",").map(Number);
+    const dist=Math.hypot(G.ax-ox,G.ay-oy);
+    if(o.t==='chest'&&dist<0.66){
+      G.walkQueue=[];R3D?.setTarget(null);R3D?.burst(ox,oy,0xffe066);openChest(o,k,ox,oy);updHud();return;
+    }
+    if(G.dlgCooldown[k])continue;
+    if(o.t==='foe'&&o.world&&dist<0.74){
+      G.walkQueue=[];R3D?.setTarget(null);G.vx=0;G.vy=0;G.dlgCooldown[k]=now+2200;openFoe(o,ox,oy);return;
+    }
+    if(o.t==='shop'&&dist<0.76){
+      G.walkQueue=[];R3D?.setTarget(null);G.vx=0;G.vy=0;G.dlgCooldown[k]=now+2500;openShop();return;
+    }
+    if(o.t==='quest'&&!G.adventure.parts.includes(o.index)&&dist<0.76){
+      G.walkQueue=[];R3D?.setTarget(null);G.vx=0;G.vy=0;G.dlgCooldown[k]=now+2200;openFoe(o,ox,oy);return;
+    }
+    if((o.t==='exit'||o.t==='final')&&dist<0.78){
+      G.walkQueue=[];R3D?.setTarget(null);G.vx=0;G.vy=0;G.dlgCooldown[k]=now+2500;
+      if(G.owned.nyckel)openFinal(o,ox,oy);else hint(`Porten är låst. Köp nyckeln i affären 🏪!`,3200);
+      return;
+    }
+  }
+}
+
+function start3DLoop(){
+  cancelAnimationFrame(raf3d);
+  let lastNow=performance.now();
+  function tick(now){
+    if(!G||G.over||$("game").hidden){raf3d=0;return;}
+    const dt=Math.min(0.05,Math.max(0.001,(now-lastNow)/1000));
+    lastNow=now;
+    tickTraps(now);
+    updateFreeMotion(dt,now);
     R3D?.render(now);
     raf3d=requestAnimationFrame(tick);
   }
@@ -881,7 +1050,7 @@ function walkTo(tx,ty){
   if(!path.length)return;
   G.walkQueue=path;
   R3D?.setTarget(tx,ty);
-  if(!G.anim){const[nx,ny]=G.walkQueue.shift();if(!G.walkQueue.length)R3D?.setTarget(null);move(nx-G.px,ny-G.py,true);}
+  if(!R3D&&!G.anim){const[nx,ny]=G.walkQueue.shift();if(!G.walkQueue.length)R3D?.setTarget(null);move(nx-G.px,ny-G.py,true);}
 }
 function reveal(){for(let y=0;y<G.n;y++)for(let x=0;x<G.n;x++)if(Math.hypot(x-G.px,y-G.py)<=G.R+.4)G.seen[y][x]=true;}
 function updHud(){$("hudChest").innerHTML=`<small>Poäng</small> ${G.points||0} &nbsp;<small>Kistor</small> ${G.found}/${G.chests}`;}
@@ -989,12 +1158,14 @@ document.addEventListener("keydown",e=>{
   if($("game").hidden)return;
   if(e.key==="q"||e.key==="Q"){e.preventDefault();R3D?.rotate?.(-1);return;}
   if(e.key==="e"||e.key==="E"){e.preventDefault();R3D?.rotate?.(1);return;}
-  const d=DIRS[e.key];if(d){e.preventDefault();moveScreen(d[0],d[1]);}});
-/* pilknapparna: håll inne för att gå flera steg */
+  const d=DIRS[e.key];if(d){e.preventDefault();heldKeys.add(e.key);if(!R3D)moveScreen(d[0],d[1]);}});
+document.addEventListener("keyup",e=>{heldKeys.delete(e.key);});
+window.addEventListener("blur",()=>{heldKeys.clear();padHeld.x=0;padHeld.y=0;});
+/* pilknapparna: håll inne för att springa fritt i 3D (eller gå steg i 2D) */
 let holdT=null;
 document.querySelectorAll("#pad button").forEach(b=>{const[dx,dy]=b.dataset.d.split(",").map(Number);
-  const stop=()=>{clearInterval(holdT);holdT=null;b.classList.remove("on");};
-  b.addEventListener("pointerdown",e=>{e.preventDefault();b.classList.add("on");moveScreen(dx,dy);clearInterval(holdT);holdT=setInterval(()=>moveScreen(dx,dy),G&&G.owned.skor?100:170);});
+  const stop=()=>{clearInterval(holdT);holdT=null;padHeld.x=0;padHeld.y=0;b.classList.remove("on");};
+  b.addEventListener("pointerdown",e=>{e.preventDefault();b.classList.add("on");if(R3D){padHeld.x=dx;padHeld.y=dy;}else{moveScreen(dx,dy);clearInterval(holdT);holdT=setInterval(()=>moveScreen(dx,dy),G&&G.owned.skor?100:170);}});
   b.addEventListener("pointerup",stop);b.addEventListener("pointerleave",stop);b.addEventListener("pointercancel",stop);});
 /* svep på spelplanen */
 let sw=null;

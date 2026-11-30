@@ -51,32 +51,34 @@ function makeTileTexture(baseHex, accentHex, style) {
   const x = c.getContext('2d');
   x.fillStyle = baseHex;
   x.fillRect(0, 0, 64, 64);
-  // Mjuk stenplatta med faser
-  x.strokeStyle = 'rgba(0,0,0,0.18)';
-  x.lineWidth = 3;
-  x.strokeRect(2, 2, 60, 60);
-  x.strokeStyle = 'rgba(255,255,255,0.16)';
-  x.lineWidth = 2;
-  x.beginPath(); x.moveTo(4, 60); x.lineTo(4, 4); x.lineTo(60, 4); x.stroke();
+  // Sömlös, mjuk marktextur utan fyrkantiga rutramar!
   if (style === 'skog') {
-    x.fillStyle = accentHex;
-    for (let i = 0; i < 14; i++) {
-      x.globalAlpha = 0.25 + (i % 3) * 0.1;
-      x.fillRect((i * 19) % 54 + 4, (i * 29) % 54 + 4, 5, 4);
+    for (let i = 0; i < 24; i++) {
+      x.fillStyle = i % 3 === 0 ? '#97c97c' : accentHex;
+      x.globalAlpha = 0.16 + (i % 3) * 0.06;
+      x.beginPath();
+      x.arc((i * 19 + 7) % 60 + 2, (i * 29 + 11) % 60 + 2, 2 + (i % 3) * 1.4, 0, Math.PI * 2);
+      x.fill();
     }
   } else if (style === 'is') {
-    x.strokeStyle = 'rgba(255,255,255,0.4)';
-    x.lineWidth = 2;
-    x.beginPath(); x.moveTo(12, 16); x.lineTo(28, 30); x.lineTo(50, 22); x.stroke();
-    x.beginPath(); x.moveTo(18, 48); x.lineTo(42, 42); x.stroke();
+    for (let i = 0; i < 16; i++) {
+      x.fillStyle = i % 2 === 0 ? '#ffffff' : '#8ab9d6';
+      x.globalAlpha = 0.18;
+      x.beginPath();
+      x.ellipse((i * 23 + 9) % 58 + 3, (i * 17 + 5) % 58 + 3, 6, 2.5, (i % 4) * 0.5, 0, Math.PI * 2);
+      x.fill();
+    }
   } else {
-    x.fillStyle = accentHex;
-    x.globalAlpha = 0.22;
-    x.fillRect(8, 8, 22, 20);
-    x.fillRect(34, 32, 22, 24);
-    x.strokeStyle = 'rgba(255,140,50,0.22)';
-    x.lineWidth = 2;
-    x.beginPath(); x.moveTo(10, 52); x.lineTo(26, 36); x.lineTo(40, 42); x.stroke();
+    for (let i = 0; i < 18; i++) {
+      x.fillStyle = i % 4 === 0 ? '#687396' : accentHex;
+      x.globalAlpha = 0.16;
+      x.beginPath();
+      x.arc((i * 21 + 5) % 58 + 3, (i * 31 + 7) % 58 + 3, 3 + (i % 3) * 1.8, 0, Math.PI * 2);
+      x.fill();
+    }
+    x.strokeStyle = 'rgba(255,130,45,0.22)';
+    x.lineWidth = 1.6;
+    x.beginPath(); x.moveTo(10, 48); x.lineTo(28, 34); x.lineTo(44, 39); x.stroke();
   }
   x.globalAlpha = 1;
   const tex = new THREE.CanvasTexture(c);
@@ -418,6 +420,8 @@ class Skatt3D {
     this.torches = [];
     this.particles = [];
     this.ambParts = [];
+    this.butterflies = [];
+    this.lavaBubbles = [];
     this.walkMeshes = [];
     this.lavaMat = null;
     this.waterMat = null;
@@ -491,6 +495,12 @@ class Skatt3D {
     this.targetAngle += (dir >= 0 ? 1 : -1) * (Math.PI / 2);
   }
 
+  screenDir(dx, dy) {
+    // Kontinuerlig 360°-riktning i XZ-planet efter kamerans nuvarande vinkel
+    const s = Math.sin(this.camAngle), c = Math.cos(this.camAngle);
+    return [dx * c + dy * s, -dx * s + dy * c];
+  }
+
   screenToGrid(dx, dy) {
     // Mappa skärm-upp/höger/ner/vänster till närmaste rutnätsriktning efter kameravinkeln
     const s = Math.sin(this.targetAngle), c = Math.cos(this.targetAngle);
@@ -557,6 +567,8 @@ class Skatt3D {
     this.torches = [];
     this.particles = [];
     this.ambParts = [];
+    this.butterflies = [];
+    this.lavaBubbles = [];
     this.walkMeshes = [];
     this.lavaMat = null;
     this.waterMat = null;
@@ -612,9 +624,9 @@ class Skatt3D {
       }
     }
 
-    const floorGeo = new THREE.BoxGeometry(0.98, 0.22, 0.98);
-    const pillarGeo = new THREE.BoxGeometry(0.96, 1, 0.96);
-    const cliffGeo = new THREE.BoxGeometry(0.98, 1, 0.98);
+    const floorGeo = new THREE.BoxGeometry(1.01, 0.24, 1.01);
+    const pillarGeo = new THREE.BoxGeometry(0.99, 1, 0.99);
+    const cliffGeo = new THREE.BoxGeometry(1.01, 1, 1.01);
     const bridgeGeo = new THREE.BoxGeometry(0.94, 0.14, 0.94);
     const bPostGeo = new THREE.CylinderGeometry(0.06, 0.08, 1, 6);
     const railGeo = new THREE.BoxGeometry(0.92, 0.14, 0.07);
@@ -954,6 +966,98 @@ class Skatt3D {
       }
     }
 
+    // Del B: Rikt liv i varje biom!
+    // 1. 🌲 Skogsruinen: sprakande lägereld nära startön, vildblommor och fladdrande fjärilar!
+    const campSpot = floors.skog.find(c => Math.hypot(c.x - G.start[0], c.y - G.start[1]) >= 1.5 && Math.hypot(c.x - G.start[0], c.y - G.start[1]) <= 3.2 && !G.objs[c.x + ',' + c.y] && !G.props?.[c.x + ',' + c.y]);
+    if (campSpot) {
+      const cg = new THREE.Group();
+      const stM = new THREE.MeshStandardMaterial({ color: 0x6f7782, roughness: 0.9 });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.08, 0), stM);
+        st.position.set(Math.cos(a) * 0.24, 0.05, Math.sin(a) * 0.24);
+        cg.add(st);
+      }
+      const logM = new THREE.MeshStandardMaterial({ color: 0x5c381f, roughness: 0.85 });
+      const l1 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.42, 6), logM); l1.rotation.z = Math.PI / 2; l1.rotation.y = 0.5; l1.position.y = 0.06;
+      const l2 = l1.clone(); l2.rotation.y = -0.7;
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 6), new THREE.MeshBasicMaterial({ color: 0xff8c2b })); fl.position.y = 0.20;
+      const flIn = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 6), new THREE.MeshBasicMaterial({ color: 0xfff08a })); flIn.position.y = 0.16;
+      const pl = new THREE.PointLight(0xff9e3d, 2.3, 6.2, 1.5); pl.position.y = 0.55;
+      cg.add(l1, l2, fl, flIn, pl);
+      cg.position.set(campSpot.x + 0.25, campSpot.ev, campSpot.y - 0.25);
+      this.worldGroup.add(cg);
+      this.torches.push({ fl, pl, phase: 0.5 });
+    }
+    // Färgglada vildblommor på skogsöarna
+    const flCols = [0xffe066, 0xff8fab, 0x7cc6fe, 0xffffff];
+    floors.skog.filter((_, i) => i % 4 === 0).slice(0, 26).forEach((c, i) => {
+      const fm = new THREE.Mesh(new THREE.SphereGeometry(0.05, 5, 5), new THREE.MeshBasicMaterial({ color: flCols[i % flCols.length] }));
+      fm.position.set(c.x + ((c.lk - 0.5) * 0.65), c.ev + 0.05, c.y + (((i * 0.37) % 1) - 0.5) * 0.65);
+      this.worldGroup.add(fm);
+    });
+    // Fladdrande fjärilar över Skogsruinen
+    if (!this.reducedMotion && floors.skog.length) {
+      const bCols = [0xffe066, 0xff85b3, 0x70d6ff];
+      const wGeo = new THREE.PlaneGeometry(0.11, 0.08);
+      for (let i = 0; i < 6; i++) {
+        const home = floors.skog[(i * 7) % floors.skog.length];
+        const bg = new THREE.Group();
+        const wm = new THREE.MeshBasicMaterial({ color: bCols[i % bCols.length], side: THREE.DoubleSide });
+        const wL = new THREE.Mesh(wGeo, wm); wL.position.x = -0.055;
+        const wR = new THREE.Mesh(wGeo, wm); wR.position.x = 0.055;
+        bg.add(wL, wR);
+        this.worldGroup.add(bg);
+        this.butterflies.push({ g: bg, wL, wR, hx: home.x, hy: home.ev + 0.65, hz: home.y, ph: i * 1.4, rad: 0.9 + (i % 3) * 0.4 });
+      }
+    }
+
+    // 2. ❄️ Frostborgen: blankblå hala isfläckar + glödande islyktor!
+    if (G.icePatches && G.icePatches.length) {
+      const slipMat = new THREE.MeshStandardMaterial({ color: 0xb8eeff, emissive: 0x3ba8e0, emissiveIntensity: 0.38, roughness: 0.08, metalness: 0.25, transparent: true, opacity: 0.85 });
+      for (const [ix, iy] of G.icePatches) {
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(0.66, 16), slipMat);
+        disc.rotation.x = -Math.PI / 2;
+        disc.position.set(ix, this.elevAt(ix, iy) + 0.016, iy);
+        this.worldGroup.add(disc);
+      }
+    }
+    floors.is.filter(c => c.lk > 0.78 && !G.objs[c.x + ',' + c.y]).slice(0, 5).forEach((c, idx) => {
+      const lg = new THREE.Group();
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.65, 6), new THREE.MeshStandardMaterial({ color: 0x5c8ab0, roughness: 0.4 }));
+      post.position.y = 0.32;
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: 0xbef2ff }));
+      orb.position.y = 0.72;
+      lg.add(post, orb);
+      if (idx < 3) { const pl = new THREE.PointLight(0x7cd8ff, 1.5, 4.8, 1.6); pl.position.y = 0.75; lg.add(pl); }
+      lg.position.set(c.x + 0.34, c.ev, c.y - 0.34);
+      this.worldGroup.add(lg);
+    });
+
+    // 3. 🔥 Fackelgrottan: brinnande eldkorgar på platåhörnen + bubblande lavabubblor nere i avgrunden!
+    floors.grotta.filter(c => c.lk > 0.78 && !G.objs[c.x + ',' + c.y]).slice(0, 5).forEach((c, idx) => {
+      const bg = new THREE.Group();
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.09, 0.26, 7), ironMat); bowl.position.y = 0.13;
+      const fl = new THREE.Mesh(flameGeo, flameMat); fl.position.y = 0.34;
+      const inFl = new THREE.Mesh(innerFlGeo, innerFlMat); inFl.position.y = 0.32;
+      bg.add(bowl, fl, inFl);
+      if (idx < 3) { const pl = new THREE.PointLight(0xff8c2b, 1.8, 5.2, 1.6); pl.position.y = 0.5; bg.add(pl); this.torches.push({ fl, pl, phase: idx * 2.1 }); }
+      else this.torches.push({ fl, pl: null, phase: idx * 2.1 });
+      bg.position.set(c.x - 0.34, c.ev, c.y - 0.34);
+      this.worldGroup.add(bg);
+    });
+    if (!this.reducedMotion) {
+      const bubGeo = new THREE.SphereGeometry(0.22, 8, 6);
+      const bubMat = new THREE.MeshBasicMaterial({ color: 0xffb340, transparent: true, opacity: 0.85 });
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(bubGeo, bubMat);
+        const bx = 2 + Math.random() * (n - 4), bz = qPortalY + 1 + Math.random() * Math.max(2, n - qPortalY - 2);
+        m.position.set(bx, ABYSS_Y - 0.04, bz);
+        this.worldGroup.add(m);
+        this.lavaBubbles.push({ m, ph: Math.random() * 6.28, sp: 0.9 + Math.random() * 0.8 });
+      }
+    }
+
     // Målring när man klickar på en golvruta
     this.targetRing = new THREE.Mesh(
       new THREE.RingGeometry(0.22, 0.34, 20),
@@ -1032,6 +1136,7 @@ class Skatt3D {
         if (m) {
           const ev = this.elevAt(x, y);
           m.position.set(x, ev, y);
+          m.userData.objKey = key;
           m.userData.baseX = x;
           m.userData.baseY = ev;
           m.userData.baseZ = y;
@@ -1107,14 +1212,25 @@ class Skatt3D {
     const t = now * 0.001;
     this.syncObjects();
 
-    // Uppdatera spelarposition + litet gå-skutt (följer mjukt höjdnivån!)
+    // Uppdatera spelarposition + mjukt spring-gung (följer höjdnivån sömlöst!)
     const curEv = this.elevAt(G.ax, G.ay);
-    const hop = G.anim ? Math.sin(((now - G.anim.t0) / G.anim.ms) * Math.PI) * 0.22 : 0;
+    const hop = G.moving ? Math.abs(Math.sin(t * 14)) * 0.14 : (G.anim ? Math.sin(((now - G.anim.t0) / G.anim.ms) * Math.PI) * 0.22 : 0);
     this.playerGroup.position.set(G.ax, curEv, G.ay);
     this.playerSprite.position.y = 0.56 + hop;
-    if (G.anim && G.anim.t0 !== this.lastStepT0) {
-      this.lastStepT0 = G.anim.t0;
-      this.stepPuff(G.anim.fx, G.anim.fy, G.biome[G.py]?.[G.px] || 'skog');
+    this.playerSprite.material.rotation = G.moving ? Math.sin(t * 14) * 0.07 : 0;
+    // Animera fjärilar och lavabubblor
+    for (const bf of this.butterflies) {
+      const a = t * 1.1 + bf.ph;
+      bf.g.position.set(bf.hx + Math.cos(a) * bf.rad, bf.hy + Math.sin(t * 2.6 + bf.ph) * 0.18, bf.hz + Math.sin(a * 0.8) * bf.rad);
+      bf.g.rotation.y = -a;
+      const fl = Math.sin(t * 22 + bf.ph) * 0.75;
+      bf.wL.rotation.y = fl;
+      bf.wR.rotation.y = -fl;
+    }
+    for (const lb of this.lavaBubbles) {
+      const cyc = ((t * lb.sp + lb.ph) % 2.4) / 2.4;
+      const sc = cyc < 0.82 ? Math.sin((cyc / 0.82) * Math.PI) * 1.15 : 0.01;
+      lb.m.scale.set(sc, sc * 0.55, sc);
     }
     // Synlighetskoll för krossbara tunnor/krukor
     for (const [pk, pm] of this.propMeshes) {
@@ -1257,45 +1373,47 @@ class Skatt3D {
             u.ring.scale.setScalar(near ? 1.02 + Math.sin(t * 6) * 0.08 : 0.94);
           }
         } else {
-          // Levande väktare: patrullerar inom rutan, vänder sig mot spelaren och hoppar till med !-reaktion!
-          const near = dist < 3.6;
-          if (near && !u.alerted) { u.alerted = true; u.alertPop = 1.0; }
-          else if (dist > 4.8) { u.alerted = false; }
-          if (u.alertPop > 0) u.alertPop = Math.max(0, u.alertPop - 0.045);
-
-          if (!this.reducedMotion && u.patrolAxis && dist > 2.2) {
-            const off = Math.sin(t * 1.45 + b) * 0.22;
-            m.position.x = bx + (u.patrolAxis === 'x' ? off : 0);
-            m.position.z = bz + (u.patrolAxis === 'z' ? off : 0);
-          } else {
-            m.position.x += (bx - m.position.x) * 0.12;
-            m.position.z += (bz - m.position.z) * 0.12;
+          // Rörliga, anfallande väktare: följer sina fria koordinater (o.fx, o.fy) och går på attack när spelaren kommer nära!
+          const o = G.objs[u.objKey];
+          if (o && o.fx != null) {
+            m.position.x = o.fx;
+            m.position.z = o.fy;
+            const fEv = this.elevAt(o.fx, o.fy);
+            m.position.y = fEv;
+            u.baseY = fEv;
           }
+          const chasing = !!(o && o.chasing);
+          const near = chasing || Math.hypot(G.ax - m.position.x, G.ay - m.position.z) < 3.8;
+          if (near && !u.alerted) { u.alerted = true; u.alertPop = 1.0; }
+          else if (!near && Math.hypot(G.ax - m.position.x, G.ay - m.position.z) > 4.6) { u.alerted = false; }
+          if (u.alertPop > 0) u.alertPop = Math.max(0, u.alertPop - 0.045);
 
           if (near) {
             const wantRot = Math.atan2(G.ax - m.position.x, G.ay - m.position.z);
             let diff = wantRot - u.bodyGrp.rotation.y;
             while (diff > Math.PI) diff -= Math.PI * 2;
             while (diff < -Math.PI) diff += Math.PI * 2;
-            u.bodyGrp.rotation.y += diff * 0.14;
+            u.bodyGrp.rotation.y += diff * 0.16;
           }
+          // Lutar sig framåt i attackställning när den jagar!
+          u.bodyGrp.rotation.x += ((chasing ? 0.22 : 0) - u.bodyGrp.rotation.x) * 0.15;
 
-          const jump = Math.sin(u.alertPop * Math.PI) * 0.34;
+          const jump = Math.sin(u.alertPop * Math.PI) * 0.34 + (chasing ? Math.abs(Math.sin(t * 11 + b)) * 0.12 : 0);
           if (u.animKind === 'skog') {
-            u.bodyGrp.position.y = Math.abs(Math.sin(t * 3.4 + b)) * 0.08 + jump;
-            u.bodyGrp.rotation.z = Math.sin(t * 2.4 + b) * 0.08;
-            if (u.parts.armL) { u.parts.armL.rotation.z = 0.25 + Math.sin(t * (near ? 8 : 4.5) + b) * 0.38; u.parts.armR.rotation.z = -0.25 - Math.sin(t * (near ? 8 : 4.5) + b) * 0.38; }
+            u.bodyGrp.position.y = Math.abs(Math.sin(t * (chasing ? 8 : 3.4) + b)) * 0.09 + jump;
+            u.bodyGrp.rotation.z = Math.sin(t * (chasing ? 7 : 2.4) + b) * (chasing ? 0.14 : 0.08);
+            if (u.parts.armL) { u.parts.armL.rotation.z = 0.25 + Math.sin(t * (chasing ? 12 : 4.5) + b) * 0.45; u.parts.armR.rotation.z = -0.25 - Math.sin(t * (chasing ? 12 : 4.5) + b) * 0.45; }
           } else if (u.animKind === 'is') {
             u.bodyGrp.position.y = jump;
-            u.bodyGrp.rotation.z = Math.sin(t * 2.2 + b) * 0.11;
-            if (u.parts.armL) { u.parts.armL.rotation.z = 0.7 + Math.sin(t * (near ? 7.5 : 3.6) + b) * 0.3; u.parts.armR.rotation.z = -0.7 - Math.sin(t * (near ? 7.5 : 3.6) + b) * 0.3; }
+            u.bodyGrp.rotation.z = Math.sin(t * (chasing ? 7 : 2.2) + b) * (chasing ? 0.16 : 0.11);
+            if (u.parts.armL) { u.parts.armL.rotation.z = 0.7 + Math.sin(t * (chasing ? 11 : 3.6) + b) * 0.35; u.parts.armR.rotation.z = -0.7 - Math.sin(t * (chasing ? 11 : 3.6) + b) * 0.35; }
           } else if (u.animKind === 'grotta') {
-            u.bodyGrp.position.y = 0.08 + Math.sin(t * 3.0 + b) * 0.11 + jump;
+            u.bodyGrp.position.y = 0.08 + Math.sin(t * (chasing ? 7 : 3.0) + b) * 0.12 + jump;
             if (!near) u.bodyGrp.rotation.y = Math.sin(t * 1.6 + b) * 0.35;
           }
           if (u.ring) {
-            u.ring.material.color.setHex(near ? 0xff9f43 : 0xffd166);
-            u.ring.scale.setScalar(0.95 + Math.sin(t * (near ? 7 : 4) + b) * 0.09);
+            u.ring.material.color.setHex(chasing ? 0xff595e : near ? 0xff9f43 : 0xffd166);
+            u.ring.scale.setScalar(0.95 + Math.sin(t * (chasing ? 9 : 4) + b) * 0.1);
           }
         }
       } else if (u.bob != null) {
