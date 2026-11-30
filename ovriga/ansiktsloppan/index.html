@@ -283,7 +283,7 @@ function sample(kind){
   g.fillStyle='rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(300,282,40,9,0,0,7); g.fill();
   return c;
 }
-var MUNNAR=[['fin','Fin','mun.jpg'],['tokig','Tokig','mun-tokig.jpg'],['sliten','Sliten','mun-sliten.jpg'],['vampyr','Vampyr','mun-vampyr.jpg'],['monster','Monster','mun-monster.jpg'],['robot','Robot','mun-robot.jpg']];
+var MUNNAR=[['fin','Fin','mun.jpg','insida.jpg'],['tokig','Tokig','mun-tokig.jpg','insida-tokig.jpg'],['sliten','Sliten','mun-sliten.jpg','insida-sliten.jpg'],['vampyr','Vampyr','mun-vampyr.jpg','insida-vampyr.jpg'],['monster','Monster','mun-monster.jpg','insida-monster.jpg'],['robot','Robot','mun-robot.jpg','insida-robot.jpg']];
 var munVal='fin', munCache={};
 function laddaMun(id,cb){
   var post=MUNNAR.find(function(x){return x[0]===id})||MUNNAR[0];
@@ -410,9 +410,18 @@ function vyTill(g,n,vy,tris){var W=vy.width||600,s=n/W,k=n/600;var tab=VYKARTA;
    'pre' = bara den färdiga bilden, 'own' = bara din egen mun. "Byt plats" växlar öppningarna. */
 /* Nov 2026, lärarens fynd efter en ny vikning (foto): hjärnan, tänderna och tungan (en färdig, rätt komponerad bild) låg i fälten A–D, men de ska ligga i den andra öppningen, fälten E–H,
    och munnen i A–D (A↔H, B↔G, C↔F, D↔E). Uppritningen per triangel (VYKARTA) är densamma i båda öppningarna, så bara källorna byts: egen mun i A–D, färdiga bilden i E–H. */
-var insMode='both', swapInt=false, presetCv=null, testInt=false;
-function presetInt(){
-  if(presetCv)return presetCv;
+var insMode='both', swapInt=false, presetCvs={}, testInt=false;
+function presetInt(id){
+  id=id||'fin';
+  if(presetCvs[id])return presetCvs[id];
+  var post=MUNNAR.find(function(x){return x[0]===id})||MUNNAR[0];
+  var src=post[3]||'insida.jpg';
+  if(id!=='fin'){
+    var base=presetInt('fin'),c2=document.createElement('canvas');c2.width=base.width;c2.height=base.height;c2.getContext('2d').drawImage(base,0,0);
+    presetCvs[id]=c2;
+    var im2=new Image();im2.onload=function(){var m=Math.min(im2.naturalWidth,im2.naturalHeight);c2.width=c2.height=m;var q=c2.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,m,m);q.drawImage(im2,(im2.naturalWidth-m)/2,(im2.naturalHeight-m)/2,m,m,0,0,m,m);update()};im2.src=src;
+    return c2;
+  }
   var c=document.createElement('canvas');c.width=c.height=600;var g=c.getContext('2d');
   function rad(S,E,f0,f1,w){ // tänder längs en kant av öppningen, spetsarna pekar inåt mot mitten
     var dx=E[0]-S[0],dy=E[1]-S[1],len=Math.hypot(dx,dy),e1x=dx/len,e1y=dy/len,e2x=-e1y,e2y=e1x;
@@ -445,7 +454,7 @@ function presetInt(){
     rad(VR,VB,.05,.74,40);rad(VL,VB,.05,.74,40);
     g.restore();
   }
-  bygg(null);presetCv=c;
+  bygg(null);presetCvs['fin']=c;
   var harBild=false;
   var hj=new Image();hj.onload=function(){if(!harBild){bygg(hj);update()}};hj.src='hjarna.png';
   // en riktig bild (insida.jpg, kvadratisk, ritad som man ser öppningen) ersätter ritningen när den finns i mappen
@@ -456,7 +465,7 @@ function comboInt(n,L){
   var c=document.createElement('canvas');c.width=c.height=n;var g=c.getContext('2d');
   var egen=document.createElement('canvas');egen.width=egen.height=n;var eg=egen.getContext('2d');if(L&&L.img)renderInto(eg,n,L);else{eg.fillStyle='#fff';eg.fillRect(0,0,n,n)}
   if(testInt){g.drawImage(egen,0,0);return c}   // testarket ritas rakt på trianglarna, utan vy
-  var AD=[0,1,2,3],EH=[4,5,6,7],pre=presetInt();
+  var AD=[0,1,2,3],EH=[4,5,6,7],pre=presetInt(layers.int&&layers.int.sample&&layers.int.munId?layers.int.munId:'fin');
   if(!swapInt){ // standard: egen mun i A–D, färdiga bilden (hjärna, tänder, tunga) i E–H
     if(insMode==='pre'){vyTill(g,n,pre,AD);vyTill(g,n,pre,EH)}
     else if(insMode==='own'){vyTill(g,n,egen,AD);vyTill(g,n,egen,EH)}
@@ -513,7 +522,7 @@ function syncCtl(){
   $('clear').textContent=L.img?'Ta bort bild':'Visa exempel';
   $('edhint').textContent=cur==='ext'
     ? 'Dra bilden för att flytta den. Nyp eller använd reglaget för att zooma. Munnen ska ligga där linjerna korsar varandra.'
-    : 'Loppan har två insidor. Den andra öppningen visar en färdig bild med tänder och hjärna, samma för alla. Här väljer du bilden för den första (valfritt): ta ett nära foto av bara en stor öppen mun (inga ögon, de sitter på utsidan). Mungiporna ska ligga på den vågräta linjen och munnens mitt där linjerna korsar varandra.';
+    : 'Loppan har två insidor. Den andra öppningen visar en färdig bild inne i huvudet som följer munnen du väljer. Här väljer du bilden för den första (valfritt): välj en färdig mun eller ta ett nära foto av bara en stor öppen mun (inga ögon, de sitter på utsidan). Mungiporna ska ligga på den vågräta linjen och munnens mitt där linjerna korsar varandra.';
   var hs=cur==='ext'&&!!layers.ext.pts;$('hsizeBox').hidden=!hs;$('fishBox').hidden=!hs;$('fishv').textContent=fish>0?Math.round(fish*100)+' %':'Av';$('hsizeHint').hidden=!hs;
   if(hs){$('hsize').value=layers.ext.abst;$('hsizev').textContent=layers.ext.abst<.2?'Hela':layers.ext.abst>.38?'Nära':'';}
   $('swapBox').hidden=cur!=='int';
