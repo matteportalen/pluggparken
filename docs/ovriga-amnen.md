@@ -136,7 +136,7 @@ Kartorna är gjorda ur Natural Earth (public domain). Europakartan, Världskarta
 - Testark: `ovriga/ansiktsloppan/?test`. **Vikningen går inte att bedöma på skärmen:** be läraren skriva ut, vika och fota innan något ändras i placeringen.
 - Standard är ett stort ansikte (`ABST` 0,32), reglagen Huvud och Fisheye. Tomma kanter fylls med en utvidgning av fotot.
 - Standardbilderna på insidan är fotorealistiska rasterbilder (1024 × 1024): sex valbara färdiga munnar på fliken Insida (`mun.jpg` Fin, `mun-tokig.jpg` Tokig, `mun-sliten.jpg` Sliten, `mun-vampyr.jpg` Vampyr, `mun-monster.jpg` Monster, `mun-robot.jpg` Robot) för A–D samt sex matchande "inne i huvudet"-bilder (`insida.jpg`, `insida-tokig.jpg`, `insida-sliten.jpg`, `insida-vampyr.jpg`, `insida-monster.jpg`, `insida-robot.jpg` med 3D-hjärna/CPU-kärna och förkompenserade raka tänder) för E–H som växlar automatiskt med vald mun (eget munfoto använder `insida.jpg`). `sample('int')` och `hjarna.png` ligger kvar som snabb reserv medan bilderna laddar.
-- Allt sker i webbläsaren, inget laddas upp, inget sparas. Sidan har `data-nav="av"` så att ← lämnar med ett tryck.
+- Allt sker i webbläsaren, inget laddas upp, inget sparas. Exporterar som A4-PDF (`ansiktsloppa.pdf`, 300 dpi, minimal inbyggd PDF 1.4-skrivare utan externa bibliotek; reservbild i `<details>` om surfplatta blockerar nedladdning). Sidan har `data-nav="av"` så att ← lämnar med ett tryck.
 
 ## Väntar
 

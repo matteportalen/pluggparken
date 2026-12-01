@@ -169,7 +169,7 @@ details.fb img{width:100%;max-width:420px;border:2px solid var(--line);border-ra
     <div class="acts"><label for="size" class="hint" style="margin:0">Storlek</label>
       <select id="size"><option value="20">20 cm</option><option value="15">15 cm</option><option value="10">10 cm</option></select>
       <label class="chk" for="guides"><input type="checkbox" id="guides" checked>Vikhjälp</label></div>
-    <button class="go" id="dl" type="button">⬇ Ladda ner arket (A4)</button>
+    <button class="go" id="dl" type="button">⬇ Ladda ner PDF (A4)</button>
     <p class="msg" id="msg" role="status"></p>
     <details class="fb" id="fb"><summary>Fungerar inte nedladdningen?</summary><p>Håll ned på bilden och välj Spara.</p><img id="fbimg" alt="Utskriftsark att spara"></details>
   </div>
@@ -728,22 +728,43 @@ function gorSida(){
   g.fillStyle='#8a8f99';g.font='30px sans-serif';g.textAlign='right';g.fillText('pluggparken.se',W-100,H-90);   // litet i hörnet
   return page;
 }
+function a4Pdf(jpg,w,h){   // minimal PDF 1.4-skrivare (A4: 595,28 × 841,89 pt), inga externa bibliotek
+  var chunks=[],len=0,offs=[];
+  function push(s){var b=typeof s==='string'?Uint8Array.from(s,function(ch){return ch.charCodeAt(0)&255}):s;chunks.push(b);len+=b.length}
+  function obj(n,body){offs[n]=len;push(n+' 0 obj\n');push(body);push('\nendobj\n')}
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+  offs[4]=len;push('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n');push(jpg);push('\nendstream\nendobj\n');
+  var ct='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n';
+  obj(5,'<< /Length '+ct.length+' >>\nstream\n'+ct+'endstream');
+  var xref=len;push('xref\n0 6\n0000000000 65535 f \n');
+  for(var i=1;i<=5;i++)push(String(offs[i]).padStart(10,'0')+' 00000 n \n');
+  push('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  var out=new Uint8Array(len),p=0;
+  chunks.forEach(function(c){out.set(c,p);p+=c.length});
+  return out;
+}
 var fbUrl=null;
 $('dl').onclick=function(){
-  var msg=$('msg'),btn=this;msg.textContent='Skapar utskrift …';btn.disabled=true;
+  var msg=$('msg'),btn=this;msg.textContent='Skapar PDF …';btn.disabled=true;
   setTimeout(function(){
     try{
       var page=gorSida();
-      page.toBlob(function(blob){
-        btn.disabled=false;
-        if(!blob){msg.textContent='Något gick fel när arket skapades. Prova en mindre storlek.';return}
-        var url=URL.createObjectURL(blob),a=document.createElement('a');
-        a.href=url;a.download='ansiktsloppa.png';document.body.appendChild(a);a.click();a.remove();
-        setTimeout(function(){URL.revokeObjectURL(url)},4000);
-        if(fbUrl)URL.revokeObjectURL(fbUrl);
-        fbUrl=URL.createObjectURL(blob);$('fbimg').src=fbUrl;   // reserv om nedladdningen inte fungerar (t.ex. läsplatta)
-        msg.textContent='Klart! Skriv ut filen i 100 %.';
-      },'image/png');
+      page.toBlob(function(jpgBlob){
+        if(!jpgBlob){btn.disabled=false;msg.textContent='Något gick fel när arket skapades. Prova en mindre storlek.';return}
+        jpgBlob.arrayBuffer().then(function(buf){
+          btn.disabled=false;
+          var pdfBlob=new Blob([a4Pdf(new Uint8Array(buf),page.width,page.height)],{type:'application/pdf'});
+          var url=URL.createObjectURL(pdfBlob),a=document.createElement('a');
+          a.href=url;a.download='ansiktsloppa.pdf';document.body.appendChild(a);a.click();a.remove();
+          setTimeout(function(){URL.revokeObjectURL(url)},4000);
+          if(fbUrl)URL.revokeObjectURL(fbUrl);
+          fbUrl=URL.createObjectURL(jpgBlob);$('fbimg').src=fbUrl;   // reserv om nedladdningen inte fungerar (t.ex. läsplatta)
+          msg.textContent='Klart! Skriv ut PDF-filen i 100 %.';
+        }).catch(function(){btn.disabled=false;msg.textContent='Något gick fel när PDF-filen skapades. Prova en mindre storlek.'});
+      },'image/jpeg',0.94);
     }catch(e){btn.disabled=false;msg.textContent='Något gick fel när arket skapades. Prova en mindre storlek.'}
   },30);
 };
