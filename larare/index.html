@@ -334,7 +334,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 /* safari-läget i belöningslådan */
 .sq-saf{position:relative;width:326px;height:196px;border-radius:20px;overflow:hidden;border:2px solid #F3DFC1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 6px 16px rgba(120,75,20,.12);background:linear-gradient(180deg,#FDE68A 0%,#FEF3C7 42%,#DCFCE7 68%,#86EFAC 100%)}
 .sq-saf-bg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-.sq-saf-djur{position:absolute;left:50%;bottom:24px;width:132px;height:132px;transform:translate(-50%,var(--dy,92px)) scale(var(--ds,.76));transition:transform .32s cubic-bezier(.25,.9,.35,1.08);z-index:2;cursor:pointer;display:grid;place-items:center}
+.sq-saf-djur{position:absolute;left:50%;bottom:24px;width:132px;height:132px;transform:translate(-50%,var(--dy,70%)) scale(var(--ds,.76));transition:transform .32s cubic-bezier(.25,.9,.35,1.08);z-index:2;cursor:pointer;display:grid;place-items:center}
 .sq-saf-djur svg{width:128px;height:128px;filter:drop-shadow(0 6px 10px rgba(30,40,20,.2));transform-origin:50% 85%}
 .sq-saf-djur.klamm svg{animation:sqKlamm .44s cubic-bezier(.28,1.5,.45,1)}
 .sq-saf-buske{position:absolute;left:0;right:0;bottom:-2px;height:82px;z-index:3;pointer-events:none;transition:transform .25s}
@@ -432,6 +432,23 @@ body.sq-fokus .w.sq-fokus-w .wh,body.sq-fokus .w.sq-fokus-w .hjorn,body.sq-fokus
 body.sq-fokus .w.sq-fokus-w .wb{padding:0}
 body.sq-fokus .w.sq-fokus-w .sq-kont{opacity:.14;transition:opacity .2s}
 body.sq-fokus .w.sq-fokus-w .sq-kont:hover,body.sq-fokus .w.sq-fokus-w .sq-kont:focus-within,body.sq-fokus .w.sq-fokus-w .sq-kont.visa{opacity:1}
+/* Safari får en egen rymlig scen i fokusläge, utan kortets skalning. */
+body.sq-fokus .w.sq-fokus-w:has(.sq-safari){width:100vw!important;height:100dvh!important;max-width:none;min-width:0;transform:none!important}
+body.sq-fokus .sq-fokus-w:has(.sq-safari) .wb{height:100%;overflow:hidden}
+body.sq-fokus .sq-safari{width:100%;height:100%;padding:68px 16px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px}
+body.sq-fokus .sq-safari .sq-scen{position:relative;display:block;flex:1;min-height:0}
+body.sq-fokus .sq-safari .sq-mid{height:100%;display:grid;grid-template-rows:minmax(0,1fr) 7px auto auto;gap:5px}
+body.sq-fokus .sq-safari .sq-saf{width:100%;height:100%;box-sizing:border-box}
+body.sq-fokus .sq-safari .sq-saf-djur{width:auto;height:66%;aspect-ratio:1;bottom:12%}
+body.sq-fokus .sq-safari .sq-saf-djur svg{width:100%;height:100%}
+body.sq-fokus .sq-safari .sq-saf-buske{width:100%;height:42%}
+body.sq-fokus .sq-safari .sq-saf-prog{width:100%;margin:0}
+body.sq-fokus .sq-safari .sq-miccol{position:absolute;left:14px;top:48px;z-index:6;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.9)}
+body.sq-fokus .sq-safari .sq-vmat{height:clamp(72px,20vh,186px)}
+body.sq-fokus .sq-safari .sq-status{margin:0;font-size:1rem}
+body.sq-fokus .sq-safari .sq-kont{flex-shrink:0;margin:0;opacity:1}
+body.sq-fokus .sq-safari .sq-kont button{min-height:48px;height:auto}
+@media(max-width:600px){body.sq-fokus .sq-safari{padding:68px 8px 8px}body.sq-fokus .sq-safari .sq-saf-djur{height:auto;width:64%;bottom:12%}body.sq-fokus .sq-safari .sq-miccol{left:8px;top:42px;padding:8px}body.sq-fokus .sq-safari .sq-vmat{height:80px}}
 @media(prefers-reduced-motion:reduce){.ny,.w.hogt,.sq-pasebtn svg,.sq-figbtn,.sq-kort svg{animation:none!important}}
 /* hjälp */
 #hjalp{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:150;background:rgba(31,58,53,.92);color:#fff;border-radius:16px;padding:10px 18px;font-weight:700;text-align:center;max-width:min(560px,90vw);box-shadow:0 6px 18px rgba(0,0,0,.3)}
@@ -1459,7 +1476,7 @@ function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),sf=safStore(),r=s
     }else if(hog&&r.igang){stTxt="Schhh… djuret blir skyggt!";stKl=" hog";kvTxt="Smyger bakom busken…";}
     else if(r.igang){stTxt=p>.55?"Titta, något kikar fram…":p>.2?"Det prasslar i busken…":"Schhh… väntar på djur";kvTxt=sqFmt(r.kvar)+" tystnad kvar";}
     else if(r.kvar<tot){stTxt="Pausad spaning";kvTxt=sqFmt(r.kvar)+" kvar";}
-    mittHtml=`<div class="${sKl}"><span class="sq-saf-tag">🦁 Idag: ${sf.idag}</span>${safBgSvg()}<div class="sq-saf-djur" data-sq="safklamm" style="--dy:${dy}px;--ds:${ds}">${safSvg(r.safDjur)}</div>${safBuskeSvg()}<div class="sq-saf-blixt"></div></div>
+    mittHtml=`<div class="${sKl}"><span class="sq-saf-tag">🦁 Idag: ${sf.idag}</span>${safBgSvg()}<div class="sq-saf-djur" data-sq="safklamm" style="--dy:${dy/132*100}%;--ds:${ds}">${safSvg(r.safDjur)}</div>${safBuskeSvg()}<div class="sq-saf-blixt"></div></div>
       <div class="sq-saf-prog${hog&&r.igang?" hog":""}"><i style="width:${Math.round(p*100)}%"></i></div>
       <div class="sq-status${stKl}">${stTxt}</div><div class="sq-kvar">${kvTxt}</div>`;
     kontHtml=`${r.safSpottad?`<button class="prim" data-sq="safny">🔭 Spana vidare</button>`:`<button class="prim${r.igang?" paus":""}" data-sq="go">${r.igang?"⏸ Pausa":r.kvar<tot?"▶ Fortsätt":"▶ Starta"}</button>`}
@@ -1505,7 +1522,7 @@ function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),sf=safStore(),r=s
       <button data-sq="mic" class="${igangMic?"aktiv":""}" title="Mikrofon på eller av">${igangMic?"🎤 Mic på":"🎤 Mic av"}</button>
       <button data-sq="ljud" title="Ljud på eller av">${d.ljud===false?"🔇":"🔊"}</button>`;
   }
-  b.innerHTML=`<div class="sq">
+  b.innerHTML=`<div class="sq${arSaf?" sq-safari":""}">
     <div class="sq-top">
       <div class="sq-tabs" role="tablist" aria-label="Välj belöning"><button data-sqlage="squishy" class="${lage==="squishy"?"v":""}" role="tab" aria-selected="${lage==="squishy"}">🎁 Squishy</button><button data-sqlage="burk" class="${arBurk?"v":""}" role="tab" aria-selected="${arBurk}">🍯 Burk</button><button data-sqlage="safari" class="${arSaf?"v":""}" role="tab" aria-selected="${arSaf}">🦁 Safari</button></div>
       <div class="sq-topr"><button class="sq-tidbtn${r.hjul?" oppen":""}" data-sq="hjul" title="Välj tid (30 s – 40 min)">⏱️ ${sqTidTxt(tot)} ▾</button>${arSaf?`<button class="sq-samknapp" data-sq="faltbok">📖 ${safUnika}/${SQ_SAFARI.length}</button>`:arBurk?"":`<button class="sq-samknapp" data-sq="sam">🧸 ${unika}/${t.fig.length}</button>`}</div>
@@ -1559,7 +1576,7 @@ setInterval(()=>{S.widgets.forEach(o=>{if(o.typ!=="squishy")return;const r=SQ_RU
   if(arSaf){const p=Math.max(0,Math.min(1,1-r.kvar/tot)),dy=Math.round(92*(1-p)),ds=(.76+.26*p).toFixed(2);
     const sf=el.querySelector(".sq-saf"),dj=el.querySelector(".sq-saf-djur"),sp=el.querySelector(".sq-saf-prog"),si=sp&&sp.querySelector("i"),st=el.querySelector(".sq-status"),kv=el.querySelector(".sq-kvar");
     if(sf){sf.classList.toggle("skygg",hog);sf.classList.toggle("prassel",!hog);}
-    if(dj){dj.style.setProperty("--dy",dy+"px");dj.style.setProperty("--ds",ds);}
+    if(dj){dj.style.setProperty("--dy",(dy/132*100)+"%");dj.style.setProperty("--ds",ds);}
     if(sp)sp.classList.toggle("hog",hog);if(si)si.style.width=Math.round(p*100)+"%";
     if(st){st.className="sq-status"+(hog?" hog":"");st.textContent=hog?"Schhh… djuret blir skyggt!":p>.55?"Titta, något kikar fram…":p>.2?"Det prasslar i busken…":"Schhh… väntar på djur";}
     if(kv)kv.textContent=hog?"Smyger bakom busken…":sqFmt(r.kvar)+" tystnad kvar";return;}
