@@ -1568,8 +1568,8 @@ setInterval(()=>{S.widgets.forEach(o=>{if(o.typ!=="squishy")return;const r=SQ_RU
   if(arBurk&&(o.d.bantal||0)>=(o.d.bmal||20)){r.igang=false;return;}
   if(arSaf&&r.safSpottad)return;
   const m=MAT[o.id],hog=!!(m&&m.hog>=20);
-  if(!hog)r.kvar=Math.max(0,r.kvar-.25);
-  else if(arSaf)r.kvar=Math.min(tot,r.kvar+.12);
+  if(!hog){r.kvar=Math.max(0,r.kvar-.25);r.varHog=false;}
+  else if(arSaf){const ryck=!r.varHog?Math.max(1.5,tot*.15):0;r.varHog=true;r.kvar=Math.min(tot,r.kvar+ryck+Math.max(.75,tot*.05));}
   const el=elOf(o.id);if(!el)return;
   if(r.kvar<=0){
     if(arBurk){r.kvar=tot;sqBurkPlus(o,1);return;}
@@ -1581,8 +1581,8 @@ setInterval(()=>{S.widgets.forEach(o=>{if(o.typ!=="squishy")return;const r=SQ_RU
     if(sf){sf.classList.toggle("skygg",hog);sf.classList.toggle("prassel",!hog);}
     if(dj){dj.style.setProperty("--x",pos.x);dj.style.setProperty("--y",pos.y);dj.style.setProperty("--ds",pos.s);dj.style.setProperty("--flip",pos.flip);}
     if(sp)sp.classList.toggle("hog",hog);if(si)si.style.width=Math.round(p*100)+"%";
-    if(st){st.className="sq-status"+(hog?" hog":"");st.textContent=hog?"Schhh… djuret blir skyggt!":p>.55?"Titta, något kikar fram…":p>.2?"Det rör sig "+pos.P.hint:"Schhh… väntar på djur";}
-    if(kv)kv.textContent=hog?"Smyger tillbaka…":sqFmt(r.kvar)+" tystnad kvar";return;}
+    if(st){st.className="sq-status"+(hog?" hog":"");st.textContent=hog?(p<.08?"Oj! Djuret gömde sig igen":"Oj! Djuret blev skrämt och backar!"):p>.55?"Titta, något kikar fram…":p>.2?"Det rör sig "+pos.P.hint:"Schhh… väntar på djur";}
+    if(kv)kv.textContent=hog?"Bli tysta så vågar det fram igen":sqFmt(r.kvar)+" tystnad kvar";return;}
   if(arBurk){const bp=el.querySelector(".sq-bprog"),bi=bp&&bp.querySelector("i"),st=el.querySelector(".sq-status");
     if(bp)bp.classList.toggle("hog",hog);if(bi)bi.style.width=Math.round((1-r.kvar/tot)*100)+"%";
     if(st){st.className="sq-status"+(hog?" hog":"");st.textContent=hog?"Lite lägre röster…":"Tyst & lugnt · nästa om "+sqFmt(r.kvar);}return;}
