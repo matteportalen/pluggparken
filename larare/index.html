@@ -331,6 +331,24 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .sq-bprog i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#2DD4BF,#8B5CF6);border-radius:99px;transition:width .25s linear}
 .sq-bprog.hog i{background:#F97316}
 .sq-kont button.pm{min-width:40px;padding:0;font-size:1.25rem}
+/* safari-läget i belöningslådan */
+.sq-saf{position:relative;width:326px;height:196px;border-radius:20px;overflow:hidden;border:2px solid #F3DFC1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 6px 16px rgba(120,75,20,.12);background:linear-gradient(180deg,#FDE68A 0%,#FEF3C7 42%,#DCFCE7 68%,#86EFAC 100%)}
+.sq-saf-bg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.sq-saf-djur{position:absolute;left:50%;bottom:24px;width:132px;height:132px;transform:translate(-50%,var(--dy,92px)) scale(var(--ds,.76));transition:transform .32s cubic-bezier(.25,.9,.35,1.08);z-index:2;cursor:pointer;display:grid;place-items:center}
+.sq-saf-djur svg{width:128px;height:128px;filter:drop-shadow(0 6px 10px rgba(30,40,20,.2));transform-origin:50% 85%}
+.sq-saf-djur.klamm svg{animation:sqKlamm .44s cubic-bezier(.28,1.5,.45,1)}
+.sq-saf-buske{position:absolute;left:0;right:0;bottom:-2px;height:82px;z-index:3;pointer-events:none;transition:transform .25s}
+.sq-saf.prassel .sq-saf-buske{animation:safPrassel 1.9s ease-in-out infinite}
+.sq-saf.skygg .sq-saf-buske{animation:safSkygg .35s ease-in-out infinite}
+@keyframes safPrassel{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(2px) rotate(.5deg)}}
+@keyframes safSkygg{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2px)}}
+.sq-saf-blixt{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+.sq-saf-blixt.on{animation:safBlixt .45s ease-out}
+@keyframes safBlixt{0%{opacity:.85}100%{opacity:0}}
+.sq-saf-tag{position:absolute;top:8px;left:10px;z-index:4;background:rgba(255,255,255,.86);backdrop-filter:blur(6px);padding:2px 9px;border-radius:99px;font-size:.74rem;font-weight:800;color:#78350F;border:1px solid rgba(255,255,255,.9)}
+.sq-saf-prog{width:326px;height:7px;border-radius:99px;background:#EEF2FA;overflow:hidden;margin:7px auto 0}
+.sq-saf-prog i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#22C55E,#10B981);border-radius:99px;transition:width .25s linear}
+.sq-saf-prog.hog i{background:#F97316}
 .sq-scen{display:grid;grid-template-columns:82px 1fr;gap:12px;align-items:center}
 .sq-miccol{display:flex;flex-direction:column;align-items:center;gap:6px}
 .sq-vmat{position:relative;width:36px;height:186px;border-radius:18px;background:#E9EEF8;border:2px solid #D3DEF2;box-shadow:inset 0 2px 5px rgba(20,30,70,.08);cursor:ns-resize;touch-action:none;overflow:visible}
@@ -505,7 +523,7 @@ if(!S||!Array.isArray(S.widgets)){S=mall();}
 if(S.v!==2){const k=1920/Math.max(600,innerWidth);S.widgets.forEach(w=>{w.x=Math.round((+w.x||0)*k);w.y=Math.round((+w.y||0)*k)});S.v=2;}   // äldre tavlor sparade i skärmpixlar: räknas om till tavlans mått (1920 breda)
 S.pen=S.pen||{c:"#1D2B53",w:6,v:"penna"};if(!S.namn||typeof S.namn!=="object")S.namn={};if(!Array.isArray(S.bank))S.bank=null;S.fav=renaFav(S.fav);if(!BG.includes(S.bg))S.bg="vit";if(!S.stl||typeof S.stl!=="object")S.stl={rutat:1,linjerat:1};
 let sparaT=0;
-function sparaNu(){clearTimeout(sparaT);try{localStorage.setItem(KEY,JSON.stringify({v:2,bg:S.bg,pen:S.pen,namn:S.namn,bank:S.bank||null,stl:S.stl,fav:S.fav||[],tavlor:S.tavlor||[],lager:S.lager,lagerAkt:S.lagerAkt,vy:S.vy||null,bar:S.bar||null,squishy:S.squishy||null,widgets:S.widgets}));return true;}catch(e){return false;}}
+function sparaNu(){clearTimeout(sparaT);try{localStorage.setItem(KEY,JSON.stringify({v:2,bg:S.bg,pen:S.pen,namn:S.namn,bank:S.bank||null,stl:S.stl,fav:S.fav||[],tavlor:S.tavlor||[],lager:S.lager,lagerAkt:S.lagerAkt,vy:S.vy||null,bar:S.bar||null,squishy:S.squishy||null,safari:S.safari||null,widgets:S.widgets}));return true;}catch(e){return false;}}
 function spara(){clearTimeout(sparaT);sparaT=setTimeout(sparaNu,250);}
 /* sparar direkt när man lämnar sidan eller byter flik, så att det man nyss skrev (t.ex. på en post-it) alltid finns kvar */
 addEventListener("pagehide",sparaNu);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")sparaNu();});
@@ -851,7 +869,7 @@ $("widgets").addEventListener("pointerdown",e=>{const w=e.target.closest(".w");i
     else if(a.dataset.a==="tinst"){const c=CLOCK[o.id];if(c&&(c.igang||c.kvar<o.d.tot-.05)){hjalpText("Ställ in ljud och tavla innan du startar (tryck ↺ först).");return;}o.d.inst=!o.d.inst;fyll(w,o);}
     else if(a.dataset.a==="linst"||a.dataset.a==="binst"){o.d.inst=!o.d.inst;fyll(w,o);spara();}
     else if(a.dataset.a==="sqinst"){o.d.vy=o.d.vy==="inst"?"huvud":"inst";fyll(w,o);spara();}
-    else if(a.dataset.a==="sqsam"){o.d.vy=o.d.vy==="sam"?"huvud":"sam";fyll(w,o);spara();}
+    else if(a.dataset.a==="sqsam"){const mal=o.d.lage==="safari"?"faltbok":"sam";o.d.vy=o.d.vy===mal?"huvud":mal;fyll(w,o);spara();}
     else if(a.dataset.a==="sqfull"){sqFokus(sqFokusId===o.id?null:o.id);return;}
     else if(a.dataset.a==="farg"){const i=(LAPPFARG.indexOf(o.d.c||"gul")+1)%4;w.classList.remove("c-"+(o.d.c||"gul"));o.d.c=LAPPFARG[i];w.classList.add("c-"+o.d.c);}
     else{o.s=vär(o)?Math.max(.0005,Math.min(5000,(o.s||1)*(a.dataset.a==="plus"?1.2:1/1.2))):Math.max(.6,Math.min(2.6,(o.s||1)*(a.dataset.a==="plus"?1.2:1/1.2)));plac(o,w);inom(o);}
@@ -1260,7 +1278,84 @@ function sqLjud(typ,o){if(o&&o.d&&o.d.ljud===false)return;if(window.Ljud&&Ljud.o
   else if(typ==="klar"){[523.25,659.25,783.99,1046.5].forEach((fr,i)=>{const os=c.createOscillator(),g=c.createGain(),t0=t+i*.07;os.type="triangle";os.frequency.setValueAtTime(fr,t0);
     g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.11,t0+.015);g.gain.exponentialRampToValueAtTime(.001,t0+.38);os.connect(g);g.connect(c.destination);os.start(t0);os.stop(t0+.4);});}
   else if(typ==="tick"){const os=c.createOscillator(),g=c.createGain();os.type="triangle";os.frequency.setValueAtTime(920,t);os.frequency.exponentialRampToValueAtTime(520,t+.025);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.045,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+.03);os.connect(g);g.connect(c.destination);os.start(t);os.stop(t+.035);}}
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.045,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+.03);os.connect(g);g.connect(c.destination);os.start(t);os.stop(t+.035);}
+  else if(typ==="foto"){const n=Math.floor(c.sampleRate*.09),buf=c.createBuffer(1,n,c.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*Math.exp(-i/(c.sampleRate*.018));
+    const src=c.createBufferSource(),hp=c.createBiquadFilter(),g=c.createGain();src.buffer=buf;hp.type="highpass";hp.frequency.value=1800;
+    g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);src.connect(hp);hp.connect(g);g.connect(c.destination);src.start(t);
+    const os=c.createOscillator(),g2=c.createGain();os.type="sine";os.frequency.setValueAtTime(880,t+.06);os.frequency.exponentialRampToValueAtTime(1320,t+.18);
+    g2.gain.setValueAtTime(0,t+.06);g2.gain.linearRampToValueAtTime(.1,t+.08);g2.gain.exponentialRampToValueAtTime(.001,t+.28);os.connect(g2);g2.connect(c.destination);os.start(t+.06);os.stop(t+.3);}}
+/* safari: 16 djur i SVG (redo för egna/genererade bilder via f.img senare). Djuren smyger fram vid tystnad och blir skygga vid högt ljud. */
+const SQ_SAFARI=[
+  {id:"lejon",n:"Lejon",r:"vanlig",c:"#F6C26B",s:"#B45309",k:"lejon"},
+  {id:"elefant",n:"Elefant",r:"vanlig",c:"#B8C7DC",s:"#64748B",k:"elefant"},
+  {id:"giraff",n:"Giraff",r:"vanlig",c:"#FDE08D",s:"#C27803",k:"giraff"},
+  {id:"zebra",n:"Zebra",r:"vanlig",c:"#FFFFFF",s:"#334155",k:"zebra"},
+  {id:"flodhast",n:"Flodhäst",r:"vanlig",c:"#C4B5D9",s:"#6B5B8C",k:"flod"},
+  {id:"surikat",n:"Surikat",r:"vanlig",c:"#E7C496",s:"#926239",k:"surikat"},
+  {id:"flamingo",n:"Flamingo",r:"vanlig",c:"#FF9EBB",s:"#DB2777",k:"flamingo"},
+  {id:"apa",n:"Markatta",r:"vanlig",c:"#C89263",s:"#7C4A22",k:"apa"},
+  {id:"krokodil",n:"Krokodil",r:"vanlig",c:"#86D993",s:"#15803D",k:"krok"},
+  {id:"struds",n:"Struds",r:"vanlig",c:"#475569",s:"#1E293B",k:"struds"},
+  {id:"gepard",n:"Gepard",r:"sallsynt",c:"#FCD36A",s:"#B45309",k:"gepard"},
+  {id:"noshorning",n:"Noshörning",r:"sallsynt",c:"#A8B3C4",s:"#475569",k:"nos"},
+  {id:"myrkott",n:"Myrkott",r:"sallsynt",c:"#D4A574",s:"#854D0E",k:"myrkott"},
+  {id:"krontrana",n:"Krontrana",r:"sallsynt",c:"#CBD5E1",s:"#475569",k:"trana"},
+  {id:"vitlejon",n:"Vitt lejon",r:"episk",c:"#FFFDF7",s:"#D97706",k:"vitlejon"},
+  {id:"guldorn",n:"Guldörn",r:"episk",c:"#F5C451",s:"#B45309",k:"orn"}
+];
+function safStore(){if(!S.safari||typeof S.safari!=="object")S.safari={samling:{},idag:0,dag:""};
+  if(!S.safari.samling||typeof S.safari.samling!=="object")S.safari.samling={};
+  const nu=new Date().toISOString().slice(0,10);if(S.safari.dag!==nu){S.safari.dag=nu;S.safari.idag=0;}return S.safari;}
+function safSlumpa(){const st=safStore(),p=Math.random(),rar=p<.12?"episk":p<.38?"sallsynt":"vanlig";
+  const pool=SQ_SAFARI.filter(x=>x.r===rar),nya=pool.filter(x=>!st.samling[x.id]);
+  const val=nya.length&&Math.random()<.72?nya:pool;return val[slumpTal(val.length)];}
+function safBgSvg(){return `<svg class="sq-saf-bg" viewBox="0 0 326 196" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs><linearGradient id="safSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FDE68A"/><stop offset="55%" stop-color="#FEF3C7"/><stop offset="100%" stop-color="#FDBA74"/></linearGradient>
+  <linearGradient id="safG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#B7E493"/><stop offset="100%" stop-color="#65B869"/></linearGradient></defs>
+  <rect width="326" height="122" fill="url(#safSky)"/>
+  <circle cx="268" cy="44" r="24" fill="#FFFBEB" opacity=".88"/><circle cx="268" cy="44" r="34" fill="#FEF08A" opacity=".32"/>
+  <path d="M0 124 Q70 96 156 116 T326 108 L326 196 L0 196 Z" fill="#D9E8A0"/>
+  <path d="M0 134 Q105 112 215 128 T326 122 L326 196 L0 196 Z" fill="url(#safG)"/>
+  <ellipse cx="163" cy="172" rx="92" ry="19" fill="#7DD3FC" opacity=".78"/><ellipse cx="152" cy="170" rx="52" ry="8" fill="#E0F2FE" opacity=".55"/>
+  <g transform="translate(22,38)" opacity=".88"><path d="M36 88 Q38 62 34 40 Q32 28 22 22 M35 46 Q46 32 58 26" stroke="#78350F" stroke-width="5.5" fill="none" stroke-linecap="round"/><ellipse cx="38" cy="20" rx="34" ry="11" fill="#4D7C0F"/><ellipse cx="20" cy="24" rx="18" ry="7" fill="#65A30D"/><ellipse cx="56" cy="25" rx="16" ry="7" fill="#65A30D"/></g>
+  <g fill="#4D7C0F" opacity=".55"><path d="M276 128 q4-12 8 0 q4-10 7 0"/><path d="M44 148 q3-10 6 0 q3-8 6 0"/></g></svg>`;}
+function safBuskeSvg(){return `<svg class="sq-saf-buske" viewBox="0 0 326 82" preserveAspectRatio="none" aria-hidden="true">
+  <g fill="#2E7D32"><circle cx="24" cy="70" r="32"/><circle cx="72" cy="74" r="28"/><circle cx="122" cy="78" r="26"/><circle cx="164" cy="80" r="24"/><circle cx="212" cy="76" r="28"/><circle cx="264" cy="72" r="30"/><circle cx="308" cy="68" r="32"/></g>
+  <g fill="#43A047"><circle cx="44" cy="76" r="24"/><circle cx="96" cy="80" r="22"/><circle cx="150" cy="84" r="22"/><circle cx="192" cy="82" r="22"/><circle cx="244" cy="78" r="24"/><circle cx="292" cy="76" r="24"/></g>
+  <g fill="#81C784" opacity=".65"><circle cx="38" cy="66" r="6"/><circle cx="256" cy="64" r="7"/><circle cx="296" cy="62" r="5"/></g></svg>`;}
+function safSvg(f){
+  if(f.img)return `<img src="${esc(f.img)}" alt="${esc(f.n)}" style="width:100%;height:100%;object-fit:contain">`;
+  const eyes=(y=54,dx=12)=>`<circle cx="${50-dx}" cy="${y}" r="3.4" fill="#1E293B"/><circle cx="${50-dx-1}" cy="${y-1.1}" r="1.2" fill="#fff"/><circle cx="${50+dx}" cy="${y}" r="3.4" fill="#1E293B"/><circle cx="${50+dx-1}" cy="${y-1.1}" r="1.2" fill="#fff"/><ellipse cx="${50-dx-6}" cy="${y+5}" rx="4.5" ry="2.5" fill="#FF8FAB" opacity=".55"/><ellipse cx="${50+dx+6}" cy="${y+5}" rx="4.5" ry="2.5" fill="#FF8FAB" opacity=".55"/>`;
+  const sp=f.r==="episk"?`<g fill="#FBBF24"><path d="M12 20 l2-6 2 6 6 2-6 2-2 6-2-6-6-2z"/><path d="M84 16 l1.5-4.5 1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5z"/></g>`:f.r==="sallsynt"?`<path d="M84 18 l1.5-4 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5z" fill="#F59E0B"/>`:"";
+  let b="";
+  switch(f.k){
+    case"lejon":case"vitlejon":{const man=f.k==="vitlejon"?"#FDE68A":"#D97706";b=`<g fill="${man}" stroke="${f.s}" stroke-width="2.5">${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<circle cx="${(50+Math.cos(a)*29).toFixed(1)}" cy="${(54+Math.sin(a)*27).toFixed(1)}" r="10"/>`;}).join("")}</g><circle cx="30" cy="34" r="8" fill="${f.c}" stroke="${f.s}" stroke-width="2.5"/><circle cx="70" cy="34" r="8" fill="${f.c}" stroke="${f.s}" stroke-width="2.5"/><ellipse cx="50" cy="56" rx="26" ry="23" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/>${eyes(53,10)}<polygon points="46,59 54,59 50,64" fill="#9A3412"/><path d="M44 67 Q50 71 56 67" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>`;break;}
+    case"elefant":b=`<ellipse cx="20" cy="52" rx="16" ry="22" fill="${f.c}" stroke="${f.s}" stroke-width="3"/><ellipse cx="80" cy="52" rx="16" ry="22" fill="${f.c}" stroke="${f.s}" stroke-width="3"/><ellipse cx="22" cy="54" rx="9" ry="13" fill="#FBCFE8"/><ellipse cx="78" cy="54" rx="9" ry="13" fill="#FBCFE8"/><circle cx="50" cy="54" r="28" fill="${f.c}" stroke="${f.s}" stroke-width="3"/>${eyes(48,12)}<path d="M45 58 Q45 80 56 80 Q62 80 60 73" fill="none" stroke="${f.c}" stroke-width="11" stroke-linecap="round"/><path d="M45 58 Q45 80 56 80 Q62 80 60 73" fill="none" stroke="${f.s}" stroke-width="3" stroke-linecap="round"/>`;break;
+    case"giraff":b=`<path d="M42 26 V14 M58 26 V14" stroke="${f.s}" stroke-width="3.5" stroke-linecap="round"/><circle cx="42" cy="13" r="4" fill="#92400E"/><circle cx="58" cy="13" r="4" fill="#92400E"/><ellipse cx="28" cy="34" rx="9" ry="5" transform="rotate(-20 28 34)" fill="${f.c}" stroke="${f.s}" stroke-width="2.6"/><ellipse cx="72" cy="34" rx="9" ry="5" transform="rotate(20 72 34)" fill="${f.c}" stroke="${f.s}" stroke-width="2.6"/><rect x="38" y="54" width="24" height="34" rx="10" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><ellipse cx="50" cy="44" rx="22" ry="20" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><g fill="#B45309" opacity=".65"><circle cx="44" cy="72" r="4"/><circle cx="55" cy="79" r="3.5"/><circle cx="38" cy="34" r="3"/><circle cx="62" cy="34" r="3"/></g><ellipse cx="50" cy="54" rx="13" ry="8" fill="#FEF3C7"/>${eyes(42,10)}<path d="M45 55 Q50 59 55 55" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>`;break;
+    case"zebra":b=`<path d="M44 24 L50 12 L56 24" fill="#1E293B"/><path d="M28 40 L24 22 L40 31 Z M72 40 L76 22 L60 31 Z" fill="#fff" stroke="#334155" stroke-width="2.8"/><ellipse cx="50" cy="56" rx="29" ry="26" fill="#fff" stroke="#334155" stroke-width="3"/><path d="M26 46 L40 50 M24 58 L38 58 M74 46 L60 50 M76 58 L62 58 M46 31 L50 42 L54 31" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="68" rx="15" ry="10" fill="#E2E8F0"/>${eyes(52,12)}<circle cx="45" cy="67" r="2" fill="#334155"/><circle cx="55" cy="67" r="2" fill="#334155"/>`;break;
+    case"flod":b=`<circle cx="31" cy="32" r="7" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><circle cx="69" cy="32" r="7" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><ellipse cx="50" cy="52" rx="28" ry="24" fill="${f.c}" stroke="${f.s}" stroke-width="3"/><ellipse cx="50" cy="68" rx="31" ry="18" fill="#DDD2EC" stroke="${f.s}" stroke-width="3"/>${eyes(46,12)}<circle cx="40" cy="65" r="3" fill="${f.s}"/><circle cx="60" cy="65" r="3" fill="${f.s}"/><rect x="38" y="76" width="6" height="6" rx="2" fill="#fff"/><rect x="56" y="76" width="6" height="6" rx="2" fill="#fff"/>`;break;
+    case"surikat":b=`<ellipse cx="50" cy="66" rx="20" ry="24" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><ellipse cx="50" cy="70" rx="12" ry="16" fill="#FFF7ED"/><circle cx="29" cy="38" r="6" fill="#5C3B24"/><circle cx="71" cy="38" r="6" fill="#5C3B24"/><ellipse cx="50" cy="40" rx="22" ry="18" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><ellipse cx="40" cy="39" rx="6.5" ry="5" fill="#5C3B24"/><ellipse cx="60" cy="39" rx="6.5" ry="5" fill="#5C3B24"/><circle cx="40" cy="39" r="2.5" fill="#fff"/><circle cx="60" cy="39" r="2.5" fill="#fff"/><polygon points="47,45 53,45 50,49" fill="#1E293B"/>`;break;
+    case"flamingo":b=`<path d="M50 84 V60 C50 40,34 32,42 22 C48 15,62 20,60 30" fill="none" stroke="${f.c}" stroke-width="11" stroke-linecap="round"/><ellipse cx="50" cy="64" rx="24" ry="18" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><circle cx="52" cy="27" r="12" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><path d="M62 26 Q73 27 72 36 Q66 36 62 31 Z" fill="#1E293B"/><circle cx="54" cy="25" r="2.8" fill="#1E293B"/><circle cx="53" cy="24" r="1" fill="#fff"/>`;break;
+    case"apa":b=`<circle cx="20" cy="52" r="10" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><circle cx="80" cy="52" r="10" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><circle cx="20" cy="52" r="5" fill="#FDE6C4"/><circle cx="80" cy="52" r="5" fill="#FDE6C4"/><circle cx="50" cy="54" r="28" fill="${f.c}" stroke="${f.s}" stroke-width="3"/><path d="M28 58 C28 40,46 40,50 47 C54 40,72 40,72 58 C72 76,28 76,28 58 Z" fill="#FDE6C4"/>${eyes(53,10)}<path d="M44 64 Q50 70 56 64" fill="none" stroke="#5C3B24" stroke-width="2.4" stroke-linecap="round"/>`;break;
+    case"krok":b=`<circle cx="34" cy="36" r="10" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><circle cx="66" cy="36" r="10" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><ellipse cx="50" cy="60" rx="36" ry="22" fill="${f.c}" stroke="${f.s}" stroke-width="3"/><circle cx="34" cy="36" r="3.6" fill="#1E293B"/><circle cx="66" cy="36" r="3.6" fill="#1E293B"/><path d="M24 64 Q50 75 76 64" fill="none" stroke="${f.s}" stroke-width="2.6" stroke-linecap="round"/><polygon points="34,67 38,73 42,68" fill="#fff"/><polygon points="58,68 62,73 66,67" fill="#fff"/>`;break;
+    case"struds":b=`<ellipse cx="50" cy="68" rx="26" ry="18" fill="${f.c}" stroke="${f.s}" stroke-width="3"/><rect x="44" y="28" width="12" height="34" rx="6" fill="#FBCFE8" stroke="#DB2777" stroke-width="2.5"/><circle cx="50" cy="26" r="13" fill="#FBCFE8" stroke="#DB2777" stroke-width="2.5"/><circle cx="45" cy="24" r="2.8" fill="#1E293B"/><circle cx="55" cy="24" r="2.8" fill="#1E293B"/><polygon points="46,30 54,30 50,36" fill="#F59E0B"/>`;break;
+    case"gepard":b=`<circle cx="28" cy="33" r="8" fill="${f.c}" stroke="${f.s}" stroke-width="2.6"/><circle cx="72" cy="33" r="8" fill="${f.c}" stroke="${f.s}" stroke-width="2.6"/><ellipse cx="50" cy="56" rx="29" ry="25" fill="${f.c}" stroke="${f.s}" stroke-width="3"/><g fill="#78350F"><circle cx="34" cy="40" r="2.4"/><circle cx="66" cy="40" r="2.4"/><circle cx="50" cy="36" r="2.4"/><circle cx="28" cy="62" r="2.2"/><circle cx="72" cy="62" r="2.2"/></g><path d="M38 56 Q37 64 42 66 M62 56 Q63 64 58 66" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>${eyes(51,12)}<polygon points="46,59 54,59 50,63" fill="#1E293B"/>`;break;
+    case"nos":b=`<circle cx="28" cy="36" r="7" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><circle cx="72" cy="36" r="7" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><ellipse cx="50" cy="58" rx="32" ry="24" fill="${f.c}" stroke="${f.s}" stroke-width="3"/><polygon points="50,34 42,58 58,58" fill="#F8FAFC" stroke="${f.s}" stroke-width="2.6" stroke-linejoin="round"/>${eyes(54,15)}`;break;
+    case"myrkott":b=`<ellipse cx="50" cy="58" rx="32" ry="25" fill="${f.c}" stroke="${f.s}" stroke-width="3"/><path d="M26 48 Q38 56 50 48 Q62 56 74 48 M22 60 Q36 68 50 60 Q64 68 78 60" fill="none" stroke="${f.s}" stroke-width="2.4" opacity=".6"/><ellipse cx="50" cy="64" rx="16" ry="13" fill="#FEF3C7"/>${eyes(62,8)}<circle cx="50" cy="70" r="2.6" fill="#78350F"/>`;break;
+    case"trana":b=`<path d="M36 22 L42 32 M44 16 L47 30 M50 14 V30 M56 16 L53 30 M64 22 L58 32" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/><ellipse cx="50" cy="64" rx="26" ry="20" fill="${f.c}" stroke="${f.s}" stroke-width="2.8"/><circle cx="50" cy="40" r="15" fill="#1E293B"/><circle cx="43" cy="40" r="5" fill="#fff"/><circle cx="57" cy="40" r="5" fill="#fff"/><circle cx="43" cy="40" r="2.2" fill="#1E293B"/><circle cx="57" cy="40" r="2.2" fill="#1E293B"/><polygon points="46,45 54,45 50,53" fill="#F59E0B"/>`;break;
+    case"orn":b=`<path d="M12 46 Q26 24 44 48 M88 46 Q74 24 56 48" fill="${f.c}" stroke="${f.s}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="50" cy="58" rx="24" ry="24" fill="${f.c}" stroke="${f.s}" stroke-width="3"/><circle cx="50" cy="42" r="16" fill="#FFFBEB" stroke="${f.s}" stroke-width="2.6"/>${eyes(40,8)}<polygon points="45,45 55,45 50,53" fill="#F59E0B" stroke="#B45309" stroke-width="1.8"/>`;break;
+    default:b=`<circle cx="50" cy="56" r="28" fill="${f.c}" stroke="${f.s}" stroke-width="3"/>${eyes(54,10)}`;
+  }
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${sp}${b}</svg>`;
+}
+function safSpotta(o,arTest){const r=sqRun(o),el=elOf(o.id);if(!el||r.safSpottad)return;
+  const djur=r.safDjur||safSlumpa(),st=safStore(),ny=!st.samling[djur.id];
+  r.safDjur=djur;r.safSpottad=true;r.safNy=ny;r.test=!!arTest;
+  if(!arTest){st.samling[djur.id]=(st.samling[djur.id]||0)+1;st.idag=(st.idag||0)+1;spara();}
+  sqLjud("foto",o);fyllSquishy(el.querySelector(".wb"),o);
+  const e2=elOf(o.id);if(e2){const bl=e2.querySelector(".sq-saf-blixt");if(bl)bl.classList.add("on");sqKonfetti(e2);}
+  clearTimeout(r.safT);
+  if(!arTest){r.safT=setTimeout(()=>{if(SQ_RUN[o.id]!==r||!r.safSpottad)return;r.safSpottad=false;r.safDjur=safSlumpa();r.kvar=o.d.tid||60;const e3=elOf(o.id);if(e3&&o.d.lage==="safari"&&o.d.vy!=="inst"&&o.d.vy!=="faltbok")fyllSquishy(e3.querySelector(".wb"),o);},3800);}}
 function sqKonfetti(e){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const sq=e.querySelector(".sq");if(!sq)return;
   for(let i=0;i<44;i++){const s=document.createElement("span");s.className="konf";s.style.cssText=`background:${KULF[i%KULF.length]};--dx:${Math.round((Math.random()-.5)*380)}px;--dy:${Math.round(Math.random()*260-170)}px;--r:${Math.round(Math.random()*720-360)}deg`;sq.appendChild(s);setTimeout(()=>s.remove(),1600);}}
 function sqSlumpaFig(t){const st=sqStore(),p=Math.random(),rar=p<.12?"episk":p<.42?"sallsynt":"vanlig";
@@ -1315,17 +1410,20 @@ function sqHjulInit(b,w){const hj=b.querySelector("[data-sqhjul]");if(!hj)return
       const v=sist&&fran&&sist[0]>fran[0]?(sist[1]-fran[1])/(sist[0]-fran[0]):0;
       if(Math.abs(v)<.2)snappa();else kor(v);},90);},{passive:false});
   hj.addEventListener("click",e=>{if(kastad){kastad=0;return;}const it=e.target.closest("[data-sqhi]");if(!it)return;stoppa();const i=+it.dataset.sqhi;idx=i;sqSattTid(w,SQ_TIDER[i]);mark(i);sqLjud("tick",w);hj.scrollTo({top:i*H,behavior:red?"auto":"smooth"});});}
-function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),r=sqRun(w),igangMic=!!MAT[w.id],arBurk=d.lage==="burk";
-  const unika=t.fig.filter(x=>st.samling[x.id]>0).length,bmal=d.bmal||20,bantal=Math.min(bmal,d.bantal||0),bsak=d.bsak||"kula";
+function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),sf=safStore(),r=sqRun(w),igangMic=!!MAT[w.id],lage=d.lage||"squishy",arBurk=lage==="burk",arSaf=lage==="safari";
+  const unika=t.fig.filter(x=>st.samling[x.id]>0).length,safUnika=SQ_SAFARI.filter(x=>sf.samling[x.id]>0).length,bmal=d.bmal||20,bantal=Math.min(bmal,d.bantal||0),bsak=d.bsak||"kula";
+  if(arSaf&&!r.safDjur)r.safDjur=safSlumpa();
   if(d.vy==="inst"){const opt=(o,v)=>Object.keys(o).map(k=>`<option value="${k}"${String(v)===k?" selected":""}>${o[k]}</option>`).join("");
     b.innerHTML=`<div class="sq inst">
       ${arBurk?`<label><span>Symbol i burken</span><select data-sqbsak>${opt(BSAK,bsak)}</select></label>
       <label><span>Mål (antal)</span><select data-sqbmal>${BMAL.map(n=>`<option${bmal===n?" selected":""}>${n}</option>`).join("")}</select></label>`
+      :arSaf?""
       :`<label><span>Öppna automatiskt vid 0:00</span><input type="checkbox" data-sqauto${d.auto?" checked":""}></label>`}
       <label><span>Känslighet (mikrofon)</span><input type="range" min="0" max="100" value="${d.kans==null?40:d.kans}" data-sqkans aria-label="Mikrofonens känslighet"></label>
       <label><span>🎤 Mikrofon</span><select data-sqmic aria-label="Mikrofon"><option value="">Standard</option></select></label>
-      <div class="sq-inot">Ljudet filtrerar bort korta knäppljud och spelas aldrig in. Samlingen sparas kvar även efter Ny lektion.</div>
+      <div class="sq-inot">Ljudet filtrerar bort korta knäppljud och spelas aldrig in. Samlingar och fältbok sparas kvar även efter Ny lektion.</div>
       ${arBurk?(bantal?`<button class="sq-irensa" data-sq="btom">🗑️ Töm burken (${bantal}/${bmal})</button>`:"")
+        :arSaf?`<button class="sq-itest" data-sq="saftest">📸 Testa spotta ett djur (sparas inte)</button>${safUnika?`<button class="sq-irensa" data-sq="safrensa">🗑️ Rensa fältboken (${safUnika}/${SQ_SAFARI.length})</button>`:""}`
         :`<button class="sq-itest" data-sq="test">✨ Testa öppning (sparas inte)</button>${unika?`<button class="sq-irensa" data-sq="rensa">🗑️ Rensa klassens samling (${unika}/${t.fig.length})</button>`:""}`}
       <div class="rad"><button class="rund" data-sq="tillbaka" aria-label="Klar med inställningarna" title="Klar">✓</button></div></div>`;
     sqMicLista(b,w);return;}
@@ -1337,12 +1435,38 @@ function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),r=sqRun(w),igangM
     b.innerHTML=`<div class="sq-sam"><div class="sq-sam-top"><h3>🧸 ${esc(t.samling)} (${unika}/${t.fig.length})</h3><button data-sq="tillbaka">← Tillbaka</button></div>
       <div class="sq-sam-sub">${unika?"Klicka på era samlade squishies för att klämma dem!":"Samla er första squishy genom att fylla ringen!"}</div>
       <div class="sq-grid">${kort}</div></div>`;return;}
+  if(d.vy==="faltbok"){
+    const ordnad=SQ_SAFARI.slice().sort((a,b)=>(sf.samling[b.id]>0?1:0)-(sf.samling[a.id]>0?1:0));
+    const kort=ordnad.map(f=>{const n=sf.samling[f.id]||0;
+      return n?`<button class="sq-kort har ${f.r}" data-sqklamm="${f.id}" title="${esc(f.n)}">${n>1?`<span class="sq-ant">×${n}</span>`:""}${safSvg(f)}<span class="sq-kn">${esc(f.n)}</span></button>`
+        :`<div class="sq-kort" aria-label="Oupptäckt djur"><span class="sq-q">?</span><span class="sq-kn">Spår…</span></div>`;}).join("");
+    b.innerHTML=`<div class="sq-sam"><div class="sq-sam-top"><h3>📖 Klassens fältbok (${safUnika}/${SQ_SAFARI.length})</h3><button data-sq="tillbaka">← Tillbaka</button></div>
+      <div class="sq-sam-sub">${safUnika?"Spottade idag: "+sf.idag+" · Klicka på djuren ni hittat!":"Var tysta och stilla så smyger första djuret fram!"}</div>
+      <div class="sq-grid">${kort}</div></div>`;return;}
   const tot=d.tid||60,hog=igangMic&&MAT[w.id].hog>=20,lvPct=igangMic?Math.round(MAT[w.id].lv*100):0;
   const hjulHtml=r.hjul?`<div class="sq-hjulbox"><div class="sq-hjulwrap"><div class="sq-hjulband"></div><div class="sq-hjul" data-sqhjul tabindex="0" aria-label="Välj tid"><div class="sq-hjulin">${SQ_TIDER.map((s,i)=>`<div class="sq-hi${s===tot?" on":""}" data-sqhi="${i}">${sqTidTxt(s)}</div>`).join("")}</div></div></div>
     <div class="sq-snabb">${SQ_SNABB.map(s=>`<button data-sqsnabb="${s}" class="${s===tot?"v":""}">${sqTidTxt(s)}</button>`).join("")}</div>
     <button class="sq-hjulok" data-sq="hjul">✓ Klar</button></div>`:"";
   let mittHtml="",kontHtml="";
-  if(arBurk){
+  if(arSaf){
+    const p=r.safSpottad?1:Math.max(0,Math.min(1,1-r.kvar/tot));
+    const dy=r.safSpottad?0:Math.round(92*(1-p)),ds=(r.safSpottad?1.06:(.76+.26*p)).toFixed(2);
+    const sKl="sq-saf"+(r.safSpottad?"":hog&&r.igang?" skygg":r.igang?" prassel":"");
+    let stTxt="Schhh… djuren lyssnar",stKl="",kvTxt="Tryck Starta för att spana";
+    if(r.safSpottad&&r.safDjur){
+      stTxt=(r.safNy&&!r.test?"📸 Nytt djur! ":"📸 Spottat: ")+esc(r.safDjur.n);stKl=" klar";
+      kvTxt=`<span class="sq-rar ${r.safDjur.r}">${SQ_RAR_NAMN[r.safDjur.r]}</span>`+(r.test?" · provspaning":" · spottade idag: "+sf.idag);
+    }else if(hog&&r.igang){stTxt="Schhh… djuret blir skyggt!";stKl=" hog";kvTxt="Smyger bakom busken…";}
+    else if(r.igang){stTxt=p>.55?"Titta, något kikar fram…":p>.2?"Det prasslar i busken…":"Schhh… väntar på djur";kvTxt=sqFmt(r.kvar)+" tystnad kvar";}
+    else if(r.kvar<tot){stTxt="Pausad spaning";kvTxt=sqFmt(r.kvar)+" kvar";}
+    mittHtml=`<div class="${sKl}"><span class="sq-saf-tag">🦁 Idag: ${sf.idag}</span>${safBgSvg()}<div class="sq-saf-djur" data-sq="safklamm" style="--dy:${dy}px;--ds:${ds}">${safSvg(r.safDjur)}</div>${safBuskeSvg()}<div class="sq-saf-blixt"></div></div>
+      <div class="sq-saf-prog${hog&&r.igang?" hog":""}"><i style="width:${Math.round(p*100)}%"></i></div>
+      <div class="sq-status${stKl}">${stTxt}</div><div class="sq-kvar">${kvTxt}</div>`;
+    kontHtml=`${r.safSpottad?`<button class="prim" data-sq="safny">🔭 Spana vidare</button>`:`<button class="prim${r.igang?" paus":""}" data-sq="go">${r.igang?"⏸ Pausa":r.kvar<tot?"▶ Fortsätt":"▶ Starta"}</button>`}
+      <button data-sq="om" title="Börja om">↺</button>
+      <button data-sq="mic" class="${igangMic?"aktiv":""}" title="Mikrofon på eller av">${igangMic?"🎤 Mic på":"🎤 Mic av"}</button>
+      <button data-sq="ljud" title="Ljud på eller av">${d.ljud===false?"🔇":"🔊"}</button>`;
+  }else if(arBurk){
     const full=bantal>=bmal,pct=full?100:Math.round((1-r.kvar/tot)*100);
     const balls=Array.from({length:bantal},(_,i)=>bsak==="kula"?`<i class="kula" style="--k:${KULF[i%KULF.length]}"></i>`:`<i class="em">${BEMO[bsak]||"⭐"}</i>`).join("");
     const stTxt=full?"🎉 Burken är full!":hog&&r.igang?"Lite lägre röster…":r.igang?"Tyst & lugnt · nästa om "+sqFmt(r.kvar):"Klicka på burken eller Starta";
@@ -1383,8 +1507,8 @@ function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),r=sqRun(w),igangM
   }
   b.innerHTML=`<div class="sq">
     <div class="sq-top">
-      <div class="sq-tabs" role="tablist" aria-label="Välj belöning"><button data-sqlage="squishy" class="${arBurk?"":"v"}" role="tab" aria-selected="${!arBurk}">🎁 Squishy</button><button data-sqlage="burk" class="${arBurk?"v":""}" role="tab" aria-selected="${arBurk}">🍯 Burk</button></div>
-      <div class="sq-topr"><button class="sq-tidbtn${r.hjul?" oppen":""}" data-sq="hjul" title="Välj tid (30 s – 40 min)">⏱️ ${sqTidTxt(tot)} ▾</button>${arBurk?"":`<button class="sq-samknapp" data-sq="sam">🧸 ${unika}/${t.fig.length}</button>`}</div>
+      <div class="sq-tabs" role="tablist" aria-label="Välj belöning"><button data-sqlage="squishy" class="${lage==="squishy"?"v":""}" role="tab" aria-selected="${lage==="squishy"}">🎁 Squishy</button><button data-sqlage="burk" class="${arBurk?"v":""}" role="tab" aria-selected="${arBurk}">🍯 Burk</button><button data-sqlage="safari" class="${arSaf?"v":""}" role="tab" aria-selected="${arSaf}">🦁 Safari</button></div>
+      <div class="sq-topr"><button class="sq-tidbtn${r.hjul?" oppen":""}" data-sq="hjul" title="Välj tid (30 s – 40 min)">⏱️ ${sqTidTxt(tot)} ▾</button>${arSaf?`<button class="sq-samknapp" data-sq="faltbok">📖 ${safUnika}/${SQ_SAFARI.length}</button>`:arBurk?"":`<button class="sq-samknapp" data-sq="sam">🧸 ${unika}/${t.fig.length}</button>`}</div>
     </div>
     ${hjulHtml}
     <div class="sq-scen">
@@ -1398,7 +1522,7 @@ function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),r=sqRun(w),igangM
       </div>
       <div class="sq-mid">${mittHtml}</div>
     </div>
-    <div class="sq-kont${(arBurk?bantal>=bmal:r.fas==="oppnad")?" visa":""}">${kontHtml}</div></div>`;
+    <div class="sq-kont${(arBurk?bantal>=bmal:arSaf?r.safSpottad:r.fas==="oppnad")?" visa":""}">${kontHtml}</div></div>`;
   if(r.hjul)sqHjulInit(b,w);
   if(d.pa&&!igangMic&&!b.dataset.auto){b.dataset.auto="1";autoStart(w);}}
 /* fokusläge: visar bara belöningslådan och ljudmätaren stort över hela skärmen */
@@ -1409,7 +1533,7 @@ function sqFokus(id){const gam=sqFokusId&&elOf(sqFokusId);if(gam)gam.classList.r
   if(!id){scenen();S.widgets.forEach(o=>{const e=elOf(o.id);if(e)plac(o,e);});return;}
   const o=S.widgets.find(x=>x.id===id&&x.typ==="squishy"),e=elOf(id);if(!o||!e)return;
   if(o.min){o.min=false;e.classList.remove("dold");}
-  if(o.d.vy==="inst"||o.d.vy==="sam"){o.d.vy="huvud";fyllSquishy(e.querySelector(".wb"),o);}
+  if(o.d.vy==="inst"||o.d.vy==="sam"||o.d.vy==="faltbok"){o.d.vy="huvud";fyllSquishy(e.querySelector(".wb"),o);}
   const r=sqRun(o);if(r.hjul){r.hjul=false;fyllSquishy(e.querySelector(".wb"),o);}
   stangPop();stangFly();sqFokusId=id;sqFokusSkala();e.classList.add("sq-fokus-w");document.body.classList.add("sq-fokus");}
 $("sqFokusX").onclick=()=>sqFokus(null);
@@ -1419,17 +1543,26 @@ async function sqMicLista(b,w){const s=b.querySelector("[data-sqmic]");if(!s||!n
     s.innerHTML='<option value="">Standard</option>'+l.map((x,i)=>`<option value="${esc(x.deviceId)}"${x.deviceId===w.d.mic?" selected":""}>${esc(x.label||"Mikrofon "+(i+1))}</option>`).join("");}catch(e){}}
 /* nedräkning för Belöningslådan (4 ggr/sek för mjuk ring/framsteg och snabb paus vid högt ljud) */
 setInterval(()=>{S.widgets.forEach(o=>{if(o.typ!=="squishy")return;const r=SQ_RUN[o.id];if(!r||!r.igang)return;
-  const arBurk=o.d.lage==="burk";
-  if(!arBurk&&r.fas!=="vantar")return;
+  const lage=o.d.lage||"squishy",arBurk=lage==="burk",arSaf=lage==="safari",tot=o.d.tid||60;
+  if(lage==="squishy"&&r.fas!=="vantar")return;
   if(arBurk&&(o.d.bantal||0)>=(o.d.bmal||20)){r.igang=false;return;}
+  if(arSaf&&r.safSpottad)return;
   const m=MAT[o.id],hog=!!(m&&m.hog>=20);
   if(!hog)r.kvar=Math.max(0,r.kvar-.25);
+  else if(arSaf)r.kvar=Math.min(tot,r.kvar+.12);
   const el=elOf(o.id);if(!el)return;
   if(r.kvar<=0){
-    if(arBurk){r.kvar=o.d.tid||60;sqBurkPlus(o,1);return;}
+    if(arBurk){r.kvar=tot;sqBurkPlus(o,1);return;}
+    if(arSaf){safSpotta(o,false);return;}
     r.igang=false;r.fas="redo";if(o.d.auto)sqOppna(o,false);else{fyllSquishy(el.querySelector(".wb"),o);sqLjud("klar",o);}return;}
-  if(o.d.vy==="sam"||o.d.vy==="inst")return;
-  const tot=o.d.tid||60;
+  if(o.d.vy==="sam"||o.d.vy==="inst"||o.d.vy==="faltbok")return;
+  if(arSaf){const p=Math.max(0,Math.min(1,1-r.kvar/tot)),dy=Math.round(92*(1-p)),ds=(.76+.26*p).toFixed(2);
+    const sf=el.querySelector(".sq-saf"),dj=el.querySelector(".sq-saf-djur"),sp=el.querySelector(".sq-saf-prog"),si=sp&&sp.querySelector("i"),st=el.querySelector(".sq-status"),kv=el.querySelector(".sq-kvar");
+    if(sf){sf.classList.toggle("skygg",hog);sf.classList.toggle("prassel",!hog);}
+    if(dj){dj.style.setProperty("--dy",dy+"px");dj.style.setProperty("--ds",ds);}
+    if(sp)sp.classList.toggle("hog",hog);if(si)si.style.width=Math.round(p*100)+"%";
+    if(st){st.className="sq-status"+(hog?" hog":"");st.textContent=hog?"Schhh… djuret blir skyggt!":p>.55?"Titta, något kikar fram…":p>.2?"Det prasslar i busken…":"Schhh… väntar på djur";}
+    if(kv)kv.textContent=hog?"Smyger bakom busken…":sqFmt(r.kvar)+" tystnad kvar";return;}
   if(arBurk){const bp=el.querySelector(".sq-bprog"),bi=bp&&bp.querySelector("i"),st=el.querySelector(".sq-status");
     if(bp)bp.classList.toggle("hog",hog);if(bi)bi.style.width=Math.round((1-r.kvar/tot)*100)+"%";
     if(st){st.className="sq-status"+(hog?" hog":"");st.textContent=hog?"Lite lägre röster…":"Tyst & lugnt · nästa om "+sqFmt(r.kvar);}return;}
@@ -1450,15 +1583,20 @@ addEventListener("pointermove",e=>{if(sqDrag)sqSattGr(e);});
 addEventListener("pointerup",()=>{if(sqDrag){spara();sqDrag=null;}});
 $("widgets").addEventListener("click",async e=>{const w=e.target.closest(".w");if(!w)return;const o=S.widgets.find(x=>x.id===w.dataset.id);if(!o||o.typ!=="squishy")return;
   const b=w.querySelector(".wb"),r=sqRun(o);
-  const lageB=e.target.closest("[data-sqlage]");if(lageB){const l=lageB.dataset.sqlage==="burk"?"burk":"squishy";if(o.d.lage!==l){o.d.lage=l;r.igang=false;r.kvar=o.d.tid||60;r.hjul=false;spara();fyllSquishy(b,o);}return;}
+  const lageB=e.target.closest("[data-sqlage]");if(lageB){const l=["squishy","burk","safari"].includes(lageB.dataset.sqlage)?lageB.dataset.sqlage:"squishy";if(o.d.lage!==l){clearTimeout(r.safT);o.d.lage=l;r.igang=false;r.kvar=o.d.tid||60;r.hjul=false;r.safSpottad=false;if(l==="safari"&&!r.safDjur)r.safDjur=safSlumpa();spara();fyllSquishy(b,o);}return;}
   const snB=e.target.closest("[data-sqsnabb]");if(snB){const s=+snB.dataset.sqsnabb;sqSattTid(o,s);sqLjud("tick",o);fyllSquishy(b,o);return;}
   const klB=e.target.closest("[data-sqklamm]");if(klB){klB.classList.remove("klamm");void klB.offsetWidth;klB.classList.add("klamm");sqLjud("klamm",o);return;}
   const B=e.target.closest("[data-sq]");if(!B)return;const k=B.dataset.sq;
   if(k==="hjul"){r.hjul=!r.hjul;fyllSquishy(b,o);}
   else if(k==="sam"){o.d.vy="sam";r.hjul=false;fyllSquishy(b,o);spara();}
+  else if(k==="faltbok"){o.d.vy="faltbok";r.hjul=false;fyllSquishy(b,o);spara();}
   else if(k==="tillbaka"){o.d.vy="huvud";fyllSquishy(b,o);spara();}
   else if(k==="go"){r.hjul=false;r.igang=!r.igang;fyllSquishy(b,o);}
-  else if(k==="om"||k==="ny"){r.kvar=o.d.tid||60;r.igang=false;r.fas="vantar";r.fig=null;r.test=false;fyllSquishy(b,o);}
+  else if(k==="om"||k==="ny"){clearTimeout(r.safT);r.kvar=o.d.tid||60;r.igang=false;r.fas="vantar";r.fig=null;r.test=false;r.safSpottad=false;if(o.d.lage==="safari")r.safDjur=safSlumpa();fyllSquishy(b,o);}
+  else if(k==="safny"){clearTimeout(r.safT);r.safSpottad=false;r.safDjur=safSlumpa();r.kvar=o.d.tid||60;r.test=false;fyllSquishy(b,o);}
+  else if(k==="safklamm"){const d=b.querySelector(".sq-saf-djur");if(d){d.classList.remove("klamm");void d.offsetWidth;d.classList.add("klamm");}sqLjud("klamm",o);}
+  else if(k==="saftest"){o.d.vy="huvud";r.safSpottad=false;r.safDjur=safSlumpa();safSpotta(o,true);}
+  else if(k==="safrensa"){if(!confirm("Rensa hela klassens fältbok?"))return;S.safari={samling:{},idag:0,dag:new Date().toISOString().slice(0,10)};spara();fyllSquishy(b,o);}
   else if(k==="oppna"){sqOppna(o,false);}
   else if(k==="pase"){if(r.fas==="redo")sqOppna(o,false);else{r.hjul=false;r.igang=!r.igang;fyllSquishy(b,o);}}
   else if(k==="bplus"){sqBurkPlus(o,1);}
@@ -1484,6 +1622,9 @@ const tal=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d
 function renaSquishy(sq){if(!sq||typeof sq!=="object")return null;const t=SQ_TEMAN[sq.tema]?sq.tema:"squishy",okIds=new Set(SQ_TEMAN[t].fig.map(f=>f.id)),sam={};
   if(sq.samling&&typeof sq.samling==="object")Object.keys(sq.samling).forEach(k=>{if(okIds.has(k)){const v=tal(sq.samling[k],0,999,0)|0;if(v>0)sam[k]=v;}});
   return{tema:t,samling:sam,idag:tal(sq.idag,0,999,0)|0,dag:/^\d{4}-\d{2}-\d{2}$/.test(sq.dag||"")?sq.dag:""};}
+function renaSafari(sf){if(!sf||typeof sf!=="object")return null;const okIds=new Set(SQ_SAFARI.map(f=>f.id)),sam={};
+  if(sf.samling&&typeof sf.samling==="object")Object.keys(sf.samling).forEach(k=>{if(okIds.has(k)){const v=tal(sf.samling[k],0,999,0)|0;if(v>0)sam[k]=v;}});
+  return{samling:sam,idag:tal(sf.idag,0,999,0)|0,dag:/^\d{4}-\d{2}-\d{2}$/.test(sf.dag||"")?sf.dag:""};}
 function renaWidget(o,medNamn){if(!o||!TYPER.includes(o.typ))return null;const d=o.d||{},n={id:uid(),typ:o.typ,min:!!o.min,lock:!!o.lock,x:o.typ==="textruta"?tal(o.x,-1e7,1e7,100):tal(o.x,-300,2300,100),y:o.typ==="textruta"?tal(o.y,-1e7,1e7,100):tal(o.y,0,2400,100),s:o.typ==="textruta"?tal(o.s,.0005,5000,1):tal(o.s,.5,3,1),d:{}};
   if(o.typ==="lista"){n.d={titel:String(d.titel||"").slice(0,40),farg:d.farg==="lista2"?"lista2":"lista",items:(Array.isArray(d.items)?d.items:[]).slice(0,30).map(i=>({k:String((i&&i.k)||"bok").slice(0,40),t:i&&i.t?String(i.t).slice(0,30):undefined,sid:String((i&&i.sid)||"").slice(0,30),img:i&&typeof i.img==="string"&&JPG.test(i.img)&&i.img.length<120000?i.img:"",e:i&&i.e?String(i.e).slice(0,8):"",bok:!!(i&&i.bok)}))};}
   else if(o.typ==="timer")n.d={tot:tal(d.tot,60,7200,300),efter:/^[\w-]{3,20}$/.test(d.efter||"")?d.efter:"",ljud:["klock","skal","marimba","inget"].includes(d.ljud)?d.ljud:"klock"};
@@ -1494,14 +1635,14 @@ function renaWidget(o,medNamn){if(!o||!TYPER.includes(o.typ))return null;const d
   else if(o.typ==="grupper"){const nm=a=>Array.isArray(a)?a.slice(0,60).map(x=>String(x).slice(0,30)):[];n.d={namn:medNamn?nm(d.namn):[],franv:medNamn?nm(d.franv):[],lage:["par","storlek","antal"].includes(d.lage)?d.lage:"par",n:tal(d.n,2,12,3),res:medNamn&&Array.isArray(d.res)?d.res.slice(0,30).map(nm):[],edit:false};}
   else if(o.typ==="skrivrad")n.d={};
   else if(o.typ==="burk"){const mal=[5,10,15,20,30,40].includes(+d.mal)?+d.mal:20;n.d={namn:String(d.namn||"Burken").slice(0,24),mal,antal:tal(d.antal,0,mal,0),kalla:["hand","ljud","timer"].includes(d.kalla)?d.kalla:"hand",sek:[10,30,60,120,300].includes(+d.sek)?+d.sek:30,sak:["kula","stjarna","hjarta","kaka","blomma"].includes(d.sak)?d.sak:"kula"};}
-  else if(o.typ==="squishy"){const bmal=BMAL.includes(+d.bmal)?+d.bmal:20;n.d={tema:SQ_TEMAN[d.tema]?d.tema:"squishy",lage:d.lage==="burk"?"burk":"squishy",tid:SQ_TIDER.includes(+d.tid)?+d.tid:60,gr:tal(d.gr,20,92,65),kans:tal(d.kans,0,100,40),auto:!!d.auto,ljud:d.ljud!==false,mic:/^[\w+\/=-]{0,200}$/.test(d.mic||"")?String(d.mic||""):"",pa:!!d.pa,bmal,bantal:tal(d.bantal,0,bmal,0),bsak:BSAK[d.bsak]?d.bsak:"kula"};}
+  else if(o.typ==="squishy"){const bmal=BMAL.includes(+d.bmal)?+d.bmal:20;n.d={tema:SQ_TEMAN[d.tema]?d.tema:"squishy",lage:["squishy","burk","safari"].includes(d.lage)?d.lage:"squishy",tid:SQ_TIDER.includes(+d.tid)?+d.tid:60,gr:tal(d.gr,20,92,65),kans:tal(d.kans,0,100,40),auto:!!d.auto,ljud:d.ljud!==false,mic:/^[\w+\/=-]{0,200}$/.test(d.mic||"")?String(d.mic||""):"",pa:!!d.pa,bmal,bantal:tal(d.bantal,0,bmal,0),bsak:BSAK[d.bsak]?d.bsak:"kula"};}
   else n.d={gr:tal(d.gr,30,95,70),kans:tal(d.kans,0,100,40),ljud:!!d.ljud,mic:/^[\w+\/=-]{0,200}$/.test(d.mic||"")?String(d.mic||""):"",pa:!!d.pa};
   return n;}
 function renaBank(b){if(!Array.isArray(b))return null;const r=[];b.slice(0,60).forEach(x=>{if(!x||typeof x!=="object")return;const k=String(x.k||"");if(!/^[a-z0-9]{2,30}$/.test(k)||r.some(y=>y.k===k))return;const n=String(x.n||"").slice(0,30);if(!n)return;
   r.push({k,n,e:String(x.e||"").slice(0,8),svg:SVG[x.svg]?x.svg:"",bok:!!x.bok,img:typeof x.img==="string"&&JPG.test(x.img)&&x.img.length<120000?x.img:""});});return r.length?r:null;}
 function renaFav(f){const r=[];if(!Array.isArray(f))return r;f.slice(0,24).forEach(x=>{if(!x||typeof x!=="object")return;const id=/^[\w-]{11}$/.test(x.id||"")?x.id:"",list=/^[\w-]{10,60}$/.test(x.list||"")?x.list:"",n=String(x.n||"").slice(0,30);if(n&&(id||list))r.push({n,id,list});});return r;}
 function renaMinne(m){const r={};if(!m||typeof m!=="object")return r;SAKER.forEach(([k])=>{const v=m[k];if(!v||typeof v!=="object")return;const x={};if(v.t)x.t=String(v.t).slice(0,30);if(typeof v.img==="string"&&JPG.test(v.img)&&v.img.length<120000)x.img=v.img;if(v.e)x.e=String(v.e).slice(0,8);if(x.t||x.img||x.e)r[k]=x;});return r;}
-function sparaFil(medNamn){const ut={app:"pluggparken-larare",v:1,st:2,bg:S.bg,stl:S.stl,fav:S.fav||[],pen:S.pen,namn:S.namn,bank:S.bank,squishy:S.squishy||null,tavlor:JSON.parse(JSON.stringify(S.tavlor)).map(t=>{if(!medNamn)t.widgets.forEach(c=>{if(c.typ==="hjul")c.d.namn=[];if(c.typ==="grupper")c.d.namn=c.d.franv=c.d.res=[];});return t;}),widgets:S.widgets.map(w=>{const c=JSON.parse(JSON.stringify(w));if(c.typ==="hjul"&&!medNamn)c.d.namn=[];if(c.typ==="grupper"&&!medNamn)c.d.namn=c.d.franv=c.d.res=[];return c;})};
+function sparaFil(medNamn){const ut={app:"pluggparken-larare",v:1,st:2,bg:S.bg,stl:S.stl,fav:S.fav||[],pen:S.pen,namn:S.namn,bank:S.bank,squishy:S.squishy||null,safari:S.safari||null,tavlor:JSON.parse(JSON.stringify(S.tavlor)).map(t=>{if(!medNamn)t.widgets.forEach(c=>{if(c.typ==="hjul")c.d.namn=[];if(c.typ==="grupper")c.d.namn=c.d.franv=c.d.res=[];});return t;}),widgets:S.widgets.map(w=>{const c=JSON.parse(JSON.stringify(w));if(c.typ==="hjul"&&!medNamn)c.d.namn=[];if(c.typ==="grupper"&&!medNamn)c.d.namn=c.d.franv=c.d.res=[];return c;})};
   const blob=new Blob([JSON.stringify(ut)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="lararsidan-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);hjalpText("Sparat som fil i Hämtade filer");}
 const lasEl=document.createElement("input");lasEl.type="file";lasEl.accept=".json,application/json";lasEl.hidden=true;document.body.appendChild(lasEl);
 lasEl.addEventListener("change",()=>{const f=lasEl.files[0];lasEl.value="";if(!f)return;if(f.size>6e6){alert("Filen är för stor.");return;}
@@ -1509,7 +1650,7 @@ lasEl.addEventListener("change",()=>{const f=lasEl.files[0];lasEl.value="";if(!f
     if(!o||o.app!=="pluggparken-larare"||!Array.isArray(o.widgets)){alert("Det här är ingen fil från lärarsidan.");return;}
     if(!confirm("Ersätta tavlan med innehållet i filen? Det du har nu försvinner."))return;
     Object.keys(CLOCK).forEach(k=>delete CLOCK[k]);Object.keys(MAT).forEach(stoppaMatare);Object.keys(SQ_RUN).forEach(k=>delete SQ_RUN[k]);
-    S.widgets=o.widgets.slice(0,40).map(w=>renaWidget(w,true)).filter(Boolean);if(o.st!==2){const k=1920/Math.max(600,innerWidth);S.widgets.forEach(w=>{w.x=Math.round(w.x*k);w.y=Math.round(w.y*k)});}S.namn=renaMinne(o.namn);S.bank=renaBank(o.bank);S.fav=renaFav(o.fav);if(o.squishy)S.squishy=renaSquishy(o.squishy);if(Array.isArray(o.tavlor))S.tavlor=renaTavlor(o.tavlor);if(o.stl&&typeof o.stl==="object")["rutat","linjerat"].forEach(k=>{const v=+o.stl[k];if(v>=0&&v<=3)S.stl[k]=v|0;});if(BG.includes(o.bg))bakgrund(o.bg);ritaAlla();spara();hjalpText("Tavlan är laddad från filen");};
+    S.widgets=o.widgets.slice(0,40).map(w=>renaWidget(w,true)).filter(Boolean);if(o.st!==2){const k=1920/Math.max(600,innerWidth);S.widgets.forEach(w=>{w.x=Math.round(w.x*k);w.y=Math.round(w.y*k)});}S.namn=renaMinne(o.namn);S.bank=renaBank(o.bank);S.fav=renaFav(o.fav);if(o.squishy)S.squishy=renaSquishy(o.squishy);if(o.safari)S.safari=renaSafari(o.safari);if(Array.isArray(o.tavlor))S.tavlor=renaTavlor(o.tavlor);if(o.stl&&typeof o.stl==="object")["rutat","linjerat"].forEach(k=>{const v=+o.stl[k];if(v>=0&&v<=3)S.stl[k]=v|0;});if(BG.includes(o.bg))bakgrund(o.bg);ritaAlla();spara();hjalpText("Tavlan är laddad från filen");};
   r.readAsText(f);});
 $("bFil").onclick=()=>{if(pop&&pop.dataset.t==="fil"){stangPop();return;}
   const p=oppnaPop($("bFil"),`<h4>Tavlan som fil</h4><button data-f="spara">💾 Spara som fil</button><label style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:.85rem;color:#56668F;padding:0 4px"><input type="checkbox" id="medNamn"> Ta med namnen i lyckohjulet</label><button data-f="ladda">📂 Ladda från fil</button>`,"meny");p.dataset.t="fil";
