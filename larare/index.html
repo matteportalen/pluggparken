@@ -334,6 +334,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 /* safari-läget i belöningslådan */
 .sq-saf{position:relative;width:326px;height:196px;border-radius:20px;overflow:hidden;border:2px solid #F3DFC1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 6px 16px rgba(120,75,20,.12);background:linear-gradient(180deg,#FDE68A 0%,#FEF3C7 42%,#DCFCE7 68%,#86EFAC 100%)}
 .sq-saf-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+.saf-sol{position:absolute;left:var(--sx,16%);top:var(--sy,42%);width:11.5%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 38% 36%,#FEF08A 0%,#FBBF24 45%,var(--sc,#F59E0B) 100%);box-shadow:0 0 24px 7px rgba(251,191,36,.38);z-index:1;pointer-events:none;transition:left .45s linear,top .45s linear,background .6s}
+.saf-skym{position:absolute;inset:0;background:linear-gradient(180deg,rgba(249,115,22,.22) 0%,rgba(251,146,60,.12) 55%,transparent 100%);opacity:var(--sk,0);pointer-events:none;z-index:1;transition:opacity .6s}
 .sq-saf-djur{position:absolute;left:var(--x,50%);bottom:var(--y,12%);width:124px;height:124px;transform:translate(-50%,0) scale(var(--ds,.85)) scaleX(var(--flip,1));transition:left .32s cubic-bezier(.25,.9,.35,1.08),bottom .32s cubic-bezier(.25,.9,.35,1.08),transform .32s cubic-bezier(.25,.9,.35,1.08);z-index:2;cursor:pointer;display:grid;place-items:center}
 .sq-saf-djur svg,.sq-saf-djur img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(30,40,20,.22));transform-origin:50% 85%}
 .sq-saf-djur.on-gren{width:136px;height:64px}.sq-saf-djur.on-gren img{object-position:center bottom}
@@ -1347,7 +1349,11 @@ function safPlats(djur,forra){const lista=(djur&&djur.pl)||["vanster","mitten","
   const andra=lista.filter(k=>k!==forra),val=andra.length?andra:lista;return val[slumpTal(val.length)];}
 function safPos(plKey,p){const P=SAF_PLATSER[plKey]||SAF_PLATSER.mitten;
   return{x:(P.x0+(P.x1-P.x0)*p).toFixed(1)+"%",y:(P.y0+(P.y1-P.y0)*p).toFixed(1)+"%",s:(P.s0+(P.s1-P.s0)*p).toFixed(2),flip:P.flip,cls:P.cls||"",P};}
-function safBgSvg(){return '<img class="sq-saf-bg" src="bilder/safari/savann.webp" alt="" aria-hidden="true"><img class="saf-gren" src="bilder/safari/prop-gren.webp" alt="" aria-hidden="true">';}
+const SAF_TAKTER={30:"30 sekunder",60:"1 minut",120:"2 minuter",180:"3 minuter",300:"5 minuter"};
+function safDjurTid(o){const tot=(o&&o.d&&o.d.tid)||60,tk=(o&&o.d&&o.d.saftakt)||120;return Math.min(tot,tk);}
+function safSol(sp){sp=Math.max(0,Math.min(1,sp));const x=(14+74*sp).toFixed(1)+"%",y=(44-29*Math.sin(sp*Math.PI)).toFixed(1)+"%";
+  const sc=sp>.78?"#EA580C":sp>.55?"#F59E0B":"#FBBF24",sk=sp>.72?((sp-.72)/.28*.85).toFixed(2):"0";return{x,y,sc,sk};}
+function safBgSvg(sp){const s=safSol(sp||0);return `<img class="sq-saf-bg" src="bilder/safari/savann.webp" alt="" aria-hidden="true"><div class="saf-skym" style="--sk:${s.sk}"></div><div class="saf-sol" style="--sx:${s.x};--sy:${s.y};--sc:${s.sc}"></div><img class="saf-gren" src="bilder/safari/prop-gren.webp" alt="" aria-hidden="true">`;}
 function safBuskeSvg(plKey){const pr=(SAF_PLATSER[plKey]||SAF_PLATSER.mitten).prop;
   return `<img class="saf-p saf-p-t${pr==="t"?" aktiv":""}" src="bilder/safari/prop-lov.webp" alt="" aria-hidden="true"><img class="saf-p saf-p-v${pr==="v"?" aktiv":""}" src="bilder/safari/prop-vanster.webp" alt="" aria-hidden="true"><img class="saf-p saf-p-m${pr==="m"?" aktiv":""}" src="bilder/safari/prop-mitten.webp" alt="" aria-hidden="true"><img class="saf-p saf-p-h${pr==="h"?" aktiv":""}" src="bilder/safari/prop-hoger.webp" alt="" aria-hidden="true">`;}
 function safSvg(f,plKey){
@@ -1379,11 +1385,11 @@ function safSvg(f,plKey){
 function safSpotta(o,arTest){const r=sqRun(o),el=elOf(o.id);if(!el||r.safSpottad)return;
   const djur=r.safDjur||safSlumpa(),st=safStore(),ny=!st.samling[djur.id];
   r.safDjur=djur;r.safSpottad=true;r.safNy=ny;r.test=!!arTest;
-  if(!arTest){st.samling[djur.id]=(st.samling[djur.id]||0)+1;st.idag=(st.idag||0)+1;spara();}
+  if(!arTest){st.samling[djur.id]=(st.samling[djur.id]||0)+1;st.idag=(st.idag||0)+1;r.safPassAntal=(r.safPassAntal||0)+1;spara();}
   sqLjud("foto",o);fyllSquishy(el.querySelector(".wb"),o);
   const e2=elOf(o.id);if(e2){const bl=e2.querySelector(".sq-saf-blixt");if(bl)bl.classList.add("on");sqKonfetti(e2);}
   clearTimeout(r.safT);
-  if(!arTest){r.safT=setTimeout(()=>{if(SQ_RUN[o.id]!==r||!r.safSpottad)return;r.safSpottad=false;r.safDjur=safSlumpa();r.safPlats=safPlats(r.safDjur,r.safPlats);r.kvar=o.d.tid||60;const e3=elOf(o.id);if(e3&&o.d.lage==="safari"&&o.d.vy!=="inst"&&o.d.vy!=="faltbok")fyllSquishy(e3.querySelector(".wb"),o);},3800);}}
+  if(!arTest){r.safT=setTimeout(()=>{if(SQ_RUN[o.id]!==r||!r.safSpottad)return;r.safSpottad=false;r.safDjur=safSlumpa();r.safPlats=safPlats(r.safDjur,r.safPlats);r.safDjurKvar=safDjurTid(o);const e3=elOf(o.id);if(e3&&o.d.lage==="safari"&&o.d.vy!=="inst"&&o.d.vy!=="faltbok")fyllSquishy(e3.querySelector(".wb"),o);},3800);}}
 function sqKonfetti(e){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const sq=e.querySelector(".sq");if(!sq)return;
   for(let i=0;i<44;i++){const s=document.createElement("span");s.className="konf";s.style.cssText=`background:${KULF[i%KULF.length]};--dx:${Math.round((Math.random()-.5)*380)}px;--dy:${Math.round(Math.random()*260-170)}px;--r:${Math.round(Math.random()*720-360)}deg`;sq.appendChild(s);setTimeout(()=>s.remove(),1600);}}
 function sqSlumpaFig(t){const st=sqStore(),p=Math.random(),rar=p<.12?"episk":p<.42?"sallsynt":"vanlig";
@@ -1403,7 +1409,7 @@ function sqBurkPlus(o,n){const d=o.d,mal=d.bmal||20,fore=d.bantal||0;
   if(d.bantal>fore){const k=el.querySelector(".sq-bkar");if(k&&k.lastElementChild)k.lastElementChild.classList.add("ny");
     if(d.bantal>=mal){sqRun(o).igang=false;sqKonfetti(el);if(d.ljud!==false)tidLjud("klock");}
     else if(d.ljud!==false)plink();}}
-function sqSattTid(o,s){if(!SQ_TIDER.includes(s))return;const r=sqRun(o);o.d.tid=s;r.kvar=s;r.igang=false;if((o.d.lage||"squishy")==="squishy"){r.fas="vantar";r.fig=null;}spara();}
+function sqSattTid(o,s){if(!SQ_TIDER.includes(s))return;const r=sqRun(o);o.d.tid=s;r.kvar=s;r.igang=false;r.safDjurKvar=safDjurTid(o);r.safKlar=false;r.safPassAntal=0;if((o.d.lage||"squishy")==="squishy"){r.fas="vantar";r.fig=null;}spara();}
 function sqHjulInit(b,w){const hj=b.querySelector("[data-sqhjul]");if(!hj)return;
   const H=38,max=(SQ_TIDER.length-1)*H,red=matchMedia("(prefers-reduced-motion:reduce)").matches;
   let idx=Math.max(0,SQ_TIDER.indexOf(w.d.tid||60)),dr=null,mom=0,hist=[],wt=0,wh=[],kastad=0;
@@ -1442,11 +1448,12 @@ function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),sf=safStore(),r=s
   const unika=t.fig.filter(x=>st.samling[x.id]>0).length,safUnika=SQ_SAFARI.filter(x=>sf.samling[x.id]>0).length,bmal=d.bmal||20,bantal=Math.min(bmal,d.bantal||0),bsak=d.bsak||"kula";
   if(arSaf&&!r.safDjur){r.safDjur=safSlumpa();r.safPlats=safPlats(r.safDjur,r.safPlats);}
   if(arSaf&&!r.safPlats)r.safPlats=safPlats(r.safDjur);
+  if(arSaf&&r.safDjurKvar==null)r.safDjurKvar=safDjurTid(w);
   if(d.vy==="inst"){const opt=(o,v)=>Object.keys(o).map(k=>`<option value="${k}"${String(v)===k?" selected":""}>${o[k]}</option>`).join("");
     b.innerHTML=`<div class="sq inst">
       ${arBurk?`<label><span>Symbol i burken</span><select data-sqbsak>${opt(BSAK,bsak)}</select></label>
       <label><span>Mål (antal)</span><select data-sqbmal>${BMAL.map(n=>`<option${bmal===n?" selected":""}>${n}</option>`).join("")}</select></label>`
-      :arSaf?""
+      :arSaf?`<label><span>Nytt djur varje</span><select data-saftakt>${opt(SAF_TAKTER,d.saftakt||120)}</select></label>`
       :`<label><span>Öppna automatiskt vid 0:00</span><input type="checkbox" data-sqauto${d.auto?" checked":""}></label>`}
       <label><span>Känslighet (mikrofon)</span><input type="range" min="0" max="100" value="${d.kans==null?40:d.kans}" data-sqkans aria-label="Mikrofonens känslighet"></label>
       <label><span>🎤 Mikrofon</span><select data-sqmic aria-label="Mikrofon"><option value="">Standard</option></select></label>
@@ -1478,19 +1485,23 @@ function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),sf=safStore(),r=s
     <button class="sq-hjulok" data-sq="hjul">✓ Klar</button></div>`:"";
   let mittHtml="",kontHtml="";
   if(arSaf){
-    const p=r.safSpottad?1:Math.max(0,Math.min(1,1-r.kvar/tot)),pos=safPos(r.safPlats,p);
-    const sKl="sq-saf"+(r.safSpottad?"":hog&&r.igang?" skygg":r.igang?" prassel":"");
-    let stTxt="Schhh… djuren lyssnar",stKl="",kvTxt="Tryck Starta för att spana";
-    if(r.safSpottad&&r.safDjur){
+    const dt=safDjurTid(w),sp=Math.max(0,Math.min(1,1-r.kvar/tot)),p=r.safSpottad||r.safKlar?1:Math.max(0,Math.min(1,1-r.safDjurKvar/dt)),pos=safPos(r.safPlats,p);
+    const sKl="sq-saf"+(r.safSpottad||r.safKlar?"":hog&&r.igang?" skygg":r.igang?" prassel":"");
+    const fler=dt<tot;
+    let stTxt="Schhh… djuren lyssnar",stKl="",kvTxt="Tryck Starta för att spana ("+sqTidTxt(tot)+")";
+    if(r.safKlar){
+      stTxt="🎉 Safarin klar! Ni spottade "+(r.safPassAntal||0)+" djur!";stKl=" klar";
+      kvTxt="Bra jobbat med arbetsron! · Idag: "+sf.idag;
+    }else if(r.safSpottad&&r.safDjur){
       stTxt=(r.safNy&&!r.test?"📸 Nytt djur! ":"📸 Spottat: ")+esc(r.safDjur.n);stKl=" klar";
-      kvTxt=`<span class="sq-rar ${r.safDjur.r}">${SQ_RAR_NAMN[r.safDjur.r]}</span>`+(r.test?" · provspaning":" · spottade idag: "+sf.idag);
-    }else if(hog&&r.igang){stTxt="Schhh… djuret blir skyggt!";stKl=" hog";kvTxt="Smyger tillbaka…";}
-    else if(r.igang){stTxt=p>.55?"Titta, något kikar fram…":p>.2?"Det rör sig "+pos.P.hint:"Schhh… väntar på djur";kvTxt=sqFmt(r.kvar)+" tystnad kvar";}
-    else if(r.kvar<tot){stTxt="Pausad spaning";kvTxt=sqFmt(r.kvar)+" kvar";}
-    mittHtml=`<div class="${sKl}"><span class="sq-saf-tag">🦁 Idag: ${sf.idag}</span>${safBgSvg()}<div class="sq-saf-djur${pos.cls}" data-sq="safklamm" style="--x:${pos.x};--y:${pos.y};--ds:${pos.s};--flip:${pos.flip}">${safSvg(r.safDjur,r.safPlats)}</div>${safBuskeSvg(r.safPlats)}<div class="sq-saf-blixt"></div></div>
+      kvTxt=`<span class="sq-rar ${r.safDjur.r}">${SQ_RAR_NAMN[r.safDjur.r]}</span>`+(r.test?" · provspaning":" · passet kvar: "+sqFmt(r.kvar));
+    }else if(hog&&r.igang){stTxt=p<.08?"Oj! Djuret gömde sig igen":"Oj! Djuret blev skrämt och backar!";stKl=" hog";kvTxt="Bli tysta så vågar det fram igen";}
+    else if(r.igang){stTxt=p>.55?"Titta, något kikar fram…":p>.2?"Det rör sig "+pos.P.hint:"Schhh… väntar på djur";kvTxt=fler?"⏱️ "+sqFmt(r.kvar)+" kvar · nästa djur om "+sqFmt(r.safDjurKvar):sqFmt(r.kvar)+" tystnad kvar";}
+    else if(r.kvar<tot){stTxt="Pausad spaning";kvTxt="⏱️ "+sqFmt(r.kvar)+" kvar av passet";}
+    mittHtml=`<div class="${sKl}"><span class="sq-saf-tag">🦁 Idag: ${sf.idag}</span>${safBgSvg(sp)}<div class="sq-saf-djur${pos.cls}" data-sq="safklamm" style="--x:${pos.x};--y:${pos.y};--ds:${pos.s};--flip:${pos.flip}">${safSvg(r.safDjur,r.safPlats)}</div>${safBuskeSvg(r.safPlats)}<div class="sq-saf-blixt"></div></div>
       <div class="sq-saf-prog${hog&&r.igang?" hog":""}"><i style="width:${Math.round(p*100)}%"></i></div>
       <div class="sq-status${stKl}">${stTxt}</div><div class="sq-kvar">${kvTxt}</div>`;
-    kontHtml=`${r.safSpottad?`<button class="prim" data-sq="safny">🔭 Spana vidare</button>`:`<button class="prim${r.igang?" paus":""}" data-sq="go">${r.igang?"⏸ Pausa":r.kvar<tot?"▶ Fortsätt":"▶ Starta"}</button>`}
+    kontHtml=`${r.safKlar?`<button class="prim" data-sq="om">🦁 Nytt pass</button>`:r.safSpottad?`<button class="prim" data-sq="safny">🔭 Spana vidare</button>`:`<button class="prim${r.igang?" paus":""}" data-sq="go">${r.igang?"⏸ Pausa":r.kvar<tot?"▶ Fortsätt":"▶ Starta"}</button>`}
       <button data-sq="om" title="Börja om">↺</button>
       <button data-sq="mic" class="${igangMic?"aktiv":""}" title="Mikrofon på eller av">${igangMic?"🎤 Mic på":"🎤 Mic av"}</button>
       <button data-sq="ljud" title="Ljud på eller av">${d.ljud===false?"🔇":"🔊"}</button>`;
@@ -1550,7 +1561,7 @@ function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),sf=safStore(),r=s
       </div>
       <div class="sq-mid">${mittHtml}</div>
     </div>
-    <div class="sq-kont${(arBurk?bantal>=bmal:arSaf?r.safSpottad:r.fas==="oppnad")?" visa":""}">${kontHtml}</div></div>`;
+    <div class="sq-kont${(arBurk?bantal>=bmal:arSaf?(r.safSpottad||r.safKlar):r.fas==="oppnad")?" visa":""}">${kontHtml}</div></div>`;
   if(r.hjul)sqHjulInit(b,w);
   if(d.pa&&!igangMic&&!b.dataset.auto){b.dataset.auto="1";autoStart(w);}}
 /* fokusläge: visar bara belöningslådan och ljudmätaren stort över hela skärmen */
@@ -1574,23 +1585,32 @@ setInterval(()=>{S.widgets.forEach(o=>{if(o.typ!=="squishy")return;const r=SQ_RU
   const lage=o.d.lage||"squishy",arBurk=lage==="burk",arSaf=lage==="safari",tot=o.d.tid||60;
   if(lage==="squishy"&&r.fas!=="vantar")return;
   if(arBurk&&(o.d.bantal||0)>=(o.d.bmal||20)){r.igang=false;return;}
-  if(arSaf&&r.safSpottad)return;
+  if(arSaf&&r.safKlar)return;
   const m=MAT[o.id],hog=!!(m&&m.hog>=20);
+  if(arSaf){
+    const dt=safDjurTid(o);if(r.safDjurKvar==null)r.safDjurKvar=dt;
+    if(!hog){r.kvar=Math.max(0,r.kvar-.25);if(!r.safSpottad)r.safDjurKvar=Math.max(0,r.safDjurKvar-.25);r.varHog=false;}
+    else if(!r.safSpottad){const ryck=!r.varHog?Math.max(1.5,dt*.15):0;r.varHog=true;r.safDjurKvar=Math.min(dt,r.safDjurKvar+ryck+Math.max(.75,dt*.05));}
+    const el=elOf(o.id);if(!el)return;
+    if(!r.safSpottad&&r.safDjurKvar<=0){safSpotta(o,false);return;}
+    if(r.kvar<=0&&!r.safSpottad){r.igang=false;r.safKlar=true;fyllSquishy(el.querySelector(".wb"),o);sqKonfetti(el);sqLjud("klar",o);return;}
+    if(o.d.vy==="sam"||o.d.vy==="inst"||o.d.vy==="faltbok")return;
+    const sp=Math.max(0,Math.min(1,1-r.kvar/tot)),sol=safSol(sp),p=r.safSpottad?1:Math.max(0,Math.min(1,1-r.safDjurKvar/dt)),pos=safPos(r.safPlats,p);
+    const sf=el.querySelector(".sq-saf"),dj=el.querySelector(".sq-saf-djur"),spB=el.querySelector(".sq-saf-prog"),si=spB&&spB.querySelector("i"),st=el.querySelector(".sq-status"),kv=el.querySelector(".sq-kvar"),sl=el.querySelector(".saf-sol"),sk=el.querySelector(".saf-skym");
+    if(sl){sl.style.setProperty("--sx",sol.x);sl.style.setProperty("--sy",sol.y);sl.style.setProperty("--sc",sol.sc);}
+    if(sk)sk.style.setProperty("--sk",sol.sk);
+    if(r.safSpottad)return;
+    if(sf){sf.classList.toggle("skygg",hog);sf.classList.toggle("prassel",!hog);}
+    if(dj){dj.style.setProperty("--x",pos.x);dj.style.setProperty("--y",pos.y);dj.style.setProperty("--ds",pos.s);dj.style.setProperty("--flip",pos.flip);}
+    if(spB)spB.classList.toggle("hog",hog);if(si)si.style.width=Math.round(p*100)+"%";
+    if(st){st.className="sq-status"+(hog?" hog":"");st.textContent=hog?(p<.08?"Oj! Djuret gömde sig igen":"Oj! Djuret blev skrämt och backar!"):p>.55?"Titta, något kikar fram…":p>.2?"Det rör sig "+pos.P.hint:"Schhh… väntar på djur";}
+    if(kv)kv.textContent=hog?"Bli tysta så vågar det fram igen":dt<tot?"⏱️ "+sqFmt(r.kvar)+" kvar · nästa djur om "+sqFmt(r.safDjurKvar):sqFmt(r.kvar)+" tystnad kvar";return;}
   if(!hog){r.kvar=Math.max(0,r.kvar-.25);r.varHog=false;}
-  else if(arSaf){const ryck=!r.varHog?Math.max(1.5,tot*.15):0;r.varHog=true;r.kvar=Math.min(tot,r.kvar+ryck+Math.max(.75,tot*.05));}
   const el=elOf(o.id);if(!el)return;
   if(r.kvar<=0){
     if(arBurk){r.kvar=tot;sqBurkPlus(o,1);return;}
-    if(arSaf){safSpotta(o,false);return;}
     r.igang=false;r.fas="redo";if(o.d.auto)sqOppna(o,false);else{fyllSquishy(el.querySelector(".wb"),o);sqLjud("klar",o);}return;}
   if(o.d.vy==="sam"||o.d.vy==="inst"||o.d.vy==="faltbok")return;
-  if(arSaf){const p=Math.max(0,Math.min(1,1-r.kvar/tot)),pos=safPos(r.safPlats,p);
-    const sf=el.querySelector(".sq-saf"),dj=el.querySelector(".sq-saf-djur"),sp=el.querySelector(".sq-saf-prog"),si=sp&&sp.querySelector("i"),st=el.querySelector(".sq-status"),kv=el.querySelector(".sq-kvar");
-    if(sf){sf.classList.toggle("skygg",hog);sf.classList.toggle("prassel",!hog);}
-    if(dj){dj.style.setProperty("--x",pos.x);dj.style.setProperty("--y",pos.y);dj.style.setProperty("--ds",pos.s);dj.style.setProperty("--flip",pos.flip);}
-    if(sp)sp.classList.toggle("hog",hog);if(si)si.style.width=Math.round(p*100)+"%";
-    if(st){st.className="sq-status"+(hog?" hog":"");st.textContent=hog?(p<.08?"Oj! Djuret gömde sig igen":"Oj! Djuret blev skrämt och backar!"):p>.55?"Titta, något kikar fram…":p>.2?"Det rör sig "+pos.P.hint:"Schhh… väntar på djur";}
-    if(kv)kv.textContent=hog?"Bli tysta så vågar det fram igen":sqFmt(r.kvar)+" tystnad kvar";return;}
   if(arBurk){const bp=el.querySelector(".sq-bprog"),bi=bp&&bp.querySelector("i"),st=el.querySelector(".sq-status");
     if(bp)bp.classList.toggle("hog",hog);if(bi)bi.style.width=Math.round((1-r.kvar/tot)*100)+"%";
     if(st){st.className="sq-status"+(hog?" hog":"");st.textContent=hog?"Lite lägre röster…":"Tyst & lugnt · nästa om "+sqFmt(r.kvar);}return;}
@@ -1620,8 +1640,8 @@ $("widgets").addEventListener("click",async e=>{const w=e.target.closest(".w");i
   else if(k==="faltbok"){o.d.vy="faltbok";r.hjul=false;fyllSquishy(b,o);spara();}
   else if(k==="tillbaka"){o.d.vy="huvud";fyllSquishy(b,o);spara();}
   else if(k==="go"){r.hjul=false;r.igang=!r.igang;fyllSquishy(b,o);}
-  else if(k==="om"||k==="ny"){clearTimeout(r.safT);r.kvar=o.d.tid||60;r.igang=false;r.fas="vantar";r.fig=null;r.test=false;r.safSpottad=false;if(o.d.lage==="safari"){r.safDjur=safSlumpa();r.safPlats=safPlats(r.safDjur,r.safPlats);}fyllSquishy(b,o);}
-  else if(k==="safny"){clearTimeout(r.safT);r.safSpottad=false;r.safDjur=safSlumpa();r.safPlats=safPlats(r.safDjur,r.safPlats);r.kvar=o.d.tid||60;r.test=false;fyllSquishy(b,o);}
+  else if(k==="om"||k==="ny"){clearTimeout(r.safT);r.kvar=o.d.tid||60;r.safDjurKvar=safDjurTid(o);r.safKlar=false;r.safPassAntal=0;r.igang=false;r.fas="vantar";r.fig=null;r.test=false;r.safSpottad=false;if(o.d.lage==="safari"){r.safDjur=safSlumpa();r.safPlats=safPlats(r.safDjur,r.safPlats);}fyllSquishy(b,o);}
+  else if(k==="safny"){clearTimeout(r.safT);r.safSpottad=false;r.safDjur=safSlumpa();r.safPlats=safPlats(r.safDjur,r.safPlats);r.safDjurKvar=safDjurTid(o);r.test=false;fyllSquishy(b,o);}
   else if(k==="safklamm"){const d=b.querySelector(".sq-saf-djur");if(d){d.classList.remove("klamm");void d.offsetWidth;d.classList.add("klamm");}sqLjud("klamm",o);}
   else if(k==="saftest"){o.d.vy="huvud";r.safSpottad=false;r.safDjur=safSlumpa();r.safPlats=safPlats(r.safDjur,r.safPlats);safSpotta(o,true);}
   else if(k==="safrensa"){if(!confirm("Rensa hela klassens fältbok?"))return;S.safari={samling:{},idag:0,dag:new Date().toISOString().slice(0,10)};spara();fyllSquishy(b,o);}
@@ -1640,6 +1660,7 @@ $("widgets").addEventListener("change",async e=>{const w=e.target.closest(".w");
   if(e.target.matches("[data-sqauto]")){o.d.auto=e.target.checked;spara();}
   else if(e.target.matches("[data-sqbsak]")){o.d.bsak=BSAK[e.target.value]?e.target.value:"kula";spara();}
   else if(e.target.matches("[data-sqbmal]")){o.d.bmal=BMAL.includes(+e.target.value)?+e.target.value:20;o.d.bantal=Math.min(o.d.bantal||0,o.d.bmal);spara();}
+  else if(e.target.matches("[data-saftakt]")){o.d.saftakt=SAF_TAKTER[+e.target.value]?+e.target.value:120;sqRun(o).safDjurKvar=safDjurTid(o);spara();}
   else if(e.target.matches("[data-sqmic]")){o.d.mic=/^[\w+\/=-]{0,200}$/.test(e.target.value)?e.target.value:"";spara();if(MAT[o.id]){stoppaMatare(o.id);await startaMatare(o);}}});
 
 
@@ -1663,7 +1684,7 @@ function renaWidget(o,medNamn){if(!o||!TYPER.includes(o.typ))return null;const d
   else if(o.typ==="grupper"){const nm=a=>Array.isArray(a)?a.slice(0,60).map(x=>String(x).slice(0,30)):[];n.d={namn:medNamn?nm(d.namn):[],franv:medNamn?nm(d.franv):[],lage:["par","storlek","antal"].includes(d.lage)?d.lage:"par",n:tal(d.n,2,12,3),res:medNamn&&Array.isArray(d.res)?d.res.slice(0,30).map(nm):[],edit:false};}
   else if(o.typ==="skrivrad")n.d={};
   else if(o.typ==="burk"){const mal=[5,10,15,20,30,40].includes(+d.mal)?+d.mal:20;n.d={namn:String(d.namn||"Burken").slice(0,24),mal,antal:tal(d.antal,0,mal,0),kalla:["hand","ljud","timer"].includes(d.kalla)?d.kalla:"hand",sek:[10,30,60,120,300].includes(+d.sek)?+d.sek:30,sak:["kula","stjarna","hjarta","kaka","blomma"].includes(d.sak)?d.sak:"kula"};}
-  else if(o.typ==="squishy"){const bmal=BMAL.includes(+d.bmal)?+d.bmal:20;n.d={tema:SQ_TEMAN[d.tema]?d.tema:"squishy",lage:["squishy","burk","safari"].includes(d.lage)?d.lage:"squishy",tid:SQ_TIDER.includes(+d.tid)?+d.tid:60,gr:tal(d.gr,20,92,65),kans:tal(d.kans,0,100,40),auto:!!d.auto,ljud:d.ljud!==false,mic:/^[\w+\/=-]{0,200}$/.test(d.mic||"")?String(d.mic||""):"",pa:!!d.pa,bmal,bantal:tal(d.bantal,0,bmal,0),bsak:BSAK[d.bsak]?d.bsak:"kula"};}
+  else if(o.typ==="squishy"){const bmal=BMAL.includes(+d.bmal)?+d.bmal:20;n.d={tema:SQ_TEMAN[d.tema]?d.tema:"squishy",lage:["squishy","burk","safari"].includes(d.lage)?d.lage:"squishy",tid:SQ_TIDER.includes(+d.tid)?+d.tid:60,saftakt:SAF_TAKTER[+d.saftakt]?+d.saftakt:120,gr:tal(d.gr,20,92,65),kans:tal(d.kans,0,100,40),auto:!!d.auto,ljud:d.ljud!==false,mic:/^[\w+\/=-]{0,200}$/.test(d.mic||"")?String(d.mic||""):"",pa:!!d.pa,bmal,bantal:tal(d.bantal,0,bmal,0),bsak:BSAK[d.bsak]?d.bsak:"kula"};}
   else n.d={gr:tal(d.gr,30,95,70),kans:tal(d.kans,0,100,40),ljud:!!d.ljud,mic:/^[\w+\/=-]{0,200}$/.test(d.mic||"")?String(d.mic||""):"",pa:!!d.pa};
   return n;}
 function renaBank(b){if(!Array.isArray(b))return null;const r=[];b.slice(0,60).forEach(x=>{if(!x||typeof x!=="object")return;const k=String(x.k||"");if(!/^[a-z0-9]{2,30}$/.test(k)||r.some(y=>y.k===k))return;const n=String(x.n||"").slice(0,30);if(!n)return;
