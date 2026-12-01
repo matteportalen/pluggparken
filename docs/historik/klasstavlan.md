@@ -119,3 +119,15 @@ _Historik för `docs/klasstavlan.md`: hur allt byggdes, med detaljer, mått och 
 ## 2026-11-24 – Utgångsbiljetten
 
 Läraren ville ha utgångsbiljetter digitalt, ledda på projektorn: "det dyker upp en fråga på ämnet, någon får svara och därmed gå ut, sen kommer nästa". Ämnet är ofta okänt i förväg, därför tre sorter: färdiga mattegeneratorer (`MATTE`, 13 sorter; division visas med bråkstreck), egna frågelistor och frågor som passar alla ämnen (`ALLA`). Egen sida `larare/utgang.html` (inte en ruta i tavlan: frågan ska fylla hela skärmen). Matte undviker upprepningar inom de senaste 30 frågorna; egna frågor och alla-ämnen-frågorna blandas och börjar om när de tar slut. Knappen i Klasstavlans ⚙️ Mer-meny (`bUtgang`). Testat i Playwright 1280 × 760 och 390 px: alla mattesorter, klockan med svar, tangentbordet, sparad lista efter omladdning, inga JS-fel.
+
+
+## 2026-12-01 – Hemlig Squishy, förbättrat knäppfilter och förfinad Klasstavla
+
+- **🎁 Hemlig Squishy (`typ:"squishy"`)** i `larare/index.html`:
+  - Lärarens val: egenritade kawaii-SVG:er för blind bag-påsen och **24 unika squishies** i tre sällsyntheter (12 vanliga, 8 sällsynta, 4 glittriga/episka), organiserade i `SQ_TEMAN` så fler teman enkelt kan läggas till.
+  - Vertikal ljudnivåmätare till vänster med dragbar tystnadsgräns ("Mjuka röster"), stor cirkulär framstegsring runt skimrande blind bag-påse med sicksack-rivkant. Valbar tid (`30 s`, `1 min`, `2 min`, `5 min`), Starta/Pausa, Börja om, Mic på/av, Ljud på/av, samt inställningar i `⚙️` (öppna automatiskt, känslighet, mikrofonval, testa öppning utan att spara, rensa samling).
+  - När tiden når 0 rivs toppen av påsen med Web Audio-rivljud, konfetti och firande; klick på squishyn klämmer ihop den med fjädrande animation och klämljud.
+  - **Klassens Squishy-samling** öppnas som egen flik i rutan (`🧸`), visar upplåsta överst med sällsynthetsram och antal (`×2`), och alla samlade går att klämma. Sparas i `S.squishy` (överlever **Ny lektion**, mallbyten och filbackup).
+- **Förbättrad ljudupptagning (knäppfilter):** `startaMatare` (delas av Ljudnivå och Hemlig Squishy) använder nu 45:e percentilen över 18 bildrutor (~300 ms, `perc(m.win, .45)`) + mjukare attack (`0.14` i stället för `0.5`) + 15:e percentilen av senaste 90 s som tystnadsgolv (`[-78, -28]` dB), och Squishy kräver ~0,35 s sammanhängande över gränsen (`m.hog >= 20`) innan timern pausar. Ej testat med riktig klassrumsmikrofon än.
+- **Visuell förfining av Klasstavlan:** rutorna (`.w`) fick frostat glas, tunnare tonad ram, tvåskiktsskugga och lugnare rubrikknappar som tonas upp vid hover; `+`-menyn blev en 2-kolumns kategoriserad panel (`.pop.laggmeny`) med ikonbrickor; Burken fick glasblänk, rundad lockknopp och mjukare knappar.
+- **Verifierat:** `node --check` på utdraget skript och Playwright i 1440 × 900 samt 390 × 844 (pennan ritar 0 → 1406 pixlar, `+`-meny, Hemlig Squishy med nedräkning/öppning/klämning/samling, bevarad samling efter Ny lektion + omladdning, noll konsolfel).

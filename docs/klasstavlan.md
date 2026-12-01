@@ -7,10 +7,10 @@ _Det som gäller nu för `larare/` (visas som **Klasstavlan**; adressen och nyck
 En interaktiv whiteboard för projektorn i klassrummet, allt i `larare/index.html`. Egen minimal sida utan `huvud.js`. Länken är en smal pillknapp direkt under ämneskorten på första sidan.
 
 - **Ritytan** är oändlig med zoom och flytt, penslar, former, 14 färger och upp till sex lager.
-- **Rutor** ovanpå: Du behöver, När du är klar, Timer, Lyckohjul, Post-it, Ljudnivå, Burk, Par och grupper, Skrivrad, Textruta, Video.
+- **Rutor** ovanpå: Du behöver, När du är klar, Timer, Lyckohjul, Post-it, Ljudnivå, Burk, Hemlig Squishy, Par och grupper, Skrivrad, Textruta, Video.
 - **Mina tavlor:** sparade tavlor som går att byta mellan, även av timern när tiden är slut.
 
-localStorage: `pluggparken-larare-v1` (rutor, tavlor, lager, favoriter) och `pluggparken-larare-v1-ritning`. **Nycklarna ligger inte i `PKEYS` och synkas aldrig till molnet.**
+localStorage: `pluggparken-larare-v1` (rutor, tavlor, lager, favoriter, klassens Squishy-samling) och `pluggparken-larare-v1-ritning`. **Nycklarna ligger inte i `PKEYS` och synkas aldrig till molnet.**
 
 ## Exit tickets (`larare/utgang.html`, lärarens önskan 24 nov 2026)
 - Heter **Exit tickets** (lärarens namn) och har en egen pillknapp på första sidan, under Klasstavlan.
@@ -40,7 +40,8 @@ localStorage: `pluggparken-larare-v1` (rutor, tavlor, lager, favoriter) och `plu
 - **Timern** visar minuthjulet tills man trycker Start, sedan bara nedräkningen. Hjulet har fart när man kastar det, även när Windows har animationer avstängda (det är en reaktion på användarens drag, inte dekoration). Timern går att dra i hela kroppen utan att text markeras.
 - **Timerns slutljud är egna** (Klockspel, Sångskål, Marimba), inte samma som övningarnas.
 - **Burken är bara positiv:** för högt ljud ger paus, kulor tas aldrig bort av sig själva.
-- **Ljudnivån** räknar bara röstljud över rummets egen tystnad, har fyra lägen med färg på hela rutan plus ikon och ord. Reglagen Gräns och Känslighet ligger framme på rutan.
+- **Hemlig Squishy** (`typ:"squishy"`): belöningspåse som komplement till Burken (lärarens val dec 2026: egna kawaii-SVG:er godkända för påsen och de 24 figurerna, upplagt i `SQ_TEMAN` så fler teman kan läggas till senare). Vertikal ljudnivåmätare med dragbar tystnadsgräns ("Mjuka röster"), cirkulär nedräkning som pausas vid för högt ljud, riv- och klämljud (Web Audio) samt **Klassens Squishy-samling** som egen flik i rutan. Samlingen sparas på tavlnivå (`S.squishy`) och ligger kvar efter **Ny lektion**.
+- **Ljudnivån** räknar bara röstljud (250–3400 Hz) över rummets egen tystnad, med **knäppfilter** (45:e percentilen över 18 bildrutor, ~300 ms, och mjukare attack) så korta knäpp/tappade pennor filtreras bort, samt 15:e percentilen som tystnadsgolv. Har fyra lägen med färg på hela rutan plus ikon och ord. Reglagen Gräns och Känslighet ligger framme på rutan. Delar mätmotor (`MAT`) med Hemlig Squishy.
 - **Par och grupper:** namnen skrivs på en rad (mellanslag, komma eller radbrytning; understreck i tvåordsnamn). Byter man läge slumpas det om direkt.
 - Videorutan bäddar in via `youtube-nocookie.com`. YouTubes sökning går inte att bädda in.
 - Designen: frostat glas, runda hörn, diskreta skuggor ("Apple-känsla").
