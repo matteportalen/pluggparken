@@ -26,11 +26,11 @@ await page.locator('#niv button').first().click();await page.waitForFunction(()=
 const pt=(x,y)=>page.evaluate(([x,y])=>{const c=document.querySelector('#cv'),r=c.getBoundingClientRect(),d=c.width/r.width;return{x:r.left+__bro.X(x)/d,y:r.top+__bro.Y(y)/d}},[x,y]);
 const dra=async(a,b)=>{const p=await pt(...a),q=await pt(...b);await page.mouse.move(p.x,p.y);await page.mouse.down();await page.mouse.move((p.x+q.x)/2,(p.y+q.y)/2,{steps:4});await page.mouse.move(q.x,q.y,{steps:4});await page.mouse.up()};
 const bal=()=>page.evaluate(()=>__bro.G.bal.map(b=>b.join()));
-await dra([0,0],[3,0]);await dra([3,0],[4,0]);assert.deepEqual(await bal(),['0,0,3,0,vag','3,0,4,0,vag']);assert.match(await page.locator('#kTxt').textContent(),/80 av 500/);console.log('dra väg mellan punkter, kostnad 80 kr OK');
+await dra([0,0],[3,0]);await dra([3,0],[4,0]);assert.deepEqual(await bal(),['0,0,3,0,vag','3,0,4,0,vag']);assert.match(await page.locator('#kTxt').textContent(),/80 av 240/);console.log('dra väg mellan punkter, kostnad 80 kr OK');
 await dra([0,0],[3,0]);assert.equal((await bal()).length,2);await dra([2,-2],[3,-2]);assert.equal((await bal()).length,2);console.log('dubbla balkar och start i tomma luften avvisas OK');
 await page.locator('[data-v="tra"]').click();await dra([0,2],[1,0]);assert.deepEqual((await bal()).sort(),['0,0,1,0,vag','0,2,1,0,tra','1,0,3,0,vag','3,0,4,0,vag'],'stöttan mitt på vägen ska dela vägen');await dra([4,2],[3,0]);assert.equal((await bal()).length,5);
 await page.locator('[data-v="sudda"]').click();const m=await pt(.5,1);await page.mouse.click(m.x,m.y);assert.equal((await bal()).length,4);await page.locator('[data-a="angra"]').click();assert.equal((await bal()).length,5);console.log('trä, sudda och ångra OK');
-await page.locator('[data-v="vag"]').click();const foreBud=await bal();await page.evaluate(()=>{__bro.G.niv.kr=140});await dra([0,0],[0,-3]);assert.equal((await bal()).length,foreBud.length);assert.match(await page.locator('#expl').textContent(),/Pengarna räcker inte/);await page.evaluate(()=>{__bro.G.niv.kr=500});console.log('budgeten stoppar för dyra balkar OK');
+await page.locator('[data-v="vag"]').click();const foreBud=await bal();await page.evaluate(()=>{__bro.G.niv.kr=140});await dra([0,0],[0,-3]);assert.equal((await bal()).length,foreBud.length);assert.match(await page.locator('#expl').textContent(),/Pengarna räcker inte/);await page.evaluate(()=>{__bro.G.niv.kr=240});console.log('budgeten stoppar för dyra balkar OK');
 const vantat=await page.evaluate(()=>__bro.prov(__bro.G.niv,__bro.G.bal,__bro.G.niv.mal).klarade);assert(vantat>=3);
 if(bild)await page.locator('#game').screenshot({path:bild+'/bro-bygg.png'});
 // Testa: däck + stöttor ska bära moped, bil och minibuss men inte elefanten
