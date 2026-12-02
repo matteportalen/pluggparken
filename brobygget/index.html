@@ -53,16 +53,22 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .niv .hoger{margin-left:auto;flex:none;text-align:right}
 .niv .st{color:var(--gold);font-size:1.15rem;letter-spacing:1px;display:block;line-height:1.1}
 .niv .st .off{color:var(--line)}
+.niv .st .med{margin-left:3px;font-size:.98rem;letter-spacing:0}
 .niv .rek{display:block;font-size:.76rem;font-weight:800;color:var(--muted);white-space:nowrap}
+.niv .billig{display:block;font-size:.74rem;font-weight:800;color:#157548;white-space:nowrap}
 .not{color:var(--muted);font-size:.85rem;font-weight:600;margin:14px 2px 0;line-height:1.3}
 .topp{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px}
 .topp .upp{flex:1 1 260px;background:var(--card,#fff);border-radius:16px;box-shadow:0 4px 0 var(--line);padding:8px 12px}
 .topp .upp b{display:block;font-size:.78rem;color:var(--muted);line-height:1.1}
 .topp .upp p{margin:2px 0 0;font-weight:800;font-size:1.02rem;line-height:1.22}
-.kassa{flex:0 0 auto;min-width:150px;background:var(--card,#fff);border-radius:16px;box-shadow:0 4px 0 var(--line);padding:8px 12px;font-weight:800;font-size:.95rem;line-height:1.15}
-.kassa i{display:block;height:8px;border-radius:5px;background:#E6ECF8;margin-top:5px;overflow:hidden}
-.kassa u{display:block;height:100%;background:var(--good);border-radius:5px;transition:width .2s}
+.kassa{flex:0 0 auto;min-width:170px;background:var(--card,#fff);border-radius:16px;box-shadow:0 4px 0 var(--line);padding:8px 12px;font-weight:800;font-size:.95rem;line-height:1.15}
+.kassa .kSub{display:block;font-size:.74rem;font-weight:800;color:#9A6B00;margin-top:2px}
+.kassa.over .kSub{color:var(--muted)}
+.kassa i{position:relative;display:block;height:8px;border-radius:5px;background:#E6ECF8;margin-top:5px}
+.kassa u{display:block;height:100%;background:var(--good);border-radius:5px;transition:width .2s,background .2s}
+.kassa.over u{background:#E89A1C}
 .kassa.slut u{background:var(--bad)}.kassa.skak{animation:skak .35s}
+.kassa b.snal-m{position:absolute;top:-3px;bottom:-3px;width:3px;border-radius:2px;background:#D97706;transform:translateX(-50%);pointer-events:none}
 @keyframes skak{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .scen{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 4px 0 #0B1630;background:#BFE6FF;line-height:0}
 .scen canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
@@ -115,7 +121,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </section>
 <section class="screen" id="game" hidden>
   <button type="button" data-home hidden tabindex="-1" aria-hidden="true" onclick="hem()"></button>
-  <div class="topp"><div class="upp"><b id="uRub"></b><p id="uTxt"></p></div><div class="kassa" id="kassa"><span id="kTxt"></span><i><u id="kBar"></u></i></div></div>
+  <div class="topp"><div class="upp"><b id="uRub"></b><p id="uTxt"></p></div><div class="kassa" id="kassa"><span id="kTxt"></span><small class="kSub" id="kSub"></small><i><u id="kBar"></u><b class="snal-m" id="kSnal" title="Snålgräns för 🏅 Sparsam-medalj"></b></i></div></div>
   <div class="scen" id="scen"><canvas id="cv" aria-label="Ravinen där du bygger din bro. Dra mellan punkterna för att lägga balkar."></canvas><div class="skylt" id="skylt" hidden></div></div>
   <p class="vand" id="vand" hidden>📱 Vänd mobilen på bredden, så blir bron större.</p>
   <div id="byggUI">
@@ -134,7 +140,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const KEY="mattespel-brobygget-v1";
-const data=(()=>{try{return Object.assign({stars:{},rek:{},bro:{}},JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){return{stars:{},rek:{},bro:{}}}})();
+const data=(()=>{try{return Object.assign({stars:{},rek:{},bro:{},billig:{},snal:{}},JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){return{stars:{},rek:{},bro:{},billig:{},snal:{}}}})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}if(window.MPStjarnor)MPStjarnor()};
 const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ljud=(n,a)=>{window.Ljud&&Ljud[n]&&Ljud[n](a)};
@@ -160,21 +166,21 @@ function prov(niv,bal,fran,max){const W=nyVarld(niv,bal);for(let i=0;i<90;i++)st
 
 /* ======================= NIVÅER ======================= */
 const NIV=[null,
- {namn:"Bäcken",gap:4,djup:3.2,ank:[[0,0],[4,0],[0,2],[4,2]],mat:["vag","tra"],kr:500,mal:1,col:"#2BA8E8",txt:"En liten bäck. Dra väg från kant till kant.",tips:"Dra från en grå fästpunkt till nästa punkt. Bygg väg hela vägen över."},
- {namn:"Bussbron",gap:6,djup:3.2,ank:[[0,0],[6,0],[0,2],[6,2]],mat:["vag","tra"],kr:1050,mal:3,col:"#2BB673",txt:"Minibussen är tung. Vägen behöver stöttor.",tips:"Bara väg räcker inte nu. Dra trä från fästpunkterna i bergväggen snett upp till vägen, så att det blir trianglar."},
- {namn:"Stenen",gap:8,djup:3.2,ank:[[0,0],[8,0],[4,2]],mat:["vag","tra"],kr:1300,mal:4,col:"#F2932F",txt:"En sten mitt i ån kan bära bron. Elefanten ska över.",tips:"Stenen i mitten har en fästpunkt. Bygg stöttor från den, som en solfjäder upp mot vägen."},
- {namn:"Ravinen",gap:8,djup:3.2,ank:[[0,0],[8,0],[0,2],[8,2]],mat:["vag","tra"],kr:1200,mal:4,col:"#7B61FF",txt:"Djupt och brett. Nu behövs många trianglar.",tips:"Bygg en rad trianglar över eller under vägen. Varje led ska sitta ihop med minst två balkar."},
- {namn:"Stålbron",gap:10,djup:3.2,ank:[[0,0],[10,0],[0,2],[10,2]],mat:["vag","tra","stal"],kr:1900,mal:5,col:"#5B6B7E",txt:"Stål är starkt men dyrt. Lastbilen ska över.",tips:"Använd stål där kraften är störst. Testa först, och byt sedan ut de balkar som blev röda."},
- {namn:"Hängbron",gap:12,djup:3.2,ank:[[0,0],[12,0],[0,-3],[12,-3]],mat:["vag","tra","stal","rep"],kr:2500,mal:3,col:"#D9601A",txt:"Häng vägen i stålvajer från de höga tornen.",tips:"Stålvajer kan vara lång, men håller bara när den dras. Dra vajrar från tornens toppar ner till vägen."},
- {namn:"Rekordbron",gap:10,djup:3.2,ank:[[0,0],[10,0],[0,2],[10,2],[0,-3],[10,-3]],mat:["vag","tra","stal","rep"],kr:1800,mal:6,col:"#E5484D",txt:"Fritt fram. Klarar din bro dinosaurien?",tips:"Här finns allt. Bygg din starkaste bro och se hur långt den bär."},
- {namn:"Backbron",gap:8,hy:-2,djup:3.2,ank:[[0,0],[8,-2],[0,2],[8,0]],mat:["vag","tra","stal"],kr:1650,mal:4,col:"#0EA5A4",txt:"Höger kant ligger högre upp. Bygg en jämn uppförsbacke.",tips:"Gör en mjuk ramp utan tvära hack, annars orkar tunga fordon inte uppför. Stötta med trianglar under och över."},
- {namn:"Tvåöbron",gap:12,djup:3.2,ank:[[0,0],[12,0],[4,2],[8,2]],mat:["vag","tra","stal"],kr:1500,mal:5,col:"#16A34A",txt:"Två stenar i en bred flod. Bygg valv från ö till ö.",tips:"Använd båda stenarna som stöd! Dra stöttor som två solfjädrar upp mot vägen, så delar de på tyngden."},
- {namn:"Snedkabelbron",gap:14,djup:3.2,ank:[[0,0],[14,0],[7,2],[7,-4]],mat:["vag","tra","stal","rep"],kr:2800,mal:5,col:"#4F46E5",txt:"Ett högt torn mitt i floden, som Öresundsbron.",tips:"Dra stålvajrar från toppen av mittornet ut åt båda hållen, och stötta vägen underifrån mot pelaren."}];
+ {namn:"Bäcken",gap:4,djup:3.2,ank:[[0,0],[4,0],[0,2],[4,2]],mat:["vag","tra"],kr:500,snal:180,mal:1,col:"#2BA8E8",txt:"En liten bäck. Dra väg från kant till kant.",tips:"Dra från en grå fästpunkt till nästa punkt. Bygg väg hela vägen över."},
+ {namn:"Bussbron",gap:6,djup:3.2,ank:[[0,0],[6,0],[0,2],[6,2]],mat:["vag","tra"],kr:1050,snal:260,mal:3,col:"#2BB673",txt:"Minibussen är tung. Vägen behöver stöttor.",tips:"Bara väg räcker inte nu. Dra trä från fästpunkterna i bergväggen snett upp till vägen, så att det blir trianglar."},
+ {namn:"Stenen",gap:8,djup:3.2,ank:[[0,0],[8,0],[4,2]],mat:["vag","tra"],kr:1300,snal:600,mal:4,col:"#F2932F",txt:"En sten mitt i ån kan bära bron. Elefanten ska över.",tips:"Stenen i mitten har en fästpunkt. Bygg stöttor från den, som en solfjäder upp mot vägen."},
+ {namn:"Ravinen",gap:8,djup:3.2,ank:[[0,0],[8,0],[0,2],[8,2]],mat:["vag","tra"],kr:1200,snal:800,mal:4,col:"#7B61FF",txt:"Djupt och brett. Nu behövs många trianglar.",tips:"Bygg en rad trianglar över eller under vägen. Varje led ska sitta ihop med minst två balkar."},
+ {namn:"Stålbron",gap:10,djup:3.2,ank:[[0,0],[10,0],[0,2],[10,2]],mat:["vag","tra","stal"],kr:1900,snal:1450,mal:5,col:"#5B6B7E",txt:"Stål är starkt men dyrt. Lastbilen ska över.",tips:"Använd stål där kraften är störst. Testa först, och byt sedan ut de balkar som blev röda."},
+ {namn:"Hängbron",gap:12,djup:3.2,ank:[[0,0],[12,0],[0,-3],[12,-3]],mat:["vag","tra","stal","rep"],kr:2500,snal:1050,mal:3,col:"#D9601A",txt:"Häng vägen i stålvajer från de höga tornen.",tips:"Stålvajer kan vara lång, men håller bara när den dras. Dra vajrar från tornens toppar ner till vägen."},
+ {namn:"Rekordbron",gap:10,djup:3.2,ank:[[0,0],[10,0],[0,2],[10,2],[0,-3],[10,-3]],mat:["vag","tra","stal","rep"],kr:1800,snal:1600,mal:6,col:"#E5484D",txt:"Fritt fram. Klarar din bro dinosaurien?",tips:"Här finns allt. Bygg din starkaste bro och se hur långt den bär."},
+ {namn:"Backbron",gap:8,hy:-2,djup:3.2,ank:[[0,0],[8,-2],[0,2],[8,0]],mat:["vag","tra","stal"],kr:1650,snal:1300,mal:4,col:"#0EA5A4",txt:"Höger kant ligger högre upp. Bygg en jämn uppförsbacke.",tips:"Gör en mjuk ramp utan tvära hack, annars orkar tunga fordon inte uppför. Stötta med trianglar under och över."},
+ {namn:"Tvåöbron",gap:12,djup:3.2,ank:[[0,0],[12,0],[4,2],[8,2]],mat:["vag","tra","stal"],kr:1500,snal:1250,mal:5,col:"#16A34A",txt:"Två stenar i en bred flod. Bygg valv från ö till ö.",tips:"Använd båda stenarna som stöd! Dra stöttor som två solfjädrar upp mot vägen, så delar de på tyngden."},
+ {namn:"Snedkabelbron",gap:14,djup:3.2,ank:[[0,0],[14,0],[7,2],[7,-4]],mat:["vag","tra","stal","rep"],kr:2800,snal:1900,mal:5,col:"#4F46E5",txt:"Ett högt torn mitt i floden, som Öresundsbron.",tips:"Dra stålvajrar från toppen av mittornet ut åt båda hållen, och stötta vägen underifrån mot pelaren."}];
 const ANT=NIV.length-1,YT=-4.4,YMIN=-4;
 const stjHtml=n=>[1,2,3].map(i=>i<=n?"★":'<span class="off">★</span>').join("");
 const stor=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0);if(window.MPS)MPS.visa(id)}
-function hem(){stoppa();$("niv").innerHTML=NIV.slice(1).map((n,i)=>{const l=i+1,r=data.rek[l];return `<button data-l="${l}"><span class="nr" style="background:${n.col}">${l}</span><span><b>${n.namn}</b><small>${n.txt}</small></span><span class="hoger"><span class="st">${stjHtml(data.stars[l]||0)}</span>${r!=null&&FORDON[r]?`<span class="rek">Bar ${FORDON[r].e} ${vikt(FORDON[r].m)}</span>`:""}</span></button>`}).join("");show("home")}
+function hem(){stoppa();$("niv").innerHTML=NIV.slice(1).map((n,i)=>{const l=i+1,r=data.rek[l],b=data.billig[l],m=data.snal[l];return `<button data-l="${l}"><span class="nr" style="background:${n.col}">${l}</span><span><b>${n.namn}</b><small>${n.txt}</small></span><span class="hoger"><span class="st">${stjHtml(data.stars[l]||0)}${m?'<span class="med" title="Sparsam-medalj (3 stjärnor under snålgränsen)">🏅</span>':""}</span>${r!=null&&FORDON[r]?`<span class="rek">Bar ${FORDON[r].e} ${vikt(FORDON[r].m)}</span>`:""}${b!=null?`<span class="billig">💰 Billigast: ${b} kr</span>`:""}</span></button>`}).join("");show("home")}
 $("niv").onclick=e=>{const b=e.target.closest("[data-l]");if(b)starta(+b.dataset.l)};
 
 /* ======================= SPELET ======================= */
@@ -194,7 +200,7 @@ function spara(){data.bro[G.l]=G.bal;save()}
 function verkRit(){const n=G.niv;$("verk").innerHTML=n.mat.map(k=>`<button data-v="${k}" style="--c:${MAT[k].farg}" aria-pressed="false"><i></i>${MAT[k].namn}<small>${MAT[k].pris} kr per meter</small></button>`).join("")+`<button data-v="sudda" aria-pressed="false"><span class="em">🧽</span>Sudda<small>tryck på en balk</small></button><button data-a="angra"><span class="em">↶</span>Ångra</button><button data-a="rensa"><span class="em">🗑</span><span id="rensaT">Rensa allt</span></button>`}
 $("verk").onclick=e=>{const b=e.target.closest("button");if(!b||!G||G.lage!=="bygg")return;if(b.dataset.v){G.verk=b.dataset.v;ljud("pip")}else if(b.dataset.a==="angra"){if(G.hist.length){G.bal=JSON.parse(G.hist.pop());G.mark=null;spara();ljud("pip")}}
   else if(b.dataset.a==="rensa"){if(!G.bal.length)return;if(G.rensa&&performance.now()-G.rensa<3000){G.hist.push(JSON.stringify(G.bal));G.bal=[];G.mark=null;G.rensa=0;spara()}else{G.rensa=performance.now();setTimeout(()=>{if(G&&G.rensa&&performance.now()-G.rensa>=2900){G.rensa=0;uppd()}},3000)}}uppd()};
-function uppd(){if(!G)return;const k=kost(),kr=G.niv.kr;$("kTxt").textContent=`💰 ${k} av ${kr} kr`;$("kBar").style.width=Math.min(100,k/kr*100)+"%";$("kassa").classList.toggle("slut",k>kr*.92);
+function uppd(){if(!G)return;const k=kost(),kr=G.niv.kr,sn=G.niv.snal||kr;$("kTxt").textContent=`💰 ${k} av ${kr} kr`;$("kSub").textContent=k<=sn?`🏅 Sparsam ≤ ${sn} kr`:`Snålgräns: ${sn} kr`;$("kBar").style.width=Math.min(100,k/kr*100)+"%";$("kSnal").style.left=Math.min(100,sn/kr*100)+"%";$("kassa").classList.toggle("over",k>sn);$("kassa").classList.toggle("slut",k>kr*.92);
   $("verk").querySelectorAll("[data-v]").forEach(b=>{const v=b.dataset.v===G.verk;b.classList.toggle("v",v);b.setAttribute("aria-pressed",v)});const u=$("verk").querySelector('[data-a="angra"]');if(u)u.disabled=!G.hist.length;const rt=$("rensaT");if(rt)rt.textContent=G.rensa?"Säkert?":"Rensa allt"}
 function sag(t,kl){const x=$("expl");x.className="expl"+(kl?" "+kl:"");x.innerHTML=t}
 function tillBygg(){G.lage="bygg";G.W=null;G.pr=null;part=[];$("scen").classList.remove("prov");$("byggUI").hidden=false;$("provUI").hidden=true;$("skylt").hidden=true;
@@ -246,8 +252,11 @@ function provSteg(){const pr=G.pr,W=G.W;
 function plums(x){ljud("splash");if(reduced())return;for(let i=0;i<22;i++)part.push({x:x+(Math.random()-.5)*1.2,y:G.niv.djup,vx:(Math.random()-.5)*4,vy:-2-Math.random()*5,l:1.1,c:"#DDF2FF",typ:0})}
 function slutProv(){const pr=G.pr,W=G.W,niv=G.niv,x=$("pExpl");pr.fas="slut";pr.n=0;$("bFort").hidden=true;$("skylt").hidden=true;
   G.mark={max:W.b.map(b=>b.max),forst:W.brott.length?W.brott[0].n:null};const Fm=FORDON[niv.mal],Fs=pr.stopp!=null?FORDON[pr.stopp]:null;
-  if(pr.klarade>=niv.mal){const st=clamp(1+pr.klarade-niv.mal,1,3),Fk=FORDON[pr.klarade];data.stars[G.l]=Math.max(data.stars[G.l]||0,st);data.rek[G.l]=Math.max(data.rek[G.l]==null?-1:data.rek[G.l],pr.klarade);save();
-    x.className="expl ok";x.innerHTML=`<span class="stj">${stjHtml(st)}</span>Din bro bar ${Fk.en.toLowerCase()} på ${vikt(Fk.m)}! `+(Fs?(pr.orsak==="fast"?`${stor(Fs.namn)} fastnade.`:`Den brast för ${Fs.namn} (${vikt(Fs.m)}).`):"Den höll för allt, till och med dinosaurien!")+(st<3?` För ${st+1} stjärnor ska även ${FORDON[niv.mal+st].namn} komma över.`:"");
+  if(pr.klarade>=niv.mal){const st=clamp(1+pr.klarade-niv.mal,1,3),Fk=FORDON[pr.klarade],pris=kostnad(G.bal),forePris=data.billig[G.l],nyBillig=forePris!=null&&pris<forePris,fickSnal=st===3&&pris<=(niv.snal||niv.kr);
+    data.stars[G.l]=Math.max(data.stars[G.l]||0,st);data.rek[G.l]=Math.max(data.rek[G.l]==null?-1:data.rek[G.l],pr.klarade);if(forePris==null||pris<forePris)data.billig[G.l]=pris;if(fickSnal)data.snal[G.l]=1;save();
+    let extra="";if(fickSnal)extra+=` <b>🏅 Sparsam-medalj!</b> (${pris} kr, under ${niv.snal} kr.)`;else if(st===3&&!data.snal[G.l])extra+=` Klara 3 stjärnor för högst ${niv.snal} kr för 🏅 Sparsam-medalj!`;
+    if(nyBillig)extra+=` 💰 Nytt prisrekord (${forePris-pris} kr billigare)!`;
+    x.className="expl ok";x.innerHTML=`<span class="stj">${stjHtml(st)}</span>Din bro bar ${Fk.en.toLowerCase()} på ${vikt(Fk.m)}! `+(Fs?(pr.orsak==="fast"?`${stor(Fs.namn)} fastnade.`:`Den brast för ${Fs.namn} (${vikt(Fs.m)}).`):"Den höll för allt, till och med dinosaurien!")+(st<3?` För ${st+1} stjärnor ska även ${FORDON[niv.mal+st].namn} komma över.`:"")+extra;
     $("bNasta").hidden=false;$("bNasta").textContent=G.l<ANT?"Nästa bro ▶":"Alla broar ▶";if(st===3){ljud("fanfare");confetti()}else ljud("chime")}
   else{x.className="expl fel";ljud("bad");x.textContent=pr.orsak==="sjalv"?"Bron rasade av sin egen vikt. Bygg kortare spann och fler stöttor.":pr.orsak==="brast"?`Bron brast när ${Fs.namn} körde ut. Titta var det blev rött: där blev kraften för stor. Bygg vidare och stötta just där med trianglar.`:pr.orsak==="fast"?`${stor(Fs.namn)} fastnade. Vägen är för brant eller har ett hack.`:`${stor(Fs.namn)} föll i vattnet. Vägen måste gå hela vägen över, från kant till kant.`}}
 

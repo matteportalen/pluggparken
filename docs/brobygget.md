@@ -6,7 +6,8 @@ _Det som gäller nu för `brobygget/`. Hur det byggdes och alla mätvärden stå
 - Läraren valde bort att putsa Flyta eller sjunka och ville ha ett bygglabb: **bygga broar som ska tåla så mycket vikt som möjligt**. Byggt direkt på "kör".
 - Eget namn och egen kod. Genren (brobyggarspel) är inspiration, inget är kopierat.
 - Fordonen är emojis (speglade så att de kör åt höger). Berg, vatten, torn och balkar ritas på canvas.
-- Sparnyckel `mattespel-brobygget-v1` = `{stars:{1..10}, rek:{nivå: fordonsindex}, bro:{nivå: [[x1,y1,x2,y2,material], ...]}}`. Bron sparas vid varje ändring.
+- Sparnyckel `mattespel-brobygget-v1` = `{stars:{1..10}, rek:{nivå: fordonsindex}, bro:{nivå: [[x1,y1,x2,y2,material], ...]}, billig:{nivå: lägsta kr}, snal:{nivå: 1}}`. Bron sparas vid varje ändring.
+- **Sparsam-medalj och prisrekord (2 dec 2026):** varje bro har en tydlig **snålgräns (`snal`)** markerad som ett gult streck på pengastapeln (`🏅 Sparsam ≤ … kr`). Klarar eleven 3 stjärnor under snålgränsen delas en **🏅 Sparsam-medalj** ut på brokortet, och lägsta kostnad för en godkänd bro sparas som **`💰 Billigast: … kr`**. Den större maxbudgeten ligger kvar så att man ändå kan bygga tyngre broar för att jaga 🦕 40 ton.
 
 - Klistermärke 🌉 **Brobyggaren** (`brobyggare` i `STICKERS` på startsidan): tre stjärnor på någon bro.
 
