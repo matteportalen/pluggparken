@@ -6,7 +6,7 @@ _Det som gäller nu för `brobygget/`. Hur det byggdes och alla mätvärden stå
 - Läraren valde bort att putsa Flyta eller sjunka och ville ha ett bygglabb: **bygga broar som ska tåla så mycket vikt som möjligt**. Byggt direkt på "kör".
 - Eget namn och egen kod. Genren (brobyggarspel) är inspiration, inget är kopierat.
 - Fordonen är emojis (speglade så att de kör åt höger). Berg, vatten, torn och balkar ritas på canvas.
-- Sparnyckel `mattespel-brobygget-v1` = `{stars:{1..7}, rek:{nivå: fordonsindex}, bro:{nivå: [[x1,y1,x2,y2,material], ...]}}`. Bron sparas vid varje ändring.
+- Sparnyckel `mattespel-brobygget-v1` = `{stars:{1..10}, rek:{nivå: fordonsindex}, bro:{nivå: [[x1,y1,x2,y2,material], ...]}}`. Bron sparas vid varje ändring.
 
 - Klistermärke 🌉 **Brobyggaren** (`brobyggare` i `STICKERS` på startsidan): tre stjärnor på någon bro.
 
@@ -20,7 +20,7 @@ _Det som gäller nu för `brobygget/`. Hur det byggdes och alla mätvärden stå
 - Leder är punkter med massa, balkar håller avstånd (XPBD, 16 delsteg per bild, fast tidssteg 1/60 s, alltså samma resultat varje gång). Kraften i balken läses ur lösaren, jämnas ut och jämförs med `styrka`; över 1 brister balken.
 - Fordon = två hjul med stel axel; hjulen ligger an mot vägbalkar och fördelar trycket på balkens två leder. `prov(niv,bal,från)` kör ett helt prov utan att rita och används av testet.
 - Förenkling som står på sidan: balkar kan dras och tryckas men inte böjas. En ensam rak balk mellan två stöd är därför stel; en kedja av vägbitar hänger som en lina.
-- **Fysik och budget (2 dec 2026):** rätt styvhets- och styrkeordning (**Stål > Trä > Väg**, så asfalt aldrig slår trä som stöttepelare), **knäckning i tryck** för långa balkar (`> 2,1 m`), extra försvagning för branta vägbalkar (`|dy|/L > 0,35`), **Stålvajer** (`16 kr/m`, bara drag) i stället för Rep, samt lugnare drivgrepp i branta backar. Budgetarna är satta så att **alla 7 broar går att klara ända upp till dinosaurien (40 ton)** inom budget: Bäcken 500, Bussbron 1050, Stenen 1300, Ravinen 1200, Stålbron 1900, Hängbron 2500, Rekordbron 1800 kr.
+- **Fysik och budget (2 dec 2026):** rätt styvhets- och styrkeordning (**Stål > Trä > Väg**, så asfalt aldrig slår trä som stöttepelare), **knäckning i tryck** för långa balkar (`> 2,1 m`), extra försvagning för branta vägbalkar (`|dy|/L > 0,35`), **Stålvajer** (`16 kr/m`, bara drag) i stället för Rep, samt lugnare drivgrepp i branta backar. **Tio broar** (tre nya 2 dec 2026: **Backbron** med 2 m höjdskillnad `hy:-2`, **Tvåöbron** med två stenar i 12 m flod, och **Snedkabelbron** med högt mittorn mitt i 14 m flod). Budgetarna är satta så att **alla 10 broar går att klara ända upp till dinosaurien (40 ton)** inom budget: Bäcken 500, Bussbron 1050, Stenen 1300, Ravinen 1200, Stålbron 1900, Hängbron 2500, Rekordbron 1800, Backbron 1650, Tvåöbron 1500, Snedkabelbron 2800 kr.
 - **Rör inte materialvärdena utan att köra testet**: nivåerna är kalibrerade mot referensbroar (bara väg bär bilen men inte minibussen; trä slår asfalt som stötta; varje nivå har en verifierad trestjärnig lösning inom budget, liksom Tornverkstan).
 
 ## Testning

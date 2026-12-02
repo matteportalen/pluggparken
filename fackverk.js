@@ -22,7 +22,7 @@ function nyVarld(niv,bal){const W={niv,p:[],b:[],seg:[],ford:null,t:0,brott:[],i
     const kn=L>2.1?1/(1+.32*(L-2.1)*(L-2.1)):1,brant=q[4]==="vag"?Math.abs(dy)/L:0,vagP=brant>.35?Math.max(.25,1-(brant-.35)*1.15):1;
     W.b.push({i,j,L,mat:q[4],al:L/M.ea,styrka:M.styrka*(brant>.35?vagP:1),styrkaT:(M.tryck!=null?M.tryck:M.styrka)*kn*vagP,rep:!!M.rep,vag:q[4]==="vag",hel:true,T:0,acc:0,max:0,n})});
   W.p.forEach(p=>{p.w=p.fast?0:1/p.m});
-  W.seg=niv.gap!=null?[{ax:-9,ay:0,bx:0,by:0},{ax:niv.gap,ay:0,bx:niv.gap+9,by:0}]:[];return W}
+  W.seg=niv.gap!=null?[{ax:-9,ay:0,bx:0,by:0},{ax:niv.gap,ay:niv.hy||0,bx:niv.gap+9,by:niv.hy||0}]:[];return W}
 function narmast(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;let t=l2>0?((px-ax)*dx+(py-ay)*dy)/l2:0;t=t<0?0:t>1?1:t;return{t,x:ax+dx*t,y:ay+dy*t}}
 function steg(W,damp){const h=DT/SUB,P=W.p,f=W.ford,hj=f?[f.a,f.b]:[],d=1-(damp||.6)*h;
   for(const b of W.b)b.acc=0;

@@ -45,3 +45,8 @@ Läraren frågade om vattentornen var lika generösa som Brobygget. Det var de i
 - **Stålvajer i både Brobygget och Tornverkstan:** texter, tips och stålvajergrafik (mörk stålkärna + silverstreck) uppdaterade i `brobygget/index.html` och `tornverkstan/index.html`.
 - **Dinosaurien (40 ton) möjlig på alla 7 broar:** budgetar justerade (500 / 1050 / 1300 / 1200 / 1900 / 2500 / 1800 kr) och verifierade med 40-tons dinosauriebroar inom budget på samtliga 7 nivåer (484 / 1000 / 1256 / 1112 / 1820 / 2454 / 1446 kr).
 - **Verifierat:** `node --check` på `fackverk.js` och båda sidorna, `skript/test-brobygget.cjs` (inkl. `trä > asfalt`-kontroll, 390/375/1024 px, skärmbilder granskade) och `skript/test-tornverkstan.cjs` (6/6 torn, noll konsolfel).
+- **Tre nya broar (2 dec 2026, totalt 10):**
+  - **8. Backbron** (`gap: 8, hy: -2`, budget `1650 kr`): höger kant 2 m högre än vänster (`W.seg`, `berg()` och `tillaten()` uppdaterade för `niv.hy`). Mjuk ramp utan tvära hack krävs; dinosaurie verifierad på `1525 kr`.
+  - **9. Tvåöbron** (`gap: 12`, två stenar vid `[4,2]` och `[8,2]`, budget `1500 kr`): valv/solfjädrar från båda öarna; dinosaurie verifierad på `1064 kr`.
+  - **10. Snedkabelbron** (`gap: 14`, mittorn mitt i floden `[7,2]` och `[7,-4]`, budget `2800 kr`): ny betongpylon ritad i `berg()`, symmetriska stålvajrar åt båda hållen; dinosaurie verifierad på `2724 kr`.
+  - Verifierat med `node --check`, `skript/test-brobygget.cjs` (10/10 broar), `skript/test-tornverkstan.cjs` (6/6 torn) och skärmbildsgranskning av alla tre nya broarna.

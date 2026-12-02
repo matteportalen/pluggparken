@@ -166,7 +166,10 @@ const NIV=[null,
  {namn:"Ravinen",gap:8,djup:3.2,ank:[[0,0],[8,0],[0,2],[8,2]],mat:["vag","tra"],kr:1200,mal:4,col:"#7B61FF",txt:"Djupt och brett. Nu behövs många trianglar.",tips:"Bygg en rad trianglar över eller under vägen. Varje led ska sitta ihop med minst två balkar."},
  {namn:"Stålbron",gap:10,djup:3.2,ank:[[0,0],[10,0],[0,2],[10,2]],mat:["vag","tra","stal"],kr:1900,mal:5,col:"#5B6B7E",txt:"Stål är starkt men dyrt. Lastbilen ska över.",tips:"Använd stål där kraften är störst. Testa först, och byt sedan ut de balkar som blev röda."},
  {namn:"Hängbron",gap:12,djup:3.2,ank:[[0,0],[12,0],[0,-3],[12,-3]],mat:["vag","tra","stal","rep"],kr:2500,mal:3,col:"#D9601A",txt:"Häng vägen i stålvajer från de höga tornen.",tips:"Stålvajer kan vara lång, men håller bara när den dras. Dra vajrar från tornens toppar ner till vägen."},
- {namn:"Rekordbron",gap:10,djup:3.2,ank:[[0,0],[10,0],[0,2],[10,2],[0,-3],[10,-3]],mat:["vag","tra","stal","rep"],kr:1800,mal:6,col:"#E5484D",txt:"Fritt fram. Klarar din bro dinosaurien?",tips:"Här finns allt. Bygg din starkaste bro och se hur långt den bär."}];
+ {namn:"Rekordbron",gap:10,djup:3.2,ank:[[0,0],[10,0],[0,2],[10,2],[0,-3],[10,-3]],mat:["vag","tra","stal","rep"],kr:1800,mal:6,col:"#E5484D",txt:"Fritt fram. Klarar din bro dinosaurien?",tips:"Här finns allt. Bygg din starkaste bro och se hur långt den bär."},
+ {namn:"Backbron",gap:8,hy:-2,djup:3.2,ank:[[0,0],[8,-2],[0,2],[8,0]],mat:["vag","tra","stal"],kr:1650,mal:4,col:"#0EA5A4",txt:"Höger kant ligger högre upp. Bygg en jämn uppförsbacke.",tips:"Gör en mjuk ramp utan tvära hack, annars orkar tunga fordon inte uppför. Stötta med trianglar under och över."},
+ {namn:"Tvåöbron",gap:12,djup:3.2,ank:[[0,0],[12,0],[4,2],[8,2]],mat:["vag","tra","stal"],kr:1500,mal:5,col:"#16A34A",txt:"Två stenar i en bred flod. Bygg valv från ö till ö.",tips:"Använd båda stenarna som stöd! Dra stöttor som två solfjädrar upp mot vägen, så delar de på tyngden."},
+ {namn:"Snedkabelbron",gap:14,djup:3.2,ank:[[0,0],[14,0],[7,2],[7,-4]],mat:["vag","tra","stal","rep"],kr:2800,mal:5,col:"#4F46E5",txt:"Ett högt torn mitt i floden, som Öresundsbron.",tips:"Dra stålvajrar från toppen av mittornet ut åt båda hållen, och stötta vägen underifrån mot pelaren."}];
 const ANT=NIV.length-1,YT=-4.4,YMIN=-4;
 const stjHtml=n=>[1,2,3].map(i=>i<=n?"★":'<span class="off">★</span>').join("");
 const stor=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -199,7 +202,7 @@ function tillBygg(){G.lage="bygg";G.W=null;G.pr=null;part=[];$("scen").classList
 
 /* ---------- Bygga ---------- */
 const arAnk=(x,y)=>G.niv.ank.some(a=>a[0]===x&&a[1]===y);
-function tillaten(x,y){if(arAnk(x,y))return true;const n=G.niv;if(x<0||x>n.gap||y<YMIN||y>n.djup-1)return false;if((x===0||x===n.gap)&&y>=0)return false;return true}
+function tillaten(x,y){if(arAnk(x,y))return true;const n=G.niv;if(x<0||x>n.gap||y<YMIN||y>n.djup-1)return false;if((x===0&&y>=0)||(x===n.gap&&y>=(n.hy||0)))return false;return true}
 function leder(){const m=new Map();G.niv.ank.forEach(a=>m.set(a[0]+","+a[1],[a[0],a[1]]));G.bal.forEach(b=>{m.set(b[0]+","+b[1],[b[0],b[1]]);m.set(b[2]+","+b[3],[b[2],b[3]])});return[...m.values()]}
 function varld(e){const r=cv.getBoundingClientRect();return{x:((e.clientX-r.left)*V.d-V.ox)/V.s,y:((e.clientY-r.top)*V.d-V.oy)/V.s}}
 const tol=px=>Math.max(.42,px*V.d/V.s);
@@ -256,12 +259,14 @@ function bakgrund(c,t){const w=cv.width,h=cv.height,s=V.s,n=G.niv,vy=Y(n.djup);
   c.fillStyle="#FFF3B8";c.beginPath();c.arc(w*.7,h*.13,s*.5,0,7);c.fill();
   for(const [col,amp,off,yy] of [["#C9E6CF",.55,.6,-.75],["#A9D6B4",.4,2.1,-.3]]){c.fillStyle=col;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w+8;x+=8)c.lineTo(x,Y(yy)-Math.sin(x/s*.42+off)*s*amp-Math.sin(x/s*1.1+off*2)*s*amp*.25);c.lineTo(w,h);c.fill()}
   c.fillStyle="#6FB7E8";c.fillRect(0,vy,w,h-vy)}
-function berg(c){const w=cv.width,h=cv.height,s=V.s,n=G.niv;
-  for(const [x0,x1,dir] of [[-20,0,1],[n.gap,n.gap+20,-1]]){const a=X(x0),b=X(x1),kant=dir>0?b:a;c.fillStyle="#A8744A";c.fillRect(a,Y(0),b-a,h-Y(0));
-    c.fillStyle="#8E5F3B";for(let k=0;k<7;k++){const yy=Y(.55+k*.62);c.fillRect(a,yy,b-a,s*.06)}c.fillStyle="rgba(60,35,15,.28)";c.fillRect(dir>0?kant-s*.16:kant,Y(0),s*.16,h-Y(0));
-    c.fillStyle="#57B36A";c.fillRect(a,Y(0)-s*.02,b-a,s*.24);c.fillStyle="#3F9654";c.fillRect(a,Y(0)+s*.17,b-a,s*.05)}
-  for(const q of n.ank){if(q[1]>0&&q[0]>0&&q[0]<n.gap){c.fillStyle="#8E97A6";c.beginPath();c.moveTo(X(q[0]-.5),Y(q[1]-.12));c.lineTo(X(q[0]+.5),Y(q[1]-.12));c.lineTo(X(q[0]+.95),h);c.lineTo(X(q[0]-.95),h);c.fill();c.fillStyle="#A9B1BF";c.beginPath();c.moveTo(X(q[0]-.5),Y(q[1]-.12));c.lineTo(X(q[0]+.1),Y(q[1]-.12));c.lineTo(X(q[0]-.2),h);c.lineTo(X(q[0]-.95),h);c.fill()}
-    if(q[1]<0&&(q[0]===0||q[0]===n.gap)){const x0=q[0]===0?X(-.62):X(n.gap+.06),bw=s*.56;c.fillStyle="#B9C0CC";c.fillRect(x0,Y(q[1]-.2),bw,Y(0)-Y(q[1]-.2));c.fillStyle="#9AA3B2";for(let yy=q[1]+.25;yy<0;yy+=.5)c.fillRect(x0,Y(yy),bw,s*.035);c.fillStyle="#7C8696";c.fillRect(x0-s*.07,Y(q[1]-.32),bw+s*.14,s*.16)}}}
+function berg(c){const w=cv.width,h=cv.height,s=V.s,n=G.niv,hy=n.hy||0;
+  for(const [x0,x1,dir,ty] of [[-20,0,1,0],[n.gap,n.gap+20,-1,hy]]){const a=X(x0),b=X(x1),kant=dir>0?b:a;c.fillStyle="#A8744A";c.fillRect(a,Y(ty),b-a,h-Y(ty));
+    c.fillStyle="#8E5F3B";for(let k=0;k<9;k++){const yy=Y(ty+.55+k*.62);c.fillRect(a,yy,b-a,s*.06)}c.fillStyle="rgba(60,35,15,.28)";c.fillRect(dir>0?kant-s*.16:kant,Y(ty),s*.16,h-Y(ty));
+    c.fillStyle="#57B36A";c.fillRect(a,Y(ty)-s*.02,b-a,s*.24);c.fillStyle="#3F9654";c.fillRect(a,Y(ty)+s*.17,b-a,s*.05)}
+  for(const q of n.ank){const harTorn=q[1]>0&&n.ank.some(a=>a[0]===q[0]&&a[1]<0);
+    if(q[1]>0&&q[0]>0&&q[0]<n.gap&&!harTorn){c.fillStyle="#8E97A6";c.beginPath();c.moveTo(X(q[0]-.5),Y(q[1]-.12));c.lineTo(X(q[0]+.5),Y(q[1]-.12));c.lineTo(X(q[0]+.95),h);c.lineTo(X(q[0]-.95),h);c.fill();c.fillStyle="#A9B1BF";c.beginPath();c.moveTo(X(q[0]-.5),Y(q[1]-.12));c.lineTo(X(q[0]+.1),Y(q[1]-.12));c.lineTo(X(q[0]-.2),h);c.lineTo(X(q[0]-.95),h);c.fill()}
+    if(q[1]<(q[0]===0?0:hy)&&(q[0]===0||q[0]===n.gap)){const x0=q[0]===0?X(-.62):X(n.gap+.06),bw=s*.56,by=q[0]===0?0:hy;c.fillStyle="#B9C0CC";c.fillRect(x0,Y(q[1]-.2),bw,Y(by)-Y(q[1]-.2));c.fillStyle="#9AA3B2";for(let yy=q[1]+.25;yy<by;yy+=.5)c.fillRect(x0,Y(yy),bw,s*.035);c.fillStyle="#7C8696";c.fillRect(x0-s*.07,Y(q[1]-.32),bw+s*.14,s*.16)}
+    if(q[1]<0&&q[0]>0&&q[0]<n.gap){const bw=s*.52,x0=X(q[0])-bw/2;c.fillStyle="#8E97A6";c.fillRect(X(q[0])-s*.48,Y(1.85),s*.96,h-Y(1.85));c.fillStyle="#B9C0CC";c.fillRect(x0,Y(q[1]-.2),bw,Y(2)-Y(q[1]-.2));c.fillStyle="#9AA3B2";for(let yy=q[1]+.25;yy<1.9;yy+=.5)c.fillRect(x0,Y(yy),bw,s*.035);c.fillStyle="#7C8696";c.fillRect(x0-s*.08,Y(q[1]-.34),bw+s*.16,s*.18)}}}
 function vattenFram(c,t){const w=cv.width,h=cv.height,s=V.s,vy=Y(G.niv.djup);
   const g=c.createLinearGradient(0,vy,0,h);g.addColorStop(0,"rgba(70,160,225,.72)");g.addColorStop(1,"rgba(28,96,170,.9)");c.fillStyle=g;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w+6;x+=6)c.lineTo(x,vy+Math.sin(x/s*2.2+(reduced()?0:t*1.6))*s*.035);c.lineTo(w,h);c.fill();
   c.strokeStyle="rgba(255,255,255,.55)";c.lineWidth=Math.max(1,s*.03);c.beginPath();for(let x=0;x<=w+6;x+=6){const yy=vy+Math.sin(x/s*2.2+(reduced()?0:t*1.6))*s*.035;x?c.lineTo(x,yy):c.moveTo(x,yy)}c.stroke()}
