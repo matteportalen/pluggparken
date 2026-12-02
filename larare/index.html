@@ -406,6 +406,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .sq-kont button.prim{background:linear-gradient(135deg,#7C3AED,#6366F1);border-color:transparent;color:#fff;padding:0 16px;box-shadow:0 3px 10px rgba(109,40,217,.25)}
 .sq-kont button.prim.paus{background:linear-gradient(135deg,#F97316,#FB923C);box-shadow:0 3px 10px rgba(249,115,22,.25)}
 .sq-kont button.aktiv{background:#DCFCE7;border-color:#86EFAC;color:#157548}
+.sq-kont button.sq-fargbtn{background:#FFFBEB;border-color:#FCD34D;color:#92400E}
+.sq-kont button.sq-fargbtn:hover{background:#FEF3C7}
 .sq-sam{width:438px}
 .sq-sam-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .sq-sam-top h3{margin:0;font-size:1.05rem;font-weight:800;color:var(--ink)}
@@ -422,6 +424,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .sq-kort .sq-kn{font-size:.72rem;font-weight:800;line-height:1.1;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sq-kort .sq-q{font-size:1.6rem;font-weight:800;color:#CBD5E1;line-height:1.2}
 .sq-kort .sq-ant{position:absolute;top:4px;right:4px;font-size:.66rem;font-weight:800;background:#EDE9FE;color:#6D28D9;padding:1px 5px;border-radius:99px}
+.sq-kort .sq-pdf{position:absolute;top:4px;left:4px;width:24px;height:24px;padding:0;border-radius:8px;background:#FFFBEB;border:1.5px solid #FCD34D;font-size:.76rem;line-height:1;display:grid;place-items:center;cursor:pointer;transition:transform .1s,background .12s}
+.sq-kort .sq-pdf:hover{background:#FEF3C7;transform:scale(1.1)}
 .sq.inst{display:grid;gap:10px;width:340px;text-align:left}
 .sq.inst label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:.92rem;color:var(--ink)}
 .sq.inst select{font:inherit;font-weight:600;padding:5px 8px;border-radius:10px;border:2px solid var(--line);max-width:180px;background:#fff;color:var(--ink)}
@@ -1241,7 +1245,7 @@ const SQ_TEMAN={
       {id:"raket",n:"Rymdraket",r:"sallsynt"},{id:"ubat",n:"Ubåt",r:"sallsynt"},{id:"gummistovel",n:"Gummistövel",r:"sallsynt"},{id:"kamera",n:"Kamera",r:"sallsynt"},
       {id:"enhorning",n:"Enhörning",r:"episk"},{id:"glitterstjarna",n:"Glitter-stjärna",r:"episk"},{id:"regnbagsval",n:"Regnbågsval",r:"episk"},{id:"galaxkatt",n:"Galax-katt",r:"episk"},
       {id:"guld-katt",n:"Guld-mochikatt",r:"episk"},{id:"guld-axolotl",n:"Guld-axolotl",r:"episk"},{id:"guld-galax",n:"Guld-galaxkatt",r:"episk"},{id:"guld-bulle",n:"Guld-kanelbulle",r:"episk"}
-    ].map(f=>Object.assign(f,{img:"bilder/squishy/"+f.id+".webp"}))
+    ].map(f=>Object.assign(f,{img:"bilder/squishy/"+f.id+".webp",farg:"bilder/squishy-farg/"+f.id+".webp"}))
   }
 };
 function sqTema(o){return SQ_TEMAN[(o&&o.d&&o.d.tema)||"squishy"]||SQ_TEMAN.squishy;}
@@ -1433,6 +1437,70 @@ function sqHjulInit(b,w){const hj=b.querySelector("[data-sqhjul]");if(!hj)return
       const v=sist&&fran&&sist[0]>fran[0]?(sist[1]-fran[1])/(sist[0]-fran[0]):0;
       if(Math.abs(v)<.2)snappa();else kor(v);},90);},{passive:false});
   hj.addEventListener("click",e=>{if(kastad){kastad=0;return;}const it=e.target.closest("[data-sqhi]");if(!it)return;stoppa();const i=+it.dataset.sqhi;idx=i;sqSattTid(w,SQ_TIDER[i]);mark(i);sqLjud("tick",w);hj.scrollTo({top:i*H,behavior:red?"auto":"smooth"});});}
+/* A4-färgläggningsbild som PDF (595,28 × 841,89 pt, 200 DPI, inga externa bibliotek) */
+function sqA4Pdf(jpg,w,h){const chunks=[],offs=[];let len=0;
+  const push=s=>{const b=typeof s==="string"?Uint8Array.from(s,ch=>ch.charCodeAt(0)&255):s;chunks.push(b);len+=b.length;};
+  const obj=(n,body)=>{offs[n]=len;push(n+" 0 obj\n");push(body);push("\nendobj\n");};
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>");
+  offs[4]=len;push("4 0 obj\n<< /Type /XObject /Subtype /Image /Width "+w+" /Height "+h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpg.length+" >>\nstream\n");push(jpg);push("\nendstream\nendobj\n");
+  const ct="q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n";
+  obj(5,"<< /Length "+ct.length+" >>\nstream\n"+ct+"endstream");
+  const xref=len;push("xref\n0 6\n0000000000 65535 f \n");
+  for(let i=1;i<=5;i++)push(String(offs[i]).padStart(10,"0")+" 00000 n \n");
+  push("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
+  const out=new Uint8Array(len);let p=0;chunks.forEach(c=>{out.set(c,p);p+=c.length;});return out;}
+function sqLaddaImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src;});}
+async function sqFargCanvas(fig){const W=1654,H=2339,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const g=cv.getContext("2d");g.fillStyle="#FFFFFF";g.fillRect(0,0,W,H);
+  /* tunn, ren ytterram med rundade hörn */
+  const rx=78,ry=78,rw=W-156,rh=H-156,rr=44;
+  g.beginPath();g.moveTo(rx+rr,ry);g.lineTo(rx+rw-rr,ry);g.quadraticCurveTo(rx+rw,ry,rx+rw,ry+rr);
+  g.lineTo(rx+rw,ry+rh-rr);g.quadraticCurveTo(rx+rw,ry+rh,rx+rw-rr,ry+rh);
+  g.lineTo(rx+rr,ry+rh);g.quadraticCurveTo(rx,ry+rh,rx,ry+rh-rr);
+  g.lineTo(rx,ry+rr);g.quadraticCurveTo(rx,ry,rx+rr,ry);g.closePath();
+  g.strokeStyle="#111111";g.lineWidth=6;g.stroke();
+  /* rubrik i ihåliga konturbokstäver så eleven kan färglägga namnet också */
+  const fam='"Baloo 2","Trebuchet MS",system-ui,sans-serif';
+  g.textAlign="center";g.textBaseline="middle";
+  let fs=128;g.font="800 "+fs+"px "+fam;
+  while(g.measureText(fig.n).width>rw-140&&fs>64){fs-=6;g.font="800 "+fs+"px "+fam;}
+  g.lineJoin="round";g.miterLimit=2;g.lineWidth=11;g.strokeStyle="#000000";g.fillStyle="#FFFFFF";
+  g.strokeText(fig.n,W/2,216);g.fillText(fig.n,W/2,216);
+  /* sällsynthet under rubriken (ihåliga stjärnor i rent svartvitt utan färgemoji) */
+  const stj=fig.r==="episk"?"☆ ☆ ☆":fig.r==="sallsynt"?"☆ ☆":"☆";
+  const rarOrd=(SQ_RAR_NAMN[fig.r]||"Vanlig").replace(/[^\p{L}\p{N}\s-]/gu,"").trim();
+  const rarTxt=stj+"  "+rarOrd+" Squishy  "+stj;
+  g.font="700 38px "+fam;g.fillStyle="#222222";g.fillText(rarTxt,W/2,314);
+  /* stor centrerad färgläggningsbild */
+  const im=await sqLaddaImg(fig.farg||fig.img);
+  const maxW=1340,maxH=1520,sc=Math.min(maxW/im.naturalWidth,maxH/im.naturalHeight);
+  const dw=Math.round(im.naturalWidth*sc),dh=Math.round(im.naturalHeight*sc);
+  const dx=Math.round((W-dw)/2),dy=Math.round(390+(1620-dh)/2);
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+  g.drawImage(im,dx,dy,dw,dh);
+  /* namnrad + diskret sidfot */
+  g.textAlign="left";g.textBaseline="alphabetic";g.font="700 36px "+fam;g.fillStyle="#222222";
+  g.fillText("Namn:",136,H-134);
+  g.beginPath();g.moveTo(260,H-130);g.lineTo(960,H-130);g.strokeStyle="#444444";g.lineWidth=3.5;g.stroke();
+  g.textAlign="right";g.font="600 30px "+fam;g.fillStyle="#777777";
+  g.fillText("pluggparken.se",W-136,H-134);
+  return cv;}
+async function sqLaddaFargPdf(fig,btn){if(!fig)return;const orig=btn?btn.textContent:"";
+  if(btn){btn.disabled=true;if(btn.classList.contains("sq-fargbtn"))btn.textContent="🖍️ Skapar PDF…";}
+  try{const cv=await sqFargCanvas(fig);
+    const jpgBlob=await new Promise(res=>cv.toBlob(res,"image/jpeg",0.95));
+    if(!jpgBlob)throw new Error("blob");
+    const buf=await jpgBlob.arrayBuffer();
+    const pdfBlob=new Blob([sqA4Pdf(new Uint8Array(buf),cv.width,cv.height)],{type:"application/pdf"});
+    const url=URL.createObjectURL(pdfBlob),a=document.createElement("a");
+    a.href=url;a.download="squishy-"+fig.id+"-a4.pdf";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    if(btn&&btn.classList.contains("sq-fargbtn")){btn.textContent="✓ PDF klar!";setTimeout(()=>{btn.textContent=orig;btn.disabled=false;},1600);}
+    else if(btn){btn.disabled=false;}
+  }catch(err){if(btn){btn.textContent=orig;btn.disabled=false;}hjalpText("Kunde inte skapa färgläggningsbilden just nu.");}}
 function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),sf=safStore(),r=sqRun(w),igangMic=!!MAT[w.id],lage=d.lage||"squishy",arBurk=lage==="burk",arSaf=lage==="safari";
   const unika=t.fig.filter(x=>st.samling[x.id]>0).length,safUnika=SQ_SAFARI.filter(x=>sf.samling[x.id]>0).length,bmal=d.bmal||20,bantal=Math.min(bmal,d.bantal||0),bsak=d.bsak||"kula";
   if(arSaf&&!r.safDjur){r.safDjur=safSlumpa();r.safPlats=safPlats(r.safDjur,r.safPlats);}
@@ -1455,10 +1523,10 @@ function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),sf=safStore(),r=s
   if(d.vy==="sam"){
     const ordnad=t.fig.slice().sort((a,b)=>(st.samling[b.id]>0?1:0)-(st.samling[a.id]>0?1:0));
     const kort=ordnad.map(f=>{const n=st.samling[f.id]||0;
-      return n?`<button class="sq-kort har ${f.r}" data-sqklamm="${f.id}" title="Klicka för att klämma ${esc(f.n)}">${n>1?`<span class="sq-ant">×${n}</span>`:""}${sqSvg(f)}<span class="sq-kn">${esc(f.n)}</span></button>`
+      return n?`<div class="sq-kort har ${f.r}" role="button" tabindex="0" data-sqklamm="${f.id}" title="Klicka för att klämma ${esc(f.n)}"><button class="sq-pdf" data-sqpdf="${f.id}" title="Ladda ner färgläggningsbild (A4 PDF)" aria-label="Ladda ner färgläggningsbild för ${esc(f.n)}">🖍️</button>${n>1?`<span class="sq-ant">×${n}</span>`:""}${sqSvg(f)}<span class="sq-kn">${esc(f.n)}</span></div>`
         :`<div class="sq-kort" aria-label="Hemlig squishy"><span class="sq-q">?</span><span class="sq-kn">Hemlig</span></div>`;}).join("");
     b.innerHTML=`<div class="sq-sam"><div class="sq-sam-top"><h3>🧸 ${esc(t.samling)} (${unika}/${t.fig.length})</h3><button data-sq="tillbaka">← Tillbaka</button></div>
-      <div class="sq-sam-sub">${unika?"Klicka på era samlade squishies för att klämma dem!":"Samla er första squishy genom att fylla ringen!"}</div>
+      <div class="sq-sam-sub">${unika?"Klicka för att klämma · 🖍️ laddar ner färgläggningsbild (A4 PDF)":"Samla er första squishy genom att fylla ringen!"}</div>
       <div class="sq-grid">${kort}</div></div>`;return;}
   if(d.vy==="faltbok"){
     const ordnad=SQ_SAFARI.slice().sort((a,b)=>(sf.samling[b.id]>0?1:0)-(sf.samling[a.id]>0?1:0));
@@ -1528,7 +1596,7 @@ function fyllSquishy(b,w){const d=w.d,t=sqTema(w),st=sqStore(),sf=safStore(),r=s
       <defs><linearGradient id="sqGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2DD4BF"/><stop offset="100%" stop-color="#8B5CF6"/></linearGradient></defs>
       <circle class="sq-ring-bg" cx="107" cy="107" r="95"/><circle class="sq-ring-fg" cx="107" cy="107" r="95" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>${midIn}</div>
       <div class="sq-status${stKl}">${stTxt}</div><div class="sq-kvar">${kvarTxt}</div>`;
-    kontHtml=`${r.fas==="oppnad"?`<button class="prim" data-sq="ny">🎁 Ny påse</button>`:`<button class="prim${r.igang?" paus":""}" data-sq="go">${r.igang?"⏸ Pausa":r.kvar<tot?"▶ Fortsätt":"▶ Starta"}</button>`}
+    kontHtml=`${r.fas==="oppnad"?`<button class="prim" data-sq="ny">🎁 Ny påse</button><button class="sq-fargbtn" data-sq="farg" title="Ladda ner färgläggningsbild som A4-PDF">🖍️ Färglägg (A4)</button>`:`<button class="prim${r.igang?" paus":""}" data-sq="go">${r.igang?"⏸ Pausa":r.kvar<tot?"▶ Fortsätt":"▶ Starta"}</button>`}
       <button data-sq="om" title="Börja om">↺ Börja om</button>
       <button data-sq="mic" class="${igangMic?"aktiv":""}" title="Mikrofon på eller av">${igangMic?"🎤 Mic på":"🎤 Mic av"}</button>
       <button data-sq="ljud" title="Ljud på eller av">${d.ljud===false?"🔇":"🔊"}</button>`;
@@ -1622,6 +1690,7 @@ $("widgets").addEventListener("click",async e=>{const w=e.target.closest(".w");i
   const b=w.querySelector(".wb"),r=sqRun(o);
   const lageB=e.target.closest("[data-sqlage]");if(lageB){const l=["squishy","burk","safari"].includes(lageB.dataset.sqlage)?lageB.dataset.sqlage:"squishy";if(o.d.lage!==l){clearTimeout(r.safT);o.d.lage=l;r.igang=false;r.kvar=o.d.tid||60;r.hjul=false;r.safSpottad=false;if(l==="safari"&&!r.safDjur)r.safDjur=safSlumpa();spara();fyllSquishy(b,o);}return;}
   const snB=e.target.closest("[data-sqsnabb]");if(snB){const s=+snB.dataset.sqsnabb;sqSattTid(o,s);sqLjud("tick",o);fyllSquishy(b,o);return;}
+  const pdfB=e.target.closest("[data-sqpdf]");if(pdfB){const fig=sqTema(o).fig.find(x=>x.id===pdfB.dataset.sqpdf);if(fig)sqLaddaFargPdf(fig,pdfB);return;}
   const klB=e.target.closest("[data-sqklamm]");if(klB){klB.classList.remove("klamm");void klB.offsetWidth;klB.classList.add("klamm");sqLjud("klamm",o);return;}
   const B=e.target.closest("[data-sq]");if(!B)return;const k=B.dataset.sq;
   if(k==="hjul"){r.hjul=!r.hjul;fyllSquishy(b,o);}
@@ -1640,6 +1709,7 @@ $("widgets").addEventListener("click",async e=>{const w=e.target.closest(".w");i
   else if(k==="bminus"){sqBurkPlus(o,-1);}
   else if(k==="btom"){const mal=o.d.bmal||20,ant=o.d.bantal||0;if(ant<mal&&ant>0&&!confirm("Tömma burken?"))return;o.d.bantal=0;r.kvar=o.d.tid||60;r.igang=false;spara();fyllSquishy(b,o);}
   else if(k==="klamm"){const fb=b.querySelector(".sq-figbtn");if(fb){fb.classList.remove("klamm");void fb.offsetWidth;fb.classList.add("klamm");}sqLjud("klamm",o);}
+  else if(k==="farg"){if(r.fig)sqLaddaFargPdf(r.fig,B);}
   else if(k==="ljud"){o.d.ljud=o.d.ljud===false;spara();fyllSquishy(b,o);}
   else if(k==="mic"){if(MAT[o.id]){stoppaMatare(o.id);o.d.pa=false;spara();fyllSquishy(b,o);}else{const ok=await startaMatare(o);if(!ok)hjalpText("Ingen tillgång till mikrofonen. Tillåt den i webbläsaren och försök igen.");}}
   else if(k==="test"){o.d.vy="huvud";r.fas="vantar";fyllSquishy(b,o);sqOppna(o,true);}
