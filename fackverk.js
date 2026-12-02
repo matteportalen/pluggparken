@@ -6,18 +6,21 @@
    Kraften i varje balk läses ur lösaren och jämförs med materialets styrka: går den över brister balken.
    Enheter: meter, kilo, newton, sekunder. y pekar nedåt. Inget i motorn rör sidan, så den går att köra i node. */
 const MAT={
-  vag:{namn:"Väg",pris:20,kg:60,styrka:150e3,ea:1e8,max:3.2,farg:"#4A5263"},
-  tra:{namn:"Trä",pris:10,kg:20,styrka:100e3,ea:6e6,max:3.2,farg:"#C98B4E"},
-  stal:{namn:"Stål",pris:30,kg:45,styrka:420e3,ea:2.4e7,max:3.2,farg:"#8FA3B8"},
-  rep:{namn:"Rep",pris:8,kg:4,styrka:260e3,ea:8e6,max:5.2,farg:"#E9D8A6",rep:true}};
+  vag:{namn:"Väg",pris:20,kg:65,styrka:92e3,tryck:80e3,ea:7.5e6,max:3.2,farg:"#4A5263"},
+  tra:{namn:"Trä",pris:10,kg:20,styrka:120e3,tryck:102e3,ea:1.2e7,max:3.2,farg:"#C98B4E"},
+  stal:{namn:"Stål",pris:30,kg:45,styrka:460e3,tryck:420e3,ea:3.6e7,max:3.2,farg:"#8FA3B8"},
+  rep:{namn:"Stålvajer",pris:16,kg:6,styrka:340e3,tryck:0,ea:2e7,max:5.2,farg:"#7B8FA6",rep:true}};
 const GRAV=9.81,DT=1/60,SUB=16,FART=2.4;
 const kostnad=bal=>bal.reduce((s,b)=>s+Math.round(Math.hypot(b[2]-b[0],b[3]-b[1])*MAT[b[4]].pris),0);
 /* balkar: [[x1,y1,x2,y2,material], ...]; nivå: {gap,djup,ank:[[x,y],...]} */
 function nyVarld(niv,bal){const W={niv,p:[],b:[],seg:[],ford:null,t:0,brott:[],idx:new Map()};
   const led=(x,y)=>{const k=x+","+y;if(!W.idx.has(k)){W.idx.set(k,W.p.length);W.p.push({x,y,px:x,py:y,vx:0,vy:0,m:4,w:0,fast:false,x0:x,y0:y})}return W.idx.get(k)};
   niv.ank.forEach(a=>{W.p[led(a[0],a[1])].fast=true});
-  bal.forEach((q,n)=>{const M=MAT[q[4]],i=led(q[0],q[1]),j=led(q[2],q[3]),L=Math.hypot(q[2]-q[0],q[3]-q[1]);if(L<1e-6)return;
-    W.p[i].m+=M.kg*L/2;W.p[j].m+=M.kg*L/2;W.b.push({i,j,L,mat:q[4],al:L/M.ea,styrka:M.styrka,rep:!!M.rep,vag:q[4]==="vag",hel:true,T:0,acc:0,max:0,n})});
+  bal.forEach((q,n)=>{const M=MAT[q[4]],i=led(q[0],q[1]),j=led(q[2],q[3]),dx=q[2]-q[0],dy=q[3]-q[1],L=Math.hypot(dx,dy);if(L<1e-6)return;
+    W.p[i].m+=M.kg*L/2;W.p[j].m+=M.kg*L/2;
+    /* Långa smala balkar knäcks lättare i tryck; brant asfalt (väg som stöttepelare) tål mycket lite */
+    const kn=L>2.1?1/(1+.32*(L-2.1)*(L-2.1)):1,brant=q[4]==="vag"?Math.abs(dy)/L:0,vagP=brant>.35?Math.max(.25,1-(brant-.35)*1.15):1;
+    W.b.push({i,j,L,mat:q[4],al:L/M.ea,styrka:M.styrka*(brant>.35?vagP:1),styrkaT:(M.tryck!=null?M.tryck:M.styrka)*kn*vagP,rep:!!M.rep,vag:q[4]==="vag",hel:true,T:0,acc:0,max:0,n})});
   W.p.forEach(p=>{p.w=p.fast?0:1/p.m});
   W.seg=niv.gap!=null?[{ax:-9,ay:0,bx:0,by:0},{ax:niv.gap,ay:0,bx:niv.gap+9,by:0}]:[];return W}
 function narmast(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;let t=l2>0?((px-ax)*dx+(py-ay)*dy)/l2:0;t=t<0?0:t>1?1:t;return{t,x:ax+dx*t,y:ay+dy*t}}
@@ -36,8 +39,8 @@ function steg(W,damp){const h=DT/SUB,P=W.p,f=W.ford,hj=f?[f.a,f.b]:[],d=1-(damp|
           q.x+=q.w*lm*nx2;q.y+=q.w*lm*ny2;A2.x-=A2.w*wa*lm*nx2;A2.y-=A2.w*wa*lm*ny2;B2.x-=B2.w*wb*lm*nx2;B2.y-=B2.w*wb*lm*ny2;
           q.kont=true;let tx=B2.x-A2.x,ty=B2.y-A2.y;const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;if(tx<0){tx=-tx;ty=-ty}q.tx=tx;q.ty=ty}}}
     for(const p of P){if(!p.w)continue;p.vx=(p.x-p.px)/h;p.vy=(p.y-p.py)/h}
-    for(const q of hj){q.vx=(q.x-q.px)/h;q.vy=(q.y-q.py)/h;if(q.kont){const vt=q.vx*q.tx+q.vy*q.ty,dv=Math.max(-8*h,Math.min(8*h,FART-vt));q.vx+=dv*q.tx;q.vy+=dv*q.ty}}}
-  let varst=null;for(const b of W.b){if(!b.hel)continue;b.T+=(b.acc/SUB-b.T)*.35;const r=Math.abs(b.T)/b.styrka;if(r>b.max)b.max=r;if(r>1&&(!varst||r>varst.r))varst={b,r}}
+    for(const q of hj){q.vx=(q.x-q.px)/h;q.vy=(q.y-q.py)/h;if(q.kont){const vt=q.vx*q.tx+q.vy*q.ty,dv=Math.max(-5*h,Math.min(5*h,FART-vt));q.vx+=dv*q.tx;q.vy+=dv*q.ty}}}
+  let varst=null;for(const b of W.b){if(!b.hel)continue;b.T+=(b.acc/SUB-b.T)*.35;const lim=b.T<0?b.styrkaT:b.styrka,r=lim>0?Math.abs(b.T)/lim:0;if(r>b.max)b.max=r;if(r>1&&(!varst||r>varst.r))varst={b,r}}
   if(varst){varst.b.hel=false;W.brott.push({n:varst.b.n,t:W.t,T:varst.b.T,x:(P[varst.b.i].x+P[varst.b.j].x)/2,y:(P[varst.b.i].y+P[varst.b.j].y)/2})}
   if(f&&!f.klar&&!f.plums){if(f.a.x>W.niv.gap+.6&&f.a.kont)f.klar=true;else if(Math.max(f.a.y,f.b.y)>W.niv.djup-.1)f.plums=true}
   W.t+=DT}

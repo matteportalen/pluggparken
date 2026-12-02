@@ -33,3 +33,15 @@ Kalibrering (referenstorn → stjärnor, kostnad): Kikärtstornet stege 3 m → 
 ## 2026-11-24 – Tornverkstan: mer pengar
 
 Läraren frågade om vattentornen var lika generösa som Brobygget. Det var de inte (referenstornen tog 89–92 % av budgeten). Nya budgetar: Vattentornet 350 → 450, Höga vattentornet 900 → 1150, Blåsiga berget 500 → 650, Rekordtornet 600 → 700 kr. Ett torn helt i stål på Blåsiga berget (717 kr) ryms fortfarande inte. Testet gick igenom.
+
+## 2026-12-02 – Fysiköversyn (asfalt, knäckning, Stålvajer) och dinosaurie på alla 7 broar
+
+- **Materialfysik i `fackverk.js`:**
+  - Tidigare var väg (`ea: 1e8`, `styrka: 150 kN`) både styvare än stål och starkare än trä, så asfalt fungerade bättre än trä som stöttepelare.
+  - Ny ordning (Stål > Trä > Väg i både styvhet och styrka): `vag` (`92/80 kN`, `ea: 7.5e6`, `65 kg/m`), `tra` (`120/102 kN`, `ea: 1.2e7`, `20 kg/m`), `stal` (`460/420 kN`, `ea: 3.6e7`, `45 kg/m`), `rep` → **Stålvajer** (`16 kr/m`, `6 kg/m`, `340 kN` drag, `0` tryck, `ea: 2e7`, `max: 5.2 m`; intern nyckel `"rep"` bevarad för sparade bygg).
+  - **Knäckning i tryck:** balkar längre än `2,1 m` tappar tryckhållfasthet (`1 / (1 + 0,32·(L−2,1)²)`), så korta trianglar belönas.
+  - **Brant asfalt:** vägbalkar som dras brant (`|dy|/L > 0,35`) som stöttepelare tappar kraftigt i bärighet.
+  - Lugnare drivgrepp för fordon (`5·h` i stället för `8·h`).
+- **Stålvajer i både Brobygget och Tornverkstan:** texter, tips och stålvajergrafik (mörk stålkärna + silverstreck) uppdaterade i `brobygget/index.html` och `tornverkstan/index.html`.
+- **Dinosaurien (40 ton) möjlig på alla 7 broar:** budgetar justerade (500 / 1050 / 1300 / 1200 / 1900 / 2500 / 1800 kr) och verifierade med 40-tons dinosauriebroar inom budget på samtliga 7 nivåer (484 / 1000 / 1256 / 1112 / 1820 / 2454 / 1446 kr).
+- **Verifierat:** `node --check` på `fackverk.js` och båda sidorna, `skript/test-brobygget.cjs` (inkl. `trä > asfalt`-kontroll, 390/375/1024 px, skärmbilder granskade) och `skript/test-tornverkstan.cjs` (6/6 torn, noll konsolfel).
