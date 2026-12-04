@@ -53,25 +53,14 @@
         ui.dots[k] = d;
       }
     }
-    // VU-mätare i Mixern
-    const km = document.getElementById('kMaster');
-    if (km && km.parentElement && !ui.bars.ma) {
-      const mb = makeBar(true);
-      const wrap = document.createElement('div');
-      wrap.className = 'vu-wrap';
-      wrap.appendChild(mb.el);
-      km.parentElement.parentElement.appendChild(wrap);
-      ui.bars.ma = mb;
-    }
-    const mixMap = { dr: 'kMdr', me: 'kMme', lo: 'kMlo', pd: 'kMpd', sy: 'kMsy' };
-    for (const [k, id] of Object.entries(mixMap)) {
-      const kn = document.getElementById(id);
-      if (kn && kn.parentElement && !ui.bars[k]) {
-        const mb = makeBar(false);
-        kn.parentElement.appendChild(mb.el);
-        ui.bars[k] = mb;
+    // Lodräta VU-mätare i nya fader-mixern (.mx-vu[data-vu])
+    document.querySelectorAll('.mx-vu[data-vu]').forEach(el => {
+      const k = el.dataset.vu;
+      if (!ui.bars[k]) ui.bars[k] = [];
+      if (Array.isArray(ui.bars[k]) && !ui.bars[k].some(x => x.el === el)) {
+        ui.bars[k].push({ el, fill: el.querySelector('.mx-vufill'), peak: el.querySelector('.mx-vupeak'), vert: true });
       }
-    }
+    });
   }
 
   function ensureAnalysers(){
@@ -119,7 +108,12 @@
       // Nollställ mjukt om pausat
       for (const d of Object.values(ui.dots)) d.classList.remove('on');
       if (mixOpen) {
-        for (const b of Object.values(ui.bars)) { b.fill.style.width = '0%'; b.peak.style.left = '0%'; }
+        for (const list of Object.values(ui.bars)) {
+          (Array.isArray(list) ? list : [list]).forEach(b => {
+            if (b.vert) { b.fill.style.height = '0%'; b.peak.style.bottom = '0%'; }
+            else { b.fill.style.width = '0%'; b.peak.style.left = '0%'; }
+          });
+        }
       }
       return;
     }
@@ -140,10 +134,14 @@
 
     if (mixOpen) {
       for (const k of ['ma', 'dr', 'me', 'lo', 'pd', 'sy']) {
-        const b = ui.bars[k];
-        if (!b) continue;
-        b.fill.style.width = Math.round(lv[k] * 100) + '%';
-        b.peak.style.left = Math.min(97, Math.round((peaks[k] || 0) * 100)) + '%';
+        const list = ui.bars[k];
+        if (!list) continue;
+        const pct = Math.round(lv[k] * 100);
+        const pk = Math.min(97, Math.round((peaks[k] || 0) * 100));
+        (Array.isArray(list) ? list : [list]).forEach(b => {
+          if (b.vert) { b.fill.style.height = pct + '%'; b.peak.style.bottom = pk + '%'; }
+          else { b.fill.style.width = pct + '%'; b.peak.style.left = pk + '%'; }
+        });
       }
     }
   }

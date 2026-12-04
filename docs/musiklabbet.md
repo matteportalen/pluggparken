@@ -12,7 +12,9 @@ Kortet ligger i **Fler ämnen under 🎵 Musik** (flyttat från Extra 16 nov 202
 | `synt/ljud.js` | Syntens ljudmotorer och ljudbank (`PPSyntLjud`), inkl. Filtpiano, 808-bas, 8-bitars Chiptune, dynamiskt FM-anslag, Convolver-rumsklang och mättade trumkit. Kan skapas i både `AudioContext` och `OfflineAudioContext`. |
 | `synt/synt.js`, `synt/synt.css` | Syntmaskin SM-4: vy, klaviatur, pads, stegrad. Stilar börjar med `.sy-`. |
 | `synt/klipp.js` | Röstklipp: en loop delas i 4, 8 eller 16 delar och läggs på syntens pads (`PPSyntKlipp`). |
-| `synt/rulle.js`, `synt/rulle.css` | Pianorullens rutnät (`PPRulle.rutnat`) som syntens instrumentspår skrivs i, plus `rensaNoter`, `kortaAlla` och `franStrang` (skalsträngar från förslag, slump och låtgeneratorn). Stilar börjar med `.rl-`. |
+| `synt/rulle.js`, `synt/rulle.css` | Pianorullens rutnät (`PPRulle.rutnat`) med spöktoner (ghost notes), anslagsstyrka (velocity), högerklick-radera och duplicera, plus `rensaNoter`, `kortaAlla` och `franStrang`. Stilar börjar med `.rl-`. |
+| `synt/lat.js`, `synt/lat.css` | Flerspårs-tidslinjen i LÅT (`PPLat`): horisontell taktlinjal med del-markörer, separata rader (Trummor, Bas, Lead, Spår 3–4, Ackord, Pads, Loopar, Övergångar), Mute/Solo, klipp-miniatyrer och glidande playhead. Stilar börjar med `.pl-`. |
+| `synt/mixer.js`, `synt/mixer.css` | Fader-mixern (`PPMixer`): 7 färgkodade kanalremsor (Trummor, Bas, Lead, Ackord, Pads, Loopar, Master) med lodräta reglage, lodräta VU-mätare, Mute, Solo, direktknapp till Effekter och Master-EQ. Stilar börjar med `.mx-`. |
 | `synt/rostloop.js` | Röstloopens ljudbehandling (`PPRostloop`): tonhöjd med samma längd (`pitch`, används även av loopstationens TONHÖJD och RÖST), HACK, FRYS, GRIND, baklänges. Panelen ligger i `synt.js`. |
 | `synt/hand.js` | Styr med handen (`PPSyntHand`): 🖐 HAND i översta raden, fem lägen (effektplatta, theremin, ackordharpa, dirigent, loopmixer). Musiklabbet ger det den behöver via `MPTrummaskin.hand`. Modellen ligger i `lib/mediapipe/` (se `LICENS.txt` där). |
 | `synt/matare.js` | Nivåmätare (`PPMetrar`): VU-mätare i Mixern (huvudvolym + fem källor) och live aktivitetsprickar på flikarna. Kopplas bara till live `AudioContext`. |
@@ -81,4 +83,5 @@ Ljuden är bara mätta (nivå, tonhöjd, inga NaN), aldrig avlyssnade. Skriv all
 
 - Effekter på mikrofoningången avråddes (rundgång utan hörlurar).
 - Synten: fler röster eller lättläge, fler motorer. Egna moduler som fil bara bakom en "Utvecklare"-flik.
-- **LÅT-läge (nov 2026):** delar kan döpas om direkt genom att klicka på delnamnet och loopas enskilt med `🔁` per del.
+- **LÅT-läge (dec 2026):** flerspårs-tidslinje (`PPLat`, `S.arr` + `S.fxBar`, bakåtkompatibelt med `S.song`), separata mönster per spår (Trummor, Bas, Lead, Spår 3–4, Ackord, Pads, Loopar), övergångsblock (`🚀` Build-up, `↗` Filter öppnar, `↘` Filter stänger, `◿` Tona in, `◺` Tona ut — hörs både live och i mp3), Mute/Solo per spår, del-markörer ovanför taktlinjalen (döpa om + `🔁` per del) och växeln `MÖNSTER / LÅT` bredvid mönsterraden så låten kan spelas medan man redigerar i övriga flikar.
+- **Pianorulle, Trummaskin & Mixer (dec 2026):** Pianorullen har spöktoner (`👻`), anslagsstyrka (`▮ STYRKA`), högerklick-radera och takt-duplicering (`⧉`). Trummaskinen har snabbfyll per rad (`⚡`: Var 4:e, Var 2:a, Alla, Töm) och styrkeläge (`▮ STYRKA`). Mixern är ett faderbord med lodräta reglage, lodräta VU-mätare, separata BAS/LEAD-kanaler, M/S och effektknapp per kanal.
