@@ -20,7 +20,7 @@ const LANES_BAS=[
   {id:'pa',namn:'Pads',ikon:'🔲',col:'#ff6bb5',vy:'pads'}
 ];
 
-let host=null,el=null,fxVal='b',helpOpen=false,drag=null;
+let host=null,el=null,fxVal='b',helpOpen=false,drag=null,cachedLw=158,cachedCw=34;
 
 function ensureArr(S){
   if(S.arr)return S.arr;
@@ -240,6 +240,7 @@ function mount(container,h){
 
 function render(){
   if(!el||!host)return;
+  if(!el.hidden){const g=el.querySelector('#plGrid');if(g){const cs=getComputedStyle(g);cachedLw=parseFloat(cs.getPropertyValue('--lw'))||158;cachedCw=parseFloat(cs.getPropertyValue('--cw'))||34;}}
   const S=host.state(),len=host.songLen(),delLoop=host.delLoop(),delar=host.delarLista();
 
   // Del-markörer ovanför taktlinjalen
@@ -313,17 +314,14 @@ function render(){
 }
 
 function mark(barIx,step){
-  if(!el)return;
-  const ph=el.querySelector('#plPh'),grid=el.querySelector('#plGrid');
+  if(!el||el.hidden)return;
+  const ph=el.querySelector('#plPh');
   el.querySelectorAll('.pl-rnum.nu').forEach(x=>x.classList.remove('nu'));
   if(barIx<0||barIx==null){if(ph)ph.style.display='none';return;}
   const rn=el.querySelector(`.pl-rnum[data-bi="${barIx}"]`);
   if(rn)rn.classList.add('nu');
-  if(ph&&grid){
-    const cs=getComputedStyle(grid);
-    const lw=parseFloat(cs.getPropertyValue('--lw'))||136;
-    const cw=parseFloat(cs.getPropertyValue('--cw'))||36;
-    const x=lw+(barIx+(step||0)/16)*cw;
+  if(ph){
+    const x=cachedLw+(barIx+(step||0)/16)*cachedCw;
     ph.style.display='block';
     ph.style.transform=`translateX(${x}px)`;
   }
