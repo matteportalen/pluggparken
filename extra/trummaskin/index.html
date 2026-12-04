@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="synt/rulle.css">
 <link rel="stylesheet" href="synt/lat.css">
 <link rel="stylesheet" href="synt/mixer.css">
+<link rel="stylesheet" href="synt/ackord.css">
 <style>
 :root{--font:"Baloo 2","Trebuchet MS",system-ui,sans-serif;--r:#E5484D;--o:#F2780C;--y:#F2B707;--c:#F3EBD6;--ink:#ECE6D6;--dim:#8D8F98;--panel:#2A2C31;--panel2:#202226;--lcd:#FFB000}
 *{box-sizing:border-box}
@@ -502,6 +503,7 @@ html{scroll-padding-top:calc(var(--hh,52px) + var(--sh,120px) + 8px)}
 <script src="synt/rostloop.js"></script>
 <script src="synt/lat.js"></script>
 <script src="synt/mixer.js"></script>
+<script src="synt/ackord.js"></script>
 <script src="synt/klipp.js"></script>
 <script src="synt/hand.js"></script>
 <script src="synt/synt.js"></script>
@@ -626,29 +628,29 @@ const TONER=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 function eg(g,t,a,pk,d){const e=ctx.createGain();e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(pk,t+a);e.gain.exponentialRampToValueAtTime(.0001,Math.max(t+a+.02,d));e.connect(g);return e}
 function oc(type,f,t,end,dest,det){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(det)o.detune.value=det;o.connect(dest);o.start(t);o.stop(end+.03);return o}
 function lpf(f,q,dest,t,f1,t1){const b=ctx.createBiquadFilter();b.type="lowpass";b.frequency.setValueAtTime(f,t);if(f1)b.frequency.exponentialRampToValueAtTime(f1,t1);b.Q.value=q;b.connect(dest);return b}
-const ACKP=[["Pop: I–V–vi–IV",[[0,0],[7,0],[9,1],[5,0]],0],["Klassisk pop: vi–IV–I–V",[[9,1],[5,0],[0,0],[7,0]],0],["50-tal: I–vi–IV–V",[[0,0],[9,1],[5,0],[7,0]],0],["Hoppfull: I–IV–V–IV",[[0,0],[5,0],[7,0],[5,0]],0],["Lugn: I–IV–vi–V",[[0,0],[5,0],[9,1],[7,0]],0],["Sorgsen: i–VI–III–VII",[[0,1],[8,0],[3,0],[10,0]],1],["Filmisk: i–VII–VI–VII",[[0,1],[10,0],[8,0],[10,0]],1]];
-const ACKI=[[0,4,7],[0,3,7],[0,4,7,11],[0,3,7,10],[0,4,7,10],[0,5,7]],ACKQN=["","m","maj7","m7","7","sus4"],ACKQT=["dur","moll","maj7","moll 7","dominant 7","sus4"],ACKEG=ACKP.length;
+const ACKP=PPAckord.ACKP;
+const ACKI=PPAckord.ACKI,ACKQN=PPAckord.ACKQN,ACKQT=PPAckord.ACKQT,ACKEG=ACKP.length;
 const ackPr=a=>a.p===ACKEG?["Egna ackord",a.c||ACKP[0][1],0]:ACKP[a.p],ackNm=c=>TONER[(S.key+c[0])%12]+ACKQN[c[1]];let ackSel=-1;
 const ACKV=[["KEYS","keys"],["PAD","pad"],["SUPERSAW","ssaw"],["KLOCKA","bell"],["EL-PIANO","epiano"],["ORGEL","organ"],["STRÄNGAR","strings"],["PLUCK","gitarr"]];
 const ACKK=[["HÅLLNA",[0],15,0,[0]],["POP",[0,3,6,10,12],2.4,0,[0,6,10]],["SKANK",[2,6,10,14],1.4,0,[0,10]],["HARPA",[0,2,4,6,8,10,12,14],2,2,[0,4,8,12]],["ÅTTONDELAR",[0,2,4,6,8,10,12,14],1.6,0,[0,4,8,12]],["SYNKOP",[0,3,6,8,11,14],1.8,0,[0,3,8,11]],["BACKBEAT",[4,12],2.4,0,[0,8]],["ONE DROP",[8],3,0,[0,10]],["ARP NER",[0,2,4,6,8,10,12,14],2,3,[0,8]],["ARP 16",[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],1.3,4,[0,6,8,14]]];
 const arpI=(m,j,n)=>{if(m===2)return Math.min(n-1,[0,1,2,1][j%4]);if(m===3)return Math.min(n-1,[2,1,0,1][j%4]);const q=[];for(let i=0;i<n;i++)q.push(i);for(let i=n-2;i>0;i--)q.push(i);return q[j%q.length]};
-const ackNy=()=>({p:-1,v:1,k:1,b:true,vol:70,mute:false,bm:0,h:1});
+const ackNy=()=>({p:-1,v:4,k:1,b:true,vol:70,mute:false,bm:0,h:1,st:1});
 const ackH=a=>a.p===ACKEG&&a.h===2?2:1;
 const ackIdx=(a,bar,k)=>{const n=ackPr(a)[1].length,h=ackH(a);return(bar*h+(h===2&&k>=8?1:0))%n};
 const ackAt=(a,bar,k)=>ackPr(a)[1][ackIdx(a,bar,k)];
-const ACKROLL=[["R","3","5","7"],["R","3","5","7"],["R","3","5","7"],["R","3","5","7"],["R","3","5","7"],["R","4","5"]];
+const ACKROLL=PPAckord.ACKROLL;
 const BASSTIL=["ROT","ROT+KVINT","OKTAV","GÅENDE"];
 const ackLab=(i,h)=>h===2?"TAKT "+((i>>1)+1)+(i%2?"b":"a"):"TAKT "+(i+1);
 let ackBar=0;
 const ACKT={pad:1.7,ssaw:.8,epiano:.8,organ:.42,strings:.65,gitarr:.65};
 function ackNota(v,midi,t,dur,gm){if(!ctx||!master)return;const g=ctx.createGain();g.gain.value=Math.pow((S.ack.vol==null?70:S.ack.vol)/100,1.4)*.9*gm*(ACKT[v]||1);g.connect(rkIn("ak")||melBus||pg||master);MV[v](440*Math.pow(2,(midi-69)/12),t,Math.max(.06,dur),g)}
-function ackTick(k,t,bar){const a=S.ack;if(!a||a.p<0||a.mute||bar<0)return;const pr=ackPr(a);if(!pr)return;const ch=ackAt(a,bar,k),pc=(S.key+ch[0])%12,iv=ACKI[ch[1]],kk=ACKK[a.k%ACKK.length],sl=stegTid(k);
+function ackTick(k,t,bar){const a=S.ack;if(!a||a.p<0||a.mute||bar<0)return;const pr=ackPr(a);if(!pr)return;const ch=ackAt(a,bar,k),iv=ACKI[ch[1]]||ACKI[0],kk=ACKK[a.k%ACKK.length],sl=stegTid(k);
   if(a.b){const bm=a.bm|0,bn=c=>36+((S.key+c[0])%12);
     if(bm<=1){const bi=kk[4].indexOf(k);if(bi>=0){const nx=bi+1<kk[4].length?kk[4][bi+1]:16;ackNota("sub",bn(ch)+(bm===1&&bi%2===1?7:0),t,(nx-k)*sl*.9,1)}}
     else if(bm===2){if(k%2===0)ackNota("sub",bn(ch)+((k>>1)&1?12:0),t,1.6*sl,1)}
     else if(k%4===0){const j=k>>2,nx=ackAt(a,k+4>=16?bar+1:bar,(k+4)%16);let n=bn(ch);if(j===1)n+=iv[1];else if(j===2)n+=iv[2];else if(j===3){n=bn(nx)!==bn(ch)?Math.max(33,bn(nx)-1):bn(ch)+iv[1]}ackNota("sub",n,t,3.6*sl,1)}}
-  const j=kk[1].indexOf(k);if(j<0)return;const base=50+((pc-50)%12+12)%12,v=ACKV[a.v%ACKV.length][1],d=kk[2]*sl;
-  if(kk[3]>=2)ackNota(v,base+12+iv[arpI(kk[3],j,iv.length)],t,d,.7);else iv.forEach(x=>ackNota(v,base+x,t,d,1.5/iv.length))}
+  const j=kk[1].indexOf(k);if(j<0)return;const vo=PPAckord.voiceChord(S.key,ch,60),v=ACKV[a.v%ACKV.length][1],d=kk[2]*sl,st=PPAckord.STRUM_SEK[(a.st??1)%3];
+  if(kk[3]>=2)ackNota(v,vo[arpI(kk[3],j,vo.length)]+12,t,d,.7);else vo.forEach((m,mi)=>ackNota(v,m,t+mi*st,d,1.5/vo.length))}
 const MV={
  epiano:(f,t,d,g)=>{const dd=1.5,e=eg(g,t,.004,.7,t+dd),c=ctx.createOscillator(),m=ctx.createOscillator(),mg=ctx.createGain();c.frequency.setValueAtTime(f,t);m.frequency.setValueAtTime(f,t);mg.gain.setValueAtTime(f*1.7,t);mg.gain.exponentialRampToValueAtTime(f*.12,t+.7);m.connect(mg);mg.connect(c.frequency);c.connect(e);m.start(t);c.start(t);m.stop(t+dd+.05);c.stop(t+dd+.05);oc("sine",f*14,t,t+.12,eg(g,t,.002,.07,t+.1))},
  organ:(f,t,d,g)=>{const e=ctx.createGain();e.gain.setValueAtTime(.0001,t);e.gain.linearRampToValueAtTime(.42,t+.02);e.gain.setValueAtTime(.42,t+d);e.gain.linearRampToValueAtTime(.0001,t+d+.08);e.connect(g);[[.5,.4],[1,1],[2,.55],[3,.3],[4,.22]].forEach(([r,a])=>{const o=oc("sine",f*r,t,t+d+.1,e);const q=ctx.createGain();q.gain.value=a;o.disconnect();o.connect(q);q.connect(e)})},
@@ -973,17 +975,16 @@ function melRita(){const h=$("#melod");if(!h||!h.firstChild)return;
   h.querySelectorAll("#kitLas button").forEach(b=>b.classList.toggle("on",+b.dataset.las===(S.lock?1:0)));
   hlSig="";melHl(hlBar,hlK,true)}
 function ackBygg(){const h=$("#ackpan");
-  h.innerHTML=`<div class="ackhead"><b>ACKORD</b><div class="grupp"><select class="sel" id="selAck" aria-label="Ackordgång"><option value="-1">Av</option>${ACKP.map((q,i)=>`<option value="${i}">${q[0]}</option>`).join("")}<option value="${ACKEG}">✏️ Egna ackord</option></select><span class="l">Ackordgång</span></div><div class="grupp"><select class="sel" id="selAckK" aria-label="Komp">${ACKK.map((q,i)=>`<option value="${i}">${q[0]}</option>`).join("")}</select><span class="l">Komp</span></div><div class="grupp"><select class="sel" id="selAckV" aria-label="Klang">${ACKV.map((q,i)=>`<option value="${i}">${q[0]}</option>`).join("")}</select><span class="l">Klang</span></div><div class="grupp"><div class="kit"><button type="button" id="bAckB">BAS</button></div><span class="l">Bas</span></div><div class="grupp"><div style="display:flex;align-items:center;gap:10px"><div class="knob liten" id="kAck" role="slider" tabindex="0" aria-label="Volym ackord"><div class="kap"></div></div><div class="kit"><button type="button" id="bAckM" title="Tysta ackorden" aria-label="Tysta ackorden">M</button></div></div><span class="l">Volym</span></div><small>Välj en ackordgång, så spelar en bas och ett komp ett ackord per takt. Melodin ligger kvar. GLAD passar durgångarna och LUGN mollgångarna.</small></div><div class="ackrow2"><div class="grupp"><div class="ackn"><button type="button" id="bAckMin" aria-label="Ett ackord färre">−</button><b id="ackN">4</b><button type="button" id="bAckPlus" aria-label="Ett ackord till">＋</button></div><span class="l">Antal ackord</span></div><div class="grupp"><div class="kit" id="kitAckH" role="group" aria-label="Ackord per takt"><button type="button" data-h="1">1</button><button type="button" data-h="2">2</button></div><span class="l">Ackord per takt</span></div><div class="grupp"><div class="acktxt"><input id="ackTxt" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="C G Am F" aria-label="Skriv ackord, till exempel C G Am F"><button type="button" class="lilla" id="bAckTxt">LÄGG IN</button></div><span class="l">Skriv ackord</span></div><div class="grupp"><div class="kit" id="kitBm" role="group" aria-label="Basstil">${BASSTIL.map((n,i)=>`<button type="button" data-bm="${i}">${n}</button>`).join("")}</div><span class="l">Basstil</span></div></div><div class="ackrad" id="ackrad"></div><div class="ackedit" id="ackedit" hidden><b id="ackedT">TAKT 1</b><select class="sel" id="selAckRot" aria-label="Grundton">${TONER.map((n,i)=>`<option value="${i}">${n}</option>`).join("")}</select><select class="sel" id="selAckKv" aria-label="Sort">${ACKQT.map((n,i)=>`<option value="${i}">${n}</option>`).join("")}</select><button type="button" class="lilla" id="bAckKlar">KLAR</button></div>`;
+  PPAckord.mount(h,{
+    state:()=>S,ACKV,ACKK,BASSTIL,ackPr,ackH,ackNm,ackLab,ackSel:()=>ackSel,
+    changed:visa,ackPrev,toast,
+    playPreviewChord:ch=>{startaLjud();if(!ctx)return;const vo=PPAckord.voiceChord(S.key,ch,60),v=ACKV[S.ack.v%ACKV.length][1],t=ctx.currentTime+.02,st=PPAckord.STRUM_SEK[(S.ack.st??1)%3];vo.forEach((m,mi)=>ackNota(v,m,t+mi*st,.95,1.5/vo.length));if(S.ack.b)ackNota("sub",36+((S.key+ch[0])%12),t,.85,1)},
+    setChordAt:(idx,ch)=>{ackEgen(true);S.ack.c[idx]=ch.slice();visa();ackPrev(idx)}
+  });
   kn.ack=knob($("#kAck"),{min:0,max:100,reset:70,val:()=>S.ack.vol,set:v=>{S.ack.vol=v}})}
-function ackRita(){const h=$("#ackpan");if(!h||!h.firstChild)return;const a=S.ack;$("#selAck").value=a.p;
-  $("#selAckK").value=a.k;$("#selAckV").value=a.v;$("#bAckB").classList.toggle("on",!!a.b);$("#bAckM").classList.toggle("on",!!a.mute);
-  const r=$("#ackrad"),pr=a.p>=0?ackPr(a):null;r.style.opacity=pr?1:.6;
-  const hh=ackH(a);r.innerHTML=pr?pr[1].map((c,i)=>`<button type="button" data-i="${i}" class="${i===ackSel?"val":""}" title="Tryck för att byta ackord"><small>${ackLab(i,hh)}</small>${ackNm(c)}</button>`).join(""):[0,1,2,3].map(i=>`<button type="button" data-i="${i}" title="Tryck för att välja ackord"><small>TAKT ${i+1}</small>–</button>`).join("");
-  const ed=$("#ackedit");ed.hidden=ackSel<0;if(ackSel>=0){const c=pr?pr[1][ackSel]:[0,0];$("#ackedT").textContent="TAKT "+(ackSel+1);$("#selAckRot").value=(S.key+c[0])%12;$("#selAckKv").value=c[1]}
-  $("#ackN").textContent=pr?pr[1].length:"–";$("#kitAckH").querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.h===hh));$("#kitBm").querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.bm===(a.bm|0)));const ti=$("#ackTxt");if(ti&&document.activeElement!==ti)ti.value=pr?pr[1].map(ackNm).join(" "):"";
-  kn.ack&&kn.ack()}
+function ackRita(){PPAckord.render();kn.ack&&kn.ack()}
 function ackMark(bar,k){const a=S.ack;const ix=bar>=0&&a.p>=0?ackIdx(a,bar,k||0):-1;document.querySelectorAll("#ackrad [data-i]").forEach(e=>e.classList.toggle("nu",+e.dataset.i===ix))}
-function ackPrev(i){startaLjud();if(!ctx||spelar||S.ack.p<0||S.ack.mute)return;const pr=ackPr(S.ack),ch=pr[1][i||0],pc=(S.key+ch[0])%12,base=50+((pc-50)%12+12)%12,v=ACKV[S.ack.v][1],t=ctx.currentTime+.03;ACKI[ch[1]].forEach(x=>ackNota(v,base+x,t,.9,1.5/ACKI[ch[1]].length));if(S.ack.b)ackNota("sub",36+((pc-36)%12+12)%12,t,.8,1)}
+function ackPrev(i){startaLjud();if(!ctx||spelar||S.ack.p<0||S.ack.mute)return;const pr=ackPr(S.ack),ch=pr[1][i||0],vo=PPAckord.voiceChord(S.key,ch,60),v=ACKV[S.ack.v%ACKV.length][1],t=ctx.currentTime+.02,st=PPAckord.STRUM_SEK[(S.ack.st??1)%3];vo.forEach((m,mi)=>ackNota(v,m,t+mi*st,.95,1.5/vo.length));if(S.ack.b)ackNota("sub",36+((S.key+ch[0])%12),t,.85,1)}
 let hlBar=-1,hlK=0,hlSig="";
 function melHl(bar,k,tyst){hlBar=bar;hlK=k||0;const h=$("#melod");if(!h||!h.firstChild)return;const a=S.ack;let ch=null,ix=-1;
   if(a.p>=0){const pr=ackPr(a);ix=bar>=0?ackIdx(a,bar,k||0):(ackSel>=0&&ackSel<pr[1].length?ackSel:0);ch=pr[1][ix]}
@@ -1021,7 +1022,7 @@ function vikInit(){let st={};try{st=JSON.parse(localStorage.getItem("pluggparken
       a.onfinish=a.oncancel=()=>{c.style.overflow="";delete c.dataset.upptagen;if(v)c.classList.add("vik")}};plats(c,b)};
   mk("#spar","trummorna",(c,b)=>c.querySelector(".spartit").appendChild(b));
   mk("#melod","melodin",(c,b)=>c.querySelector(".melhead").appendChild(b));
-  mk("#ackpan","ackorden",(c,b)=>c.querySelector(".ackhead").appendChild(b));
+  mk("#ackpan","ackorden",(c,b)=>c.querySelector(".ak-top").appendChild(b));
   mk("#padwrap","padsen",(c,b)=>c.querySelector(".padlab").appendChild(b));
 }
 function init(){
@@ -1296,7 +1297,7 @@ function rkStang(){if(!RKOPEN)return;RKOPEN=false;const h=$("#rackpan"),bd=$("#r
   setTimeout(()=>{if(!RKOPEN)h.hidden=true},300);if(RKFOK&&document.contains(RKFOK)){try{RKFOK.focus({preventScroll:true})}catch(e){}}RKFOK=null}
 function rackTal(){document.querySelectorAll("[data-rkopen]").forEach(b=>{const k=b.dataset.rkopen,n=(S.rack&&S.rack[k]?S.rack[k]:[]).filter(x=>x&&x.on).length,i=b.querySelector("i");if(i)i.textContent=n||"";b.classList.toggle("har",n>0);b.setAttribute("aria-expanded",RKOPEN&&RKV===k);b.setAttribute("aria-label","Effekter på "+RKN[k].toLowerCase()+(n?", "+n+" på":""))})}
 function rackKnappar(){const mk=(sel,k,efter)=>{const c=document.querySelector(sel);if(!c||c.querySelector("[data-rkopen]"))return;const b=document.createElement("button");b.type="button";b.className="rkbtn";b.dataset.rkopen=k;b.innerHTML="🎛 EFFEKTER <i></i>";if(efter&&c.querySelector(efter))c.querySelector(efter).after(b);else c.appendChild(b)};
-  mk("#spar .spartit","tr","b");mk("#ackpan .ackhead","ak");mk("#padwrap .padlab","pa");rackTal()}
+  mk("#spar .spartit","tr","b");mk("#ackpan .ak-top","ak");mk("#padwrap .padlab","pa");rackTal()}
 function rackRita(){rackTal();if(!RKOPEN)return;const t=$("#rktabs"),sl=$("#rkslots"),pk=$("#rkpick");if(!t||!sl||!S.rack)return;$("#rkT").textContent="EFFEKTER · "+RKN[RKV];
   t.innerHTML=RKK.map(k=>{const n=S.rack[k].filter(s=>s&&s.on).length;return '<button type="button" role="tab" data-rkv="'+k+'" aria-selected="'+(k===RKV)+'" class="'+(k===RKV?"on":"")+'">'+RKN[k]+(n?' <i>'+n+'</i>':'')+'</button>'}).join("");
   sl.innerHTML="";const a=S.rack[RKV];
@@ -1555,25 +1556,74 @@ $("#monster").addEventListener("click",e=>{const b=e.target.closest("button");if
   if(kopLage){kopLage=false;$("#bKop").classList.remove("on");if(p!==S.cur){S.pat[p]=S.t.map(t=>t.s);S.spat[p]=S.smp.slice();if(S.synth)S.synth.tracks.forEach(t=>{t.patterns[p]=t.patterns[S.cur].slice();if(t.notes)t.notes[p]=JSON.parse(JSON.stringify(t.notes[S.cur]));if(t.plain)t.plain[p]=t.plain[S.cur];if(t.gates)t.gates[p]=t.gates[S.cur].slice()});toast("Kopierade "+MONAM[S.cur]+" till "+MONAM[p])}visa();return}
   monsterVal(p)});
 $("#bKop").onclick=()=>{kopLage=!kopLage;$("#bKop").classList.toggle("on",kopLage);if(kopLage)toast("Tryck på mönstret du vill kopiera till")};
-const LATSTIL=["Pop","Ballad","Pop-rock","Dans-pop","Sorgsen pop"];
+const LATGENRER=[
+  {id:"EDM",namn:"⚡ EDM",bpm:128,swing:0,pump:48,scale:0,ackP:[0,1,10],ackV:2,ackK:5,basS:"djupbas",leadS:"massing",
+    dr:["x...x...x...x...","....x.......x...","....x.......x...","..x...x...x...x.","..x...x...x...x.","................","................","................"],
+    bas:["0___0___0___0___","0_0_2_0_4_0_2_0_"],lead:["4_2_4_7___6_4_2_","7_.6.4_.2.4_.6_7"],fxIntro:"o",fxOut:"u"},
+  {id:"Techno",namn:"🔊 Techno",bpm:132,swing:0,pump:35,scale:1,ackP:[6,9],ackV:2,ackK:8,basS:"djupbas",leadS:"varm-puls",
+    dr:["x...x...x...x...","................","....x.......x...","xxxxxxxxxxxxxxxx","..x...x...x...x.","..x.......x.....","x..x..x...x..x..","................"],
+    bas:["0.0.0_0.0.2.0.3.","0.0.4.0.0.0.3.2."],lead:["0_..0_2_3_..2_0_","0.2.3.4.3.2.0.2."],fxIntro:"o",fxOut:"c"},
+  {id:"Trap",namn:"🔥 Trap",bpm:140,swing:6,pump:15,scale:1,ackP:[5,6,9],ackV:1,ackK:0,basS:"bas808",leadS:"glasdroppar",
+    dr:["x.....x...x.....","........x.......","........x.......","x.x.x.xxx.x.xxxx","..............x.","................","............x...","................"],
+    bas:["0_____0___3_____","0_____0_2_4___3_"],lead:["4_..2_..0___2_3_","7_..6_..4_..2_3_"],fxIntro:"o",fxOut:"u"},
+  {id:"Lo-fi",namn:"☕ Lo-fi",bpm:78,swing:28,pump:12,scale:0,ackP:[7,8],ackV:4,ackK:0,basS:"djupbas",leadS:"filtpiano",
+    dr:["x......x..x.....","....x.......x...","................","x.x.x.x.x.x.x.x.","................","................","..x.......x.....","................"],
+    bas:["0_______4___2___","0_____2_4_____2_"],lead:["4___2___0___2_4_","7___6___4___2_4_"],fxIntro:".",fxOut:"u"},
+  {id:"House",namn:"🪩 House",bpm:124,swing:10,pump:38,scale:0,ackP:[0,4,8],ackV:4,ackK:5,basS:"djupbas",leadS:"elpiano",
+    dr:["x...x...x...x...","................","....x.......x...","x.x.x.x.x.x.x.x.","..x...x...x...x.","..............x.","...x..x....x..x.","................"],
+    bas:["0..0..2.0..0..4.","0_.0_.2_0_.4_.2_"],lead:["4_..2_4_5___4_2_","4.4.5.4.2.__.2.4"],fxIntro:"o",fxOut:"u"},
+  {id:"Synthwave",namn:"🌆 Synthwave",bpm:108,swing:0,pump:28,scale:1,ackP:[9,5,6],ackV:2,ackK:4,basS:"djupbas",leadS:"varm-puls",
+    dr:["x...x...x...x...","....x.......x...","....x.......x...","x.x.x.x.x.x.x.x.","..............x.","............x.x.","................","................"],
+    bas:["0.0.0.0.0.0.0.0.","0.0.0.0.2.2.3.3."],lead:["4___7___6___4___","7_6_4_2_4___7___"],fxIntro:"o",fxOut:"u"},
+  {id:"Reggaeton",namn:"🌴 Reggaeton",bpm:96,swing:0,pump:10,scale:1,ackP:[5,9,0],ackV:7,ackK:1,basS:"bas808",leadS:"pizzicato",
+    dr:["x...x...x...x...","...x..x....x..x.","...x..x....x..x.","x.x.x.x.x.x.x.x.","................","................","..x...x...x...x.","................"],
+    bas:["0__0__2_0__0__3_","0__3__2_0__4__3_"],lead:["4_.2_.0_4_.2_.3_","7_.4_.2_4_.6_.4_"],fxIntro:".",fxOut:"u"},
+  {id:"Spelmusik",namn:"👾 Spelmusik",bpm:136,swing:0,pump:0,scale:0,ackP:[0,11,3],ackV:0,ackK:3,basS:"chiptune",leadS:"chiptune",
+    dr:["x...x...x...x...","....x.......x...","................","x.x.x.x.x.x.x.x.","..x...x...x...x.","............x.x.","................","................"],
+    bas:["0.4.0.4.2.5.2.5.","0.2.4.2.0.4.2.4."],lead:["4.5.7.5.4.2.4.7.","7.9.7.5.4.5.7.4."],fxIntro:".",fxOut:"."},
+  {id:"Pop",namn:"✨ Pop",bpm:114,swing:0,pump:18,scale:0,ackP:[0,1,11],ackV:4,ackK:1,basS:"djupbas",leadS:"elpiano",
+    dr:["x.....x.x.......","....x.......x...","....x.......x...","x.x.x.x.x.x.x.x.","..............x.","................","................","................"],
+    bas:["0_____0_2___4___","0___0_2_0___4___"],lead:["4___2___4_______","4_2_4_7___6_4_2_"],fxIntro:".",fxOut:"u"},
+  {id:"Ballad",namn:"🌙 Ballad",bpm:76,swing:0,pump:0,scale:0,ackP:[4,10,5],ackV:6,ackK:0,basS:"djupbas",leadS:"filtpiano",
+    dr:["x.......x.......","....x.......x...","................","x...x...x...x...","................","................","................","................"],
+    bas:["0_______4_______","0_______2_______"],lead:["4_______2___0___","7___6___4_______"],fxIntro:".",fxOut:"u"}
+];
 const rnd=a=>a[Math.floor(Math.random()*a.length)],TOM16=".".repeat(16);
-const HOOK={vers:["4___2___4_______","2_.2_.4_.....7__","4_..2_..4_..5_..","2___4___5___4_2_"],ref:["4_2_4_7___6_4_2_","7_.6.4_.2.4_.6_7","4.4.5.4.2.__.2.4","6_4_6_7_9___7_6_"],bryg:["7___________4___","4___________2___"]};
-function gorLat(val){const nm=val==="slump"?rnd(LATSTIL):val,i=MALLAR.findIndex(m=>m[0]===nm);if(i<0)return;stopp();mall(i);
-  const base=S.t.map(t=>t.s),hatK=base[3].includes("x")?base[3].split("").map((c,k)=>k%4===0?c:".").join(""):"x...x...x...x...";
-  const A=base.map((x,j)=>j===3?hatK:TOM16),B=base.map((x,j)=>j===0||j===1||j===3?x:TOM16),C=base.slice(),D=base.map((x,j)=>j===0?"x...............":j===2?"....x.......x...":TOM16);
-    S.pat[0]=A;S.pat[1]=B;S.pat[2]=C;S.pat[3]=D;{const ld=S.synth.tracks[1],bs=S.synth.tracks[0];ld.len=1;ld.mute=false;bs.len=1;bs.mute=false;[null,rnd(HOOK.vers),rnd(HOOK.ref),rnd(HOOK.bryg)].forEach((h,p)=>{ld.notes[p]=h?tillSynt(1,h):[]});[0,1,2,3].forEach(p=>{bs.notes[p]=tillSynt(0,p===2?"0___0_2_0___4___":"0_______0___2___")})}
+function sattSyntLjud(tr,id){if(!tr||!window.PPSyntLjud)return;const s=PPSyntLjud.sounds.find(x=>x.id===id);if(!s)return;tr.module=s.module;tr.preset=s.preset||0;tr.soundId=s.id;tr.params={...s.params}}
+function gorLat(val){
+  const g=val==="slump"?rnd(LATGENRER):(LATGENRER.find(x=>x.id===val)||LATGENRER[0]);
+  stopp();delLoop=null;
+  const lk=harLoopar();
+  if(!lk)S.bpm=g.bpm;
+  S.swing=g.swing;S.pump=g.pump;S.scale=g.scale;S.key=rnd([0,2,5,7,9]);
+  const base=g.dr;
+  const hatK=base[3].includes("x")?base[3].split("").map((c,k)=>k%4===0?c:".").join(""):"x...x...x...x...";
+  const A=base.map((x,j)=>j===3?hatK:(j===0&&g.id==="Techno"?"x...x...x...x...":TOM16));
+  const B=base.map((x,j)=>j===0||j===1||j===2||j===3?x:TOM16);
+  const C=base.slice();
+  const D=base.map((x,j)=>j===0?"x...............":j===2?"....x.......x...":TOM16);
+  S.pat[0]=A;S.pat[1]=B;S.pat[2]=C;S.pat[3]=D;
+  if(S.synth){
+    const bs=S.synth.tracks[0],ld=S.synth.tracks[1];
+    sattSyntLjud(bs,g.basS);sattSyntLjud(ld,g.leadS);
+    bs.oct=-1;ld.oct=0;bs.len=1;ld.len=1;bs.mute=false;ld.mute=false;
+    [0,1,2,3].forEach(p=>{bs.notes[p]=tillSynt(0,p===2?g.bas[1]:g.bas[0])});
+    ld.notes[0]=[];ld.notes[1]=tillSynt(1,g.lead[0]);ld.notes[2]=tillSynt(1,g.lead[1]);ld.notes[3]=tillSynt(1,"4___________2___");
+  }
   for(let q=0;q<4;q++)S.spat[q]=Array(16).fill(null);
-  S.cur=0;S.t.forEach((t,j)=>t.s=S.pat[0][j]);S.smp=S.spat[0].slice();
-  const form=[[0,4,0],[1,8,1],[2,8,2],[3,4,3],[2,8,2]];S.song=Array(32).fill(-1);S.del=[];
+  S.cur=0;S.t.forEach((t,j)=>{t.s=S.pat[0][j];t.mute=false});S.smp=S.spat[0].slice();
+  const form=[[0,4,0,"Intro"],[1,8,1,"Vers"],[2,8,2,"Refräng"],[3,4,3,"Brygga"],[2,8,2,"Refräng"]];
+  S.song=Array(32).fill(-1);S.del=[];
   S.arr={dr:Array(32).fill(-1),s0:Array(32).fill(-1),s1:Array(32).fill(-1),s2:Array(32).fill(-1),s3:Array(32).fill(-1),ak:Array(32).fill(-1),pa:Array(32).fill(-1)};
-  let b=0;form.forEach(([pt,n,dl])=>{for(let q=0;q<n;q++){const bi=b+q;S.song[bi]=pt;S.arr.dr[bi]=pt;S.arr.ak[bi]=0;if(dl>=1&&dl!==3)S.arr.s0[bi]=pt;if(dl>=1)S.arr.s1[bi]=pt}S.del.push([b,n,dl]);b+=n});
-  S.bld=".".repeat(32).split("");S.bld[22]="x";S.bld[23]="x";S.bld=S.bld.join("");S.fxBar=".".repeat(32);
+  let b=0;form.forEach(([pt,n,dl,lbl])=>{for(let q=0;q<n;q++){const bi=b+q;S.song[bi]=pt;S.arr.dr[bi]=pt;S.arr.ak[bi]=0;if(dl>=1&&dl!==3)S.arr.s0[bi]=pt;if(dl>=1)S.arr.s1[bi]=pt}S.del.push([b,n,dl,lbl]);b+=n});
+  S.bld=".".repeat(32).split("");S.bld[22]="x";S.bld[23]="x";S.bld=S.bld.join("");
+  const fx=".".repeat(32).split("");if(g.fxIntro&&g.fxIntro!==".")fx[0]=g.fxIntro;if(g.fxOut&&g.fxOut!==".")fx[31]=g.fxOut;S.fxBar=fx.join("");
   S.songOn=true;userSongOn=true;S.loop=true;
-  const minor=S.scale===1;S.ack.p=rnd(minor?[5,6]:[0,1,2,3,4]);S.ack.v=rnd([0,1,4,5,6]);S.ack.mute=false;S.ack.b=true;
-  S.namn="Egen låt";
-  visa();krok("Din låt är klar: "+nm+", "+ACKP[S.ack.p][0].split(":")[0].toLowerCase()+". Tryck START!")}
+  S.ack.p=rnd(g.ackP);S.ack.v=g.ackV;S.ack.k=g.ackK;S.ack.mute=false;S.ack.b=true;S.ack.st=1;
+  S.namn=g.id+"-låt";
+  visa();toast("Skapade "+g.namn+" ("+S.bpm+" BPM) · Tryck START!");krok("Din "+g.id+"-låt är klar! Tryck START eller byt delar i tidslinjen.")}
 function latBind(){
-  LATSTIL.forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;$("#selLatStil").appendChild(o)});
+  LATGENRER.forEach(g=>{const o=document.createElement("option");o.value=g.id;o.textContent=g.namn;$("#selLatStil").appendChild(o)});
   $("#bDubbla").onclick=()=>{const n=songLen();if(!n){toast("Lägg in några takter först");return}if(n*2>32){toast("Låten blir för lång, högst 32 takter");return}
     for(let i=0;i<n;i++){S.song[n+i]=S.song[i];S.bld=S.bld.slice(0,n+i)+S.bld[i]+S.bld.slice(n+i+1);if(S.fxBar)S.fxBar=S.fxBar.slice(0,n+i)+S.fxBar[i]+S.fxBar.slice(n+i+1);if(S.arr)Object.values(S.arr).forEach(r=>{r[n+i]=r[i]});S.lsong=S.lsong.map(r=>r.slice(0,n+i)+r[i]+r.slice(n+i+1))}
     const kopia=m=>{Object.keys(m).forEach(k=>{if(+k<16*n)m[+k+16*n]=m[k]})};kopia(S.autoS.pump);S.autoS.echo.forEach(kopia);S.autoS.filt.forEach(kopia);visa();toast("Låten är dubblad: "+(n*2)+" takter")};
