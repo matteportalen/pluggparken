@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="synt/lat.css">
 <link rel="stylesheet" href="synt/mixer.css">
 <link rel="stylesheet" href="synt/ackord.css">
+<link rel="stylesheet" href="synt/studio.css">
 <style>
 :root{--font:"Baloo 2","Trebuchet MS",system-ui,sans-serif;--r:#E5484D;--o:#F2780C;--y:#F2B707;--c:#F3EBD6;--ink:#ECE6D6;--dim:#8D8F98;--panel:#2A2C31;--panel2:#202226;--lcd:#FFB000}
 *{box-sizing:border-box}
@@ -429,7 +430,19 @@ html{scroll-padding-top:calc(var(--hh,52px) + var(--sh,120px) + 8px)}
 <div class="maskin" id="maskin">
   <div class="topp">
     <div class="logga"><b>MUSIK<i>LABBET</i></b><small>PLUGGPARKEN · DIN MUSIKSTUDIO</small></div>
-    <span class="namn" id="namnLcd" hidden>Tomt</span>
+    <div class="topp-mid">
+      <button type="button" class="projnamn" id="bProjNamn" title="Tryck för att byta namn på din låt">✏️ <span id="namnLcd">Tomt</span></button>
+      <div class="taktlcd" id="taktLcd" title="Aktuell takt och slag"><small>TAKT</small><b id="taktVal">01 · 1</b></div>
+    </div>
+    <div class="topp-act">
+      <button type="button" class="qsbtn" id="bSnabb" aria-expanded="false" title="Starta snabbt från en genre (EDM, Techno, Trap, Lo-fi…) eller börja tomt">✨ SNABBSTART</button>
+      <button type="button" class="qsico" id="bTopSpara" title="Spara i listan i webbläsaren">💾</button>
+      <button type="button" class="qsico" id="bTopMp3" title="Ladda ner låten som mp3">⬇ MP3</button>
+    </div>
+  </div>
+  <div class="qspan" id="snabbMeny" hidden>
+    <div class="qspan-head"><span>✨ VÄLJ EN START – SKAPAR EN HEL FLERSPÅRSLÅT MED RÄTT TEMPO OCH LJUD</span><button type="button" class="rkx" id="bSnabbX" aria-label="Stäng snabbstart" style="width:26px;height:26px;font-size:.82rem">✕</button></div>
+    <div class="qspan-grid" id="snabbGrid"></div>
   </div>
   <div class="styr" id="styr">
     <div class="trans">
@@ -984,11 +997,11 @@ function tick(){if(!ctx)return;while(nasta<ctx.currentTime+.12){const k=steg%16;
     if(pd){S.t.forEach((t,i)=>{if(pd[i][k]==="x")spela(i,nasta,drumVelOf(i,k))});if(pd[0][k]==="x"&&!S.t[0].mute)pumpDuck(nasta)}else if(!bs&&S.pump>0&&S.t[0].s[k]==="x"&&!S.t[0].mute)pumpDuck(nasta);const sdd=bs?null:(barSd===undefined?S.smp:barSd);if(sdd&&sdd[k]&&!S.smpMute)padSpela(sdd[k].i,nasta,sdd[k].p,sdd[k].r);
     if(!bs){if(barAk)ackTick(k,nasta,ackBar);const syPat=S.songOn&&barIx>=0?(ti=>ti<PPSynt.PADSTART?lanePat('s'+ti,barIx):lanePat('pa',barIx)):S.cur;PPSynt.tick(ctx,synBus,k,nasta,syPat,stegTid(k),ackBar)}kö.push([nasta,k,barIx,ackBar]);steg++;nasta+=stegTid(k)}}
 function ritaLed(){if(!spelar){return}const nu=ctx.currentTime;let akt=null;while(kö.length&&kö[0][0]<=nu){akt=kö.shift()}
-  if(akt){const k=akt[1];PPSynt.mark(k,akt[3]);latMark(akt[2],k);ackMark(akt[3],k);melHl(akt[3],k);smpMark(k);document.querySelectorAll("#leds i").forEach((e,j)=>e.classList.toggle("nu",j===k));document.querySelectorAll(".steg button.nu").forEach(b=>b.classList.remove("nu"));document.querySelectorAll(".rad").forEach(r=>{r.querySelectorAll(".steg button")[k].classList.add("nu")})}
+  if(akt){const k=akt[1],tv=$("#taktVal");if(tv){const b=(akt[2]>=0?akt[2]:akt[3])+1,sl=(k>>2)+1;tv.textContent=String(b).padStart(2,"0")+" · "+sl}PPSynt.mark(k,akt[3]);latMark(akt[2],k);ackMark(akt[3],k);melHl(akt[3],k);smpMark(k);document.querySelectorAll("#leds i").forEach((e,j)=>e.classList.toggle("nu",j===k));document.querySelectorAll(".steg button.nu").forEach(b=>b.classList.remove("nu"));document.querySelectorAll(".rad").forEach(r=>{r.querySelectorAll(".steg button")[k].classList.add("nu")})}
   requestAnimationFrame(ritaLed)}
 let nasta0=0;
 function start(rakna,medLoopar=true){startaLjud();if(!ctx||spelar||renderar)return;spelar=true;steg=0;nasta=ctx.currentTime+.06;nasta0=nasta;kö=[];if(medLoopar)lpStarta(nasta);if(rakna){const bt=60/S.bpm;for(let q=0;q<4;q++)klick(nasta+q*bt,q===0)}tick();timer=setInterval(tick,25);requestAnimationFrame(ritaLed);$("#bStart").classList.add("p")}
-function stopp(){PPSynt.allOff();PPSynt.mark(-1);bldAvbryt();fxReset();const pb=$("#bPaus");if(ctx&&ctx.state==="suspended"&&pb){ctx.resume();pb.textContent="⏸ PAUSA";pb.classList.remove("on");pb.setAttribute("aria-pressed","false")}if(!spelar){return}spelar=false;lpStoppa();if(recLive){recLive=false;$("#bRec").classList.remove("p");$("#bRec").setAttribute("aria-pressed","false")}PPSynt.recordUI();hist=[];clearInterval(timer);kö=[];latMark(-1);melHl(-1,0);smpMark(-1);ackMark(-1);document.querySelectorAll("#leds i").forEach(e=>e.classList.remove("nu"));document.querySelectorAll(".steg button.nu").forEach(b=>b.classList.remove("nu"));$("#bStart").classList.remove("p")}
+function stopp(){PPSynt.allOff();PPSynt.mark(-1);bldAvbryt();fxReset();const tv=$("#taktVal");if(tv)tv.textContent="01 · 1";const pb=$("#bPaus");if(ctx&&ctx.state==="suspended"&&pb){ctx.resume();pb.textContent="⏸ PAUSA";pb.classList.remove("on");pb.setAttribute("aria-pressed","false")}if(!spelar){return}spelar=false;lpStoppa();if(recLive){recLive=false;$("#bRec").classList.remove("p");$("#bRec").setAttribute("aria-pressed","false")}PPSynt.recordUI();hist=[];clearInterval(timer);kö=[];latMark(-1);melHl(-1,0);smpMark(-1);ackMark(-1);document.querySelectorAll("#leds i").forEach(e=>e.classList.remove("nu"));document.querySelectorAll(".steg button.nu").forEach(b=>b.classList.remove("nu"));$("#bStart").classList.remove("p")}
 function slag(i){startaLjud();if(!ctx)return;if(!(recLive&&suddLage))spela(i,ctx.currentTime+.005,1,true);if(recLive)lagg(i);const p=document.querySelector(`.pad[data-i="${i}"]`);if(p){p.classList.add("slag");setTimeout(()=>p.classList.remove("slag"),110)}}
 const songLen=()=>{let n=0;S.song.forEach((x,i)=>{if(x>=0)n=i+1});if(S.arr)Object.values(S.arr).forEach(r=>r.forEach((x,i)=>{if(x>=0&&i+1>n)n=i+1}));if(S.bld)for(let i=0;i<32;i++)if(S.bld[i]==="x"&&i+1>n)n=i+1;if(S.fxBar)for(let i=0;i<32;i++)if(S.fxBar[i]!=="."&&i+1>n)n=i+1;return n};
 const monsterData=p=>p===S.cur?S.t.map(t=>t.s):S.pat[p];
@@ -1019,7 +1032,8 @@ function latRita(){const m=$("#monster");if(!m||!m.children.length)return;
   [...m.children].forEach((b,p)=>{b.classList.toggle("on",p===S.cur);const d=monsterData(p);let h="";d.forEach((s,i)=>{for(let k=0;k<16;k++)if(s[k]==="x")h+='<rect x="'+k*2+'" y="'+i*2+'" width="1.6" height="1.6"/>'});[0,1].map(i=>S.synth.tracks[i].notes[p]||[]).forEach((t,i)=>{const ks=new Set(t.filter(q=>q[0]<16).map(q=>q[0]));ks.forEach(k=>{h+='<rect x="'+k*2+'" y="'+(17+i*2)+'" width="1.6" height="1.6"/>'})});b.querySelector("svg").setAttribute("viewBox","0 0 32 21");b.querySelector("svg").innerHTML=h});
   PPLat.render()}
 function melBygg(){const h=$("#melod");
-  h.innerHTML=`<div class="melhead"><b>TONART</b><div class="grupp"><select class="sel" id="selTon" aria-label="Tonart">${TONER.map((n,i)=>`<option value="${i}">${n}</option>`).join("")}</select><span class="l">Tonart</span></div><div class="grupp"><div class="kit" id="kitSkala" role="group" aria-label="Skala">${SCALER.map((q,i)=>`<button type="button" data-s="${i}">${q[0]}</button>`).join("")}</div><span class="l">Skala</span></div><div class="grupp"><div class="kit" id="kitSnap" role="group" aria-label="Snappa till ackord">${["AV","MJUK","HÅRD"].map((n,i)=>`<button type="button" data-sn="${i}" title="${["Spela tonerna som du lagt dem","Tonerna på de tunga slagen flyttas till närmaste ackordton","Alla toner flyttas till närmaste ackordton"][i]}">${n}</button>`).join("")}</div><span class="l">Snappa till ackord</span></div><div class="grupp"><div class="kit" id="kitLas" role="group" aria-label="Bara skalans toner"><button type="button" data-las="1">PÅ</button><button type="button" data-las="0">AV</button></div><span class="l">Bara skalan</span></div><span class="melch" id="melch"></span><small>Gäller alla instrument. Byter du tonart flyttas tonerna med. Med Bara skalan syns bara skalans toner i rullen, så det inte kan låta fel. Ackordets toner lyser i rullen (R rot, 3 ters, 5 kvint).</small></div>`}
+  h.innerHTML=`<div class="melhead"><b>TONART</b><div class="grupp"><select class="sel" id="selTon" aria-label="Tonart">${TONER.map((n,i)=>`<option value="${i}">${n}</option>`).join("")}</select></div><div class="grupp"><div class="kit" id="kitSkala" role="group" aria-label="Skala">${SCALER.map((q,i)=>`<button type="button" data-s="${i}">${q[0]}</button>`).join("")}</div></div><div class="grupp"><span class="l">Snappa</span><div class="kit" id="kitSnap" role="group" aria-label="Snappa till ackord">${["AV","MJUK","HÅRD"].map((n,i)=>`<button type="button" data-sn="${i}" title="${["Spela tonerna som du lagt dem","Tonerna på de tunga slagen flyttas till närmaste ackordton","Alla toner flyttas till närmaste ackordton"][i]}">${n}</button>`).join("")}</div></div><div class="grupp"><span class="l">Skalan</span><div class="kit" id="kitLas" role="group" aria-label="Bara skalans toner"><button type="button" data-las="1">PÅ</button><button type="button" data-las="0">AV</button></div></div><span class="melch" id="melch"></span><button type="button" class="melhelpbtn" id="bMelHelp" aria-expanded="false" title="Om tonart och skala">i</button></div><div class="melhelpbox" id="melHelpBox" hidden>Gäller alla instrument. Byter du tonart flyttas tonerna med. Med Skalan PÅ syns bara skalans toner i rullen, så det inte kan låta fel. Ackordets toner lyser i rullen (R rot, 3 ters, 5 kvint).</div>`;
+  h.querySelector("#bMelHelp").onclick=e=>{const box=h.querySelector("#melHelpBox"),on=box.hidden;box.hidden=!on;e.currentTarget.classList.toggle("on",on);e.currentTarget.setAttribute("aria-expanded",on)}}
 let rlCh=null;
 function melRita(){const h=$("#melod");if(!h||!h.firstChild)return;
   $("#selTon").value=S.key;h.querySelectorAll("#kitSkala button").forEach(b=>b.classList.toggle("on",+b.dataset.s===S.scale));h.querySelectorAll("#kitSnap button").forEach(b=>b.classList.toggle("on",+b.dataset.sn===(S.snap|0)));
@@ -1091,6 +1105,17 @@ function init(){
   window.PPMixer&&PPMixer.mount($("#mxHost"),{state:()=>S,setMaster,mixSatt,changed:visa,openRack:(k,op)=>rkOppna(k,op),toast});
   $("#kitPatSong").addEventListener("click",e=>{const b=e.target.closest("[data-ps]");if(!b)return;const on=+b.dataset.ps===1;S.songOn=on;userSongOn=on;visa();if(on&&!songLen())toast("Låten är tom – måla block i LÅT-fliken först")});
   $("#bDelaMer").onclick=()=>$("#bDela").click();
+  $("#bTopSpara").onclick=()=>$("#bSpara").click();
+  $("#bTopMp3").onclick=exportMp3;
+  $("#bProjNamn").onclick=()=>{const ny=prompt("Vad ska din låt heta?",S.namn&&S.namn!=="Tomt"?S.namn:"Min låt");if(ny&&ny.trim()){S.namn=ny.trim().slice(0,22);visa()}};
+  {const sm=$("#snabbMeny"),bs=$("#bSnabb"),sg=$("#snabbGrid");
+    sg.innerHTML=LATGENRER.map(g=>`<button type="button" data-qs="${g.id}">${g.namn}</button>`).join("")+'<button type="button" class="scratch" data-qs="tom">🧹 Börja tomt</button>';
+    const close=()=>{sm.hidden=true;bs.setAttribute("aria-expanded","false")};
+    bs.onclick=()=>{sm.hidden=!sm.hidden;bs.setAttribute("aria-expanded",!sm.hidden)};
+    $("#bSnabbX").onclick=close;
+    sg.onclick=e=>{const b=e.target.closest("[data-qs]");if(!b)return;close();
+      if(b.dataset.qs==="tom"){stopp();const o=tomt();S=o;userSongOn=false;visa();toast("Nytt tomt projekt – kör igång!");return}
+      gorLat(b.dataset.qs);valjVy("lat")}}
   latBygg();melBygg();ackBygg();rackBygg();visa();minnenRita();lpBygg();lastSnap=snapS();histKnappar();vikInit();rackKnappar();
 }
 
