@@ -486,3 +486,9 @@ Läraren: svårt att scrolla på mobil när sidan är full av knappar. Mätt med
   - Klickbara ackord-pads i tonarten med kryddknappar (`Ren / maj7 / 7 / sus4 / add9`), ackordkort med romerska siffror och miniklaviatur, `🎹 LÄGG I PIANORULLE` (skriver in ackorden på valt instrumentspår och tystar ackord-kompet) samt `🎹 ACKORD`-stämpel direkt i pianorullens huvud.
   - `✨ GÖR EN LÅT` utökad till 10 genrer (EDM, Techno, Trap, Lo-fi, House, Synthwave, Reggaeton, Spelmusik, Pop, Ballad) med egna BPM, trumrytmer, syntljud (`bas808`, `filtpiano`, `chiptune`, `massing` m.fl.) och flerspårs-arrangemang med övergångsblock.
   - Verifierat med `node --check`, Playwright-test för alla genrer, ackord-pads, `🎹 LÄGG I PIANORULLE`, pianorulle-stämpel, `OfflineAudioContext`-export, mobil (390×844 utan sidscroll), samt `test-musiklabbet-flikar.cjs` och `test-synt.cjs` (0 fel). Inte lyssnat på med riktiga öron.
+
+- **Trum- och baslyft (`index.html`, dec 2026):**
+  - Ny `kick()`-motor för alla 9 bastrummor (`b808`, `bpunch`, `blong`, `k909`, `khard`, `kdry`, `k808d`, `klofi`, `kakust`): snabb 32–55 ms pitch-snärt, mjuk analog mättnad (1025-punkters `WaveShaper` med exakt nollpunkt så tyst läge har `mutedRms: 0`) och kort transient-klick.
+  - Ny `drumFxBygg(c)` i både live och `OfflineAudioContext`: låg-/snärt-EQ, mättnad, trum-kompressor (`PUNCH`, förval 45 %) och kort 0,38 s stereorum (`RUM`, förval 28 %, bara på spår 1–7, aldrig bastrumman).
+  - Stereobredd per trumspår (`DRUM_PAN`) och lätt ±2,5 % filtervariation i `ns()`. Reglagen `PUNCH` och `RUM` i `.spartit`.
+  - Mätt i `OfflineAudioContext`: alla 9 bastrummor 0,90–0,998 topp (inga NaN, ingen klippning), verifierad stereoskillnad och `mutedRms: 0` i `test-synt.cjs`. Inte lyssnat på med riktiga öron.

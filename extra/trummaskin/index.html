@@ -415,6 +415,9 @@ html{scroll-padding-top:calc(var(--hh,52px) + var(--sh,120px) + 8px)}
 #spar.vel-on .steg button.p .vb{display:block}
 .spartit .velbtn{margin-left:8px;padding:3px 9px;border-radius:7px;background:#262933;border:1px solid rgba(255,255,255,.15);color:#cfd6e6;font-size:.7rem;font-weight:800}
 .spartit .velbtn.on{background:#ffd24d;color:#111;border-color:#ffd24d}
+.spartit .dfx{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:.66rem;font-weight:800;color:#9da5b8;letter-spacing:.05em}
+.spartit .dfx input[type="range"]{width:58px;accent-color:#ff7b47;cursor:pointer}
+@media(max-width:640px){.spartit{flex-wrap:wrap;gap:6px}.spartit .dfx input[type="range"]{width:48px}}
 </style>
 </head>
 <body>
@@ -517,13 +520,36 @@ const $=s=>document.querySelector(s);
 const SK=["#E5484D","#F2780C","#F2B707","#F3EBD6","#4cc3ff","#7fe08a","#c58bff","#ff7bd0"];
 /* ---------- ljudmotor ---------- */
 let RK=null;const rkIn=k=>RK&&RK[k]?RK[k].inn:null;
-let drumBus=null,melBus=null,loopBus=null,synBus=null,pdBus=null,plFx=null,plFxI=null,eqL=null,eqH=null,fxF=null,fxG=null,padIn=null,padFxn=null,ctx=null,master=null,comp=null,pg=null,bf=null,mg=null,muteAll=false,brus=null,SAMP=null,SAMPMETA=[];
+let drumBus=null,drumFx=null,melBus=null,loopBus=null,synBus=null,pdBus=null,plFx=null,plFxI=null,eqL=null,eqH=null,fxF=null,fxG=null,padIn=null,padFxn=null,ctx=null,master=null,comp=null,pg=null,bf=null,mg=null,muteAll=false,brus=null,SAMP=null,SAMPMETA=[];
+function drumRumIR(c){if(c._drir)return c._drir;const sr=c.sampleRate,len=Math.round(sr*.38),b=c.createBuffer(2,len,sr);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++){const u=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-u,2.8)*(i<sr*.012?.55:1)}}return c._drir=b}
+function drumFxBygg(c){
+  const inn=c.createGain(),rumIn=c.createGain(),ut=c.createGain();
+  const lo=c.createBiquadFilter();lo.type="lowshelf";lo.frequency.value=95;lo.gain.value=2.5;
+  const hi=c.createBiquadFilter();hi.type="highshelf";hi.frequency.value=4800;hi.gain.value=1.5;
+  const drv=c.createGain(),ws=c.createWaveShaper(),post=c.createGain();
+  const cv=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1;cv[i]=Math.tanh(x*1.8)/Math.tanh(1.8)}ws.curve=cv;
+  const dc=c.createDynamicsCompressor();dc.threshold.value=-16;dc.ratio.value=3.5;dc.attack.value=.006;dc.release.value=.11;
+  inn.connect(lo);lo.connect(hi);hi.connect(drv);drv.connect(ws);ws.connect(post);post.connect(dc);dc.connect(ut);
+  // Kort studiorum (bara spår 1–7, aldrig bastrumman)
+  const rhp=c.createBiquadFilter();rhp.type="highpass";rhp.frequency.value=260;
+  const rlp=c.createBiquadFilter();rlp.type="lowpass";rlp.frequency.value=6500;
+  const conv=c.createConvolver();conv.buffer=drumRumIR(c);
+  const rg=c.createGain();rg.gain.value=.25;
+  rumIn.connect(rhp);rhp.connect(rlp);rlp.connect(conv);conv.connect(rg);rg.connect(ut);
+  return{inn,rumIn,ut,set(punch,rum){
+    const p=Math.max(0,Math.min(100,punch==null?45:punch))/100;
+    const r=Math.max(0,Math.min(100,rum==null?28:rum))/100;
+    lo.gain.value=p*4.5;hi.gain.value=p*2.6;drv.gain.value=1+p*1.15;post.gain.value=1/(1+p*.42);
+    rg.gain.value=r*.68;
+  }};
+}
 function startaLjud(){if(ctx){if(ctx.state==="suspended")ctx.resume();return}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();
   master=ctx.createGain();comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=5;comp.attack.value=.003;comp.release.value=.2;
   bf=ctx.createBiquadFilter();bf.type="highpass";bf.frequency.value=10;bf.Q.value=.7;eqL=ctx.createBiquadFilter();eqL.type="lowshelf";eqL.frequency.value=140;eqH=ctx.createBiquadFilter();eqH.type="highshelf";eqH.frequency.value=5500;
   fxF=ctx.createBiquadFilter();fxF.type="lowpass";fxF.frequency.value=22000;fxF.Q.value=1.4;fxG=ctx.createGain();fxG.gain.value=1;
-  master.connect(eqL);eqL.connect(eqH);eqH.connect(bf);bf.connect(fxF);fxF.connect(fxG);fxG.connect(comp);pg=ctx.createGain();pg.connect(master);melBus=ctx.createGain();melBus.connect(pg);drumBus=ctx.createGain();drumBus.connect(master);loopBus=ctx.createGain();loopBus.connect(master);synBus=ctx.createGain();pdBus=ctx.createGain();plFx=plattaBygg(ctx);plFxI=plattaBygg(ctx);RK=rackerNya(ctx);rackKoppla(RK);padFxn=fxBygg(PFX,ctx,RK.pa.inn);padIn=padFxn.inn;rackSyncAll();crushLaddaMod(ctx).then(()=>{if(RK&&ctx.crushmod)rackSyncAll()});mixSatt();mg=ctx.createGain();comp.connect(mg);mg.connect(ctx.destination);setMaster();setMute();
+  master.connect(eqL);eqL.connect(eqH);eqH.connect(bf);bf.connect(fxF);fxF.connect(fxG);fxG.connect(comp);pg=ctx.createGain();pg.connect(master);melBus=ctx.createGain();melBus.connect(pg);drumBus=ctx.createGain();drumFx=drumFxBygg(ctx);drumFx.ut.connect(drumBus);drumBus.connect(master);loopBus=ctx.createGain();loopBus.connect(master);synBus=ctx.createGain();pdBus=ctx.createGain();plFx=plattaBygg(ctx);plFxI=plattaBygg(ctx);RK=rackerNya(ctx);rackKoppla(RK);padFxn=fxBygg(PFX,ctx,RK.pa.inn);padIn=padFxn.inn;rackSyncAll();crushLaddaMod(ctx).then(()=>{if(RK&&ctx.crushmod)rackSyncAll()});mixSatt();mg=ctx.createGain();comp.connect(mg);mg.connect(ctx.destination);setMaster();setMute();
   const n=ctx.sampleRate*1.2;brus=ctx.createBuffer(1,n,ctx.sampleRate);const d=brus.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
   hamtaSampel();padLadda()}
 function hamtaSampel(){if(SAMP||!ctx||hamtaSampel.p)return;hamtaSampel.p=1;
@@ -533,13 +559,20 @@ function hamtaSampel(){if(SAMP||!ctx||hamtaSampel.p)return;hamtaSampel.p=1;
 function setMute(){if(mg)mg.gain.setTargetAtTime(muteAll?0:.85,ctx.currentTime,.012)}
 let handVol=1; /* DIRIGENT (synt/hand.js): bara live, aldrig i exporten och aldrig sparad */
 function setMaster(){if(!master)return;const v=Math.pow(S.master/100,1.6)*1.1;if(typeof OfflineAudioContext!=="undefined"&&ctx instanceof OfflineAudioContext){master.gain.value=v;return}master.gain.setTargetAtTime(v*handVol,ctx.currentTime,.04)}
-function ns(t,dur,fr,q,type,g,dest){const s=ctx.createBufferSource();s.buffer=brus;s.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const e=ctx.createGain();e.gain.setValueAtTime(g,t);e.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(f);f.connect(e);e.connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
-function osc(t,type,f0,f1,dur,g,dest,lp){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur*.6);const e=ctx.createGain();e.gain.setValueAtTime(g,t);e.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(e);e.connect(dest);o.start(t);o.stop(t+dur+.05)}
+function ns(t,dur,fr,q,type,g,dest){const s=ctx.createBufferSource();s.buffer=brus;s.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fr*(.975+Math.random()*.05);f.Q.value=q;const e=ctx.createGain();e.gain.setValueAtTime(g,t);e.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(f);f.connect(e);e.connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
+function osc(t,type,f0,f1,dur,g,dest,dropS){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+(dropS||dur*.6));const e=ctx.createGain();e.gain.setValueAtTime(g,t);e.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(e);e.connect(dest);o.start(t);o.stop(t+dur+.05)}
+/* Kick-fysik (dec 2026): snabb 35–55 ms pitch-snärt + varm mättnad för tydlig bas även i små högtalare */
+function kick(t,f0,f1,dropS,dur,drive,clickG,d){
+  const dest=drive>1?shaper(d,drive):d;
+  osc(t,"sine",f0,f1,dur,.72,dest,dropS);
+  osc(t,"triangle",f0*.55,f1*1.02,Math.min(dur*.45,.18),.18,dest,dropS*.85);
+  if(clickG>0)ns(t,.009,2800,.9,"bandpass",clickG*.6,dest);
+}
 const SYN={
-  b808:(t,d)=>{osc(t,"sine",160,42,.62,1,d);osc(t,"sine",62,40,.5,.5,d)},
-  bpunch:(t,d)=>{osc(t,"sine",210,52,.28,1,d);ns(t,.018,3000,.7,"highpass",.5,d)},
-  blong:(t,d)=>{osc(t,"sine",120,36,1,1,d)},
-  snare:(t,d)=>{ns(t,.2,1900,.8,"bandpass",.8,d);ns(t,.12,6000,.5,"highpass",.3,d);osc(t,"triangle",210,150,.11,.6,d)},
+  b808:(t,d)=>{kick(t,210,44,.045,.68,2.1,.28,d)},
+  bpunch:(t,d)=>{kick(t,290,50,.034,.32,2.2,.55,d)},
+  blong:(t,d)=>{kick(t,175,38,.055,1.05,1.9,.2,d)},
+  snare:(t,d)=>{ns(t,.22,2000,.75,"bandpass",.88,d);ns(t,.13,6500,.5,"highpass",.36,d);osc(t,"triangle",235,148,.12,.72,d,.038)},
   rim:(t,d)=>{osc(t,"square",820,780,.035,.35,d);ns(t,.03,3500,1,"bandpass",.5,d)},
   clap:(t,d)=>{[0,.011,.022].forEach(x=>ns(t+x,.03,1500,1.2,"bandpass",1.7,d));ns(t+.03,.2,1250,.9,"bandpass",1.2,d)},
   hatc:(t,d)=>{ns(t,.05,8200,.7,"highpass",.45,d)},
@@ -550,19 +583,19 @@ const SYN={
   cow:(t,d)=>{[540,800].forEach(f=>osc(t,"square",f,0,.28,.3,d))},
   zap:(t,d)=>{osc(t,"sawtooth",1800,90,.22,.35,d)},
   blip:(t,d)=>{osc(t,"square",880,0,.07,.25,d);osc(t+.07,"square",1320,0,.1,.22,d)},
-  k909:(t,d)=>{osc(t,"sine",190,46,.34,1,d);ns(t,.012,4000,.8,"highpass",.5,d)},
-  khard:(t,d)=>{osc(t,"sine",240,40,.42,1,d);osc(t,"triangle",130,45,.2,.5,d);ns(t,.02,2500,.8,"highpass",.7,d)},
-  sn909:(t,d)=>{ns(t,.16,2000,.9,"bandpass",.85,d);ns(t,.1,7000,.5,"highpass",.3,d);osc(t,"triangle",200,150,.09,.55,d)},
+  k909:(t,d)=>{kick(t,280,47,.038,.36,2.4,.52,d)},
+  khard:(t,d)=>{kick(t,340,42,.032,.44,3.1,.68,d)},
+  sn909:(t,d)=>{ns(t,.18,2100,.85,"bandpass",.9,d);ns(t,.11,7200,.5,"highpass",.35,d);osc(t,"triangle",220,145,.1,.65,d,.035)},
   ehat:(t,d)=>{ns(t,.03,10500,.8,"highpass",.4,d);osc(t,"square",7300,7300,.02,.06,d)},
   eperc:(t,d)=>{osc(t,"sine",1300,420,.07,.55,d);ns(t,.01,4000,1,"bandpass",.25,d)},
   ride:(t,d)=>{ns(t,.4,6500,.9,"highpass",.3,d);osc(t,"square",5400,5400,.18,.05,d)},
   riser:(t,d)=>{osc(t,"sawtooth",120,2600,1.3,.22,d);ns(t,1.3,5000,.6,"highpass",.25,d)},
   impact:(t,d)=>{osc(t,"sine",95,28,1,1,d);ns(t,.7,700,.7,"lowpass",.7,d)},
   /* ---- fler trumljud (okt 2026) ---- */
-  kdry:(t,d)=>{osc(t,"sine",135,52,.22,1,d);ns(t,.008,3500,.7,"highpass",.5,d)},
-  k808d:(t,d)=>{const w=shaper(d,2.2);osc(t,"sine",125,36,1.15,1,w);osc(t,"sine",62,36,.9,.35,w)},
-  klofi:(t,d)=>{const f=lowp(d,950);osc(t,"sine",96,50,.3,1,f);osc(t,"triangle",190,100,.1,.3,f)},
-  kakust:(t,d)=>{osc(t,"sine",92,55,.32,.95,d);ns(t,.14,220,.8,"lowpass",.55,d);ns(t,.012,2600,1,"bandpass",.6,d)},
+  kdry:(t,d)=>{kick(t,220,54,.032,.24,1.8,.45,d)},
+  k808d:(t,d)=>{kick(t,185,37,.05,1.15,2.6,.22,d)},
+  klofi:(t,d)=>{const g=ctx.createGain();g.gain.value=.82;g.connect(d);const f=lowp(g,1100);kick(t,155,50,.045,.32,1.9,.18,f)},
+  kakust:(t,d)=>{kick(t,195,54,.038,.34,1.7,.52,d);ns(t,.11,220,.8,"lowpass",.42,d)},
   sdry:(t,d)=>{ns(t,.11,2400,.9,"bandpass",.9,d);ns(t,.07,6500,.6,"highpass",.3,d);osc(t,"triangle",190,140,.08,.7,d)},
   slofi:(t,d)=>{const f=lowp(d,4200);ns(t,.2,3200,.7,"lowpass",.7,f);osc(t,"sine",170,130,.14,.8,f)},
   srim:(t,d)=>{osc(t,"square",1700,0,.012,.45,d);osc(t,"sine",450,400,.06,.85,d);ns(t,.02,3000,1,"bandpass",.6,d)},
@@ -595,7 +628,7 @@ const SYN={
   zap2:(t,d)=>{osc(t,"sawtooth",3000,200,.15,.4,d)},
   klick2:(t,d)=>{osc(t,"square",1500,0,.012,.4,d);ns(t,.01,4000,1,"highpass",.4,d)}
 };
-function shaper(d,k){const w=ctx.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(x*k)/Math.tanh(k)}w.curve=c;const g=ctx.createGain();g.gain.value=1;g.connect(w);w.connect(d);return g}
+function shaper(d,k){const w=ctx.createWaveShaper(),c=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1;c[i]=Math.tanh(x*k)/Math.tanh(k)}w.curve=c;const g=ctx.createGain();g.gain.value=1;g.connect(w);w.connect(d);return g}
 function lowp(d,fr,f1,t1){const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=fr;f.Q.value=.7;f.connect(d);return f}
 function metal(t,dur,g,d){const hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=7000;hp.Q.value=.8;hp.connect(d);[205.3,304.4,369.6,522.7,540,800].forEach(f=>osc(t,"square",f*2,0,dur,g*.55,hp))}
 function sweep(t,dur,f0,f1,q,g,d){const s=ctx.createBufferSource();s.buffer=brus;s.loop=true;const f=ctx.createBiquadFilter();f.type="bandpass";f.Q.value=q*2;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);const e=ctx.createGain();e.gain.setValueAtTime(.0008,t);e.gain.exponentialRampToValueAtTime(g,t+dur*.4);e.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(f);f.connect(e);e.connect(d);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
@@ -619,8 +652,12 @@ function kitSpela(kit,ix,t,vol){const ut=rkIn("tr")||drumBus||master;let m=KITM.
   if(!e||e.ut!==ut){if(e)try{e.a.stang()}catch(_){}e={ut,a:PPSyntLjud.create(ctx,{ut,module:"slagverk",params:{...PPSyntLjud.trumkit[kit],vol:100},bpm:S.bpm,limit:16})};m[kit]=e}
   e.a.noteOn(48+ix,Math.max(0,Math.min(1.5,vol))*KITTRIM,t,.3)}
 function roster(i){const sp=SPAR[i],r=sp.syn.map(([n,f])=>({n,f,s:null}));if(SAMP)SAMPMETA.forEach((m,k)=>{if(sp.grp.includes(m.k))r.push({n:"♪ "+m.n.toUpperCase(),f:null,s:k})});return r}
+const DRUM_PAN=[0,0,.12,-.22,.24,-.18,.28,-.12];
 function spela(i,t,vel,force){if(!ctx)return;const tr=S.t[i];if(tr.mute&&!force)return;const v=roster(i),r=v[tr.v%v.length]||v[0];
-  const g=ctx.createGain();g.gain.value=(tr.vol/100)*(vel||1)*(TRIM[r.f]||1);g.connect(rkIn("tr")||drumBus||master);
+  const g=ctx.createGain();g.gain.value=(tr.vol/100)*(vel||1)*(TRIM[r.f]||1);
+  const ut=rkIn("tr")||(drumFx?drumFx.inn:drumBus)||master;
+  if(DRUM_PAN[i]&&ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=DRUM_PAN[i];g.connect(pn);pn.connect(ut);if(i>0&&drumFx)pn.connect(drumFx.rumIn)}
+  else{g.connect(ut);if(i>0&&drumFx)g.connect(drumFx.rumIn)}
   if(r.s!=null&&SAMP){const b=ctx.createBufferSource();b.buffer=SAMP[r.s];b.connect(g);b.start(t)}else if(r.f&&r.f.startsWith("kit:")){g.disconnect();const q=r.f.split(":");kitSpela(+q[1],+q[2],t,g.gain.value)}else{SYN[r.f](t,g)}}
 /* ---------- melodispår: bas och lead i låsta skalor ---------- */
 const SCALER=[["GLAD",[0,2,4,7,9,12,14,16]],["LUGN",[0,3,5,7,10,12,15,17]],["MYSTISK",[0,2,3,7,8,12,14,15]]];
@@ -686,7 +723,9 @@ function mixSatt(){const M=S.mix||{},so=S.solo||null;
   if(drumBus)drumBus.gain.value=(M.mDr||(so&&so!=='dr'))?0:mixV(M.dr??80);
   if(melBus)melBus.gain.value=(S.ack?.mute||(so&&so!=='ak'))?0:mixV(M.me??80);
   if(loopBus)loopBus.gain.value=(M.mLo||(so&&so!=='lo'&&!so.startsWith('l')))?0:mixV(M.lo??80);
-  if(eqL)eqL.gain.value=(M.eb||0)/100*12;if(eqH)eqH.gain.value=(M.eh||0)/100*10}
+  if(eqL)eqL.gain.value=(M.eb||0)/100*12;if(eqH)eqH.gain.value=(M.eh||0)/100*10;
+  if(drumFx)drumFx.set(M.dPunch??45,M.dRum??28);
+  const rp=$("#rDrumPunch"),rr=$("#rDrumRum");if(rp)rp.value=M.dPunch??45;if(rr)rr.value=M.dRum??28}
 function fxGet(bi){if(S.bld&&S.bld[bi]==="x")return "b";return(S.fxBar&&S.fxBar[bi])||"."}
 function fxSet(bi,k){if(!S.fxBar||S.fxBar.length<32)S.fxBar=".".repeat(32);const a=S.fxBar.split(""),b=S.bld.split("");if(k==="b"){b[bi]="x";a[bi]=".";}else{b[bi]=".";a[bi]=k;}S.bld=b.join("");S.fxBar=a.join("")}
 function fxApplyBar(bi,t,dur,fn,gn){if(!fn||!gn)return;const k=bi>=0?fxGet(bi):".";
@@ -1010,8 +1049,10 @@ function latMark(ix,k){window.PPLat&&PPLat.mark(ix,k)}
 function laddaS(s){S=s;if(ctx)pad2Behov();steg=0;visa();krok("")}
 /* ---------- bygg sidan ---------- */
 function vikInit(){let st={};try{st=JSON.parse(localStorage.getItem("pluggparken-trummaskin-vik")||"{}")||{}}catch(e){st={}}
-  const sp=$("#spar");if(sp&&!sp.querySelector(".spartit")){const h=document.createElement("div");h.className="spartit";h.innerHTML='<b>TRUMMOR</b><button type="button" class="velbtn" id="bDrumVel" aria-pressed="false" title="Justera anslagsstyrka per steg (klicka på ett tänt steg för att växla styrka)">▮ STYRKA</button>';sp.prepend(h);
-    h.querySelector("#bDrumVel").onclick=e=>{drumVelMode=!drumVelMode;e.currentTarget.classList.toggle("on",drumVelMode);e.currentTarget.setAttribute("aria-pressed",drumVelMode);sp.classList.toggle("vel-on",drumVelMode);toast(drumVelMode?"Styrkeläge på: klicka på tända steg för att ändra styrka":"Styrkeläge av")}}
+  const sp=$("#spar");if(sp&&!sp.querySelector(".spartit")){const h=document.createElement("div");h.className="spartit";h.innerHTML='<b>TRUMMOR</b><button type="button" class="velbtn" id="bDrumVel" aria-pressed="false" title="Justera anslagsstyrka per steg (klicka på ett tänt steg för att växla styrka)">▮ STYRKA</button><label class="dfx" title="Värme och tryck i trummorna (mättnad + kompressor)"><span>PUNCH</span><input type="range" id="rDrumPunch" min="0" max="100" value="45"></label><label class="dfx" title="Kort studiorum på snärt, klapp, hattar och toms (inte bastrumman)"><span>RUM</span><input type="range" id="rDrumRum" min="0" max="100" value="28"></label>';sp.prepend(h);
+    h.querySelector("#bDrumVel").onclick=e=>{drumVelMode=!drumVelMode;e.currentTarget.classList.toggle("on",drumVelMode);e.currentTarget.setAttribute("aria-pressed",drumVelMode);sp.classList.toggle("vel-on",drumVelMode);toast(drumVelMode?"Styrkeläge på: klicka på tända steg för att ändra styrka":"Styrkeläge av")};
+    h.querySelector("#rDrumPunch").oninput=e=>{S.mix.dPunch=+e.target.value;mixSatt()};
+    h.querySelector("#rDrumRum").oninput=e=>{S.mix.dRum=+e.target.value;mixSatt()}}
   const mk=(id,namn,plats)=>{const c=$(id);if(!c||c.querySelector(".vikbtn"))return;const b=document.createElement("button");b.type="button";b.className="vikbtn";b.dataset.vik=id;
     const sat=v=>{b.textContent=v?"▸":"▾";b.title=(v?"Visa ":"Minimera ")+namn;b.setAttribute("aria-label",b.title);b.setAttribute("aria-expanded",!v)};c.classList.toggle("vik",!!st[id]);sat(!!st[id]);
     b.onclick=()=>{if(c.dataset.upptagen)return;const v=!c.classList.contains("vik");sat(v);st[id]=v;try{localStorage.setItem("pluggparken-trummaskin-vik",JSON.stringify(st))}catch(e){}
@@ -1261,7 +1302,7 @@ function plattaTick(k,t,abs){["p","i"].forEach(vilk=>{const p=plData(vilk),n=plN
 function plattaRensa(o){const r={v:{},st:{}};if(!o||typeof o!=="object")return r;const ok=k=>/^[ak]\d{1,3}$/.test(k),tal=v=>Math.max(0,Math.min(1,+v||0));
   if(o.v&&typeof o.v==="object")Object.keys(o.v).slice(0,2000).forEach(k=>{if(!ok(k))return;const v=o.v[k];if(v===0)r.v[k]=0;else if(Array.isArray(v)&&(v.length===2||v.length===3)){r.v[k]=[tal(v[0]),tal(v[1])];if(v.length===3)r.v[k].push(Math.max(.7,Math.min(10,+v[2]||4)))}});
   if(o.st&&typeof o.st==="object")Object.keys(o.st).slice(0,2000).forEach(k=>{if(ok(k)&&[0,1,2].includes(o.st[k]))r.st[k]=o.st[k]});return r}
-function rackKoppla(R){if(plFxI){synBus.connect(plFxI.inn);plFxI.ut.connect(R.sy.inn)}else synBus.connect(R.sy.inn);if(pdBus){if(plFx){pdBus.connect(plFx.inn);plFx.ut.connect(R.pa.inn)}else pdBus.connect(R.pa.inn)}R.sy.mal(master);R.tr.mal(drumBus);R.me.mal(melBus);R.ak.mal(melBus);R.pa.mal(master);[0,1,2,3].forEach(i=>R["l"+i].mal(loopBus))}
+function rackKoppla(R){if(plFxI){synBus.connect(plFxI.inn);plFxI.ut.connect(R.sy.inn)}else synBus.connect(R.sy.inn);if(pdBus){if(plFx){pdBus.connect(plFx.inn);plFx.ut.connect(R.pa.inn)}else pdBus.connect(R.pa.inn)}R.sy.mal(master);R.tr.mal(drumFx?drumFx.inn:drumBus);R.me.mal(melBus);R.ak.mal(melBus);R.pa.mal(master);[0,1,2,3].forEach(i=>R["l"+i].mal(loopBus))}
 const rackSyncKey=k=>{if(RK&&RK[k]&&S.rack)RK[k].sync(S.rack[k])};
 const rackSyncAll=()=>{RKK.forEach(rackSyncKey)};
 function rackNod(k,i){const d=S.rack[k]||[];let n=0;for(let j=0;j<i;j++)if(d[j]&&d[j].on&&PEDB[d[j].t])n++;return RK&&RK[k]?RK[k].nod[n]:null}
@@ -1671,10 +1712,10 @@ let exporterar=false;
 let renderar=false;
 async function renderaLat(){startaLjud();if(!ctx||renderar)return null;for(const t of S.synth.tracks)if(t.module==='samplepaket'&&!(await syntLaddaBank(t.bank||'ord')))throw Error('Samplepaketet kunde inte laddas. Försök igen.');
   const len=songLen(),bars=len>0?Array.from({length:len},(_,i)=>i):[0,1,2,3];let dur=.05;bars.forEach(()=>{for(let k=0;k<16;k++)dur+=stegTid(k)});dur+=2.6;
-  const sr=44100,off=new OfflineAudioContext(2,Math.ceil(dur*sr),sr),oc=ctx,om=master,ocp=comp,opg=pg,opi=padIn,opf=padFxn,ork=RK,obus=[drumBus,melBus,loopBus,eqL,eqH,synBus,pdBus,plFx,plFxI];
+  const sr=44100,off=new OfflineAudioContext(2,Math.ceil(dur*sr),sr),oc=ctx,om=master,ocp=comp,opg=pg,opi=padIn,opf=padFxn,ork=RK,obus=[drumBus,drumFx,melBus,loopBus,eqL,eqH,synBus,pdBus,plFx,plFxI];
   ctx=off;master=off.createGain();comp=off.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=5;comp.attack.value=.003;comp.release.value=.2;const bfo=off.createBiquadFilter();bfo.type="highpass";bfo.frequency.value=10;bfo.Q.value=.7;eqL=off.createBiquadFilter();eqL.type="lowshelf";eqL.frequency.value=140;eqH=off.createBiquadFilter();eqH.type="highshelf";eqH.frequency.value=5500;
   const fxFo=off.createBiquadFilter();fxFo.type="lowpass";fxFo.frequency.value=22000;fxFo.Q.value=1.4;const fxGo=off.createGain();fxGo.gain.value=1;
-  master.connect(eqL);eqL.connect(eqH);eqH.connect(bfo);bfo.connect(fxFo);fxFo.connect(fxGo);fxGo.connect(comp);comp.connect(off.destination);pg=off.createGain();pg.connect(master);melBus=off.createGain();melBus.connect(pg);drumBus=off.createGain();drumBus.connect(master);loopBus=off.createGain();loopBus.connect(master);synBus=off.createGain();pdBus=off.createGain();plFx=plattaBygg(off);plFxI=plattaBygg(off);await crushLaddaMod(off);RK=rackerNya(off);rackKoppla(RK);rackSyncAll();mixSatt();padFxn=fxBygg(PFX,off,RK.pa.inn);padIn=padFxn.inn;master.gain.value=Math.pow(S.master/100,1.6)*1.1;
+  master.connect(eqL);eqL.connect(eqH);eqH.connect(bfo);bfo.connect(fxFo);fxFo.connect(fxGo);fxGo.connect(comp);comp.connect(off.destination);pg=off.createGain();pg.connect(master);melBus=off.createGain();melBus.connect(pg);drumBus=off.createGain();drumFx=drumFxBygg(off);drumFx.ut.connect(drumBus);drumBus.connect(master);loopBus=off.createGain();loopBus.connect(master);synBus=off.createGain();pdBus=off.createGain();plFx=plattaBygg(off);plFxI=plattaBygg(off);await crushLaddaMod(off);RK=rackerNya(off);rackKoppla(RK);rackSyncAll();mixSatt();padFxn=fxBygg(PFX,off,RK.pa.inn);padIn=padFxn.inn;master.gain.value=Math.pow(S.master/100,1.6)*1.1;
   const pump0=S.pump,stepT=[];renderar=true;
   try{const bar0=.05,starts=[];
     {let t=bar0;bars.forEach((bi)=>{starts.push(t);for(let k=0;k<16;k++){stepT.push([t,k,len>0?bi*16+k:-1]);t+=stegTid(k)}})}
@@ -1699,7 +1740,7 @@ async function renderaLat(){startaLjud();if(!ctx||renderar)return null;for(const
     for(let bi=1;bi<bars.length;bi++){const b2=bi;off.suspend(Math.max(.01,starts[bi]-.3)).then(()=>{try{sched(b2)}finally{off.resume()}})}
     sched(0);
     return await off.startRendering();
-  }finally{ctx=oc;master=om;comp=ocp;pg=opg;padIn=opi;padFxn=opf;RK=ork;[drumBus,melBus,loopBus,eqL,eqH,synBus,pdBus,plFx,plFxI]=obus;S.pump=pump0;renderar=false}}
+  }finally{ctx=oc;master=om;comp=ocp;pg=opg;padIn=opi;padFxn=opf;RK=ork;[drumBus,drumFx,melBus,loopBus,eqL,eqH,synBus,pdBus,plFx,plFxI]=obus;S.pump=pump0;renderar=false}}
 async function lameLadda(){if(window.lamejs)return true;try{await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="/lib/lamejs/lame.min.js";sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}catch(e){return false}return !!window.lamejs}
 async function mp3Av(buf){let pk=0;const L=buf.getChannelData(0),R=buf.getChannelData(1),n=L.length;for(let i=0;i<n;i++){const a=Math.max(Math.abs(L[i]),Math.abs(R[i]));if(a>pk)pk=a}const g=pk>.98?.98/pk:1;
   const enc=new lamejs.Mp3Encoder(2,buf.sampleRate,128),out=[],bl=1152,li=new Int16Array(bl),ri=new Int16Array(bl);
