@@ -489,7 +489,7 @@ html{scroll-padding-top:calc(var(--hh,52px) + var(--sh,120px) + 8px)}
     <div class="pads" id="pads" aria-label="Trumpads: spela själv"></div>
     </div>
 <div class="loopmaskin" id="loopmaskin" hidden role="tabpanel" aria-labelledby="vyLoop">
-  <div class="topp"><div class="logga"><b>LOOPSTATION <i>LS-4</i></b><small>PLUGGPARKEN · 4 SPÅR · MIKROFON &amp; LJUDFIL</small></div><div style="flex:1"></div><button type="button" class="lp-liveopen" id="bLpLive" title="Öppna 4-kanals Live-looper i helskärm (bäst i liggande mobil)">⛶ LIVE</button><button type="button" class="micb" id="bMic" aria-pressed="false">🎤 MIKROFON</button><span class="meter" aria-hidden="true"><i id="meterI"></i></span><button type="button" class="micb" id="bPaus" aria-pressed="false" title="Pausa och fortsätt (loopar, trummor och melodi)">⏸ PAUSA</button><button type="button" class="lp-cfgbtn" id="bLpCfg" aria-expanded="false" aria-controls="lpMicCfg" title="Mikrofoninställningar och timing">⚙</button></div>
+  <div class="topp"><div class="logga"><b>LOOPSTATION <i>LS-4</i></b><small>PLUGGPARKEN · 4 SPÅR · MIKROFON &amp; LJUDFIL</small></div><div style="flex:1"></div><div class="lp-rmode" id="lpRecMode" role="group" aria-label="Inspelningsläge"><button type="button" data-lprm="hold" aria-pressed="true" title="Spela in direkt när du håller inne cirkeln (släpp för att loopa)">✋ HÅLL INNE</button><button type="button" data-lprm="sync" aria-pressed="false" title="4 slag nedräkning och exakt taktlängd">⏱️ I TAKT</button></div><button type="button" class="lp-liveopen" id="bLpLive" title="Öppna 4-kanals Live-looper i helskärm (bäst i liggande mobil)">⛶ LIVE</button><button type="button" class="micb" id="bMic" aria-pressed="false">🎤 MIKROFON</button><span class="meter" aria-hidden="true"><i id="meterI"></i></span><button type="button" class="micb" id="bPaus" aria-pressed="false" title="Pausa och fortsätt (loopar, trummor och melodi)">⏸ PAUSA</button><button type="button" class="lp-cfgbtn" id="bLpCfg" aria-expanded="false" aria-controls="lpMicCfg" title="Mikrofoninställningar och timing">⚙</button></div>
   <div class="lp-cfg" id="lpMicCfg" hidden><select class="sel" id="selMic" hidden aria-label="Välj mikrofon"></select><button type="button" class="micb on" id="bFix" aria-pressed="true" title="Slår på mikrofonens automatiska volym och brusfilter. Bra för röst. Stäng av för instrument.">✨ FÖRBÄTTRA RÖST</button><button type="button" class="micb" id="bLjudOm" title="Tryck om ljudet har blivit tyst eller låter dåligt efter att du bytt mikrofon eller hörlurar">🔄 ÅTERSTÄLL LJUD</button><div class="grupp" style="flex-direction:row;gap:8px"><div class="knob liten" id="kJust" role="slider" tabindex="0" aria-label="Justera inspelningens timing"><div class="kap"></div></div><span class="l" id="justT">Timing 0 ms</span></div></div>
   <div class="lp-livebar" id="lpLivebar" role="group" aria-label="Live-effekter på alla loopar"><span class="lp-livelab">LIVE FX <small>HÅLL INNE</small></span><button type="button" class="lp-livebtn" data-lplive="st8">⚡ STAMMA 1/8</button><button type="button" class="lp-livebtn" data-lplive="st16">⚡ STAMMA 1/16</button><button type="button" class="lp-livebtn" data-lplive="tape">📼 TAPE STOP</button><button type="button" class="lp-livebtn" data-lplive="filt">🌊 FILTER-SVEP</button><button type="button" class="lp-livebtn" data-lplive="echo">🌌 EKO-SVANS</button></div>
   <div class="lstat" id="lstatus" aria-live="polite"></div>
@@ -1202,7 +1202,10 @@ async function syntMikRec(takter,trig){if(SREC){syntRecAv();return null}if(!(awa
 function mikData(inp,cap){padRecData(inp,cap);syntRecData(inp,cap);const n=inp.length,sr=ctx.sampleRate;
   LP.forEach(l=>{const r=l.rec;if(!r)return;let from=0;
     if(!r.go){const skip=Math.round((r.t-cap)*sr);if(skip>=n)return;r.go=true;from=Math.max(0,skip)}
-    const take=Math.min(n-from,r.len-r.w);r.buf.set(inp.subarray(from,from+take),r.w);r.w+=take;if(r.w>=r.len)klarRec(l)})}
+    const take=Math.min(n-from,r.len-r.w);
+    if(r.over&&r.hold){for(let k=0;k<take;k++){const idx=(r.pos0+r.w+k)%r.len;r.buf[idx]+=inp[from+k]}}
+    else{r.buf.set(inp.subarray(from,from+take),r.w)}
+    r.w+=take;if(r.w>=r.len)klarRec(l)})}
 const lenOf=l=>l.layers.length?l.layers[0].length:0;
 const stepsOf=l=>Math.max(1,Math.round(16*l.n));
 /* ljudet i en loop = alla lager ihop, förskjutet, med raderade delar och spelzon som tystnad (rådata ändras aldrig) */
@@ -1472,12 +1475,56 @@ function melTgt(l){const sek=60/S.bpm/4;return t=>{const g=Math.floor(t/sek),bar
 function ackTgt(){const a=S.ack;if(a.p<0)return null;const sek=60/S.bpm/4;return t=>{const g=Math.floor(t/sek),ch=ackAt(a,Math.floor(g/16),g%16);return ACKI[ch[1]].map(x=>(S.key+ch[0]+x)%12)}}
 function tuneOm(){LP.forEach(l=>{if((l.fx.tune|0)>0&&l.layers.length)lpNy(l)})}
 function lpNy(l){lpBygger(l);if(spelar&&l.mix){const nu=ctx.currentTime+.03;lpSpela(l,nu,lpOff(l,nu))}}
-function klarRec(l){const r=l.rec;l.rec=null;if(!ctx)return;const sr=ctx.sampleRate,ab=ctx.createBuffer(1,r.len,sr),d=ab.getChannelData(0);d.set(r.buf);
-  const fi=Math.round(sr*.004);for(let i=0;i<fi;i++){d[i]*=i/fi;d[r.len-1-i]*=i/fi}   // mjuka kanter så att det inte knäpper
-  if(!r.over){l.t0=r.t;l.dur=r.len/sr;l.cuts=[];l.zone=null;l.shift=0;l.undo=[];l.sel=null}
+let lpRecMode="hold"; // "hold" = direkt / håll inne utan nedräkning, "sync" = 4 slag nedräkning i takt
+function setLpRecMode(m){
+  lpRecMode=m==="sync"?"sync":"hold";
+  document.querySelectorAll("[data-lprm]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lprm===lpRecMode)));
+}
+function klarRec(l){const r=l.rec;l.rec=null;if(!ctx)return;const sr=ctx.sampleRate;
+  const useLen=(r.hold&&!r.over)?Math.max(Math.round(sr*.12),Math.min(r.len,r.w)):r.len;
+  const ab=ctx.createBuffer(1,useLen,sr),d=ab.getChannelData(0);d.set(r.buf.subarray(0,useLen));
+  const fi=Math.min(Math.round(sr*.004),Math.floor(useLen/4));
+  if(r.over&&r.hold){
+    const w=Math.min(r.len,r.w);
+    for(let k=0;k<fi&&k<w;k++){const g=k/fi;d[(r.pos0+k)%useLen]*=g;d[(r.pos0+w-1-k+useLen)%useLen]*=g}
+  }else{
+    for(let i=0;i<fi;i++){d[i]*=i/fi;d[useLen-1-i]*=i/fi}   // mjuka kanter så att det inte knäpper
+  }
+  if(!r.over){l.t0=r.t;l.dur=useLen/sr;l.cuts=[];l.zone=null;l.shift=0;l.undo=[];l.sel=null}
   l.layers.push(ab);l.st="loop";lpNy(l);lpVisa()}
 function nastaBar(){let b=lastBar||ctx.currentTime;const bd=barDur();while(b<ctx.currentTime+.08)b+=bd;return b}
-async function lpKlick(i){const l=LP[i];
+const lpHoldDown=new Map();
+async function lpHoldStart(i){
+  const l=LP[i];
+  if(l.rec){
+    if(l.rec.hold&&l.rec.w>=Math.round((ctx?.sampleRate||44100)*.12))klarRec(l);
+    else{l.rec=null;l.st=l.layers.length?"loop":"tom";lpVisa()}
+    return;
+  }
+  const tok={t0:performance.now(),up:false};lpHoldDown.set(i,tok);
+  const hadMic=!!mic;
+  if(!(await micStart())){lpHoldDown.delete(i);return}
+  if(!hadMic&&tok.up&&!(window.MPTrummaskin&&window.MPTrummaskin.fakeMic)){
+    lpHoldDown.delete(i);toast("Mikrofonen är igång — håll inne cirkeln för att spela in!");return;
+  }
+  const sr=ctx.sampleRate,over=l.layers.length>0;
+  let len,pos0=0;
+  if(over){len=Math.round(l.dur*sr);pos0=spelar?Math.floor(lpOff(l,ctx.currentTime)*sr)%len:0;}
+  else{len=Math.round(Math.max(l.n,4)*barDur()*sr);if(!spelar)start(true);}
+  l.rec={t:ctx.currentTime,len,buf:new Float32Array(len),w:0,go:true,over,hold:true,pos0,downAt:tok.t0};
+  l.st=over?"ovr":"rec";lpVisa();
+}
+function lpHoldStop(i){
+  const tok=lpHoldDown.get(i);if(tok)tok.up=true;lpHoldDown.delete(i);
+  const l=LP[i];if(!l.rec||!l.rec.hold)return;
+  const heldMs=performance.now()-(l.rec.downAt||0);
+  if(heldMs<180)return; // snabbt tryck: fortsätt spela in hands-free tills nästa tryck!
+  if(l.rec.w>=Math.round(ctx.sampleRate*.12))klarRec(l);
+  else{l.rec=null;l.st=l.layers.length?"loop":"tom";lpVisa()}
+}
+async function lpKlick(i){
+  if(lpRecMode==="hold"){return lpHoldStart(i)}
+  const l=LP[i];
   if(l.rec){l.rec=null;l.st=l.layers.length?"loop":"tom";lpVisa();return}
   if(!(await micStart()))return;
   const sr=ctx.sampleRate;let t,over=false,len;
@@ -1632,6 +1679,10 @@ function lpBygg(){const g=$("#lgrid");LP.forEach(l=>{const m=document.createElem
     m.querySelector("[data-lfile]").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)lpImportFile(l,f)};
     g.appendChild(m);m.querySelector("canvas").addEventListener("pointerdown",e=>lpPtr(l,e));
     l.volu=knob(m.querySelector("[data-lvol]"),{min:0,max:100,reset:80,val:()=>l.vol,set:v=>{l.vol=v;if(l.gain)lpGain(l)}})});
+  $("#lpRecMode").onclick=e=>{const b=e.target.closest("[data-lprm]");if(b)setLpRecMode(b.dataset.lprm)};
+  g.addEventListener("pointerdown",e=>{const rb=e.target.closest("[data-rec]");if(!rb||e.button>0||lpRecMode!=="hold")return;const m=rb.closest(".lm");if(!m)return;e.preventDefault();rb.setPointerCapture(e.pointerId);rb._hd=1;lpHoldStart(+m.dataset.i)});
+  const lpUp=e=>{const rb=e.target.closest&&e.target.closest("[data-rec]");if(!rb||!rb._hd)return;rb._hd=0;const m=rb.closest(".lm");if(m)lpHoldStop(+m.dataset.i)};
+  g.addEventListener("pointerup",lpUp);g.addEventListener("pointercancel",lpUp);
   $("#bLpCfg").onclick=()=>{const p=$("#lpMicCfg"),on=p.hidden;p.hidden=!on;$("#bLpCfg").setAttribute("aria-expanded",String(on))};
   const LP_FXPRE={ren:{echo:0,hall:0,flang:0,filt:0},drom:{echo:48,hall:74,flang:12,filt:-18},radio:{echo:10,hall:8,flang:0,filt:60},rymd:{echo:66,hall:82,flang:58,filt:12},vatten:{echo:24,hall:58,flang:22,filt:-72}};
   $("#lpLivebar").querySelectorAll("[data-lplive]").forEach(b=>{
@@ -1652,7 +1703,7 @@ function lpBygg(){const g=$("#lgrid");LP.forEach(l=>{const m=document.createElem
   g.addEventListener("click",e=>{const m=e.target.closest(".lm");if(!m)return;const i=+m.dataset.i,l=LP[i];
     if(e.target.closest("[data-lnamn]")){const n=prompt("Vad ska spåret heta?",l.namn||("L"+(i+1)));if(n!==null){l.namn=n.trim().slice(0,14);lpVisa()}return}
     if(e.target.closest("[data-limp]")){m.querySelector("[data-lfile]").click();return}
-    if(e.target.closest("[data-rec]")){lpKlick(i);return}
+    if(e.target.closest("[data-rec]")){if(lpRecMode!=="hold"||e.detail===0)lpKlick(i);return}
     const tb=e.target.closest("[data-ltab]");if(tb){l.tab=l.tab===tb.dataset.ltab?null:tb.dataset.ltab;lpVisa();return}
     const rb=e.target.closest("[data-lrate]");if(rb){l.rate=+rb.dataset.lrate;if(spelar&&l.mix)lpSpela(l,ctx.currentTime+.02,lpOff(l,ctx.currentTime+.02));lpVisa();return}
     const nb=e.target.closest(".len button");if(nb&&!nb.disabled){l.n=+nb.dataset.n;lpVisa();return}
@@ -1992,7 +2043,7 @@ init();
 PPSynt.mount({sampleBanks:syntBanker,sample:syntSample,loadBank:syntLaddaBank,state:()=>S,context:()=>ctx,output:()=>synBus,startAudio:startaLjud,capture:syntSpelaIn,finishCapture:syntAvslutaKlipp,platta:{xy:plattaXY,stamma:plattaStamma,hall:(v,vilk)=>{plattaHaller[vilk==='i'?'i':'p']=!!v}},skala:()=>S.lock?SCALER[S.scale][1].slice(0,5):null,snapAdj:snapAdj,padOutput:()=>pdBus,forslag:m=>{if(m>1){toast('Förslag finns för BAS och LEAD');return}melForslag(m);visa()},tonart:()=>S.key,ackRoll:pc=>{if(!rlCh)return"";const q=rlCh.pcs.indexOf(pc);return q>=0?rlCh.ro[q]:""},stepDuration:stegTid,toggleRecord:()=>sattRec(!recLive),recordState:()=>({on:recLive,waiting:!!ctx&&recFran>ctx.currentTime}),changed:visa,commit:()=>{lastPush=-Infinity;visa()},busy:()=>renderar,toast,synthView:()=>valjVy('synt'),padsView:()=>valjVy('pads'),micRecord:syntMikRec,micInfo:()=>SREC,dsp:{autoTune:(x,sr,niva)=>autoTune(x,sr,S.key,S.scale,TUNEST[niva],null,0),rost:rostByte,roster:RNAMN,tune:TUNEN}});
 $('#syntmaskin').before($('#melod'));$('#syntmaskin').after($('#ackpan'));
 window.PPFicksynt&&PPFicksynt.mount({state:()=>S,changed:visa,skala:()=>S.lock?SCALER[S.scale][1].slice(0,5):null,ackRoll:pc=>{if(!rlCh)return"";const q=rlCh.pcs.indexOf(pc);return q>=0?rlCh.ro[q]:""},platta:{xy:plattaXY,stamma:plattaStamma,hall:(v,vilk)=>{plattaHaller[vilk==='i'?'i':'p']=!!v}},drums:{tracks:()=>SPAR.map((s,i)=>({n:s.n,c:s.c,v:S.t[i].v,max:roster(i).length,vn:(roster(i)[S.t[i].v%roster(i).length]||roster(i)[0]).n})),hit:i=>slag(i),setVoice:(i,v)=>{const n=roster(i).length;S.t[i].v=((v%n)+n)%n;visa();slag(i)},setKit:k=>{const kits=[[0,0,0,0,0,0,0,0],[1,1,1,1,1,0,1,0],[2,2,2,2,0,1,2,1],[3,3,3,1,2,2,0,1]];const a=kits[k%kits.length];S.t.forEach((t,i)=>{t.v=a[i]%roster(i).length});visa()},fx:(p,r,sw)=>{if(p!=null)S.mix.dPunch=p;if(r!=null)S.mix.dRum=r;if(sw!=null)S.swing=sw;mixSatt();visa()},getFx:()=>({punch:S.mix.dPunch??45,rum:S.mix.dRum??0,swing:S.swing||0,vol:S.mix.tr??85}),setVol:v=>{S.mix.tr=v;mixSatt();visa()},clear:i=>{const tr=S.t[i],tom=!tr||tr.s.indexOf("x")<0;if(tom){S.t.forEach(t=>t.s=".".repeat(16));toast("Tömde alla trumspår (↶ ångrar)")}else{tr.s=".".repeat(16);toast("Tömde "+SPAR[i].n+" (tryck igen för alla · ↶ ångrar)")}visa()}},toast,chords:{voices:()=>ACKV.map(v=>v[0]),getVoice:()=>S.ack.v||0,setVoice:v=>{S.ack.v=((v%ACKV.length)+ACKV.length)%ACKV.length;visa()},name:c=>ackNm(c),play:(c,oct)=>{startaLjud();if(!ctx||!master)return;const pc=(S.key+c[0])%12,base=50+((pc-50)%12+12)%12+(oct||0)*12,v=ACKV[S.ack.v||0][1],t=ctx.currentTime+.01,iv=ACKI[c[1]]||[0,4,7];iv.forEach((x,j)=>ackNota(v,base+x,t+j*.025,1.15,1.45/iv.length));if(S.ack.b)ackNota("sub",36+((pc-36)%12+12)%12,t,.85,.9)}}});
-window.PPLoopLive&&PPLoopLive.mount({LP,colors:LC,voices:RNAMN,tunes:TUNEN,state:()=>S,playing:()=>spelar,ctx:()=>ctx,clickRec:i=>lpKlick(i),clear:i=>lpRadera(i),setVol:(i,v)=>{LP[i].vol=v;if(LP[i].gain)lpGain(LP[i]);lpVisa()},toggleMute:i=>{LP[i].mute=!LP[i].mute;if(LP[i].gain)lpGain(LP[i]);lpVisa()},toggleSolo:i=>{lpSolo=lpSolo===i?-1:i;LP.forEach(x=>x.gain&&lpGain(x));lpVisa()},getSolo:()=>lpSolo,setBars:(i,n)=>{if(!LP[i].layers.length&&!LP[i].rec){LP[i].n=n;lpVisa()}},cycleRate:i=>{const l=LP[i],r=(l.rate||1)===1?2:(l.rate===2?.5:1);l.rate=r;if(spelar&&l.mix)lpSpela(l,ctx.currentTime+.02,lpOff(l,ctx.currentTime+.02));lpVisa()},syncFx:i=>{const l=LP[i];if(l.fxn)l.fxn.set();lpVisa()},rebuild:i=>{lpVisa();lpNyDeb(LP[i])},liveFx:(k,on)=>{startaLjud();if(!lpLiveFx)return;if(k==='st8')lpLiveFx.stutter(2,on);else if(k==='st16')lpLiveFx.stutter(4,on);else if(k==='tape')lpLiveFx.tape(on);else if(k==='filt')lpLiveFx.filter(on);else if(k==='echo')lpLiveFx.echo(on)},micMeter:()=>$("#meterI")?.style.width||"0%"});
+window.PPLoopLive&&PPLoopLive.mount({LP,colors:LC,voices:RNAMN,tunes:TUNEN,state:()=>S,playing:()=>spelar,ctx:()=>ctx,clickRec:i=>lpKlick(i),holdStart:i=>lpHoldStart(i),holdStop:i=>lpHoldStop(i),getRecMode:()=>lpRecMode,setRecMode:m=>setLpRecMode(m),clear:i=>lpRadera(i),setVol:(i,v)=>{LP[i].vol=v;if(LP[i].gain)lpGain(LP[i]);lpVisa()},toggleMute:i=>{LP[i].mute=!LP[i].mute;if(LP[i].gain)lpGain(LP[i]);lpVisa()},toggleSolo:i=>{lpSolo=lpSolo===i?-1:i;LP.forEach(x=>x.gain&&lpGain(x));lpVisa()},getSolo:()=>lpSolo,setBars:(i,n)=>{if(!LP[i].layers.length&&!LP[i].rec){LP[i].n=n;lpVisa()}},cycleRate:i=>{const l=LP[i],r=(l.rate||1)===1?2:(l.rate===2?.5:1);l.rate=r;if(spelar&&l.mix)lpSpela(l,ctx.currentTime+.02,lpOff(l,ctx.currentTime+.02));lpVisa()},syncFx:i=>{const l=LP[i];if(l.fxn)l.fxn.set();lpVisa()},rebuild:i=>{lpVisa();lpNyDeb(LP[i])},liveFx:(k,on)=>{startaLjud();if(!lpLiveFx)return;if(k==='st8')lpLiveFx.stutter(2,on);else if(k==='st16')lpLiveFx.stutter(4,on);else if(k==='tape')lpLiveFx.tape(on);else if(k==='filt')lpLiveFx.filter(on);else if(k==='echo')lpLiveFx.echo(on)},micMeter:()=>$("#meterI")?.style.width||"0%"});
 $("#bLpLive")&&($("#bLpLive").onclick=()=>window.PPLoopLive&&PPLoopLive.open());
 vyVisa();
 PPSyntKlipp.mount({stopPlayback:stopp,loops:()=>LP.map(l=>({i:l.i,ready:!!l.mix&&!l.rec})),getLoop:loopTillSynt,selectedTrack:PPSynt.selectedTrack,startAudio:startaLjud,context:()=>ctx,output:()=>master,commit:PPSynt.importClips});

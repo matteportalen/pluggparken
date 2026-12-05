@@ -22,6 +22,7 @@ function mount(h){
         <span class="ll-meter" aria-hidden="true"><i id="llMeter"></i></span>
         <button type="button" class="ll-btn play" id="llPlay">▶ PLAY</button>
         <span class="ll-bpm" id="llBpm">90 BPM</span>
+        <button type="button" class="ll-btn" id="llMode" title="Växla mellan Håll inne (direkt) och I takt (4 slag nedräkning)">✋ HÅLL</button>
         <button type="button" class="ll-btn" id="llUndo" title="Ångra senaste">↶ ÅNGRA</button>
         <span class="ll-spacer"></span>
         <button type="button" class="ll-x" id="llClose" aria-label="Stäng live-looper (Esc)">✕</button>
@@ -112,15 +113,30 @@ function mount(h){
   ov.querySelector('#llClose').onclick=close;
   ov.querySelector('#llMic').onclick=()=>{document.getElementById('bMic')?.click();sync()};
   ov.querySelector('#llPlay').onclick=()=>{document.getElementById('bStart')?.click();sync()};
+  ov.querySelector('#llMode').onclick=()=>{host.setRecMode&&host.setRecMode(host.getRecMode&&host.getRecMode()==='hold'?'sync':'hold');sync()};
   ov.querySelector('#llUndo').onclick=()=>{document.getElementById('bUndo')?.click();sync()};
   ov.querySelector('#llFxDone').onclick=()=>openFx(-1);
 
-  // Kanal-händelser
-  ov.querySelector('#llChs').addEventListener('click',e=>{
+  // Kanal-händelser (håll inne i HÅLL-läge, klick i I TAKT-läge)
+  const chsEl=ov.querySelector('#llChs');
+  chsEl.addEventListener('pointerdown',e=>{
+    const rb=e.target.closest('[data-llrec]');if(!rb||e.button>0)return;
+    if((host.getRecMode?host.getRecMode():'hold')!=='hold')return;
+    const ch=rb.closest('.ll-ch');if(!ch)return;
+    e.preventDefault();rb.setPointerCapture(e.pointerId);rb._hd=1;
+    host.holdStart&&host.holdStart(+ch.dataset.ll);sync();
+  });
+  const llUp=e=>{
+    const rb=e.target.closest&&e.target.closest('[data-llrec]');if(!rb||!rb._hd)return;
+    rb._hd=0;const ch=rb.closest('.ll-ch');
+    if(ch&&host.holdStop){host.holdStop(+ch.dataset.ll);sync();}
+  };
+  chsEl.addEventListener('pointerup',llUp);chsEl.addEventListener('pointercancel',llUp);
+  chsEl.addEventListener('click',e=>{
     const ch=e.target.closest('.ll-ch');if(!ch)return;
     const i=+ch.dataset.ll;
     if(e.target.closest('[data-llfxopen]')){openFx(i);return}
-    if(e.target.closest('[data-llrec]')){host.clickRec(i);sync();return}
+    if(e.target.closest('[data-llrec]')){if((host.getRecMode?host.getRecMode():'hold')!=='hold'||e.detail===0){host.clickRec(i);sync();}return}
     if(e.target.closest('[data-llclr]')){host.clear(i);sync();return}
     if(e.target.closest('[data-llsolo]')){host.toggleSolo(i);sync();return}
     if(e.target.closest('[data-llmute]')){host.toggleMute(i);sync();return}
@@ -232,6 +248,7 @@ function sync(){
   ov.querySelector('#llMic').classList.toggle('on',!!document.getElementById('bMic')?.classList.contains('on'));
   const pb=ov.querySelector('#llPlay');pb.classList.toggle('on',playing);pb.textContent=playing?'■ STOPP':'▶ PLAY';
   ov.querySelector('#llBpm').textContent=(S.bpm||90)+' BPM';
+  const mb=ov.querySelector('#llMode');if(mb&&host.getRecMode){const hd=host.getRecMode()==='hold';mb.textContent=hd?'✋ HÅLL':'⏱️ TAKT';mb.classList.toggle('on',hd);}
 
   host.LP.forEach(l=>{
     const ch=ov.querySelector(`.ll-ch[data-ll="${l.i}"]`);if(!ch)return;

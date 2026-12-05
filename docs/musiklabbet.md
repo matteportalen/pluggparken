@@ -42,7 +42,7 @@ localStorage: `pluggparken-trummaskin` (sparade rytmer), `-mic`, `-fav`, `-vik`,
 - **Tre nivåer av sparande:** delningslänken och 💾 Spara i listan bär rytm, mönster, låt, melodi, ackord, synt och pedalrader. Projektfilen bär dessutom loopar, egna ljud, röstklipp, rattrörelser och mixer. Säg i texten vad som inte följer med.
 - **Allt som hörs live ska låta likadant i mp3-exporten.** Exporten bygger om ljudkedjan i en `OfflineAudioContext`, så nya ljudkällor och effekter måste gå att skapa i valfri kontext. Undantag som är bara live: TAPE STOP och BUILD-UP-knappen (🚀-raden i låten exporteras).
 - **Ekokansling är alltid avstängd** för mikrofonen (den får webbläsaren att gå över till samtalsläge och förstöra ljudet i hörlurarna).
-- **Alltid fyra räkningar före inspelning.** REC väcker inte stoppade loopar. Undantag: Röstloopen i synten startar direkt utan räkningar (lärarens beslut 13 nov 2026).
+- **Inspelning i Loopstationen (dec 2026, lärarens beslut):** Förval är **`✋ HÅLL INNE`** (spelar in direkt utan nedräkning medan man håller inne cirkeln och loopar vid släpp; på befintlig loop görs punch-in overdub exakt där man håller; snabbt tryck startar/stoppar hands-free). Växeln **`⏱️ I TAKT`** ger fyra räkningar och exakt taktlängd. Röstloopen i synten startar alltid direkt utan räkningar. REC väcker inte stoppade loopar.
 - **Tempot låses medan det finns loopar.**
 - **Ljud start kräver ett tryck**, och allt tystnar vid stopp, paus och när fliken göms.
 - **Sidan är högst 1 240 px bred** (full bredd prövades och valdes bort).
