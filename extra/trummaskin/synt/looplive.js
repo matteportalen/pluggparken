@@ -1,0 +1,181 @@
+/* ⛶ LIVE-LOOPER i helskärm (dec 2026) — 4-kanals bords-looper för liggande mobil och dator */
+(()=>{'use strict';
+let host=null,ov=null,isOpen=false,rafId=0;
+const LTXT={tom:'TOM',vantar:'VÄNTAR',rec:'REC',loop:'LOOP',ovr:'OVERDUB'};
+
+function mount(h){
+  host=h;
+  ov=document.createElement('div');
+  ov.className='ll-ov';ov.id='pp-looplive';ov.hidden=true;
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Live-looper i helskärm');
+  ov.innerHTML=`
+    <div class="ll-box" id="llBox">
+      <div class="ll-top">
+        <span class="ll-brand">LIVE <i>LS-4</i></span>
+        <button type="button" class="ll-btn" id="llMic">🎤 MIK</button>
+        <span class="ll-meter" aria-hidden="true"><i id="llMeter"></i></span>
+        <button type="button" class="ll-btn play" id="llPlay">▶ PLAY</button>
+        <span class="ll-bpm" id="llBpm">90 BPM</span>
+        <button type="button" class="ll-btn" id="llUndo" title="Ångra senaste">↶ ÅNGRA</button>
+        <span class="ll-spacer"></span>
+        <button type="button" class="ll-x" id="llClose" aria-label="Stäng live-looper (Esc)">✕</button>
+      </div>
+      <div class="ll-chs" id="llChs">
+        ${[0,1,2,3].map(i=>`
+          <div class="ll-ch" data-ll="${i}" style="--sk:${host.colors[i]}">
+            <div class="ll-ch-head">
+              <b data-llnm>L${i+1}</b>
+              <span class="ll-ch-st" data-llst>TOM</span>
+              <button type="button" class="ll-ch-clr" data-llclr title="Töm spår">✕</button>
+            </div>
+            <div class="ll-ringwrap">
+              <button type="button" class="ll-rec" data-llrec aria-label="Spela in spår ${i+1}"><span>●</span></button>
+            </div>
+            <canvas class="ll-wave" data-llcv></canvas>
+            <div class="ll-bars" role="group" aria-label="Takter">
+              ${[1,2,4].map(n=>`<button type="button" data-lln="${n}">${n}T</button>`).join('')}
+            </div>
+            <input type="range" class="ll-vol" data-llvol min="0" max="100" value="80" aria-label="Volym spår ${i+1}">
+            <div class="ll-acts">
+              <button type="button" data-llsolo title="Solo">S</button>
+              <button type="button" data-llmute title="Tysta">M</button>
+              <button type="button" data-llrate title="Byt fart (1× / 2× / ½×)">1×</button>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div class="ll-fx" id="llFx" role="group" aria-label="Live-effekter">
+        <button type="button" data-llfx="st8">⚡ 1/8</button>
+        <button type="button" data-llfx="st16">⚡ 1/16</button>
+        <button type="button" data-llfx="tape">📼 TAPE</button>
+        <button type="button" data-llfx="filt">🌊 FILTER</button>
+        <button type="button" data-llfx="echo">🌌 EKO</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(ov);
+
+  ov.querySelector('#llClose').onclick=close;
+  ov.querySelector('#llMic').onclick=()=>{document.getElementById('bMic')?.click();sync()};
+  ov.querySelector('#llPlay').onclick=()=>{document.getElementById('bStart')?.click();sync()};
+  ov.querySelector('#llUndo').onclick=()=>{document.getElementById('bUndo')?.click();sync()};
+
+  // Kanal-händelser
+  ov.querySelector('#llChs').addEventListener('click',e=>{
+    const ch=e.target.closest('.ll-ch');if(!ch)return;
+    const i=+ch.dataset.ll;
+    if(e.target.closest('[data-llrec]')){host.clickRec(i);sync();return}
+    if(e.target.closest('[data-llclr]')){host.clear(i);sync();return}
+    if(e.target.closest('[data-llsolo]')){host.toggleSolo(i);sync();return}
+    if(e.target.closest('[data-llmute]')){host.toggleMute(i);sync();return}
+    if(e.target.closest('[data-llrate]')){host.cycleRate(i);sync();return}
+    const nb=e.target.closest('[data-lln]');if(nb){host.setBars(i,+nb.dataset.lln);sync();return}
+  });
+  ov.querySelectorAll('[data-llvol]').forEach(el=>{
+    const i=+el.closest('.ll-ch').dataset.ll;
+    el.oninput=()=>host.setVol(i,+el.value);
+  });
+
+  // Håll-inne LIVE FX-pads
+  ov.querySelectorAll('[data-llfx]').forEach(b=>{
+    const k=b.dataset.llfx;let pid=null;
+    const off=e=>{if(pid===null||(e&&e.pointerId!==pid))return;pid=null;b.classList.remove('on');host.liveFx(k,false)};
+    b.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();pid=e.pointerId;b.setPointerCapture(pid);b.classList.add('on');host.liveFx(k,true)});
+    b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+  });
+
+  document.addEventListener('keydown',e=>{
+    if(!isOpen)return;
+    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();return}
+    if(e.key===' '){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){document.getElementById('bStart')?.click();sync()}}
+  },true);
+}
+
+function drawWave(cv,l,col,now,playing){
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);
+  if(!W||!H)return;
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const c=cv.getContext('2d');
+  c.clearRect(0,0,W,H);c.fillStyle='#0a0c12';c.fillRect(0,0,W,H);
+  c.fillStyle='rgba(255,255,255,.08)';c.fillRect(0,H/2,W,1);
+  if(l.pk){
+    const cols=l.pk.length/2,mid=H/2,amp=H*.44;
+    let mx=.05;for(let i=1;i<l.pk.length;i+=2)mx=Math.max(mx,l.pk[i],-l.pk[i-1]);
+    const sc=Math.min(7,1/mx);c.fillStyle=col;
+    for(let x=0;x<W;x++){const ci=Math.min(cols-1,Math.floor(x/W*cols));const y1=mid-l.pk[ci*2+1]*amp*sc,y2=mid-l.pk[ci*2]*amp*sc;c.fillRect(x,y1,1,Math.max(1,y2-y1))}
+  }
+  if(l.rec&&l.rec.go){
+    const x=Math.round(l.rec.w/Math.max(1,l.rec.len)*W);
+    c.fillStyle='rgba(255,59,54,.25)';c.fillRect(0,0,x,H);
+    c.fillStyle='#ff3b36';c.fillRect(x,0,2*dpr,H);
+  }else if(l.layers.length&&playing&&l.dur){
+    const r=l.rate||1,p=((((now-l.t0)*r)%l.dur)+l.dur)%l.dur/l.dur,x=Math.round(p*W);
+    c.fillStyle='#fff';c.fillRect(x,0,2*dpr,H);
+  }
+}
+
+function sync(){
+  if(!ov||!isOpen)return;
+  const S=host.state(),playing=host.playing(),solo=host.getSolo();
+  ov.querySelector('#llMic').classList.toggle('on',!!document.getElementById('bMic')?.classList.contains('on'));
+  const pb=ov.querySelector('#llPlay');pb.classList.toggle('on',playing);pb.textContent=playing?'■ STOPP':'▶ PLAY';
+  ov.querySelector('#llBpm').textContent=(S.bpm||90)+' BPM';
+
+  host.LP.forEach(l=>{
+    const ch=ov.querySelector(`.ll-ch[data-ll="${l.i}"]`);if(!ch)return;
+    const st=l.rec&&l.rec.go?(l.rec.over?'ovr':'rec'):l.rec?'vantar':l.st;
+    const tyst=l.mute||(solo>=0&&solo!==l.i);
+    ch.classList.toggle('rec',st==='rec'||st==='ovr');
+    ch.classList.toggle('vantar',st==='vantar');
+    ch.classList.toggle('har',l.layers.length>0);
+    ch.classList.toggle('muted',tyst&&l.layers.length>0);
+    ch.querySelector('[data-llnm]').textContent=l.namn||('L'+(l.i+1));
+    ch.querySelector('[data-llst]').textContent=(st==='loop'&&!playing)?'STOPP':LTXT[st];
+    const rb=ch.querySelector('[data-llrec]');
+    rb.className='ll-rec '+(st==='vantar'?'vantar':st==='rec'?'rec':st==='ovr'?'ovr':st==='loop'?'loop':'');
+    ch.querySelectorAll('[data-lln]').forEach(b=>b.classList.toggle('on',+b.dataset.lln===l.n));
+    const v=ch.querySelector('[data-llvol]');if(document.activeElement!==v)v.value=l.vol;
+    ch.querySelector('[data-llsolo]').classList.toggle('on',solo===l.i);
+    ch.querySelector('[data-llmute]').classList.toggle('on',l.mute);
+    const rt=ch.querySelector('[data-llrate]'),r=l.rate||1;
+    rt.textContent=r===.5?'½×':r===2?'2×':'1×';rt.classList.toggle('fast',r!==1);
+  });
+}
+
+function tick(){
+  if(!isOpen)return;
+  const c=host.ctx(),now=c?c.currentTime:0,S=host.state(),playing=host.playing();
+  const mt=ov.querySelector('#llMeter');if(mt)mt.style.width=host.micMeter();
+  host.LP.forEach(l=>{
+    const ch=ov.querySelector(`.ll-ch[data-ll="${l.i}"]`);if(!ch)return;
+    const rb=ch.querySelector('[data-llrec]'),sp=rb.querySelector('span');
+    let deg=0,sym='●';
+    if(l.rec&&!l.rec.go){const b=Math.ceil((l.rec.t-now)/(60/S.bpm));deg=((4-Math.max(1,Math.min(4,b))+1)/4)*360;sym=b<=4&&b>0?String(b):'…';}
+    else if(l.rec&&l.rec.go){deg=(l.rec.w/Math.max(1,l.rec.len))*360;sym=l.rec.over?'+':'●';}
+    else if(l.layers.length&&playing&&l.dur){const r=l.rate||1;deg=((((now-l.t0)*r)%l.dur)+l.dur)%l.dur/l.dur*360;sym='▶';}
+    else if(l.layers.length){deg=360;sym='+';}
+    rb.style.setProperty('--prog',deg.toFixed(1)+'deg');
+    if(sp.textContent!==sym)sp.textContent=sym;
+    drawWave(ch.querySelector('[data-llcv]'),l,host.colors[l.i],now,playing);
+  });
+  sync();
+  rafId=requestAnimationFrame(tick);
+}
+
+function open(){
+  if(!ov||isOpen)return;isOpen=true;ov.hidden=false;
+  document.documentElement.style.overflow='hidden';
+  if(ov.requestFullscreen&&matchMedia('(pointer:coarse)').matches){try{ov.requestFullscreen().catch(()=>{})}catch{}}
+  sync();
+  rafId=requestAnimationFrame(tick);
+}
+
+function close(){
+  if(!ov||!isOpen)return;isOpen=false;ov.hidden=true;
+  if(rafId){cancelAnimationFrame(rafId);rafId=0}
+  ov.querySelectorAll('[data-llfx].on').forEach(b=>{b.classList.remove('on');host.liveFx(b.dataset.llfx,false)});
+  document.documentElement.style.overflow='';
+  if(document.fullscreenElement===ov){try{document.exitFullscreen().catch(()=>{})}catch{}}
+}
+
+window.PPLoopLive={mount,open,close,isOpen:()=>isOpen};
+})();
