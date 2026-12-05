@@ -140,7 +140,7 @@ function buildUI(){
   ov.className='gs-ov';ov.id='pp-gestsynt';ov.hidden=true;
   ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Gestsynt i helskärm');
   ov.innerHTML=`
-    <video class="gs-vid" id="gsVid" playsinline muted autoplay></video>
+    <video class="gs-vid" id="gsVid" playsinline muted></video>
     <canvas class="gs-cvs" id="gsCvs"></canvas>
     <div class="gs-shade"></div>
 
@@ -349,9 +349,10 @@ async function open(){
   try{
     ensureAudio();
     strom=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
-    vid.srcObject=strom;await vid.play();
+    vid.muted=true;vid.playsInline=true;vid.srcObject=strom;
+    try{await vid.play()}catch(_){}
   }catch(e){
-    msg.textContent='Kameran kunde inte startas (kontrollera behörighet). Tryck ✕ för att stänga.';
+    msg.textContent='Kameran kunde inte startas ('+(e?.name||e?.message||'behörighet')+'). Tryck ✕ för att stänga.';
     return;
   }
   msg.textContent='Laddar 2-handsmodellen…';
