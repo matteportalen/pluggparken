@@ -539,21 +539,19 @@ let drumBus=null,drumFx=null,melBus=null,loopBus=null,synBus=null,pdBus=null,plF
 const SHAPER_C=new Map();
 function shaperKurva(k){const key=Math.round(k*100);let c=SHAPER_C.get(key);if(c)return c;c=new Float32Array(1025);const d=Math.tanh(k);for(let i=0;i<1025;i++){const x=i/512-1;c[i]=Math.tanh(x*k)/d}SHAPER_C.set(key,c);return c}
 const DRUM_PAN=[0,0,.12,-.22,.24,-.18,.28,-.12];
-function drumRumIR(c){if(c._drir)return c._drir;const sr=c.sampleRate,len=Math.round(sr*.34),b=c.createBuffer(2,len,sr);
-  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++){const u=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-u,2.9)*(i<sr*.01?.55:1)}}return c._drir=b}
+function drumRumIR(c){if(c._drir)return c._drir;const sr=c.sampleRate,len=Math.round(sr*.28),b=c.createBuffer(2,len,sr);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){const u=i/len,raw=(Math.random()*2-1)*Math.pow(1-u,3.2)*(i<sr*.008?.4:1);lp+=.14*(raw-lp);d[i]=lp*.22}}return c._drir=b}
 function drumFxBygg(c){
   const inn=c.createGain(),rumIn=c.createGain(),ut=c.createGain();
-  const lo=c.createBiquadFilter();lo.type="lowshelf";lo.frequency.value=95;lo.gain.value=2.5;
-  const hi=c.createBiquadFilter();hi.type="highshelf";hi.frequency.value=4800;hi.gain.value=1.5;
-  const drv=c.createGain(),ws=c.createWaveShaper(),post=c.createGain();
-  ws.curve=shaperKurva(1.8);
-  const dc=c.createDynamicsCompressor();dc.threshold.value=-16;dc.ratio.value=3.5;dc.attack.value=.006;dc.release.value=.11;
-  inn.connect(lo);lo.connect(hi);hi.connect(drv);drv.connect(ws);ws.connect(post);post.connect(dc);dc.connect(ut);
-  // Kort studiorum (bara spår 1–7, aldrig bastrumman)
-  const rhp=c.createBiquadFilter();rhp.type="highpass";rhp.frequency.value=260;
-  const rlp=c.createBiquadFilter();rlp.type="lowpass";rlp.frequency.value=6500;
-  const conv=c.createConvolver();conv.buffer=drumRumIR(c);
-  const rg=c.createGain();rg.gain.value=.25;
+  const lo=c.createBiquadFilter();lo.type="lowshelf";lo.frequency.value=95;lo.gain.value=1.5;
+  const hi=c.createBiquadFilter();hi.type="highshelf";hi.frequency.value=5200;hi.gain.value=0.8;
+  const dc=c.createDynamicsCompressor();dc.threshold.value=-16;dc.ratio.value=3;dc.attack.value=.008;dc.release.value=.12;
+  inn.connect(lo);lo.connect(hi);hi.connect(dc);dc.connect(ut);
+  // Kort varmt studiorum (bara spår 1–7, av som förval så inga trummor brusar)
+  const rhp=c.createBiquadFilter();rhp.type="highpass";rhp.frequency.value=320;
+  const rlp=c.createBiquadFilter();rlp.type="lowpass";rlp.frequency.value=3800;
+  const conv=c.createConvolver();conv.normalize=false;conv.buffer=drumRumIR(c);
+  const rg=c.createGain();rg.gain.value=0;
   rumIn.connect(rhp);rhp.connect(rlp);rlp.connect(conv);conv.connect(rg);rg.connect(ut);
   // 8 fasta permanenta spårkanaler (panorering + rumssändning skapas bara en gång!)
   const ch=DRUM_PAN.map((pan,i)=>{
@@ -562,15 +560,15 @@ function drumFxBygg(c){
     else{g.connect(inn);if(i>0)g.connect(rumIn)}
     return g;
   });
-  // Fast mättnadsnod för bastrummorna (inga nya WaveShaperNode på varje kick-slag!)
-  const kws=c.createWaveShaper();kws.curve=shaperKurva(2.2);kws.connect(ch[0]);
+  // Fast mild mättnadsnod bara för bastrummorna (aldrig på hi-hat/snärt/klapp)
+  const kws=c.createWaveShaper();kws.curve=shaperKurva(1.45);kws.connect(ch[0]);
   return{inn,rumIn,ut,ch,kws,set(punch,rum){
     const p=Math.max(0,Math.min(100,punch==null?45:punch))/100;
-    const r=Math.max(0,Math.min(100,rum==null?28:rum))/100;
+    const r=Math.max(0,Math.min(100,rum==null?0:rum))/100;
     const live=!(typeof OfflineAudioContext!=="undefined"&&c instanceof OfflineAudioContext);
     const setP=(param,v)=>{if(live)param.setTargetAtTime(v,c.currentTime,.015);else param.value=v};
-    setP(lo.gain,p*4.5);setP(hi.gain,p*2.6);setP(drv.gain,1+p*1.15);setP(post.gain,1/(1+p*.42));
-    setP(rg.gain,r*.68);
+    setP(lo.gain,p*3.5);setP(hi.gain,p*1.6);setP(dc.threshold,-12-p*8);
+    setP(rg.gain,r*.55);
   }};
 }
 function startaLjud(){if(ctx){if(ctx.state==="suspended")ctx.resume();return}
@@ -588,14 +586,14 @@ function hamtaSampel(){if(SAMP||!ctx||hamtaSampel.p)return;hamtaSampel.p=1;
 function setMute(){if(mg)mg.gain.setTargetAtTime(muteAll?0:.85,ctx.currentTime,.012)}
 let handVol=1; /* DIRIGENT (synt/hand.js): bara live, aldrig i exporten och aldrig sparad */
 function setMaster(){if(!master)return;const v=Math.pow(S.master/100,1.6)*1.1;if(typeof OfflineAudioContext!=="undefined"&&ctx instanceof OfflineAudioContext){master.gain.value=v;return}master.gain.setTargetAtTime(v*handVol,ctx.currentTime,.04)}
-function ns(t,dur,fr,q,type,g,dest){const s=ctx.createBufferSource();s.buffer=brus;s.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fr*(.975+Math.random()*.05);f.Q.value=q;const e=ctx.createGain();e.gain.setValueAtTime(g,t);e.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(f);f.connect(e);e.connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
-function osc(t,type,f0,f1,dur,g,dest,dropS){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+(dropS||dur*.6));const e=ctx.createGain();e.gain.setValueAtTime(g,t);e.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(e);e.connect(dest);o.start(t);o.stop(t+dur+.05)}
-/* Kick-fysik (dec 2026): snabb 35–55 ms pitch-snärt + varm mättnad via fast nod (noll WaveShaper-skapande per slag!) */
+function ns(t,dur,fr,q,type,g,dest){const s=ctx.createBufferSource();s.buffer=brus;s.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fr*(.975+Math.random()*.05);f.Q.value=q;const e=ctx.createGain();e.gain.setValueAtTime(g,t);e.gain.exponentialRampToValueAtTime(.0008,t+dur);e.gain.linearRampToValueAtTime(0,t+dur+.015);s.connect(f);f.connect(e);e.connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
+function osc(t,type,f0,f1,dur,g,dest,dropS){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+(dropS||dur*.6));const e=ctx.createGain();e.gain.setValueAtTime(g,t);e.gain.exponentialRampToValueAtTime(.0008,t+dur);e.gain.linearRampToValueAtTime(0,t+dur+.015);o.connect(e);e.connect(dest);o.start(t);o.stop(t+dur+.02)}
+/* Kick-fysik (dec 2026): snabb 35–55 ms pitch-snärt + mild mättnad via fast nod (inget brus-klick!) */
 function kick(t,f0,f1,dropS,dur,drive,clickG,d){
-  const dest=(drumFx&&d._fastKick)?d:(drive>1?shaper(d,drive):d);
-  osc(t,"sine",f0,f1,dur,.72,dest,dropS);
-  osc(t,"triangle",f0*.55,f1*1.02,Math.min(dur*.45,.18),.18,dest,dropS*.85);
-  if(clickG>0)ns(t,.009,2800,.9,"bandpass",clickG*.6,dest);
+  const dest=(drumFx&&d._fastKick)?d:(drive>1?shaper(d,Math.min(1.6,drive)):d);
+  osc(t,"sine",f0,f1,dur,.74,dest,dropS);
+  osc(t,"triangle",f0*.55,f1*1.02,Math.min(dur*.45,.18),.16,dest,dropS*.85);
+  if(clickG>0)osc(t,"triangle",1800,190,.012,clickG*.32,dest,.009);
 }
 const SYN={
   b808:(t,d)=>{kick(t,210,44,.045,.68,2.1,.28,d)},
@@ -751,8 +749,8 @@ function mixSatt(){const M=S.mix||{},so=S.solo||null;
   if(melBus)melBus.gain.value=(S.ack?.mute||(so&&so!=='ak'))?0:mixV(M.me??80);
   if(loopBus)loopBus.gain.value=(M.mLo||(so&&so!=='lo'&&!so.startsWith('l')))?0:mixV(M.lo??80);
   if(eqL)eqL.gain.value=(M.eb||0)/100*12;if(eqH)eqH.gain.value=(M.eh||0)/100*10;
-  if(drumFx)drumFx.set(M.dPunch??45,M.dRum??28);
-  const rp=$("#rDrumPunch"),rr=$("#rDrumRum");if(rp)rp.value=M.dPunch??45;if(rr)rr.value=M.dRum??28}
+  if(drumFx)drumFx.set(M.dPunch??45,M.dRum??0);
+  const rp=$("#rDrumPunch"),rr=$("#rDrumRum");if(rp)rp.value=M.dPunch??45;if(rr)rr.value=M.dRum??0}
 function fxGet(bi){if(S.bld&&S.bld[bi]==="x")return "b";return(S.fxBar&&S.fxBar[bi])||"."}
 function fxSet(bi,k){if(!S.fxBar||S.fxBar.length<32)S.fxBar=".".repeat(32);const a=S.fxBar.split(""),b=S.bld.split("");if(k==="b"){b[bi]="x";a[bi]=".";}else{b[bi]=".";a[bi]=k;}S.bld=b.join("");S.fxBar=a.join("")}
 function fxApplyBar(bi,t,dur,fn,gn){if(!fn||!gn)return;const k=bi>=0?fxGet(bi):".";
@@ -1077,7 +1075,7 @@ function latMark(ix,k){window.PPLat&&PPLat.mark(ix,k)}
 function laddaS(s){S=s;if(ctx)pad2Behov();steg=0;visa();krok("")}
 /* ---------- bygg sidan ---------- */
 function vikInit(){let st={};try{st=JSON.parse(localStorage.getItem("pluggparken-trummaskin-vik")||"{}")||{}}catch(e){st={}}
-  const sp=$("#spar");if(sp&&!sp.querySelector(".spartit")){const h=document.createElement("div");h.className="spartit";h.innerHTML='<b>TRUMMOR</b><button type="button" class="velbtn" id="bDrumVel" aria-pressed="false" title="Justera anslagsstyrka per steg (klicka på ett tänt steg för att växla styrka)">▮ STYRKA</button><label class="dfx" title="Värme och tryck i trummorna (mättnad + kompressor)"><span>PUNCH</span><input type="range" id="rDrumPunch" min="0" max="100" value="45"></label><label class="dfx" title="Kort studiorum på snärt, klapp, hattar och toms (inte bastrumman)"><span>RUM</span><input type="range" id="rDrumRum" min="0" max="100" value="28"></label>';sp.prepend(h);
+  const sp=$("#spar");if(sp&&!sp.querySelector(".spartit")){const h=document.createElement("div");h.className="spartit";h.innerHTML='<b>TRUMMOR</b><button type="button" class="velbtn" id="bDrumVel" aria-pressed="false" title="Justera anslagsstyrka per steg (klicka på ett tänt steg för att växla styrka)">▮ STYRKA</button><label class="dfx" title="Värme och tryck i trummorna (mättnad + kompressor)"><span>PUNCH</span><input type="range" id="rDrumPunch" min="0" max="100" value="45"></label><label class="dfx" title="Kort studiorum på snärt, klapp, hattar och toms (inte bastrumman)"><span>RUM</span><input type="range" id="rDrumRum" min="0" max="100" value="0"></label>';sp.prepend(h);
     h.querySelector("#bDrumVel").onclick=e=>{drumVelMode=!drumVelMode;e.currentTarget.classList.toggle("on",drumVelMode);e.currentTarget.setAttribute("aria-pressed",drumVelMode);sp.classList.toggle("vel-on",drumVelMode);toast(drumVelMode?"Styrkeläge på: klicka på tända steg för att ändra styrka":"Styrkeläge av")};
     h.querySelector("#rDrumPunch").oninput=e=>{S.mix.dPunch=+e.target.value;mixSatt()};
     h.querySelector("#rDrumRum").oninput=e=>{S.mix.dRum=+e.target.value;mixSatt()}}
@@ -1897,7 +1895,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)stopp()});
 init();
 PPSynt.mount({sampleBanks:syntBanker,sample:syntSample,loadBank:syntLaddaBank,state:()=>S,context:()=>ctx,output:()=>synBus,startAudio:startaLjud,capture:syntSpelaIn,finishCapture:syntAvslutaKlipp,platta:{xy:plattaXY,stamma:plattaStamma,hall:(v,vilk)=>{plattaHaller[vilk==='i'?'i':'p']=!!v}},skala:()=>S.lock?SCALER[S.scale][1].slice(0,5):null,snapAdj:snapAdj,padOutput:()=>pdBus,forslag:m=>{if(m>1){toast('Förslag finns för BAS och LEAD');return}melForslag(m);visa()},tonart:()=>S.key,ackRoll:pc=>{if(!rlCh)return"";const q=rlCh.pcs.indexOf(pc);return q>=0?rlCh.ro[q]:""},stepDuration:stegTid,toggleRecord:()=>sattRec(!recLive),recordState:()=>({on:recLive,waiting:!!ctx&&recFran>ctx.currentTime}),changed:visa,commit:()=>{lastPush=-Infinity;visa()},busy:()=>renderar,toast,synthView:()=>valjVy('synt'),padsView:()=>valjVy('pads'),micRecord:syntMikRec,micInfo:()=>SREC,dsp:{autoTune:(x,sr,niva)=>autoTune(x,sr,S.key,S.scale,TUNEST[niva],null,0),rost:rostByte,roster:RNAMN,tune:TUNEN}});
 $('#syntmaskin').before($('#melod'));$('#syntmaskin').after($('#ackpan'));
-window.PPFicksynt&&PPFicksynt.mount({state:()=>S,changed:visa,skala:()=>S.lock?SCALER[S.scale][1].slice(0,5):null,ackRoll:pc=>{if(!rlCh)return"";const q=rlCh.pcs.indexOf(pc);return q>=0?rlCh.ro[q]:""},platta:{xy:plattaXY,stamma:plattaStamma,hall:(v,vilk)=>{plattaHaller[vilk==='i'?'i':'p']=!!v}},drums:{tracks:()=>SPAR.map((s,i)=>({n:s.n,c:s.c,v:S.t[i].v,max:roster(i).length,vn:(roster(i)[S.t[i].v%roster(i).length]||roster(i)[0]).n})),hit:i=>slag(i),setVoice:(i,v)=>{const n=roster(i).length;S.t[i].v=((v%n)+n)%n;visa();slag(i)},setKit:k=>{const kits=[[0,0,0,0,0,0,0,0],[1,1,1,1,1,0,1,0],[2,2,2,2,0,1,2,1],[3,3,3,1,2,2,0,1]];const a=kits[k%kits.length];S.t.forEach((t,i)=>{t.v=a[i]%roster(i).length});visa()},fx:(p,r,sw)=>{if(p!=null)S.mix.dPunch=p;if(r!=null)S.mix.dRum=r;if(sw!=null)S.swing=sw;mixSatt();visa()},getFx:()=>({punch:S.mix.dPunch??45,rum:S.mix.dRum??28,swing:S.swing||0,vol:S.mix.tr??85}),setVol:v=>{S.mix.tr=v;mixSatt();visa()}},chords:{voices:()=>ACKV.map(v=>v[0]),getVoice:()=>S.ack.v||0,setVoice:v=>{S.ack.v=((v%ACKV.length)+ACKV.length)%ACKV.length;visa()},name:c=>ackNm(c),play:(c,oct)=>{startaLjud();if(!ctx||!master)return;const pc=(S.key+c[0])%12,base=50+((pc-50)%12+12)%12+(oct||0)*12,v=ACKV[S.ack.v||0][1],t=ctx.currentTime+.01,iv=ACKI[c[1]]||[0,4,7];iv.forEach((x,j)=>ackNota(v,base+x,t+j*.025,1.15,1.45/iv.length));if(S.ack.b)ackNota("sub",36+((pc-36)%12+12)%12,t,.85,.9)}}});
+window.PPFicksynt&&PPFicksynt.mount({state:()=>S,changed:visa,skala:()=>S.lock?SCALER[S.scale][1].slice(0,5):null,ackRoll:pc=>{if(!rlCh)return"";const q=rlCh.pcs.indexOf(pc);return q>=0?rlCh.ro[q]:""},platta:{xy:plattaXY,stamma:plattaStamma,hall:(v,vilk)=>{plattaHaller[vilk==='i'?'i':'p']=!!v}},drums:{tracks:()=>SPAR.map((s,i)=>({n:s.n,c:s.c,v:S.t[i].v,max:roster(i).length,vn:(roster(i)[S.t[i].v%roster(i).length]||roster(i)[0]).n})),hit:i=>slag(i),setVoice:(i,v)=>{const n=roster(i).length;S.t[i].v=((v%n)+n)%n;visa();slag(i)},setKit:k=>{const kits=[[0,0,0,0,0,0,0,0],[1,1,1,1,1,0,1,0],[2,2,2,2,0,1,2,1],[3,3,3,1,2,2,0,1]];const a=kits[k%kits.length];S.t.forEach((t,i)=>{t.v=a[i]%roster(i).length});visa()},fx:(p,r,sw)=>{if(p!=null)S.mix.dPunch=p;if(r!=null)S.mix.dRum=r;if(sw!=null)S.swing=sw;mixSatt();visa()},getFx:()=>({punch:S.mix.dPunch??45,rum:S.mix.dRum??0,swing:S.swing||0,vol:S.mix.tr??85}),setVol:v=>{S.mix.tr=v;mixSatt();visa()}},chords:{voices:()=>ACKV.map(v=>v[0]),getVoice:()=>S.ack.v||0,setVoice:v=>{S.ack.v=((v%ACKV.length)+ACKV.length)%ACKV.length;visa()},name:c=>ackNm(c),play:(c,oct)=>{startaLjud();if(!ctx||!master)return;const pc=(S.key+c[0])%12,base=50+((pc-50)%12+12)%12+(oct||0)*12,v=ACKV[S.ack.v||0][1],t=ctx.currentTime+.01,iv=ACKI[c[1]]||[0,4,7];iv.forEach((x,j)=>ackNota(v,base+x,t+j*.025,1.15,1.45/iv.length));if(S.ack.b)ackNota("sub",36+((pc-36)%12+12)%12,t,.85,.9)}}});
 vyVisa();
 PPSyntKlipp.mount({stopPlayback:stopp,loops:()=>LP.map(l=>({i:l.i,ready:!!l.mix&&!l.rec})),getLoop:loopTillSynt,selectedTrack:PPSynt.selectedTrack,startAudio:startaLjud,context:()=>ctx,output:()=>master,commit:PPSynt.importClips});
 window.MPTrummaskin={tuneDet:tuneDet,autoTune:autoTune,voice:(k,len)=>{startaLjud();const sr=44100,off=new OfflineAudioContext(1,Math.ceil(sr*(len||1.6)),sr),oc=ctx;ctx=off;try{const g=off.createGain();g.connect(off.destination);SYN[k](.01,g);return off.startRendering()}finally{ctx=oc}},SPAR:SPAR,kod:()=>kod(),avkod:k=>avkod(k),ljudOm:()=>ljudOm(),renderaLat:()=>renderaLat(),mp3Av:b=>mp3Av(b),lameLadda:()=>lameLadda(),LP:LP,lpKlick:lpKlick,lpRadera:lpRadera,lpAngra:lpAngra,micStart:micStart,fakeMic:null,slag:slag,get ctx(){return ctx},get master(){return master},get S(){return S},roster:roster,kitSatt:kitSatt,visa:visa,PED:PED,PEDB:PEDB,rackRena:rackRena,rackKod:rackKod,rackAvkod:rackAvkod,rackSyncAll:rackSyncAll,rackNod:rackNod,get RK(){return RK},crushLaddaMod:crushLaddaMod,snapAdj:snapAdj,ackLas:ackLas,ackAt:ackAt,melForslag:melForslag,melHl:melHl,semi:semi,ACKI:ACKI,ackNm:ackNm};
