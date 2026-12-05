@@ -1,103 +1,166 @@
-/* Ficksynt-läge (⛶ FICKSYNT) för Musiklabbet (dec 2026):
-   Helskärmssynt för både mobil och dator med 4×4 lysande skal-grid (multi-touch + tangentbord),
-   piano och stor X/Y-effektplatta. */
+/* Hårdvaru-Ficksynt (⛶ FICKSYNT) för Musiklabbet (dec 2026):
+   Matt-svart fick-synt med 4+4 runda vridrattar, blå retro-OLED-skärm, 2×5 funktionsknappar
+   (KLANG, ENV, LFO, FX, ARP, MUTERA, SPARA, GRID, PLAY, REC) och 2-oktavs rundade kapsel-tangenter. */
 (()=>{'use strict';
 const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const PAD_KEYS=['1','2','3','4','q','w','e','r','a','s','d','f','z','x','c','v'];
 const PIANO_KEYS={z:0,s:1,x:2,d:3,c:4,v:5,g:6,b:7,h:8,n:9,j:10,m:11,',':12};
 const noteNm=n=>NAMES[((n%12)+12)%12]+(Math.floor(n/12)-1);
 
-let host=null,ov=null,isOpen=false,mode='grid',kbOff=0;
+const PAGES={
+  klang:[['color','KLANG'],['cut','FILTER'],['res','RESONANS'],['space','RYMD']],
+  env:[['attack','ATTACK'],['decay','DECAY'],['sustain','SUSTAIN'],['release','RELEASE']],
+  lfo:[['motion','RÖRELSE'],['rate','FART'],['echo','EKO'],['space','RYMD']],
+  fx:[['echo','EKO'],['space','RYMD'],['cut','FILTER'],['vol','VOLYM']]
+};
+
+let host=null,ov=null,isOpen=false,pageKey='klang',showGrid=false,kbOff=0;
 const ptrs=new Map(),kHeld=new Map();
+
+function makeKnob(el,opt){
+  const upd=()=>{
+    const v=opt.get(),f=Math.max(0,Math.min(1,(v-opt.min)/(opt.max-opt.min)));
+    el.style.setProperty('--p',(f*270)+'deg');
+    el.style.setProperty('--rot',(-135+f*270)+'deg');
+    el.setAttribute('aria-valuenow',Math.round(v));
+  };
+  let drag=null;
+  el.onpointerdown=e=>{
+    if(e.button>0)return;e.preventDefault();el.setPointerCapture(e.pointerId);el.focus({preventScroll:true});
+    drag={id:e.pointerId,x0:e.clientX,y0:e.clientY,v0:opt.get(),pek:e.pointerType==='touch'};
+  };
+  el.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id)return;
+    const delta=drag.pek?(e.clientX-drag.x0):(drag.y0-e.clientY);
+    const nv=Math.max(opt.min,Math.min(opt.max,Math.round(drag.v0+delta*(opt.max-opt.min)/130)));
+    if(nv!==opt.get()){opt.set(nv);upd();}
+  };
+  const end=e=>{if(drag&&e.pointerId===drag.id)drag=null;};
+  el.onpointerup=end;el.onpointercancel=end;
+  el.ondblclick=()=>{if(opt.reset!=null){opt.set(opt.reset);upd();}};
+  el.onkeydown=e=>{
+    const d=e.key==='ArrowUp'||e.key==='ArrowRight'?1:e.key==='ArrowDown'||e.key==='ArrowLeft'?-1:0;
+    if(d){e.preventDefault();const step=Math.max(1,Math.round((opt.max-opt.min)/25));opt.set(Math.max(opt.min,Math.min(opt.max,opt.get()+d*step)));upd();}
+  };
+  return upd;
+}
+
+const leftUpds=[],rightUpds=[];
 
 function mount(h){
   host=h;
   ov=document.createElement('div');
-  ov.className='fs-ov';
-  ov.id='pp-ficksynt';
-  ov.hidden=true;
-  ov.setAttribute('role','dialog');
-  ov.setAttribute('aria-label','Ficksynt i helskärm');
+  ov.className='fs-ov';ov.id='pp-ficksynt';ov.hidden=true;
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Ficksynt i helskärm');
   ov.innerHTML=`
     <div class="fs-box" id="fsBox">
-      <div class="fs-top">
-        <div class="fs-tracks" id="fsTracks"></div>
-        <div class="fs-trans">
-          <button type="button" id="fsPlay" aria-label="Start/Stopp">▶</button>
-          <button type="button" id="fsRec" aria-label="Spela in">●</button>
+      <button type="button" class="fs-x" id="fsClose" aria-label="Stäng ficksynt (Esc)">✕</button>
+      <div class="fs-deck">
+        <div class="fs-left">
+          <div class="fs-lknobs">
+            <div class="fs-kwrap"><small>VOLYM</small><div class="fs-knob" id="fkVol" role="slider" tabindex="0" aria-label="Volym"><i></i></div></div>
+            <div class="fs-kwrap"><small>SPÅR</small><div class="fs-knob" id="fkTrack" role="slider" tabindex="0" aria-label="Spår"><i></i></div></div>
+            <div class="fs-kwrap"><small>KASSETT</small><div class="fs-knob" id="fkKas" role="slider" tabindex="0" aria-label="Kassett"><i></i></div></div>
+            <div class="fs-kwrap"><small>LJUD</small><div class="fs-knob" id="fkSnd" role="slider" tabindex="0" aria-label="Ljud"><i></i></div></div>
+          </div>
+          <div class="fs-octrow">
+            <button type="button" class="fs-mini" id="fsOctM">OCT −</button>
+            <button type="button" class="fs-mini" id="fsOctP">OCT +</button>
+          </div>
         </div>
-        <span class="fs-sp"></span>
-        <div class="fs-modes" id="fsModes" role="group" aria-label="Spelsätt">
-          <button type="button" data-fsm="grid" class="on">GRID</button>
-          <button type="button" data-fsm="piano">PIANO</button>
-          <button type="button" data-fsm="platta">PLATTA</button>
+
+        <div class="fs-screen">
+          <div class="fs-sc-top"><span id="fsScTrack">LEAD</span><span id="fsScOct">OCT 0</span></div>
+          <div class="fs-sc-mid">
+            <div class="fs-sc-kas" id="fsScKas">GLÖD</div>
+            <div class="fs-sc-name" id="fsScName">Elpiano</div>
+          </div>
+          <div class="fs-sc-bars" id="fsScBars"></div>
         </div>
-        <button type="button" class="fs-x" id="fsClose" aria-label="Stäng ficksynt (Esc)">✕</button>
-      </div>
-      <div class="fs-kasrow" id="fsKas"></div>
-      <div class="fs-oled">
-        <div class="fs-oled-info"><small id="fsTag"></small><b id="fsTitle"></b></div>
-        <div class="fs-oled-nav">
-          <button type="button" id="fsPrev" aria-label="Föregående ljud">◀</button>
-          <button type="button" id="fsNext" aria-label="Nästa ljud">▶</button>
-          <button type="button" id="fsOctM" title="En oktav ner">−8va</button>
-          <button type="button" id="fsOctP" title="En oktav upp">+8va</button>
-          <button type="button" class="fs-mut" id="fsMut" title="Mutera ljud">🎲</button>
+
+        <div class="fs-right">
+          <div class="fs-rknobs">
+            ${[0,1,2,3].map(i=>`<div class="fs-kwrap"><small data-rkl="${i}">KLANG</small><div class="fs-knob" data-rkn="${i}" role="slider" tabindex="0"><i></i></div></div>`).join('')}
+          </div>
+          <div class="fs-fgrid" id="fsFgrid">
+            <button type="button" class="fs-fbtn on" data-fpg="klang">KLANG</button>
+            <button type="button" class="fs-fbtn" data-fpg="env">ENV</button>
+            <button type="button" class="fs-fbtn" data-fpg="lfo">LFO</button>
+            <button type="button" class="fs-fbtn" data-fpg="fx">FX</button>
+            <button type="button" class="fs-fbtn" id="fsArp">ARP</button>
+            <button type="button" class="fs-fbtn mut" id="fsMut">🎲 MUT</button>
+            <button type="button" class="fs-fbtn" id="fsSave">💾 SPARA</button>
+            <button type="button" class="fs-fbtn" id="fsGridBtn">GRID</button>
+            <button type="button" class="fs-fbtn play" id="fsPlay">▶ PLAY</button>
+            <button type="button" class="fs-fbtn rec" id="fsRec">● REC</button>
+          </div>
         </div>
       </div>
-      <div class="fs-macros" id="fsMacros">
-        ${[['color','KLANG'],['cut','FILTER'],['motion','RÖRELSE'],['space','RYMD']].map(([k,l])=>`
-          <label class="fs-mac"><span>${l}<em data-fsv="${k}">0</em></span><input type="range" min="0" max="100" data-fsk="${k}" aria-label="${l}"></label>
-        `).join('')}
-      </div>
+
       <div class="fs-stage" id="fsStage"></div>
     </div>
   `;
   document.body.appendChild(ov);
 
-  ov.querySelector('#fsClose').onclick=close;
-  ov.querySelector('#fsPlay').onclick=()=>{document.getElementById('bStart')?.click();syncTop()};
-  ov.querySelector('#fsRec').onclick=()=>{document.getElementById('bRec')?.click();syncTop()};
-  ov.querySelector('#fsPrev').onclick=()=>{document.getElementById('sy-sound-prev')?.click();render()};
-  ov.querySelector('#fsNext').onclick=()=>{document.getElementById('sy-sound-next')?.click();render()};
-  ov.querySelector('#fsMut').onclick=()=>{document.getElementById('sy-mutera')?.click();render()};
-  ov.querySelector('#fsOctM').onclick=()=>{const t=curTrack();if(!t)return;t.oct=Math.max(-2,(t.oct||0)-1);host.changed();render()};
-  ov.querySelector('#fsOctP').onclick=()=>{const t=curTrack();if(!t)return;t.oct=Math.min(2,(t.oct||0)+1);host.changed();render()};
+  // Vänstra 4 rattar
+  const mods=()=>window.PPSyntLjud.modules.filter(x=>!['samplepaket','rostklipp'].includes(x.id));
+  const snds=()=>window.PPSyntLjud.sounds.filter(x=>!['samplepaket','rostklipp'].includes(x.id));
 
-  ov.querySelector('#fsModes').onclick=e=>{
-    const b=e.target.closest('[data-fsm]');if(!b)return;
-    releaseAll();mode=b.dataset.fsm;
-    ov.querySelectorAll('#fsModes button').forEach(x=>x.classList.toggle('on',x.dataset.fsm===mode));
-    renderStage();
-  };
-  ov.querySelector('#fsTracks').onclick=e=>{
-    const b=e.target.closest('[data-fst]');if(!b)return;
-    releaseAll();PPSynt.selectTrack(+b.dataset.fst);render();
-  };
-  ov.querySelector('#fsKas').onclick=e=>{
-    const b=e.target.closest('[data-fskas]');if(!b)return;
-    document.querySelector(`#sy-kassetter [data-kas="${b.dataset.fskas}"]`)?.click();
-    render();
-  };
-  ov.querySelectorAll('[data-fsk]').forEach(inp=>{
-    inp.oninput=()=>{
-      const t=curTrack();if(!t)return;
-      const k=inp.dataset.fsk,v=+inp.value;
-      t.params[k]=v;
-      const out=ov.querySelector(`[data-fsv="${k}"]`);if(out)out.textContent=v;
-      const orig=document.querySelector(`#syntmaskin [data-param="${k}"]`);
-      if(orig){orig.value=v;orig.oninput&&orig.oninput({target:orig});}
-    };
+  leftUpds.push(makeKnob(ov.querySelector('#fkVol'),{min:0,max:100,reset:85,
+    get:()=>curTrack()?.vol??85,
+    set:v=>{const t=curTrack();if(t){t.vol=v;host.changed();}}
+  }));
+  leftUpds.push(makeKnob(ov.querySelector('#fkTrack'),{min:0,max:3,reset:1,
+    get:()=>PPSynt.selectedTrack(),
+    set:v=>{const max=(host.state().synth?.antal||2)-1;PPSynt.selectTrack(Math.min(max,v));render();}
+  }));
+  leftUpds.push(makeKnob(ov.querySelector('#fkKas'),{min:0,max:Math.max(1,mods().length-1),reset:0,
+    get:()=>{const t=curTrack();return Math.max(0,mods().findIndex(m=>m.id===t?.module))},
+    set:v=>{const m=mods()[v];if(m){document.querySelector(`#sy-kassetter [data-kas="${m.id}"]`)?.click();render();}}
+  }));
+  leftUpds.push(makeKnob(ov.querySelector('#fkSnd'),{min:0,max:Math.max(1,snds().length-1),reset:0,
+    get:()=>{const t=curTrack();return Math.max(0,snds().findIndex(s=>s.id===t?.soundId))},
+    set:v=>{const sl=document.getElementById('sy-sound-list');if(sl&&v<sl.options.length){sl.value=v;sl.dispatchEvent(new Event('change'));render();}}
+  }));
+
+  // Högra 4 rattar (styr aktiv sida: klang/env/lfo/fx)
+  [0,1,2,3].forEach(i=>{
+    const el=ov.querySelector(`[data-rkn="${i}"]`);
+    rightUpds.push(makeKnob(el,{min:0,max:100,reset:50,
+      get:()=>{const k=PAGES[pageKey][i][0],t=curTrack();return Math.round(t?.params?.[k]??50)},
+      set:v=>{
+        const k=PAGES[pageKey][i][0],t=curTrack();if(!t)return;
+        t.params[k]=v;
+        const orig=document.querySelector(`#syntmaskin [data-param="${k}"]`);
+        if(orig){orig.value=v;orig.oninput&&orig.oninput({target:orig});}
+        renderBars();
+      }
+    }));
   });
 
-  // Tangentbord i ficksynt-läge (Esc stänger, 1-4/Q-R/A-F/Z-V spelar grid, Z-M spelar piano)
+  // Knappar
+  ov.querySelector('#fsClose').onclick=close;
+  ov.querySelector('#fsOctM').onclick=()=>{const t=curTrack();if(!t)return;t.oct=Math.max(-2,(t.oct||0)-1);host.changed();render()};
+  ov.querySelector('#fsOctP').onclick=()=>{const t=curTrack();if(!t)return;t.oct=Math.min(2,(t.oct||0)+1);host.changed();render()};
+  ov.querySelector('#fsMut').onclick=()=>{document.getElementById('sy-mutera')?.click();render()};
+  ov.querySelector('#fsSave').onclick=()=>{document.getElementById('sy-spara-ljud')?.click()};
+  ov.querySelector('#fsPlay').onclick=()=>{document.getElementById('bStart')?.click();syncTop()};
+  ov.querySelector('#fsRec').onclick=()=>{document.getElementById('bRec')?.click();syncTop()};
+  ov.querySelector('#fsArp').onclick=()=>{const t=curTrack();if(!t)return;t.arp=((t.arp||0)+1)%6;host.changed();render()};
+  ov.querySelector('#fsGridBtn').onclick=()=>{releaseAll();showGrid=!showGrid;render()};
+  ov.querySelector('#fsFgrid').addEventListener('click',e=>{
+    const b=e.target.closest('[data-fpg]');if(!b)return;
+    pageKey=b.dataset.fpg;render();
+  });
+
+  // Tangentbord i ficksynt-läge
   document.addEventListener('keydown',e=>{
     if(!isOpen)return;
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();return;}
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     const key=e.key.toLowerCase();
     if(key===' '){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){document.getElementById('bStart')?.click();syncTop();}return;}
-    if(mode==='grid'){
+    if(showGrid){
       const pi=PAD_KEYS.indexOf(key);
       if(pi>=0){
         e.preventDefault();e.stopImmediatePropagation();
@@ -106,7 +169,7 @@ function mount(h){
           if(el){const n=+el.dataset.midi;kHeld.set(key,{n,el});el.classList.add('hit');PPSynt.preview(n,'fsk-'+key);}
         }
       }
-    }else if(mode==='piano'&&key in PIANO_KEYS){
+    }else if(key in PIANO_KEYS){
       e.preventDefault();e.stopImmediatePropagation();
       if(!e.repeat&&!kHeld.has(key)){
         const n=60+kbOff*12+PIANO_KEYS[key];
@@ -120,57 +183,50 @@ function mount(h){
     const key=e.key.toLowerCase(),it=kHeld.get(key);
     if(it){kHeld.delete(key);it.el&&it.el.classList.remove('hit');PPSynt.release('fsk-'+key);}
   });
-  addEventListener('resize',()=>{if(isOpen&&mode==='piano')renderStage()});
+  addEventListener('resize',()=>{if(isOpen)renderStage()});
 }
 
 function curTrack(){const S=host.state(),i=PPSynt.selectedTrack();return S.synth?.tracks?.[i]}
 
 function scaleNotes(){
-  const S=host.state(),pcs=host.skala();
-  const base=48+(S.key|0),out=[];
-  if(pcs){
-    for(let oct=0;oct<4&&out.length<16;oct++){
-      for(const semi of pcs){
-        const n=base+oct*12+semi;
-        if(n<=84&&out.length<16)out.push(n);
-      }
-    }
-  }else{
-    for(let i=0;i<16;i++)out.push(Math.min(84,base+i));
-  }
-  // Lägg lägsta raden längst ner (som på en riktig grid-synt!)
-  const rows=[];
-  for(let r=0;r<4;r++)rows.unshift(out.slice(r*4,r*4+4));
-  return rows.flat();
+  const S=host.state(),pcs=host.skala(),base=48+(S.key|0),out=[];
+  if(pcs){for(let o=0;o<4&&out.length<16;o++)for(const s of pcs){const n=base+o*12+s;if(n<=84&&out.length<16)out.push(n);}}
+  else{for(let i=0;i<16;i++)out.push(Math.min(84,base+i));}
+  const rows=[];for(let r=0;r<4;r++)rows.unshift(out.slice(r*4,r*4+4));return rows.flat();
 }
 
 function syncTop(){
   if(!ov||!isOpen)return;
-  const bp=document.getElementById('bStart'),br=document.getElementById('bRec');
-  ov.querySelector('#fsPlay').classList.toggle('p',!!bp?.classList.contains('p'));
-  ov.querySelector('#fsRec').classList.toggle('p',!!br?.classList.contains('p'));
+  ov.querySelector('#fsPlay').classList.toggle('p',!!document.getElementById('bStart')?.classList.contains('p'));
+  ov.querySelector('#fsRec').classList.toggle('p',!!document.getElementById('bRec')?.classList.contains('p'));
+}
+
+function renderBars(){
+  const t=curTrack(),bars=ov.querySelector('#fsScBars');if(!t||!bars)return;
+  bars.innerHTML=PAGES[pageKey].map(([k,l])=>{
+    const v=Math.round(t.params[k]??0);
+    return `<div class="fs-sc-bar"><span><i style="height:${v}%"></i></span><b>${l.slice(0,4)}</b></div>`;
+  }).join('');
 }
 
 function render(){
   if(!ov||!isOpen)return;
-  const S=host.state(),t=curTrack(),L=window.PPSyntLjud;if(!t)return;
+  const t=curTrack(),L=window.PPSyntLjud;if(!t)return;
   const m=L.modules.find(x=>x.id===t.module)||L.modules[0],snd=L.soundFor(t);
-  ov.querySelector('#fsBox').style.setProperty('--fc',m.color||'#4cc3ff');
-  ov.querySelector('#fsTag').textContent=`${m.name} · ${m.tag} · OKT ${(t.oct||0)>=0?'+'+(t.oct||0):t.oct}`;
-  ov.querySelector('#fsTitle').textContent=snd.name;
-  // Spår
-  const antal=S.synth?.antal||2,sel=PPSynt.selectedTrack(),tn=['BAS','LEAD','SPÅR 3','SPÅR 4'];
-  const order=[1,0,2,3].filter(i=>i<antal);
-  ov.querySelector('#fsTracks').innerHTML=order.map(i=>`<button type="button" data-fst="${i}" class="${i===sel?'on':''}">${tn[i]}</button>`).join('');
-  // Kassetter
-  const mods=L.modules.filter(x=>!['samplepaket','rostklipp'].includes(x.id));
-  ov.querySelector('#fsKas').innerHTML=mods.map(x=>`<button type="button" class="fs-kas${x.id===t.module?' on':''}" data-fskas="${x.id}" style="--kc:${x.color}">${x.ikon||'🎛️'} ${x.name}</button>`).join('');
-  // 4 rattar
-  ['color','cut','motion','space'].forEach(k=>{
-    const v=Math.round(t.params[k]??0);
-    const inp=ov.querySelector(`[data-fsk="${k}"]`),out=ov.querySelector(`[data-fsv="${k}"]`);
-    if(inp)inp.value=v;if(out)out.textContent=v;
-  });
+  ov.querySelector('#fsBox').style.setProperty('--fc',m.color||'#58c4ff');
+  const tn=['BAS','LEAD','SPÅR 3','SPÅR 4'];
+  ov.querySelector('#fsScTrack').textContent=tn[PPSynt.selectedTrack()]||'LEAD';
+  ov.querySelector('#fsScOct').textContent='OCT '+((t.oct||0)>=0?'+'+(t.oct||0):t.oct);
+  ov.querySelector('#fsScKas').textContent=(m.ikon||'')+' '+m.name.toUpperCase();
+  ov.querySelector('#fsScName').textContent=snd.name;
+  PAGES[pageKey].forEach(([,l],i)=>{const lb=ov.querySelector(`[data-rkl="${i}"]`);if(lb)lb.textContent=l;});
+  ov.querySelectorAll('[data-fpg]').forEach(b=>b.classList.toggle('on',b.dataset.fpg===pageKey));
+  ov.querySelector('#fsArp').classList.toggle('on',!!t.arp);
+  ov.querySelector('#fsGridBtn').classList.toggle('on',showGrid);
+  ov.querySelector('#fsGridBtn').textContent=showGrid?'KAPSLAR':'GRID';
+  leftUpds.forEach(u=>u());
+  rightUpds.forEach(u=>u());
+  renderBars();
   syncTop();
   renderStage();
 }
@@ -178,83 +234,57 @@ function render(){
 function renderStage(){
   const st=ov.querySelector('#fsStage');if(!st)return;
   const S=host.state(),t=curTrack();if(!t)return;
-  if(mode==='grid'){
+  const keyPc=(S.key|0)%12;
+  if(showGrid){
     const notes=scaleNotes();
-    const keyPc=(S.key|0)%12;
     st.innerHTML=`<div class="fs-grid" id="fsGrid">${notes.map((n,pi)=>{
-      const disp=n+(t.oct||0)*12,pc=((n%12)+12)%12,isRot=pc===keyPc;
-      const roll=host.ackRoll?host.ackRoll(((n-S.key)%12+12)%12):'';
-      return `<button type="button" class="fs-pad${isRot?' rot':''}${roll?' ct':''}" data-pi="${pi}" data-midi="${n}"><small>${PAD_KEYS[pi].toUpperCase()}</small><b>${noteNm(disp)}</b>${roll?`<i>${roll}</i>`:''}</button>`;
+      const disp=n+(t.oct||0)*12,isRot=((n%12)+12)%12===keyPc;
+      return `<button type="button" class="fs-pad${isRot?' rot':''}" data-pi="${pi}" data-midi="${n}"><small>${PAD_KEYS[pi].toUpperCase()}</small><b>${noteNm(disp)}</b></button>`;
     }).join('')}</div>`;
     bindNoteSurface(st.querySelector('#fsGrid'),'.fs-pad');
-  }else if(mode==='piano'){
-    const wide=innerWidth>620;
-    const octs=wide?2:1,start=60+(wide?0:kbOff*12);
-    const whites=[],blacks=[];
-    let wi=0;
-    for(let o=0;o<octs;o++){
-      [0,2,4,5,7,9,11].forEach(semi=>{whites.push({n:start+o*12+semi,wi:wi++})});
-    }
-    whites.push({n:start+octs*12,wi:wi++});
-    const wCount=whites.length;
-    for(let o=0;o<octs;o++){
-      [[1,0],[3,1],[6,3],[8,4],[10,5]].forEach(([semi,pos])=>{
-        const left=((o*7+pos+0.68)/wCount)*100;
-        blacks.push({n:start+o*12+semi,left,w:(0.64/wCount)*100});
-      });
-    }
-    st.innerHTML=`<div class="fs-piano-wrap"><div class="fs-piano" id="fsPiano">
-      ${whites.map(w=>`<button type="button" class="fs-wk" data-midi="${w.n}">${noteNm(w.n+(t.oct||0)*12)}</button>`).join('')}
-      ${blacks.map(b=>`<button type="button" class="fs-bk" data-midi="${b.n}" style="left:${b.left}%;width:${b.w}%">${noteNm(b.n+(t.oct||0)*12)}</button>`).join('')}
-    </div></div>`;
-    bindNoteSurface(st.querySelector('#fsPiano'),'[data-midi]');
-  }else{
-    st.innerHTML=`<div class="fs-xy-wrap">
-      <div class="fs-xy" id="fsXy"><i class="fs-xy-dot" id="fsDot" hidden></i><span class="ly">EKO ↑</span><span class="lx">MÖRK ← → LJUS</span></div>
-      <div class="fs-stamma"><button type="button" data-fsst="1">STAMMA 1/8</button><button type="button" data-fsst="2">STAMMA 1/16</button></div>
-    </div>`;
-    const xy=st.querySelector('#fsXy'),dot=st.querySelector('#fsDot');
-    let pid=null;
-    const upd=e=>{const r=xy.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height));dot.hidden=false;dot.style.left=x*100+'%';dot.style.top=(1-y)*100+'%';host.platta.xy(x,y,false,'i')};
-    xy.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();pid=e.pointerId;xy.setPointerCapture(pid);host.platta.hall(true,'i');upd(e)};
-    xy.onpointermove=e=>{if(e.pointerId===pid)upd(e)};
-    const sl=e=>{if(e.pointerId!==pid)return;pid=null;dot.hidden=true;host.platta.xy(1,0,true,'i');host.platta.hall(false,'i')};
-    xy.onpointerup=sl;xy.onpointercancel=sl;
-    st.querySelectorAll('[data-fsst]').forEach(b=>{
-      let sp=null;
-      const av=e=>{if(sp===null||(e&&e.pointerId!==sp))return;sp=null;b.classList.remove('on');host.platta.stamma(0,'i');host.platta.hall(false,'i')};
-      b.onpointerdown=e=>{e.preventDefault();sp=e.pointerId;b.setPointerCapture(sp);b.classList.add('on');host.platta.hall(true,'i');host.platta.stamma(+b.dataset.fsst,'i')};
-      b.onpointerup=av;b.onpointercancel=av;b.onlostpointercapture=av;
+    return;
+  }
+  // Rundade kapsel-tangenter i 2 rader (2 oktaver på dator & liggande mobil, 1 oktav på smal stående mobil)
+  const wide=innerWidth>560;
+  const octs=wide?2:1,start=60+(wide?0:kbOff*12);
+  const whites=[],blacks=[];
+  for(let o=0;o<octs;o++){
+    [0,2,4,5,7,9,11].forEach(semi=>whites.push(start+o*12+semi));
+  }
+  whites.push(start+octs*12);
+  const wCount=whites.length;
+  for(let o=0;o<octs;o++){
+    [[1,0],[3,1],[6,3],[8,4],[10,5]].forEach(([semi,pos])=>{
+      const left=((o*7+pos+0.55)/wCount)*100;
+      const w=(0.82/wCount)*100;
+      blacks.push({n:start+o*12+semi,left,w});
     });
   }
+  st.innerHTML=`
+    <div class="fs-caps" id="fsCaps">
+      <div class="fs-cap-top">
+        ${blacks.map(b=>{
+          const disp=b.n+(t.oct||0)*12,isRot=((b.n%12)+12)%12===keyPc;
+          return `<button type="button" class="fs-cap b${isRot?' rot':''}" data-midi="${b.n}" style="left:${b.left}%;width:${b.w}%">${noteNm(disp)}</button>`;
+        }).join('')}
+      </div>
+      <div class="fs-cap-row">
+        ${whites.map(n=>{
+          const disp=n+(t.oct||0)*12,isRot=((n%12)+12)%12===keyPc;
+          return `<button type="button" class="fs-cap w${isRot?' rot':''}" data-midi="${n}">${noteNm(disp)}</button>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+  bindNoteSurface(st.querySelector('#fsCaps'),'.fs-cap');
 }
 
 function bindNoteSurface(surf,sel){
-  const startHit=(id,el)=>{
-    if(!el)return;
-    const n=+el.dataset.midi;
-    ptrs.set(id,{n,el});el.classList.add('hit');
-    PPSynt.preview(n,'fsp-'+id);
-  };
-  const endHit=id=>{
-    const it=ptrs.get(id);if(!it)return;
-    ptrs.delete(id);it.el.classList.remove('hit');
-    PPSynt.release('fsp-'+id);
-  };
-  surf.onpointerdown=e=>{
-    if(e.button>0)return;
-    const el=e.target.closest(sel);if(!el)return;
-    e.preventDefault();surf.setPointerCapture(e.pointerId);
-    startHit(e.pointerId,el);
-  };
-  surf.onpointermove=e=>{
-    if(!ptrs.has(e.pointerId))return;
-    const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest(sel);
-    const cur=ptrs.get(e.pointerId);
-    if(hit&&surf.contains(hit)&&hit!==cur.el){endHit(e.pointerId);startHit(e.pointerId,hit);}
-  };
-  surf.onpointerup=e=>endHit(e.pointerId);
-  surf.onpointercancel=e=>endHit(e.pointerId);
+  const startHit=(id,el)=>{if(!el)return;const n=+el.dataset.midi;ptrs.set(id,{n,el});el.classList.add('hit');PPSynt.preview(n,'fsp-'+id);};
+  const endHit=id=>{const it=ptrs.get(id);if(!it)return;ptrs.delete(id);it.el.classList.remove('hit');PPSynt.release('fsp-'+id);};
+  surf.onpointerdown=e=>{if(e.button>0)return;const el=e.target.closest(sel);if(!el)return;e.preventDefault();surf.setPointerCapture(e.pointerId);startHit(e.pointerId,el);};
+  surf.onpointermove=e=>{if(!ptrs.has(e.pointerId))return;const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest(sel);const cur=ptrs.get(e.pointerId);if(hit&&surf.contains(hit)&&hit!==cur.el){endHit(e.pointerId);startHit(e.pointerId,hit);}};
+  surf.onpointerup=e=>endHit(e.pointerId);surf.onpointercancel=e=>endHit(e.pointerId);
 }
 
 function releaseAll(){
@@ -263,15 +293,13 @@ function releaseAll(){
 }
 
 function open(){
-  if(!ov||isOpen)return;
-  isOpen=true;ov.hidden=false;
+  if(!ov||isOpen)return;isOpen=true;ov.hidden=false;
   document.documentElement.style.overflow='hidden';
   if(ov.requestFullscreen&&matchMedia('(pointer:coarse)').matches){try{ov.requestFullscreen().catch(()=>{})}catch{}}
   render();
 }
 function close(){
-  if(!ov||!isOpen)return;
-  releaseAll();isOpen=false;ov.hidden=true;
+  if(!ov||!isOpen)return;releaseAll();isOpen=false;ov.hidden=true;
   document.documentElement.style.overflow='';
   if(document.fullscreenElement===ov){try{document.exitFullscreen().catch(()=>{})}catch{}}
 }
