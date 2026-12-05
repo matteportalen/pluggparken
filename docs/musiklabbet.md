@@ -26,7 +26,7 @@ Kortet ligger i **Fler ämnen under 🎵 Musik** (flyttat från Extra 16 nov 202
 | `pad.wav`, `pad2.wav`, `samples.wav` med `.json` | Samplingarna. Källor och licens i `LICENS-pad.txt` (alla CC0 eller fria). Hämtas med `?v=N`: höj siffran när en fil byts. |
 | `lib/lamejs/` | Mp3-kodaren (lokal). |
 
-Fem flikar: **TRUMMASKIN, INSTRUMENT, PADS, LOOPSTATION, LÅT** (nov 2026; MELODI & ACKORD och SYNTMASKIN blev INSTRUMENT). Överdelen (nov 2026): logga, sedan **en smal rad som följer med vid scroll** (`#styr`, sticky under sidhuvudet) med ▶ ■ ● · tempo · ↶ ↷ · 🔇 TYSTA ALLT · 🎚️ MIXER · ⋯ MER och flikarna under. Mönsterraden ligger under raden och döljs i LOOPSTATION. Inga stjärnor, inget i `PKEYS`.
+Fem flikar: **TRUMMASKIN, INSTRUMENT, PADS, LOOPSTATION, LÅT** (nov 2026; öppnar i **INSTRUMENT** med Ficksynt-vyn som standard på dator/surfplatta dec 2026). Överdelen (nov 2026): logga, sedan **en smal rad som följer med vid scroll** (`#styr`, sticky under sidhuvudet) med ▶ ■ ● · tempo · ↶ ↷ · 🔇 TYSTA ALLT · 🎚️ MIXER · ⋯ MER och flikarna under. Mönsterraden ligger under raden och döljs i LOOPSTATION. Inga stjärnor, inget i `PKEYS`.
 
 localStorage: `pluggparken-trummaskin` (sparade rytmer), `-mic`, `-fav`, `-vik`, `pluggparken-synt-egna` (egna sparade syntljud). Får inte byta namn.
 

@@ -307,7 +307,7 @@ root.querySelector('#sy-ficksynt').onclick=()=>window.PPFicksynt&&PPFicksynt.ope
     const b=e.target.closest('[data-syvy]');if(!b)return;
     setVy(b.dataset.syvy,true);
   };
-  try{if(localStorage.getItem(VY_KEY)==='ficksynt')setTimeout(()=>setVy('ficksynt',false),0)}catch{}
+  try{if(localStorage.getItem(VY_KEY)!=='klassisk')setTimeout(()=>setVy('ficksynt',false),0)}catch{setTimeout(()=>setVy('ficksynt',false),0)}
 }
 root.querySelectorAll('[data-rled]').forEach(b=>b.onclick=()=>edAct(b.dataset.rled));
 {const cv=root.querySelector('#sy-rl-canvas'),fr=e=>{const r=cv.getBoundingClientRect(),W=Math.max(1,r.width),v=Math.max(0,Math.min(1,(e.clientX-r.left)/W)),g=Math.round(v*16)/16;return Math.abs(g-v)*W<7?g:v};   // fri markering, med en liten magnet mot 16-delslinjerna
