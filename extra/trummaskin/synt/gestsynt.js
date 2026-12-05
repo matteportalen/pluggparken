@@ -31,6 +31,7 @@ function ensureAudio(){
   if(m&&m.hand&&m.hand.startaLjud)m.hand.startaLjud();
   const c=m&&m.ctx;
   if(!c)return null;
+  if(c.state==='suspended'){try{c.resume()}catch(_){}}
   if(ac===c&&bus)return c;
   ac=c;
   filt=c.createBiquadFilter();filt.type='lowpass';filt.frequency.value=2200;filt.Q.value=1.1;
@@ -217,16 +218,25 @@ async function loadModel(){
   if(lm2)return lm2;
   if(laddar)return laddar;
   laddar=(async()=>{
-    const mod=await import(LIB+'/vision_bundle.js');
-    const fs=await mod.FilesetResolver.forVisionTasks(LIB+'/wasm');
-    const make=del=>mod.HandLandmarker.createFromOptions(fs,{
+    if(!window.Vision){
+      await new Promise((ok,fel)=>{
+        const sc=document.createElement('script');
+        sc.src=LIB+'/vision_bundle.js';
+        sc.onload=ok;sc.onerror=()=>fel(new Error('Kunde inte ladda handmodellen'));
+        document.head.appendChild(sc);
+      });
+    }
+    const v=window.Vision;
+    const fs=await v.FilesetResolver.forVisionTasks(LIB+'/wasm');
+    const opt=del=>({
       baseOptions:{modelAssetPath:LIB+'/hand_landmarker.task',delegate:del},
-      runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.45,minTrackingConfidence:.45
+      runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.45,minHandPresenceConfidence:.45,minTrackingConfidence:.45
     });
-    if(MOBIL||tvingaCPU){lm2=await make('CPU');}
-    else{try{lm2=await make('GPU')}catch(_){tvingaCPU=true;lm2=await make('CPU')}}
-    return lm2;
+    const ord=MOBIL||tvingaCPU?['CPU']:['GPU','CPU'];let err;
+    for(const d of ord){try{lm2=await v.HandLandmarker.createFromOptions(fs,opt(d));return lm2}catch(e){err=e}}
+    throw err||new Error('Handmodellen kunde inte startas');
   })();
+  laddar.catch(()=>{laddar=null});
   return laddar;
 }
 
@@ -340,11 +350,17 @@ async function open(){
     ensureAudio();
     strom=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
     vid.srcObject=strom;await vid.play();
+  }catch(e){
+    msg.textContent='Kameran kunde inte startas (kontrollera behörighet). Tryck ✕ för att stänga.';
+    return;
+  }
+  msg.textContent='Laddar 2-handsmodellen…';
+  try{
     await loadModel();
     msg.hidden=true;
     raf=requestAnimationFrame(loop);
   }catch(e){
-    msg.textContent='Kameran kunde inte startas (kontrollera behörighet). Tryck ✕ för att stänga.';
+    msg.textContent='Handmodellen kunde inte startas på den här enheten ('+(e?.message||'okänt fel')+'). Tryck ✕ för att stänga.';
   }
 }
 
