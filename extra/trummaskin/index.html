@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="synt/ackord.css">
 <link rel="stylesheet" href="synt/studio.css">
 <link rel="stylesheet" href="synt/ficksynt.css">
+<link rel="stylesheet" href="synt/loop.css">
 <style>
 :root{--font:"Baloo 2","Trebuchet MS",system-ui,sans-serif;--r:#E5484D;--o:#F2780C;--y:#F2B707;--c:#F3EBD6;--ink:#ECE6D6;--dim:#8D8F98;--panel:#2A2C31;--panel2:#202226;--lcd:#FFB000}
 *{box-sizing:border-box}
@@ -486,10 +487,11 @@ html{scroll-padding-top:calc(var(--hh,52px) + var(--sh,120px) + 8px)}
     <div class="pads" id="pads" aria-label="Trumpads: spela själv"></div>
     </div>
 <div class="loopmaskin" id="loopmaskin" hidden role="tabpanel" aria-labelledby="vyLoop">
-  <div class="topp" style="margin-bottom:12px"><div class="logga"><b>LOOPSTATION <i>LS-4</i></b><small>PLUGGPARKEN · 4 SPÅR · MIKROFON</small></div><div style="flex:1"></div><button type="button" class="micb" id="bPaus" aria-pressed="false" title="Pausa och fortsätt (loopar, trummor och melodi)">⏸ PAUSA</button><button type="button" class="micb" id="bMic" aria-pressed="false">🎤 MIKROFON</button><select class="sel" id="selMic" hidden aria-label="Välj mikrofon"></select><button type="button" class="micb" id="bLjudOm" title="Tryck om ljudet har blivit tyst eller låter dåligt efter att du bytt mikrofon eller hörlurar">🔄 ÅTERSTÄLL LJUD</button><button type="button" class="micb on" id="bFix" aria-pressed="true" title="Slår på mikrofonens automatiska volym och brusfilter. Bra för röst. Stäng av för instrument.">✨ FÖRBÄTTRA RÖST</button><span class="meter" aria-hidden="true"><i id="meterI"></i></span><div class="grupp" style="flex-direction:row;gap:8px"><div class="knob liten" id="kJust" role="slider" tabindex="0" aria-label="Justera inspelningens timing"><div class="kap"></div></div><span class="l" id="justT">Timing 0 ms</span></div></div>
+  <div class="topp"><div class="logga"><b>LOOPSTATION <i>LS-4</i></b><small>PLUGGPARKEN · 4 SPÅR · MIKROFON &amp; LJUDFIL</small></div><div style="flex:1"></div><button type="button" class="micb" id="bMic" aria-pressed="false">🎤 MIKROFON</button><span class="meter" aria-hidden="true"><i id="meterI"></i></span><button type="button" class="micb" id="bPaus" aria-pressed="false" title="Pausa och fortsätt (loopar, trummor och melodi)">⏸ PAUSA</button><button type="button" class="lp-cfgbtn" id="bLpCfg" aria-expanded="false" aria-controls="lpMicCfg" title="Mikrofoninställningar och timing">⚙</button></div>
+  <div class="lp-cfg" id="lpMicCfg" hidden><select class="sel" id="selMic" hidden aria-label="Välj mikrofon"></select><button type="button" class="micb on" id="bFix" aria-pressed="true" title="Slår på mikrofonens automatiska volym och brusfilter. Bra för röst. Stäng av för instrument.">✨ FÖRBÄTTRA RÖST</button><button type="button" class="micb" id="bLjudOm" title="Tryck om ljudet har blivit tyst eller låter dåligt efter att du bytt mikrofon eller hörlurar">🔄 ÅTERSTÄLL LJUD</button><div class="grupp" style="flex-direction:row;gap:8px"><div class="knob liten" id="kJust" role="slider" tabindex="0" aria-label="Justera inspelningens timing"><div class="kap"></div></div><span class="l" id="justT">Timing 0 ms</span></div></div>
   <div class="lstat" id="lstatus" aria-live="polite"></div>
   <div class="lgrid" id="lgrid"></div>
-  <div class="krok" style="margin-top:14px">Använd hörlurar, annars hör mikrofonen trummorna. Tryck på den runda knappen för att spela in, och tryck igen för att lägga på mer ljud. När loopen finns kan du markera en bit av vågen och radera eller beskära den, flytta loopen så den hamnar på rätt slag, ändra tonen och lägga på effekter. ¼ och ½ ger riktigt korta loopar. Ljudet sparas inte i webbläsaren: ladda ner loopen med ⬇ eller spara hela projektet under ⋯ MER → 📁 SPARA.</div>
+  <div class="krok" style="margin-top:14px">Tryck på den stora cirkeln för att spela in (4 slag nedräkning) eller dra in en egen ljudfil med 📁. Klicka på L1–L4 för att döpa spåren. Ljudet stannar lokalt i webbläsaren: spara med ⬇ eller hela projektet under ⋯ MER → 📁 SPARA.</div>
 </div>
   <div class="under">
     <div class="knapprad">
@@ -1128,7 +1130,8 @@ const barDur=()=>16*60/S.bpm/4;
 const harLoopar=()=>LP.some(l=>l.layers.length||l.rec);
 function las(){if(harLoopar()){toast("Tempot är låst medan det finns loopar. Radera dem först.");return true}return false}
 function klick(t,hog){if(!ctx)return;const g=ctx.createGain();g.connect(master);osc(t,"square",hog?1800:1200,0,.045,.35,g)}
-function lpGain(l){if(!l.gain){l.gain=ctx.createGain();l.gain.connect(rkIn("l"+l.i)||loopBus||master)}l.gain.gain.value=l.mute?0:Math.pow(l.vol/100,1.5)*1.3;return l.gain}
+let lpSolo=-1;
+function lpGain(l){if(!l.gain){l.gain=ctx.createGain();l.gain.connect(rkIn("l"+l.i)||loopBus||master)}const tyst=l.mute||(lpSolo>=0&&lpSolo!==l.i);l.gain.gain.value=tyst?0:Math.pow(l.vol/100,1.5)*1.3;return l.gain}
 const MIKNYCKEL="pluggparken-trummaskin-mic";
 let micSet={fix:true,dev:""},mikNod=null;try{Object.assign(micSet,JSON.parse(localStorage.getItem(MIKNYCKEL)||"{}"))}catch(e){}
 const micSpara=()=>{try{localStorage.setItem(MIKNYCKEL,JSON.stringify(micSet))}catch(e){}};
@@ -1430,8 +1433,8 @@ function pitchShift(x,st){return PPRostloop.pitch(x,st,ctx?ctx.sampleRate:44100)
 let fxT=0;function lpNyDeb(l){clearTimeout(fxT);fxT=setTimeout(()=>lpNy(l),160)}
 function lpGate(l){if(!l.gate){l.gate=ctx.createGain();l.fxn=fxBygg(l,ctx,lpGain(l));l.gate.connect(l.fxn.inn)}return l.gate}
 function lpBarGate(ix,t){LP.forEach(l=>{if(!l.gate)return;const row=S.lsong[l.i],v=(ix>=0&&row.includes("x"))?(row[ix]==="x"?1:0):1;if(l.gv!==v){l.gate.gain.cancelScheduledValues(t);l.gate.gain.setTargetAtTime(v,t,.006);l.gv=v}})}
-function lpSpela(l,vid,off){if(!ctx||!l.mix)return;l.srcs.forEach(s=>{try{s.stop(vid)}catch(e){}});const s=ctx.createBufferSource();s.buffer=l.mix;s.loop=true;s.connect(lpGate(l));s.start(vid,off);l.srcs=[s]}
-const lpOff=(l,t)=>(((t-l.t0)%l.dur)+l.dur)%l.dur;
+function lpSpela(l,vid,off){if(!ctx||!l.mix)return;l.srcs.forEach(s=>{try{s.stop(vid)}catch(e){}});const s=ctx.createBufferSource();s.buffer=l.mix;s.loop=true;s.playbackRate.value=l.rate||1;s.connect(lpGate(l));s.start(vid,off);l.srcs=[s]}
+const lpOff=(l,t)=>{const r=l.rate||1;return ((((t-l.t0)*r)%l.dur)+l.dur)%l.dur};
 /* "Sjung melodin": tonhöjdsklassen i LEAD-melodin vid varje tidpunkt i loopen (senast anslagna ton i takten hålls) */
 function melTgt(l){const sek=60/S.bpm/4;return t=>{const g=Math.floor(t/sek),bar=Math.floor(g/16),k=g%16;let pi=S.cur;
     if(S.song&&S.song.some(x=>x>=0)){const c=S.song[bar%S.song.length];if(c>=0)pi=c}
@@ -1483,7 +1486,22 @@ async function lpLadda(l){if(!l.mix){toast("Spela in något först");return}star
     if(await lameLadda())blob=await mp3Av(b);else{blob=wavAv(b);ext="wav"}
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="pluggparken-loop-"+(l.i+1)+"."+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);toast("Loopen ligger i dina nedladdningar")}
   catch(e){toast("Det gick inte att skapa filen")}}
-function lpRadera(i){const l=LP[i];l.rec=null;l.srcs.forEach(s=>{try{s.stop()}catch(e){}});l.srcs=[];l.layers=[];l.mix=l.raw=l.pk=null;l.cuts=[];l.zone=null;l.shift=0;l.sel=null;l.undo=[];l.fx=FXNY();l.sl="xxxxxxxxxxxxxxxx";l.slp=0;l.o=0;if(l.fxn)l.fxn.set();l.st="tom";lpVisa()}
+function lpRadera(i){const l=LP[i];l.rec=null;l.srcs.forEach(s=>{try{s.stop()}catch(e){}});l.srcs=[];l.layers=[];l.mix=l.raw=l.pk=null;l.cuts=[];l.zone=null;l.shift=0;l.sel=null;l.undo=[];l.fx=FXNY();l.sl="xxxxxxxxxxxxxxxx";l.slp=0;l.o=0;l.rate=1;l.tab=null;if(lpSolo===i){lpSolo=-1;LP.forEach(x=>x.gain&&lpGain(x))}if(l.fxn)l.fxn.set();l.st="tom";lpVisa()}
+async function lpImportFile(l,file){
+  if(!file)return;startaLjud();
+  try{
+    const ab=await file.arrayBuffer(),dec=await ctx.decodeAudioData(ab);
+    const len=Math.max(1024,Math.round(l.n*barDur()*ctx.sampleRate));
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate),out=buf.getChannelData(0);
+    const ch0=dec.getChannelData(0),ch1=dec.numberOfChannels>1?dec.getChannelData(1):null;
+    const n=Math.min(len,dec.length);
+    for(let i=0;i<n;i++)out[i]=ch1?(ch0[i]+ch1[i])*.5:ch0[i];
+    l.layers=[buf];l.cuts=[];l.zone=null;l.shift=0;l.sel=null;l.undo=[];l.o=0;l.dur=buf.duration;l.st="loop";
+    if(!l.namn)l.namn=file.name.replace(/\.[^.]+$/,"").slice(0,14);
+    l.t0=spelar?nasta0:ctx.currentTime;
+    lpNy(l);lpVisa();toast("Importerade \""+(l.namn||("L"+(l.i+1)))+"\" till spår L"+(l.i+1));
+  }catch(e){toast("Kunde inte läsa ljudfilen (prova .wav eller .mp3)")}
+}
 const LTXT={tom:"TOM",vantar:"VÄNTAR",rec:"SPELAR IN",loop:"LOOP",ovr:"LÄGGER PÅ"};
 const ZON=[["0-1","Hela"],["0-0.5","½·1"],["0.5-1","½·2"],["0-0.25","¼·1"],["0.25-0.5","¼·2"],["0.5-0.75","¼·3"],["0.75-1","¼·4"]];
 function lpVisa(){LP.forEach(l=>{const m=document.querySelector(`.lm[data-i="${l.i}"]`);if(!m)return;
@@ -1491,9 +1509,17 @@ function lpVisa(){LP.forEach(l=>{const m=document.querySelector(`.lm[data-i="${l
     m.querySelector(".ls").textContent=(st==="loop"&&!spelar)?"STOPP":LTXT[st];
     const b=m.querySelector(".recb");b.className="recb "+(st==="vantar"?"vantar":st==="rec"?"rec":st==="ovr"?"ovr":st==="loop"?"loop":"");
     b.setAttribute("aria-label",st==="tom"?"Spela in":st==="loop"?"Lägg på mer ljud":"Avbryt");
-    m.classList.toggle("rec",st==="rec"||st==="ovr");m.classList.toggle("vantar",st==="vantar");m.classList.toggle("har",l.layers.length>0);m.dataset.lmode=l.mode;
+    const tyst=l.mute||(lpSolo>=0&&lpSolo!==l.i);
+    m.classList.toggle("rec",st==="rec"||st==="ovr");m.classList.toggle("vantar",st==="vantar");m.classList.toggle("har",l.layers.length>0);m.classList.toggle("muted",tyst&&l.layers.length>0);m.dataset.lmode=l.mode;
+    const nm=m.querySelector(".lp-namn");if(nm)nm.textContent=l.namn||("L"+(l.i+1));
     m.querySelectorAll(".len button").forEach(x=>{x.classList.toggle("on",+x.dataset.n===l.n);x.disabled=l.layers.length>0||!!l.rec});
-    m.querySelector("[data-lm]").classList.toggle("on",l.mute);m.querySelector("[data-chop]").disabled=!l.mix||!!l.rec;
+    m.querySelectorAll("[data-lrate]").forEach(x=>x.classList.toggle("on",+x.dataset.lrate===(l.rate||1)));
+    m.querySelector("[data-lm]").classList.toggle("on",l.mute);
+    const sb=m.querySelector("[data-lsolo]");if(sb)sb.classList.toggle("on",lpSolo===l.i);
+    m.querySelector("[data-chop]").disabled=!l.mix||!!l.rec;
+    const ed=m.querySelector(".ledit");if(ed)ed.classList.toggle("open",!!l.tab);
+    m.querySelectorAll("[data-ltab]").forEach(x=>x.classList.toggle("on",x.dataset.ltab===l.tab));
+    m.querySelectorAll(".ledit .lsec").forEach(x=>x.classList.toggle("on",x.dataset.lsec===l.tab));
     m.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x.dataset.mode===l.mode));
     m.querySelectorAll("[data-act=cut],[data-act=only],[data-act=crop],[data-act=clr]").forEach(x=>x.disabled=!l.sel);
     const z=l.zone||[0,1];m.querySelectorAll("[data-z]").forEach(x=>{const q=x.dataset.z.split("-").map(Number);x.classList.toggle("on",Math.abs(q[0]-z[0])<1e-6&&Math.abs(q[1]-z[1])<1e-6)});
@@ -1534,8 +1560,19 @@ function lpTeckna(l,m){const cv=m.querySelector("canvas"),dpr=Math.min(2,window.
   else if(!l.layers.length){c.fillStyle="rgba(255,255,255,.28)";c.textAlign="center";c.textBaseline="middle";c.font="700 "+Math.round(H*.2)+"px system-ui,sans-serif";c.fillText("Tryck på ● för att spela in",W/2,H/2)}
   else if(spelar&&l.dur){const p=((((now-l.t0)%l.dur)+l.dur)%l.dur)/l.dur,x=Math.round(p*W);c.fillStyle="#fff";c.shadowColor="#fff";c.shadowBlur=8;c.fillRect(x,0,2*dpr,H);c.shadowBlur=0}}
 function lpRita(){
+  const now=ctx?ctx.currentTime:0;
   LP.forEach(l=>{const m=document.querySelector(`.lm[data-i="${l.i}"]`);if(!m)return;
     const st=l.rec&&l.rec.go?(l.rec.over?"ovr":"rec"):l.rec?"vantar":l.st;const t=m.querySelector(".ls"),want=(st==="loop"&&!spelar)?"STOPP":LTXT[st];if(t.textContent!==want)lpVisa();
+    const rb=m.querySelector(".recb"),sp=rb&&rb.querySelector("span");
+    if(rb&&sp){
+      let deg=0,sym="●";
+      if(l.rec&&!l.rec.go){const b=Math.ceil((l.rec.t-now)/(60/S.bpm));deg=((4-Math.max(1,Math.min(4,b))+1)/4)*360;sym=b<=4&&b>0?String(b):"…";}
+      else if(l.rec&&l.rec.go){deg=(l.rec.w/Math.max(1,l.rec.len))*360;sym=l.rec.over?"+":"●";}
+      else if(l.layers.length&&spelar&&l.dur){const r=l.rate||1;deg=((((now-l.t0)*r%l.dur)+l.dur)%l.dur)/l.dur*360;sym="▶";}
+      else if(l.layers.length){deg=360;sym="+";}
+      rb.style.setProperty("--prog",deg.toFixed(1)+"deg");
+      if(sp.textContent!==sym)sp.textContent=sym;
+    }
     lpTeckna(l,m)});
   const ban=$("#lstatus");let txt="",kl="";
   if(ctx){const l=LP.find(x=>x.rec);
@@ -1556,13 +1593,20 @@ function lpPtr(l,e){if(!l.layers.length||l.rec)return;const cv=e.currentTarget,r
   cv.onpointermove=ev=>{b=sn(fx(ev));set()};
   cv.onpointerup=cv.onpointercancel=()=>{cv.onpointermove=cv.onpointerup=cv.onpointercancel=null;l.drag=null;lpVisa()}}
 function lpBygg(){const g=$("#lgrid");LP.forEach(l=>{const m=document.createElement("div");m.className="lm";m.dataset.i=l.i;m.style.setProperty("--sk",LC[l.i]);
-    m.innerHTML=`<div class="lt"><span class="led"></span><b>L${l.i+1}</b><button type="button" class="rkbtn" data-rkopen="l${l.i}">🎛 <i></i></button><span class="ls">TOM</span></div><div class="lc"><button type="button" class="recb" data-rec aria-label="Spela in"></button><div class="len" role="group" aria-label="Längd i takter">${NLEN.map(q=>`<button type="button" data-n="${q[0]}" aria-label="${q[1]} takt">${q[1]}</button>`).join("")}</div></div><canvas class="lv" role="img" aria-label="Ljudvåg"></canvas><div class="ledit"><div class="lsec"><h6>REDIGERA</h6><div class="lrow"><button type="button" data-mode="mark" class="on">Markera</button><button type="button" data-mode="move">Flytta</button><button type="button" data-sh="-1" aria-label="Flytta ett steg bakåt" title="Flytta ett steg bakåt (Shift = 10 ms)">◀</button><button type="button" data-sh="1" aria-label="Flytta ett steg framåt" title="Flytta ett steg framåt (Shift = 10 ms)">▶</button><span class="lsh"></span><button type="button" data-act="reset" title="Ta bort alla ändringar (radera, spelzon, flytt)">↺</button></div><div class="lrow g4"><button type="button" data-act="cut" disabled>Radera</button><button type="button" data-act="only" disabled>Spela bara</button><button type="button" data-act="crop" disabled title="Loopen blir bara det markerade">Beskär</button><button type="button" data-act="clr" disabled>Avmarkera</button></div></div><div class="lsec"><h6>TON</h6><div class="lrow tonr"><span class="fx"><span class="fxs"><button type="button" data-fxp="-1" aria-label="Lägre tonhöjd">−</button><b data-fxpv>0</b><button type="button" data-fxp="1" aria-label="Högre tonhöjd">+</button></span><small>TONHÖJD</small></span><span class="fx"><button type="button" data-fxr title="Byt röst: robot, harmoni (flera röster), oktav, kör, megafon">🎭 INGEN</button><small>RÖST</small></span><span class="fx"><button type="button" data-fxrev aria-pressed="false">⇄ BAKLÄNGES</button></span></div><div class="lrow tunr"><span class="tl">AUTOTUNE</span><span class="fx"><button type="button" data-fxt title="Autotune: sången dras till närmaste ton i tonarten (välj tonart och skala i MELODI). Bäst på en röst i taget.">🎯 AV</button><small>AUTOTUNE</small></span><span class="fx"><button type="button" data-fxtm title="Vad rösten dras till: skalan (närmaste ton i tonarten), melodin du lagt i LEAD eller tonerna i ackordet som spelas (slå på ACKORD först) (prata eller mumla, så sjunger rösten melodin)">🎯 SKALA</button><small>DRAS TILL</small></span><span class="fx"><div class="knob liten" data-fxk="tglid" role="slider" tabindex="0" aria-label="Glid mellan tonerna"><div class="kap"></div></div><small>GLID</small></span></div></div><div class="lsec"><h6>EFFEKTER</h6><div class="lrow fxg"><span class="fx"><div class="knob liten" data-fxk="echo" role="slider" tabindex="0" aria-label="Echo"><div class="kap"></div></div><small>ECHO</small><button type="button" data-fxet title="Echots längd">¼</button></span><span class="fx"><div class="knob liten" data-fxk="hall" role="slider" tabindex="0" aria-label="Hall"><div class="kap"></div></div><small>HALL</small></span><span class="fx"><div class="knob liten" data-fxk="flang" role="slider" tabindex="0" aria-label="Flanger"><div class="kap"></div></div><small>FLANGER</small></span><span class="fx"><div class="knob liten" data-fxk="filt" role="slider" tabindex="0" aria-label="Filter"><div class="kap"></div></div><small>FILTER</small></span></div></div><div class="lsec"><h6>SLICER</h6><div class="lrow lsl"><span class="slb"><button type="button" data-slf="1" title="Fyll: alla delar på">FYLL</button><button type="button" data-slf="0" title="Töm: alla delar av, lägg sedan till de du vill ha">TÖM</button><button type="button" data-slp title="Byt slicer-mönster">↻</button></span><div class="slc" role="group" aria-label="Slicer">${Array.from({length:16},(_,i)=>`<button type="button" data-sl="${i}" aria-label="Del ${i+1}"></button>`).join("")}</div></div></div></div><div class="lr"><div class="knob liten" data-lvol role="slider" tabindex="0" aria-label="Volym loop ${l.i+1}"><div class="kap"></div></div><button type="button" class="sm" data-lm aria-label="Tysta loop ${l.i+1}">M</button><button type="button" class="sm" data-lu aria-label="Ångra senaste ändringen" title="Ångra senaste ändringen">↶</button><button type="button" class="sm" data-ldl aria-label="Ladda ner loopen som mp3" title="Ladda ner loopen som mp3 (utan echo, hall och filter)">⬇</button><button type="button" class="sm" data-lx aria-label="Radera loopen" title="Radera loopen">✕</button></div><button type="button" class="sm chopbtn" data-chop disabled title="Dela loopen i klipp på padsen i PADS">✂ DELA TILL PADS</button>`;
+    m.innerHTML=`<div class="lt"><span class="led"></span><button type="button" class="lp-namn" data-lnamn title="Klicka för att döpa spåret">L${l.i+1}</button><button type="button" class="rkbtn" data-rkopen="l${l.i}" title="Effektpedaler på detta spår">🎛 <i></i></button><button type="button" class="lp-imp" data-limp title="Importera ljudfil (.mp3 / .wav) lokalt">📁</button><input type="file" accept="audio/*" data-lfile hidden><span class="ls">TOM</span></div><div class="lc"><button type="button" class="recb" data-rec aria-label="Spela in"><span>●</span></button><div class="lp-meta"><span class="lp-metalab">LÄNGD (TAKTER)</span><div class="len" role="group" aria-label="Längd i takter">${NLEN.map(q=>`<button type="button" data-n="${q[0]}" aria-label="${q[1]} takt">${q[1]}</button>`).join("")}</div><div class="lp-speed" role="group" aria-label="Uppspelningsfart"><span class="lp-metalab">FART</span><button type="button" data-lrate="0.5">½×</button><button type="button" data-lrate="1" class="on">1×</button><button type="button" data-lrate="2">2×</button></div></div></div><canvas class="lv" role="img" aria-label="Ljudvåg"></canvas><div class="lr"><div class="knob liten" data-lvol role="slider" tabindex="0" aria-label="Volym loop ${l.i+1}"><div class="kap"></div></div><button type="button" class="sm" data-lsolo aria-label="Solo loop ${l.i+1}" title="Solo (hör bara detta spår)">S</button><button type="button" class="sm" data-lm aria-label="Tysta loop ${l.i+1}" title="Tysta spår">M</button><button type="button" class="sm" data-lu aria-label="Ångra senaste ändringen" title="Ångra senaste ändringen">↶</button><button type="button" class="sm" data-ldl aria-label="Ladda ner loopen som mp3" title="Ladda ner loopen som mp3">⬇</button><button type="button" class="sm" data-lx aria-label="Radera loopen" title="Radera loopen">✕</button><button type="button" class="sm chopbtn" data-chop disabled title="Dela loopen i klipp på padsen i PADS">✂ PADS</button></div><div class="lp-tabs" role="tablist" aria-label="Verktyg för loop ${l.i+1}"><button type="button" data-ltab="red">REDIGERA</button><button type="button" data-ltab="ton">TON</button><button type="button" data-ltab="fx">FX</button><button type="button" data-ltab="sl">SLICER</button></div><div class="ledit"><div class="lsec" data-lsec="red"><h6>REDIGERA</h6><div class="lrow"><button type="button" data-mode="mark" class="on">Markera</button><button type="button" data-mode="move">Flytta</button><button type="button" data-sh="-1" aria-label="Flytta ett steg bakåt" title="Flytta ett steg bakåt (Shift = 10 ms)">◀</button><button type="button" data-sh="1" aria-label="Flytta ett steg framåt" title="Flytta ett steg framåt (Shift = 10 ms)">▶</button><span class="lsh"></span><button type="button" data-act="reset" title="Ta bort alla ändringar (radera, spelzon, flytt)">↺</button></div><div class="lrow g4"><button type="button" data-act="cut" disabled>Radera</button><button type="button" data-act="only" disabled>Spela bara</button><button type="button" data-act="crop" disabled title="Loopen blir bara det markerade">Beskär</button><button type="button" data-act="clr" disabled>Avmarkera</button></div></div><div class="lsec" data-lsec="ton"><h6>TON</h6><div class="lrow tonr"><span class="fx"><span class="fxs"><button type="button" data-fxp="-1" aria-label="Lägre tonhöjd">−</button><b data-fxpv>0</b><button type="button" data-fxp="1" aria-label="Högre tonhöjd">+</button></span><small>TONHÖJD</small></span><span class="fx"><button type="button" data-fxr title="Byt röst: robot, harmoni (flera röster), oktav, kör, megafon">🎭 INGEN</button><small>RÖST</small></span><span class="fx"><button type="button" data-fxrev aria-pressed="false">⇄ BAKLÄNGES</button></span></div><div class="lrow tunr"><span class="tl">AUTOTUNE</span><span class="fx"><button type="button" data-fxt title="Autotune: sången dras till närmaste ton i tonarten">🎯 AV</button><small>AUTOTUNE</small></span><span class="fx"><button type="button" data-fxtm title="Vad rösten dras till: skalan, melodin i LEAD eller ackorden">🎯 SKALA</button><small>DRAS TILL</small></span><span class="fx"><div class="knob liten" data-fxk="tglid" role="slider" tabindex="0" aria-label="Glid mellan tonerna"><div class="kap"></div></div><small>GLID</small></span></div></div><div class="lsec" data-lsec="fx"><h6>EFFEKTER</h6><div class="lrow fxg"><span class="fx"><div class="knob liten" data-fxk="echo" role="slider" tabindex="0" aria-label="Echo"><div class="kap"></div></div><small>ECHO</small><button type="button" data-fxet title="Echots längd">¼</button></span><span class="fx"><div class="knob liten" data-fxk="hall" role="slider" tabindex="0" aria-label="Hall"><div class="kap"></div></div><small>HALL</small></span><span class="fx"><div class="knob liten" data-fxk="flang" role="slider" tabindex="0" aria-label="Flanger"><div class="kap"></div></div><small>FLANGER</small></span><span class="fx"><div class="knob liten" data-fxk="filt" role="slider" tabindex="0" aria-label="Filter"><div class="kap"></div></div><small>FILTER</small></span></div></div><div class="lsec" data-lsec="sl"><h6>SLICER</h6><div class="lrow lsl"><span class="slb"><button type="button" data-slf="1" title="Fyll: alla delar på">FYLL</button><button type="button" data-slf="0" title="Töm: alla delar av">TÖM</button><button type="button" data-slp title="Byt slicer-mönster">↻</button></span><div class="slc" role="group" aria-label="Slicer">${Array.from({length:16},(_,i)=>`<button type="button" data-sl="${i}" aria-label="Del ${i+1}"></button>`).join("")}</div></div></div></div>`;
     m.querySelectorAll("[data-fxk]").forEach(el=>{const key=el.dataset.fxk;l.fxu.push(knob(el,{min:key==="filt"?-100:0,max:100,reset:0,val:()=>l.fx[key],set:v=>{l.fx[key]=v;if(key==="tglid"){lpNyDeb(l);return}if(l.fxn)l.fxn.set();if(key==="echo"||key==="filt")autoRec(key,l.i,v)}}))});
+    m.querySelector("[data-lfile]").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)lpImportFile(l,f)};
     g.appendChild(m);m.querySelector("canvas").addEventListener("pointerdown",e=>lpPtr(l,e));
     l.volu=knob(m.querySelector("[data-lvol]"),{min:0,max:100,reset:80,val:()=>l.vol,set:v=>{l.vol=v;if(l.gain)lpGain(l)}})});
+  $("#bLpCfg").onclick=()=>{const p=$("#lpMicCfg"),on=p.hidden;p.hidden=!on;$("#bLpCfg").setAttribute("aria-expanded",String(on))};
   g.addEventListener("click",e=>{const m=e.target.closest(".lm");if(!m)return;const i=+m.dataset.i,l=LP[i];
+    if(e.target.closest("[data-lnamn]")){const n=prompt("Vad ska spåret heta?",l.namn||("L"+(i+1)));if(n!==null){l.namn=n.trim().slice(0,14);lpVisa()}return}
+    if(e.target.closest("[data-limp]")){m.querySelector("[data-lfile]").click();return}
     if(e.target.closest("[data-rec]")){lpKlick(i);return}
+    const tb=e.target.closest("[data-ltab]");if(tb){l.tab=l.tab===tb.dataset.ltab?null:tb.dataset.ltab;lpVisa();return}
+    const rb=e.target.closest("[data-lrate]");if(rb){l.rate=+rb.dataset.lrate;if(spelar&&l.mix)lpSpela(l,ctx.currentTime+.02,lpOff(l,ctx.currentTime+.02));lpVisa();return}
     const nb=e.target.closest(".len button");if(nb&&!nb.disabled){l.n=+nb.dataset.n;lpVisa();return}
+    if(e.target.closest("[data-lsolo]")){lpSolo=lpSolo===i?-1:i;LP.forEach(x=>x.gain&&lpGain(x));lpVisa();return}
     if(e.target.closest("[data-lm]")){l.mute=!l.mute;if(l.gain)lpGain(l);lpVisa();return}
     if(e.target.closest("[data-lu]")){lpAngra(i);return}
     if(e.target.closest("[data-chop]")){PPSyntKlipp.open(i,PPSynt.selectedTrack());return}
@@ -1769,11 +1813,11 @@ async function renderaLat(){startaLjud();if(!ctx||renderar)return null;for(const
         if(run&&!brk&&rel>=run.total/2){const pr=rel/run.total,vel=.45+.5*pr;if(pr>=.75||k%2===0)spela(1,t,vel);if(pr>=.9)spela(1,t+stegTid(k)/2,vel*.8)}
         if(run&&rel===run.total-1){bldDrop(bfo,master,t+stegTid(k));run=null}
         t+=stegTid(k)}};
-    LP.forEach(l=>{if(!l.mix)return;const g=off.createGain(),lg=off.createGain();lg.gain.value=l.mute?0:Math.pow(l.vol/100,1.5)*1.3;lg.connect(rkIn("l"+l.i)||loopBus||master);const fx=fxBygg(l,off,lg);g.connect(fx.inn);
+    LP.forEach(l=>{if(!l.mix)return;const g=off.createGain(),lg=off.createGain(),tyst=l.mute||(lpSolo>=0&&lpSolo!==l.i);lg.gain.value=tyst?0:Math.pow(l.vol/100,1.5)*1.3;lg.connect(rkIn("l"+l.i)||loopBus||master);const fx=fxBygg(l,off,lg);g.connect(fx.inn);
       {const ge=(kk,ab)=>autoGet("echo",l.i,ab,kk),gf=(kk,ab)=>autoGet("filt",l.i,ab,kk);stepT.forEach(([tt,kk,ab])=>{const v=ge(kk,ab);if(v!==null&&v!==undefined)fx.ds.gain.setValueAtTime(v/100*.9,tt)});
        const vs=stepT.map(([tt,kk,ab])=>gf(kk,ab)).filter(x=>x!==null&&x!==undefined),lo=vs.some(v=>v<-3),hi=vs.some(v=>v>3);if(vs.length&&lo!==hi){fx.f.type=lo?"lowpass":"highpass";fx.f.Q.value=1.2;stepT.forEach(([tt,kk,ab])=>{const v=gf(kk,ab);if(v!==null&&v!==undefined)fx.f.frequency.setValueAtTime(lo?(v<-3?22050*Math.pow(180/22050,-v/100):22000):(v>3?20*Math.pow(7000/20,v/100):20),tt)})}}
       const row=S.lsong[l.i];if(len>0&&row.includes("x")){g.gain.value=0;starts.forEach((bs,bi)=>g.gain.setTargetAtTime(row[bi]==="x"?1:0,bs,.006))}
-      const s=off.createBufferSource();s.buffer=l.mix;s.loop=true;s.connect(g);s.start(bar0,(((-(l.o||0))%l.dur)+l.dur)%l.dur)})
+      const s=off.createBufferSource();s.buffer=l.mix;s.loop=true;s.playbackRate.value=l.rate||1;s.connect(g);s.start(bar0,(((-(l.o||0))%l.dur)+l.dur)%l.dur)})
     for(let bi=1;bi<bars.length;bi++){const b2=bi;off.suspend(Math.max(.01,starts[bi]-.3)).then(()=>{try{sched(b2)}finally{off.resume()}})}
     sched(0);
     return await off.startRendering();
