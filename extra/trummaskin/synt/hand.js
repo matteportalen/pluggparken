@@ -24,12 +24,13 @@
   const toast=t=>{const f=api().toast;if(f)f(t)};
 
   const LAGEN={
+    gestsynt:{ikon:'🙌',namn:'GESTSYNT (2 HÄNDER)',txt:'Helskärm: vänster hand väljer ackord (I–VII) & Moll/Dur, höger hand färgar & styr oktav.'},
     platta:{ikon:'🎛️',namn:'EFFEKTPLATTA',txt:'Nyp och flytta handen. Vrid = wah, knytnäve och två fingrar = stamma.'},
     theremin:{ikon:'🎶',namn:'THEREMIN',txt:'Höjden är tonen. Nyp för att spela med spårets ljud.'},
     harpa:{ikon:'🪕',namn:'ACKORDHARPA',txt:'Låtens ackord på rad. Nyp för att slå an, dra åt sidan för nästa.'},
     dirigent:{ikon:'🙌',namn:'DIRIGENT',txt:'Handen högt = starkt, lågt = svagt. Knytnäve = allt tyst.'},
     loopar:{ikon:'🎚️',namn:'LOOPMIXER',txt:'Nyp i en loop och dra upp eller ner för volymen.'}};
-  const VYLAGEN={trummor:['dirigent'],synt:['platta','theremin','harpa','dirigent'],pads:['platta','dirigent'],loop:['loopar','dirigent'],lat:['dirigent']};
+  const VYLAGEN={trummor:['gestsynt','dirigent'],synt:['gestsynt','platta','theremin','harpa','dirigent'],pads:['gestsynt','platta','dirigent'],loop:['gestsynt','loopar','dirigent'],lat:['gestsynt','dirigent']};
 
   const css=`.sy-handbild{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.32;object-fit:cover;transform:scaleX(-1);filter:grayscale(.4) contrast(1.1)}
 .sy-handrit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -315,6 +316,7 @@
   }
   const plattaFor=vy=>vy==='pads'?PLATTOR.p:PLATTOR.i;
   function valj(lage){
+    if(lage==='gestsynt'){stang(false);window.PPGestSynt&&PPGestSynt.open();return}
     const vy=api().vy?.()||'trummor';
     const A=lage==='dirigent'||lage==='loopar'?flytA():lage==='platta'?plattaFor(vy):PLATTOR.i;
     if(!A){toast('Det finns ingen effektplatta här');return}
