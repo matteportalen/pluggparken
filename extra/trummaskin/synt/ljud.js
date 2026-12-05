@@ -9,7 +9,15 @@ const modules=[
 {id:'svav',name:'Sväv',tag:'BRED PAD · STEREO',color:'#70dacf',desc:'Fem svävande oscillatorer som långsamt rör sig genom filtret.',presets:[['Norrsken',{attack:55,release:75,cut:48,motion:40,space:65}],['Ljushav',{attack:35,release:65,cut:78,color:65,space:48}],['Mörk materia',{attack:62,release:80,cut:25,color:80,motion:60}]]},
 {id:'strang',name:'Sträng',tag:'FYSISK MODELL · PLOCK',color:'#f1ce7b',desc:'En beräknad sträng: ett kort brusanslag cirkulerar och dämpas.',presets:[['Träharpa',{attack:0,color:35,decay:55,sustain:0,release:30,cut:78}],['Ståltråd',{attack:0,color:88,decay:72,sustain:0,release:48,cut:92}],['Dämpad',{attack:0,color:12,decay:18,sustain:0,release:8,cut:48}]]},
 {id:'katedral',name:'Katedral',tag:'ADDITIV ORGEL',color:'#f39fbd',desc:'Sex harmoniska register bildar en orgel med rörelse i filtret.',presets:[['Valv',{attack:12,color:58,sustain:90,release:50,space:62}],['Ljus orgel',{attack:0,color:85,sustain:85,release:15,cut:88}],['Djup andning',{attack:40,color:15,sustain:90,release:65,cut:45}]]},
-{id:'korn',name:'Korn',tag:'SYNTETISKA LJUDKORN',color:'#96d47b',desc:'Små överlappande ljudkorn med spridd tonhöjd och stereoplacering.',presets:[['Stjärnstoft',{attack:25,color:65,decay:55,release:65,space:65,motion:55}],['Frusna vågor',{attack:52,color:32,release:72,motion:28,space:50}],['Pulver',{attack:0,color:90,decay:22,sustain:20,release:22,motion:70}]]}
+{id:'korn',name:'Korn',tag:'SYNTETISKA LJUDKORN',color:'#96d47b',desc:'Små överlappande ljudkorn med spridd tonhöjd och stereoplacering.',presets:[['Stjärnstoft',{attack:25,color:65,decay:55,release:65,space:65,motion:55}],['Frusna vågor',{attack:52,color:32,release:72,motion:28,space:50}],['Pulver',{attack:0,color:90,decay:22,sustain:20,release:22,motion:70}]]},
+/* 7 nya kassett-motorer (dec 2026) */
+{id:'vokal',name:'Vokal',ikon:'🗣️',tag:'FORMANT · ROBOTKÖR',color:'#ff7eb6',desc:'Tre formantfilter morfar mellan A, E, I, O och U med KLANG-ratten.',presets:[['Rymdkör',{attack:28,decay:40,sustain:85,release:55,color:18,cut:88,motion:30,rate:36,space:55,trim:64}],['Robotröst',{attack:2,decay:25,sustain:80,release:18,color:55,cut:92,motion:18,rate:48,space:18,trim:68}],['Pratande bas',{attack:0,decay:35,sustain:65,release:16,color:84,cut:76,res:32,motion:45,rate:22,space:8,trim:72}]]},
+{id:'syra',name:'Syra',ikon:'🧪',tag:'ACID · RESONANT BAS',color:'#a7e055',desc:'Bubblande självsvängande filter med snabb svep-snärt och analog mättnad.',presets:[['Syra-squelch',{attack:0,decay:26,sustain:18,release:10,cut:36,res:82,color:65,motion:12,space:10,trim:44}],['Tekno-syra',{attack:0,decay:18,sustain:12,release:8,cut:44,res:88,color:85,motion:0,echo:24,space:8,trim:42}],['Gummibas',{attack:0,decay:34,sustain:32,release:14,cut:28,res:64,color:32,motion:20,space:6,trim:46}]]},
+{id:'vag',name:'Vågtabell',ikon:'🌊',tag:'WAVETABLE · MORF',color:'#4cc3ff',desc:'Åtta olika vågformer (glas, orgel, metall, wobble) som morfar med KLANG.',presets:[['Wobble-bas',{attack:0,decay:42,sustain:72,release:16,cut:58,res:48,color:68,motion:75,rate:44,space:8,trim:48}],['Krystall-lead',{attack:2,decay:38,sustain:55,release:32,cut:86,res:16,color:22,motion:18,echo:28,space:36,trim:50}],['Digital-clav',{attack:0,decay:24,sustain:14,release:12,cut:82,res:22,color:46,motion:0,echo:12,space:14,trim:52}]]},
+{id:'arkad',name:'Arkad',ikon:'👾',tag:'8-BIT · ACKORD-ARP',color:'#ffd24d',desc:'Tv-spelsmotor med pulsvåg och blixtsnabbt inbyggt 8-bitars ackord-arpeggio.',presets:[['Arkad-ackord',{attack:0,decay:28,sustain:75,release:10,cut:95,color:62,motion:10,echo:14,space:10,trim:40}],['Boss-lead',{attack:0,decay:20,sustain:85,release:8,cut:96,color:28,motion:35,rate:68,echo:18,space:8,trim:40}],['Spelbas',{attack:0,decay:22,sustain:65,release:8,cut:64,color:8,motion:0,echo:0,space:4,trim:46}]]},
+{id:'sitar',name:'Sitar',ikon:'🪕',tag:'SURRSTRÄNG & RÖR',color:'#ff9f43',desc:'Surrande sitar-sträng, ihåliga metallrör och träig marimba.',presets:[['Indisk sitar',{attack:0,decay:58,sustain:22,release:38,cut:84,res:28,color:76,motion:25,rate:32,space:34,trim:52}],['Metallrör',{attack:0,decay:52,sustain:8,release:46,cut:90,color:42,motion:0,echo:22,space:42,trim:50}],['Trämarimba',{attack:0,decay:24,sustain:0,release:18,cut:76,color:14,motion:0,echo:12,space:24,trim:56}]]},
+{id:'blas',name:'Blås',ikon:'🌬️',tag:'FLÖJT & TRÄBLÅS',color:'#5ce1e6',desc:'Mjukt blåsbrus i anslaget, varm träton och levande andningsvibrato.',presets:[['Panflöjt',{attack:16,decay:35,sustain:78,release:34,cut:78,color:48,motion:28,rate:38,echo:24,space:48,trim:56}],['Rymdblås',{attack:30,decay:45,sustain:82,release:58,cut:70,color:72,motion:40,rate:26,echo:32,space:62,trim:54}],['Varm klarinett',{attack:10,decay:28,sustain:85,release:22,cut:62,color:20,motion:18,rate:34,echo:8,space:24,trim:52}]]},
+{id:'kaos',name:'FM-Kaos',ikon:'⚡',tag:'3-OP FM · VILD',color:'#c58bff',desc:'Korskopplad FM-synt: från skimrande klockor till laser och rå industrial-bas.',presets:[['FM-Glock',{attack:0,decay:55,sustain:10,release:52,cut:92,color:38,motion:10,echo:26,space:44,trim:46}],['Rymd-laser',{attack:0,decay:32,sustain:24,release:24,cut:90,res:32,color:74,motion:58,rate:62,echo:34,space:32,trim:42}],['Kaos-bas',{attack:0,decay:30,sustain:55,release:14,cut:56,res:36,color:92,motion:22,rate:28,space:8,trim:40}]]}
 ];
 /* Trumkitens ljud: inte längre ett syntljud (nov 2026) utan valbara ljud i trummaskinens spår (PPSyntLjud.trumkit). */
 const trumkitModul={id:'slagverk',name:'Slagverk',tag:'TRUMKIT · 16 SLAGLJUD',color:'#ffba71',desc:'Varje pad spelar ett eget slagljud: bastrumma, virvel, hi-hats, klapp och slagverk.',presets:[['Studio',{kit:0,cut:100,attack:0,sustain:100,release:0,echo:0,space:8,motion:0}],['Elektrisk',{kit:1,cut:100,attack:0,sustain:100,release:0,echo:0,space:5,motion:0}],['Lo-fi',{kit:2,cut:94,attack:0,sustain:100,release:0,echo:5,space:15,motion:0}]]};
@@ -54,12 +62,49 @@ add('studseko','Studseko','STEREO-EKO','prisma',null,{cut:88,color:25,attack:0,d
 add('filtpiano','Filtpiano','TANGENTER','glod',null,{flavor:5,cut:76,res:6,color:42,attack:0,decay:42,sustain:18,release:38,motion:0,echo:8,space:34,trim:56},'Ett varmt, dämpat piano med mjukt hammaranslag. Passar till både pop och lo-fi.');
 add('bas808','808-bas','BAS','glod',null,{flavor:6,cut:54,res:12,color:48,attack:0,decay:58,sustain:38,release:22,motion:0,echo:0,space:0,trim:54},'En rund 808-bas med tydligt anslag och lätt mättnad så den hörs även i små högtalare.');
 add('chiptune','8-bitars','SYNT','glod',null,{flavor:7,cut:94,res:10,color:52,attack:0,decay:24,sustain:65,release:10,motion:14,rate:52,echo:12,space:8,trim:42},'Klassisk 8-bitars tv-spelssynt med ren pulsvåg.');
+/* 21 nya kassettsound */
+add('rymdkor','Rymdkör','VOKAL','vokal',0);
+add('robotrost','Robotröst','VOKAL','vokal',1);
+add('pratbas','Pratande bas','VOKAL','vokal',2);
+add('syrasquelch','Syra-squelch','SYRA','syra',0);
+add('teknosyra','Tekno-syra','SYRA','syra',1);
+add('gummibas','Gummibas','SYRA','syra',2);
+add('wobblebas','Wobble-bas','VÅGTABELL','vag',0);
+add('krystall','Krystall-lead','VÅGTABELL','vag',1);
+add('digiclav','Digital-clav','VÅGTABELL','vag',2);
+add('arkadackord','Arkad-ackord','ARKAD','arkad',0);
+add('bosslead','Boss-lead','ARKAD','arkad',1);
+add('spelbas','Spelbas','ARKAD','arkad',2);
+add('indisksitar','Indisk sitar','SITAR','sitar',0);
+add('metallror','Metallrör','SITAR','sitar',1);
+add('tramarimba','Trämarimba','SITAR','sitar',2);
+add('panflojt','Panflöjt','BLÅS','blas',0);
+add('rymdblas','Rymdblås','BLÅS','blas',1);
+add('klarinett','Varm klarinett','BLÅS','blas',2);
+add('fmglock','FM-Glock','FM-KAOS','kaos',0);
+add('rymdlaser','Rymd-laser','FM-KAOS','kaos',1);
+add('kaosbas','Kaos-bas','FM-KAOS','kaos',2);
 add('samplepaket','Samplepaket','LJUDKLIPP','samplepaket',0,{trim:90,vol:80});
 add('rostklipp','Röstklipp','EGNA LJUD','rostklipp',0,{trim:90,vol:80});
 function soundFor(track){return sounds.find(s=>s.id===track.soundId&&s.module===track.module)||sounds.find(s=>s.module===track.module&&s.preset===track.preset)||sounds[0]}
 const buffers=new WeakMap(),hallIRs=new WeakMap();
 let warmCurve=null;
-function getWarmCurve(){if(warmCurve)return warmCurve;warmCurve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;warmCurve[i]=Math.tanh(x*1.85)/Math.tanh(1.85)}return warmCurve}
+function getWarmCurve(){if(warmCurve)return warmCurve;warmCurve=new Float32Array(1025);const d=Math.tanh(1.85);for(let i=0;i<1025;i++){const x=i/512-1;warmCurve[i]=Math.tanh(x*1.85)/d}return warmCurve}
+/* 8 harmoniska vågtabeller (PeriodicWave, cachade per AudioContext) för kassetten Vågtabell */
+const waveCache=new WeakMap();
+const WAVE_SPECS=[
+  [0,1,0.5,0.25,0.12,0.06,0.03,0.02,0.01],         // 0: Varm orgel
+  [0,1,0.15,0.75,0.05,0.45,0.02,0.28,0.01,0.15],   // 1: Ihålig klarinett/bas
+  [0,0.8,0.9,0.2,0.7,0.1,0.5,0.4,0.3,0.25,0.2],    // 2: Digital clav
+  [0,1,0.6,0.1,0.05,0.7,0.5,0.08,0.4,0.35],        // 3: Glas/klocka
+  [0,0.4,0.9,0.8,0.6,0.9,0.4,0.7,0.5,0.6,0.4],     // 4: Metallisk
+  [0,1,0.85,0.7,0.55,0.95,0.8,0.6,0.45,0.7,0.5],   // 5: Wobble-såg
+  [0,0.3,0.2,0.9,0.85,0.2,0.1,0.75,0.6,0.5],       // 6: Nasalt blås
+  [0,1,0.95,0.9,0.8,0.7,0.6,0.5,0.4,0.35,0.3,0.25] // 7: Super-rik
+];
+function getWave(c,ix){let a=waveCache.get(c);if(!a){a=WAVE_SPECS.map(sp=>{const re=new Float32Array(sp.length),im=new Float32Array(sp);return c.createPeriodicWave(re,im)});waveCache.set(c,a)}return a[Math.max(0,Math.min(a.length-1,ix))]}
+/* Formant-tabell (A, E, I, O, U) för kassetten Vokal */
+const VOWELS=[[730,1090,2440],[530,1840,2480],[270,2290,3010],[570,840,2410],[300,870,2240]];
 function getHallIR(c){let ir=hallIRs.get(c);if(ir)return ir;const len=Math.ceil(c.sampleRate*1.35);ir=c.createBuffer(2,len,c.sampleRate);let seed=7919;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*2-1};for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){const env=Math.pow(1-i/len,2.6);lp=lp*0.65+rand()*0.35;d[i]=lp*env*0.85}}hallIRs.set(c,ir);return ir}
 function stringBuffer(c,midi,p){let cache=buffers.get(c);if(!cache){cache=new Map();buffers.set(c,cache)}const key=[midi,p.color,p.decay].join(':');if(cache.has(key))return cache.get(key);const hz=440*2**((midi-69)/12),n=Math.max(2,Math.round(c.sampleRate/hz)),len=Math.ceil(c.sampleRate*(.3+p.decay/25)),b=c.createBuffer(1,len,c.sampleRate),out=b.getChannelData(0),ring=new Float32Array(n);let seed=931+midi*313;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*2-1};for(let i=0;i<n;i++)ring[i]=rand()*.7;const bright=.12+p.color/140,damp=.97+p.decay/3500;for(let i=0;i<len;i++){const j=i%n,next=(j+1)%n;out[i]=ring[j];ring[j]=damp*(ring[j]*bright+ring[next]*(1-bright))}if(cache.size>96)cache.clear();cache.set(key,b);return b}
 function create(c,{ut,module='glod',params={},bpm=90,limit=8,asset=null,sample=null}={}){
@@ -138,6 +183,95 @@ else if(module==='strang'){const s=c.createBufferSource();s.buffer=stringBuffer(
 else if(module==='katedral'){[1,2,3,4,6,8].forEach((n,i)=>osc('sine',f*n,(i===0?.7:(p.color/100)**(i/2)*.35)/Math.sqrt(n)))}
 else if(module==='korn'){const count=12;for(let i=0;i<count;i++){const gt=t+i*Math.max(.012,duration/count),gd=.06+p.color/350,g=c.createGain(),o=c.createOscillator(),pa=c.createStereoPanner();o.type='sine';o.frequency.value=f*2**(((i*7%5)-2)*p.motion/600);pa.pan.value=(i%3-1)*.7;g.gain.setValueAtTime(0,gt);g.gain.linearRampToValueAtTime(.38,gt+gd/2);g.gain.linearRampToValueAtTime(0,gt+gd);o.connect(g);g.connect(pa);pa.connect(f1);o.start(gt);o.stop(gt+gd);sources.push(o);nodes.push(o,g,pa)}}
 else if(module==='svav'){[-2,-1,0,1,2].forEach(n=>osc('sawtooth',f,.22,n*(3+p.color/8)))}
+else if(module==='vokal'){
+  // Tre parallella formant-bandpassfilter som morfar mellan A–E–I–O–U med KLANG
+  const pos=(p.color/100)*(VOWELS.length-1),i0=Math.min(VOWELS.length-2,Math.floor(pos)),fr=pos-i0;
+  const srcMix=c.createGain();srcMix.gain.value=.55;nodes.push(srcMix);
+  osc('sawtooth',f,.65,-4,srcMix);osc('sawtooth',f,.45,4,srcMix);osc('triangle',f/2,.35,0,srcMix);
+  [0,1,2].forEach(fi=>{
+    const bp=c.createBiquadFilter(),bg=c.createGain();
+    bp.type='bandpass';bp.frequency.value=VOWELS[i0][fi]*(1-fr)+VOWELS[i0+1][fi]*fr;
+    bp.Q.value=fi===0?6:fi===1?8:10;bg.gain.value=fi===0?1.35:fi===1?1.05:.65;
+    srcMix.connect(bp);bp.connect(bg);bg.connect(f1);nodes.push(bp,bg);
+  });
+}
+else if(module==='syra'){
+  // Bubblande Acid 303: skarp såg/fyrkant + extremt filter-svep + analog mättnad
+  const ws=c.createWaveShaper();ws.curve=getWarmCurve();ws.connect(f1);nodes.push(ws);
+  const peakF=Math.min(c.sampleRate*.4,cutoff*(2.2+p.color/22));
+  f1.frequency.cancelScheduledValues(t);
+  f1.frequency.setValueAtTime(peakF,t);
+  f1.frequency.exponentialRampToValueAtTime(Math.max(80,cutoff*.45),t+.04+p.decay/180);
+  f1.Q.value=3.5+p.res/8.5;
+  osc(p.color>52?'square':'sawtooth',f,.72,0,ws);
+  osc('sine',f/2,.28,0,ws);
+}
+else if(module==='vag'){
+  // Wavetable-morf: två PeriodicWave-oscillatorer korsfadar mjukt mellan 8 vågformer
+  const pos=(p.color/100)*(WAVE_SPECS.length-1),i0=Math.min(WAVE_SPECS.length-2,Math.floor(pos)),fr=pos-i0;
+  [[i0,1-fr,-3],[i0+1,fr,3]].forEach(([wi,gn,det])=>{
+    if(gn<.01)return;
+    const o=c.createOscillator(),g=c.createGain();o.setPeriodicWave(getWave(c,wi));
+    o.frequency.value=f;o.detune.value=det;g.gain.value=gn*.62;
+    o.connect(g);g.connect(f1);o.start(t);o.stop(stop);sources.push(o);nodes.push(o,g);
+  });
+  osc('sine',f/2,.22,0);
+}
+else if(module==='arkad'){
+  // 8-bitars arkad-chip: pulsvåg + blixtsnabbt inbyggt chiptune-ackord-arpeggio (när KLANG > 45)
+  const o=osc('square',f,.54,0);
+  osc('triangle',f/2,.34,0);
+  if(p.color>45){
+    const chord=p.color>75?[0,3,7,12]:[0,4,7,12],stepS=.042;
+    for(let s=0;s<Math.min(28,Math.ceil(duration/stepS));s++){
+      o.frequency.setValueAtTime(f*2**(chord[s%chord.length]/12),t+s*stepS);
+    }
+  }else if(p.color>20){
+    osc('square',f*2,.16,5);
+  }
+}
+else if(module==='sitar'){
+  if(p.color>55){
+    // Surrande sitar: asymmetrisk mättnad + dubbla strängar
+    const ws=c.createWaveShaper();ws.curve=getWarmCurve();ws.connect(f1);nodes.push(ws);
+    osc('sawtooth',f,.45,0,ws);osc('sawtooth',f*1.003,.38,7,ws);osc('triangle',f*2,.22,-4,ws);
+    const bp=c.createBiquadFilter();bp.type='peaking';bp.frequency.value=2200;bp.Q.value=4;bp.gain.value=8;
+    ws.disconnect();ws.connect(bp);bp.connect(f1);nodes.push(bp);
+  }else{
+    // Metallrör (color 30–55) eller trämarimba (color < 30)
+    const ratios=p.color>30?[1,2.76,5.4,8.93]:[1,4,10];
+    ratios.forEach((mul,ri)=>{
+      const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f*mul;
+      const dec=(ri===0?.45+p.decay/90:(.18+p.decay/220)/(ri+1));
+      g.gain.setValueAtTime(ri===0?.68:.32/(ri+1),t);g.gain.exponentialRampToValueAtTime(.0006,t+dec);
+      o.connect(g);g.connect(f1);o.start(t);o.stop(stop);sources.push(o);nodes.push(o,g);
+    });
+  }
+}
+else if(module==='blas'){
+  // Blås & flöjt: varm triangel/sinus + bandpassat blåsbrus i anslaget + andningsvibrato
+  const o1=osc('triangle',f,.64,0),o2=osc('sine',f*2,.14+p.color/360,2);
+  const vib=osc('sine',4.6+p.rate/25,f*(.004+p.motion/4500),0,o1.frequency);void vib;void o2;
+  const bn=Math.ceil(c.sampleRate*.22),bb=c.createBuffer(1,bn,c.sampleRate),ba=bb.getChannelData(0);
+  let bs=19+Math.round(midi*7);for(let i=0;i<bn;i++){bs=(Math.imul(bs,1664525)+1013904223)>>>0;ba[i]=(bs/4294967296*2-1)*(1-i/bn)}
+  const bsrc=c.createBufferSource(),bbp=c.createBiquadFilter(),bg=c.createGain();
+  bsrc.buffer=bb;bbp.type='bandpass';bbp.frequency.value=Math.min(6000,f*2.2);bbp.Q.value=2.5;
+  bg.gain.value=.22+p.color/240;bsrc.connect(bbp);bbp.connect(bg);bg.connect(f1);bsrc.start(t);sources.push(bsrc);nodes.push(bsrc,bbp,bg);
+}
+else if(module==='kaos'){
+  // 3-op FM-Kaos: två korskopplade modulatorer med icke-heltaliga förhållanden
+  const car=osc('sine',f,.74);
+  const m1=c.createOscillator(),g1=c.createGain(),m2=c.createOscillator(),g2=c.createGain();
+  const r1=p.color<45?2.756:p.color<78?1.414:0.5;
+  const r2=p.color<45?5.404:p.color<78?3.141:1.5;
+  m1.type='sine';m1.frequency.value=f*r1;
+  m2.type=p.color>75?'sawtooth':'sine';m2.frequency.value=f*r2;
+  const idx1=f*(.6+p.color/7.5),idx2=f*(.2+p.color/12);
+  g1.gain.setValueAtTime(idx1,t);g1.gain.exponentialRampToValueAtTime(Math.max(1,idx1*.18),t+.14+p.decay/160);
+  g2.gain.setValueAtTime(idx2,t);g2.gain.exponentialRampToValueAtTime(Math.max(1,idx2*.22),t+.12+p.decay/180);
+  m2.connect(g2);g2.connect(m1.frequency);m1.connect(g1);g1.connect(car.frequency);
+  m1.start(t);m2.start(t);m1.stop(stop);m2.stop(stop);sources.push(m1,m2);nodes.push(m1,g1,m2,g2);
+}
 else{const dest=p.res>60?(()=>{const ws=c.createWaveShaper();ws.curve=getWarmCurve();ws.connect(f1);nodes.push(ws);return ws})():f1;osc('sawtooth',f,.5,-p.color/12,dest);osc(p.color>55?'square':'sawtooth',f,.35,p.color/12,dest);osc('sine',f/2,.24,0,dest)}
 if(p.motion>0){const l=c.createOscillator(),g=c.createGain();l.frequency.value=.08+p.rate/12;g.gain.value=p.motion*5;l.connect(g);g.connect(f1.detune);l.start(t);l.stop(stop);sources.push(l);nodes.push(l,g)}
 const voice={midi,stop,kill(at){amp.gain.cancelScheduledValues(at);amp.gain.setTargetAtTime(0,at,.008);for(const s of sources)try{s.stop(at+.06)}catch{}},release(at){if(module==='slagverk'||module==='samplepaket')return;at=Math.max(at,c.currentTime);amp.gain.cancelScheduledValues(at);amp.gain.setTargetAtTime(0,at,r/5);for(const s of sources)try{s.stop(at+r+.05)}catch{}}};voices.push(voice);

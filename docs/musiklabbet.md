@@ -9,7 +9,7 @@ Kortet ligger i **Fler ämnen under 🎵 Musik** (flyttat från Extra 16 nov 202
 | Fil | Innehåll |
 | --- | --- |
 | `extra/trummaskin/index.html` | Hela verktyget utom synten: trummaskin, melodi och ackord, loopstation, låtläge, mixer, pedalrader, export. Ca 1 700 rader; låt den inte växa mer än nödvändigt. |
-| `synt/ljud.js` | Syntens ljudmotorer och ljudbank (`PPSyntLjud`), inkl. Filtpiano, 808-bas, 8-bitars Chiptune, dynamiskt FM-anslag, Convolver-rumsklang och mättade trumkit. Kan skapas i både `AudioContext` och `OfflineAudioContext`. |
+| `synt/ljud.js` | Syntens ljudmotorer och ljudbank (`PPSyntLjud`), nu 13 kassetter (inkl. 7 nya dec 2026: Vokal/formant, Syra-303, Vågtabell/PeriodicWave, Arkad 8-bitars ackord, Sitar/rör, Blås/flöjt och 3-op FM-Kaos), plus Filtpiano, 808-bas, 8-bitars Chiptune, dynamiskt FM-anslag, Convolver-rumsklang och mättade trumkit. Kan skapas i både `AudioContext` och `OfflineAudioContext`. |
 | `synt/synt.js`, `synt/synt.css` | Syntmaskin SM-4: vy, klaviatur, pads, stegrad. Stilar börjar med `.sy-`. |
 | `synt/klipp.js` | Röstklipp: en loop delas i 4, 8 eller 16 delar och läggs på syntens pads (`PPSyntKlipp`). |
 | `synt/rulle.js`, `synt/rulle.css` | Pianorullens rutnät (`PPRulle.rutnat`) med spöktoner (ghost notes), anslagsstyrka (velocity), högerklick-radera och duplicera, plus `rensaNoter`, `kortaAlla` och `franStrang`. Stilar börjar med `.rl-`. |
@@ -27,7 +27,7 @@ Kortet ligger i **Fler ämnen under 🎵 Musik** (flyttat från Extra 16 nov 202
 
 Fem flikar: **TRUMMASKIN, INSTRUMENT, PADS, LOOPSTATION, LÅT** (nov 2026; MELODI & ACKORD och SYNTMASKIN blev INSTRUMENT). Överdelen (nov 2026): logga, sedan **en smal rad som följer med vid scroll** (`#styr`, sticky under sidhuvudet) med ▶ ■ ● · tempo · ↶ ↷ · 🔇 TYSTA ALLT · 🎚️ MIXER · ⋯ MER och flikarna under. Mönsterraden ligger under raden och döljs i LOOPSTATION. Inga stjärnor, inget i `PKEYS`.
 
-localStorage: `pluggparken-trummaskin` (sparade rytmer), `-mic`, `-fav`, `-vik`. Får inte byta namn.
+localStorage: `pluggparken-trummaskin` (sparade rytmer), `-mic`, `-fav`, `-vik`, `pluggparken-synt-egna` (egna sparade syntljud). Får inte byta namn.
 
 ## Regler
 
