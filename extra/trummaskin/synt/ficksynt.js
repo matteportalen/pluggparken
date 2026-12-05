@@ -136,11 +136,13 @@ function mount(h){
             <button type="button" class="fs-fbtn" data-fpg="lfo">LFO</button>
             <button type="button" class="fs-fbtn" data-fpg="fx">FX</button>
             <button type="button" class="fs-fbtn" id="fsArp">ARP</button>
+            <button type="button" class="fs-fbtn" id="fsUndo" title="Ångra senaste ändringen">↶ ÅNGRA</button>
             <button type="button" class="fs-fbtn mut" id="fsMut">🎲 MUT</button>
             <button type="button" class="fs-fbtn" id="fsSave">💾 SPARA</button>
             <button type="button" class="fs-fbtn" id="fsGridBtn">GRID</button>
             <button type="button" class="fs-fbtn play" id="fsPlay">▶ PLAY</button>
             <button type="button" class="fs-fbtn rec" id="fsRec">● REC</button>
+            <button type="button" class="fs-fbtn clr" id="fsClear" title="Töm mönstret på detta spår">🗑 TÖM</button>
           </div>
         </div>
       </div>
@@ -262,6 +264,16 @@ function mount(h){
   box.querySelector('#fsSave').onclick=()=>{document.getElementById('sy-spara-ljud')?.click()};
   box.querySelector('#fsPlay').onclick=()=>{document.getElementById('bStart')?.click();syncTop()};
   box.querySelector('#fsRec').onclick=()=>{document.getElementById('bRec')?.click();syncTop()};
+  box.querySelector('#fsUndo').onclick=()=>{document.getElementById('bUndo')?.click();render()};
+  box.querySelector('#fsClear').onclick=()=>{
+    if(mode===4){host.drums?.clear(lastDrum);render();return;}
+    if(mode<4){
+      document.getElementById('sy-clear')?.click();
+      const tn=['BAS','LEAD','SPÅR 3','SPÅR 4'];
+      host.toast&&host.toast('Tömde '+(tn[mode]||'spåret')+' (↶ ångrar)');
+      render();
+    }
+  };
   box.querySelector('#fsArp').onclick=()=>{const t=curTrack();if(!t)return;t.arp=((t.arp||0)+1)%6;host.changed();render()};
   box.querySelector('#fsGridBtn').onclick=()=>{releaseAll();showGrid=!showGrid;render()};
   box.querySelector('#fsFgrid').addEventListener('click',e=>{
