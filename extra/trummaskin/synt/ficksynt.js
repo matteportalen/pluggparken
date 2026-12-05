@@ -1,9 +1,11 @@
-/* Hårdvaru-Ficksynt (⛶ FICKSYNT) för Musiklabbet (dec 2026):
+/* Hårdvaru-Ficksynt för Musiklabbet (dec 2026):
    Matt-svart fick-synt med 4+4 runda vridrattar, blå retro-OLED-skärm, 2×5 funktionsknappar
-   (KLANG, ENV, LFO, FX, ARP, MUTERA, SPARA, GRID, PLAY, REC) och 2-oktavs rundade kapsel-tangenter. */
+   (KLANG, ENV, LFO, FX, ARP, MUTERA, SPARA, GRID, PLAY, REC), rundade kapsel-tangenter
+   med vertikal effektkontroll (EKO ↑ / FILTER ↓), samt TRUMMOR- och ACKORD-lägen på SPÅR-ratten. */
 (()=>{'use strict';
 const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const PAD_KEYS=['1','2','3','4','q','w','e','r','a','s','d','f','z','x','c','v'];
+const DRUM_KEYS=['a','s','d','f','g','h','j','k'];
 const PIANO_KEYS={z:0,s:1,x:2,d:3,c:4,v:5,g:6,b:7,h:8,n:9,j:10,m:11,',':12};
 const noteNm=n=>NAMES[((n%12)+12)%12]+(Math.floor(n/12)-1);
 
@@ -13,15 +15,21 @@ const PAGES={
   lfo:[['motion','RÖRELSE'],['rate','FART'],['echo','EKO'],['space','RYMD']],
   fx:[['echo','EKO'],['space','RYMD'],['cut','FILTER'],['vol','VOLYM']]
 };
+const DRUM_KITS=['STANDARD','808 / TRAP','TECHNO 909','LO-FI'];
+const CHORD_SPICES=[{n:'REN',q:null},{n:'MAJ7',q:2},{n:'7',q:3},{n:'SUS4',q:4},{n:'ADD9',q:5}];
 
-let host=null,ov=null,box=null,inlineSlot=null,isOpen=false,pageKey='klang',showGrid=false,kbOff=0;
+let host=null,ov=null,box=null,inlineSlot=null,isOpen=false;
+let mode=1; // 0:BAS, 1:LEAD, 2:SPÅR 3, 3:SPÅR 4, 4:TRUMMOR, 5:ACKORD
+let pageKey='klang',showGrid=false,kbOff=0,drumKit=0,lastDrum=0,chordSpice=0,chordOct=0;
 const ptrs=new Map(),kHeld=new Map();
 const isInlineVisible=()=>!!(inlineSlot&&!isOpen&&!inlineSlot.hidden&&!inlineSlot.closest('[hidden],.sy-padlage'));
 const isActive=()=>isOpen||isInlineVisible();
 
 function makeKnob(el,opt){
   const upd=()=>{
-    const v=opt.get(),f=Math.max(0,Math.min(1,(v-opt.min)/(opt.max-opt.min)));
+    const mn=typeof opt.min==='function'?opt.min():opt.min;
+    const mx=Math.max(mn+1,typeof opt.max==='function'?opt.max():opt.max);
+    const v=opt.get(),f=Math.max(0,Math.min(1,(v-mn)/(mx-mn)));
     el.style.setProperty('--p',(f*270)+'deg');
     el.style.setProperty('--rot',(-135+f*270)+'deg');
     el.setAttribute('aria-valuenow',Math.round(v));
@@ -33,8 +41,12 @@ function makeKnob(el,opt){
   };
   el.onpointermove=e=>{
     if(!drag||e.pointerId!==drag.id)return;
+    const mn=typeof opt.min==='function'?opt.min():opt.min;
+    const mx=Math.max(mn,typeof opt.max==='function'?opt.max():opt.max);
     const delta=drag.pek?(e.clientX-drag.x0):(drag.y0-e.clientY);
-    const nv=Math.max(opt.min,Math.min(opt.max,Math.round(drag.v0+delta*(opt.max-opt.min)/130)));
+    const span=Math.max(1,mx-mn);
+    const sens=span<=12?Math.max(18,120/span):130/span;
+    const nv=Math.max(mn,Math.min(mx,Math.round(drag.v0+delta/sens)));
     if(nv!==opt.get()){opt.set(nv);upd();}
   };
   const end=e=>{if(drag&&e.pointerId===drag.id)drag=null;};
@@ -42,12 +54,46 @@ function makeKnob(el,opt){
   el.ondblclick=()=>{if(opt.reset!=null){opt.set(opt.reset);upd();}};
   el.onkeydown=e=>{
     const d=e.key==='ArrowUp'||e.key==='ArrowRight'?1:e.key==='ArrowDown'||e.key==='ArrowLeft'?-1:0;
-    if(d){e.preventDefault();const step=Math.max(1,Math.round((opt.max-opt.min)/25));opt.set(Math.max(opt.min,Math.min(opt.max,opt.get()+d*step)));upd();}
+    if(d){
+      e.preventDefault();
+      const mn=typeof opt.min==='function'?opt.min():opt.min;
+      const mx=Math.max(mn,typeof opt.max==='function'?opt.max():opt.max);
+      const step=Math.max(1,Math.round((mx-mn)/25));
+      opt.set(Math.max(mn,Math.min(mx,opt.get()+d*step)));upd();
+    }
   };
   return upd;
 }
 
 const leftUpds=[],rightUpds=[];
+const synthMods=()=>window.PPSyntLjud.modules.filter(x=>!['samplepaket','rostklipp'].includes(x.id));
+function curModSounds(t){
+  const L=window.PPSyntLjud;
+  return L.sounds.filter(s=>s.module===t.module);
+}
+function curTrack(){const S=host.state(),i=PPSynt.selectedTrack();return S.synth?.tracks?.[i]}
+
+function selectModPreset(modId,presetIdx){
+  const L=window.PPSyntLjud,list=L.sounds.filter(s=>s.module===modId);
+  if(!list.length)return;
+  const snd=list[((presetIdx%list.length)+list.length)%list.length];
+  const fullIdx=L.sounds.findIndex(s=>s.id===snd.id);
+  const sl=document.getElementById('sy-sound-list');
+  if(sl&&fullIdx>=0&&fullIdx<sl.options.length){
+    sl.value=fullIdx;sl.dispatchEvent(new Event('change'));
+  }
+}
+
+function setMode(m){
+  releaseAll();
+  mode=Math.max(0,Math.min(5,m));
+  if(mode<4){
+    const S=host.state();
+    if(S.synth&&(S.synth.antal||2)<=mode)S.synth.antal=mode+1;
+    PPSynt.selectTrack(mode);
+  }
+  render();
+}
 
 function mount(h){
   host=h;
@@ -62,8 +108,8 @@ function mount(h){
           <div class="fs-lknobs">
             <div class="fs-kwrap"><small>VOLYM</small><div class="fs-knob" id="fkVol" role="slider" tabindex="0" aria-label="Volym"><i></i></div></div>
             <div class="fs-kwrap"><small>SPÅR</small><div class="fs-knob" id="fkTrack" role="slider" tabindex="0" aria-label="Spår"><i></i></div></div>
-            <div class="fs-kwrap"><small>KASSETT</small><div class="fs-knob" id="fkKas" role="slider" tabindex="0" aria-label="Kassett"><i></i></div></div>
-            <div class="fs-kwrap"><small>LJUD</small><div class="fs-knob" id="fkSnd" role="slider" tabindex="0" aria-label="Ljud"><i></i></div></div>
+            <div class="fs-kwrap"><small id="fkKasLbl">KASSETT</small><div class="fs-knob" id="fkKas" role="slider" tabindex="0" aria-label="Kassett"><i></i></div></div>
+            <div class="fs-kwrap"><small id="fkSndLbl">LJUD</small><div class="fs-knob" id="fkSnd" role="slider" tabindex="0" aria-label="Ljud i kassett"><i></i></div></div>
           </div>
           <div class="fs-octrow">
             <button type="button" class="fs-mini" id="fsOctM">OCT −</button>
@@ -72,7 +118,7 @@ function mount(h){
         </div>
 
         <div class="fs-screen">
-          <div class="fs-sc-top"><span id="fsScTrack">LEAD</span><span class="fs-sc-expr" id="fsScExpr" hidden></span><span id="fsScOct">OCT 0</span></div>
+          <div class="fs-sc-top"><button type="button" class="fs-sc-trk" id="fsScTrack" title="Klicka för att byta mellan BAS, LEAD, SPÅR 3–4, TRUMMOR och ACKORD">LEAD</button><span class="fs-sc-expr" id="fsScExpr" hidden></span><span id="fsScOct">OCT 0</span></div>
           <div class="fs-sc-mid">
             <div class="fs-sc-kas" id="fsScKas">GLÖD</div>
             <div class="fs-sc-name" id="fsScName">Elpiano</div>
@@ -105,33 +151,86 @@ function mount(h){
   document.body.appendChild(ov);
   box=ov.querySelector('#fsBox');
 
-  // Vänstra 4 rattar
-  const mods=()=>window.PPSyntLjud.modules.filter(x=>!['samplepaket','rostklipp'].includes(x.id));
-  const snds=()=>window.PPSyntLjud.sounds.filter(x=>!['samplepaket','rostklipp'].includes(x.id));
-
+  // 1. VOLYM
   leftUpds.push(makeKnob(box.querySelector('#fkVol'),{min:0,max:100,reset:85,
-    get:()=>curTrack()?.vol??85,
-    set:v=>{const t=curTrack();if(t){t.vol=v;host.changed();}}
-  }));
-  leftUpds.push(makeKnob(box.querySelector('#fkTrack'),{min:0,max:3,reset:1,
-    get:()=>PPSynt.selectedTrack(),
-    set:v=>{const max=(host.state().synth?.antal||2)-1;PPSynt.selectTrack(Math.min(max,v));render();}
-  }));
-  leftUpds.push(makeKnob(box.querySelector('#fkKas'),{min:0,max:Math.max(1,mods().length-1),reset:0,
-    get:()=>{const t=curTrack();return Math.max(0,mods().findIndex(m=>m.id===t?.module))},
-    set:v=>{const m=mods()[v];if(m){document.querySelector(`#sy-kassetter [data-kas="${m.id}"]`)?.click();render();}}
-  }));
-  leftUpds.push(makeKnob(box.querySelector('#fkSnd'),{min:0,max:Math.max(1,snds().length-1),reset:0,
-    get:()=>{const t=curTrack();return Math.max(0,snds().findIndex(s=>s.id===t?.soundId))},
-    set:v=>{const sl=document.getElementById('sy-sound-list');if(sl&&v<sl.options.length){sl.value=v;sl.dispatchEvent(new Event('change'));render();}}
+    get:()=>{
+      if(mode===4)return host.drums?.getFx().vol??85;
+      if(mode===5)return host.state().mix?.ak??80;
+      return curTrack()?.vol??85;
+    },
+    set:v=>{
+      if(mode===4){host.drums?.setVol(v);renderBars();return;}
+      if(mode===5){const S=host.state();if(S.mix)S.mix.ak=v;host.changed();renderBars();return;}
+      const t=curTrack();if(t){t.vol=v;host.changed();}
+    }
   }));
 
-  // Högra 4 rattar (styr aktiv sida: klang/env/lfo/fx)
+  // 2. SPÅR (0:BAS, 1:LEAD, 2:SPÅR 3, 3:SPÅR 4, 4:TRUMMOR, 5:ACKORD)
+  leftUpds.push(makeKnob(box.querySelector('#fkTrack'),{min:0,max:5,reset:1,
+    get:()=>mode,
+    set:v=>setMode(v)
+  }));
+
+  // 3. KASSETT (bytar motor i synt, trumkit i TRUMMOR, ackordljud i ACKORD)
+  leftUpds.push(makeKnob(box.querySelector('#fkKas'),{
+    min:0,
+    max:()=>mode===4?DRUM_KITS.length-1:mode===5?Math.max(1,(host.chords?.voices().length||1)-1):Math.max(1,synthMods().length-1),
+    reset:0,
+    get:()=>{
+      if(mode===4)return drumKit;
+      if(mode===5)return host.chords?.getVoice()||0;
+      const t=curTrack();return Math.max(0,synthMods().findIndex(m=>m.id===t?.module));
+    },
+    set:v=>{
+      if(mode===4){drumKit=v;host.drums?.setKit(v);host.drums?.hit(lastDrum);render();return;}
+      if(mode===5){host.chords?.setVoice(v);render();return;}
+      const m=synthMods()[v];
+      if(m){selectModPreset(m.id,0);render();}
+    }
+  }));
+
+  // 4. LJUD (bytar BARA variant INOM vald kassett / vald trumma / ackordkrydda)
+  leftUpds.push(makeKnob(box.querySelector('#fkSnd'),{
+    min:0,
+    max:()=>{
+      if(mode===4){const tr=host.drums?.tracks()[lastDrum];return Math.max(1,(tr?.max||1)-1);}
+      if(mode===5)return CHORD_SPICES.length-1;
+      const t=curTrack();return Math.max(1,(t?curModSounds(t).length:1)-1);
+    },
+    reset:0,
+    get:()=>{
+      if(mode===4){const tr=host.drums?.tracks()[lastDrum];return tr?tr.v%tr.max:0;}
+      if(mode===5)return chordSpice;
+      const t=curTrack();if(!t)return 0;
+      const list=curModSounds(t);
+      return Math.max(0,list.findIndex(s=>s.id===t.soundId));
+    },
+    set:v=>{
+      if(mode===4){host.drums?.setVoice(lastDrum,v);render();return;}
+      if(mode===5){chordSpice=v;render();return;}
+      const t=curTrack();if(t){selectModPreset(t.module,v);render();}
+    }
+  }));
+
+  // Högra 4 rattar (styr aktiv sida i synt, eller PUNCH/RUM/SWING/VOLYM i TRUMMOR)
   [0,1,2,3].forEach(i=>{
     const el=box.querySelector(`[data-rkn="${i}"]`);
-    rightUpds.push(makeKnob(el,{min:0,max:100,reset:50,
-      get:()=>{const k=PAGES[pageKey][i][0],t=curTrack();return Math.round(t?.params?.[k]??50)},
+    rightUpds.push(makeKnob(el,{min:0,max:()=>mode===4&&i===2?60:100,reset:50,
+      get:()=>{
+        if(mode===4){
+          const fx=host.drums?.getFx()||{punch:45,rum:28,swing:0,vol:85};
+          return [fx.punch,fx.rum,fx.swing,fx.vol][i];
+        }
+        const k=PAGES[pageKey][i][0],t=curTrack();return Math.round(t?.params?.[k]??50);
+      },
       set:v=>{
+        if(mode===4){
+          if(i===0)host.drums?.fx(v,null,null);
+          else if(i===1)host.drums?.fx(null,v,null);
+          else if(i===2)host.drums?.fx(null,null,v);
+          else host.drums?.setVol(v);
+          renderBars();return;
+        }
         const k=PAGES[pageKey][i][0],t=curTrack();if(!t)return;
         t.params[k]=v;
         const orig=document.querySelector(`#syntmaskin [data-param="${k}"]`);
@@ -143,9 +242,23 @@ function mount(h){
 
   // Knappar
   box.querySelector('#fsClose').onclick=close;
-  box.querySelector('#fsOctM').onclick=()=>{const t=curTrack();if(!t)return;t.oct=Math.max(-2,(t.oct||0)-1);host.changed();render()};
-  box.querySelector('#fsOctP').onclick=()=>{const t=curTrack();if(!t)return;t.oct=Math.min(2,(t.oct||0)+1);host.changed();render()};
-  box.querySelector('#fsMut').onclick=()=>{document.getElementById('sy-mutera')?.click();render()};
+  box.querySelector('#fsScTrack').onclick=()=>setMode((mode+1)%6);
+  box.querySelector('#fsOctM').onclick=()=>{
+    if(mode===5){chordOct=Math.max(-1,chordOct-1);render();return;}
+    const t=curTrack();if(!t)return;t.oct=Math.max(-2,(t.oct||0)-1);host.changed();render();
+  };
+  box.querySelector('#fsOctP').onclick=()=>{
+    if(mode===5){chordOct=Math.min(1,chordOct+1);render();return;}
+    const t=curTrack();if(!t)return;t.oct=Math.min(2,(t.oct||0)+1);host.changed();render();
+  };
+  box.querySelector('#fsMut').onclick=()=>{
+    if(mode===4){
+      const trs=host.drums?.tracks()||[];
+      trs.forEach((tr,i)=>host.drums.setVoice(i,Math.floor(Math.random()*tr.max)));
+      render();return;
+    }
+    document.getElementById('sy-mutera')?.click();render();
+  };
   box.querySelector('#fsSave').onclick=()=>{document.getElementById('sy-spara-ljud')?.click()};
   box.querySelector('#fsPlay').onclick=()=>{document.getElementById('bStart')?.click();syncTop()};
   box.querySelector('#fsRec').onclick=()=>{document.getElementById('bRec')?.click();syncTop()};
@@ -164,6 +277,22 @@ function mount(h){
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     const key=e.key.toLowerCase();
     if(isOpen&&key===' '){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){document.getElementById('bStart')?.click();syncTop();}return;}
+    if(mode===4){
+      const di=DRUM_KEYS.indexOf(key);
+      if(di>=0){
+        e.preventDefault();e.stopImmediatePropagation();
+        if(!e.repeat){hitDrum(di);}
+      }
+      return;
+    }
+    if(mode===5){
+      const ci=DRUM_KEYS.indexOf(key);
+      if(ci>=0){
+        e.preventDefault();e.stopImmediatePropagation();
+        if(!e.repeat){box.querySelector(`.fs-chpad[data-ci="${ci}"]`)?.click();}
+      }
+      return;
+    }
     if(showGrid){
       const pi=PAD_KEYS.indexOf(key);
       if(pi>=0){
@@ -193,7 +322,24 @@ function mount(h){
   window.addEventListener('pointercancel',endGlobal);
 }
 
-function curTrack(){const S=host.state(),i=PPSynt.selectedTrack();return S.synth?.tracks?.[i]}
+function hitDrum(i){
+  lastDrum=i;
+  host.drums?.hit(i);
+  const el=box?.querySelector(`.fs-dpad[data-di="${i}"]`);
+  if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110);}
+  const tr=host.drums?.tracks()[i];
+  if(tr&&box){
+    box.querySelector('#fsScName').textContent=`${tr.n} · ${tr.vn} (${(tr.v%tr.max)+1}/${tr.max})`;
+    leftUpds[3]&&leftUpds[3]();
+  }
+}
+
+function diatonicChords(){
+  const S=host.state(),minor=S.scale===1;
+  const base=minor?[[0,1],[2,1],[3,0],[5,1],[7,1],[8,0],[10,0],[0,3]]:[[0,0],[2,1],[4,1],[5,0],[7,0],[9,1],[11,1],[0,2]];
+  const sp=CHORD_SPICES[chordSpice];
+  return base.map(([st,q])=>[st,sp.q!=null?sp.q:q]);
+}
 
 function scaleNotes(){
   const S=host.state(),pcs=host.skala(),base=48+(S.key|0),out=[];
@@ -209,7 +355,14 @@ function syncTop(){
 }
 
 function renderBars(){
-  const t=curTrack(),bars=box?.querySelector('#fsScBars');if(!t||!bars)return;
+  const bars=box?.querySelector('#fsScBars');if(!bars)return;
+  if(mode===4){
+    const fx=host.drums?.getFx()||{punch:45,rum:28,swing:0,vol:85};
+    const items=[['PUNC',fx.punch],['RUM',fx.rum],['SWNG',Math.round(fx.swing/60*100)],['VOL',fx.vol]];
+    bars.innerHTML=items.map(([l,v])=>`<div class="fs-sc-bar"><span><i style="height:${v}%"></i></span><b>${l}</b></div>`).join('');
+    return;
+  }
+  const t=curTrack();if(!t)return;
   bars.innerHTML=PAGES[pageKey].map(([k,l])=>{
     const v=Math.round(t.params[k]??0);
     return `<div class="fs-sc-bar"><span><i style="height:${v}%"></i></span><b>${l.slice(0,4)}</b></div>`;
@@ -218,18 +371,44 @@ function renderBars(){
 
 function render(){
   if(!box||!isActive())return;
-  const t=curTrack(),L=window.PPSyntLjud;if(!t)return;
-  const m=L.modules.find(x=>x.id===t.module)||L.modules[0],snd=L.soundFor(t);
-  box.style.setProperty('--fc',m.color||'#58c4ff');
-  const tn=['BAS','LEAD','SPÅR 3','SPÅR 4'];
-  box.querySelector('#fsScTrack').textContent=tn[PPSynt.selectedTrack()]||'LEAD';
-  box.querySelector('#fsScOct').textContent='OCT '+((t.oct||0)>=0?'+'+(t.oct||0):t.oct);
-  box.querySelector('#fsScKas').textContent=(m.ikon||'')+' '+m.name.toUpperCase();
-  box.querySelector('#fsScName').textContent=snd.name;
-  PAGES[pageKey].forEach(([,l],i)=>{const lb=box.querySelector(`[data-rkl="${i}"]`);if(lb)lb.textContent=l;});
-  box.querySelectorAll('[data-fpg]').forEach(b=>b.classList.toggle('on',b.dataset.fpg===pageKey));
-  box.querySelector('#fsArp').classList.toggle('on',!!t.arp);
-  box.querySelector('#fsGridBtn').classList.toggle('on',showGrid);
+  if(mode<4)mode=PPSynt.selectedTrack();
+  const L=window.PPSyntLjud,t=curTrack();
+  const tn=['BAS','LEAD','SPÅR 3','SPÅR 4','🥁 TRUMMOR','🎹 ACKORD'];
+  box.querySelector('#fsScTrack').textContent=tn[mode]||'LEAD';
+
+  if(mode===4){
+    box.style.setProperty('--fc','#ff7849');
+    box.querySelector('#fkKasLbl').textContent='TRUMKIT';
+    box.querySelector('#fkSndLbl').textContent='TRUMLJUD';
+    box.querySelector('#fsScOct').textContent='8 SPÅR';
+    box.querySelector('#fsScKas').textContent='🥁 '+DRUM_KITS[drumKit];
+    const tr=host.drums?.tracks()[lastDrum];
+    box.querySelector('#fsScName').textContent=tr?`${tr.n} · ${tr.vn} (${(tr.v%tr.max)+1}/${tr.max})`:'Trummaskin';
+    ['PUNCH','RUM','SWING','VOLYM'].forEach((l,i)=>{const lb=box.querySelector(`[data-rkl="${i}"]`);if(lb)lb.textContent=l;});
+  }else if(mode===5){
+    box.style.setProperty('--fc','#f2b707');
+    box.querySelector('#fkKasLbl').textContent='ACK-LJUD';
+    box.querySelector('#fkSndLbl').textContent='KRYDDA';
+    box.querySelector('#fsScOct').textContent='OCT '+(chordOct>=0?'+'+chordOct:chordOct);
+    const v=host.chords?.voices()||['KEYS'];
+    box.querySelector('#fsScKas').textContent='🎹 '+(v[host.chords?.getVoice()||0]||'KEYS');
+    box.querySelector('#fsScName').textContent='Ackord · '+CHORD_SPICES[chordSpice].n;
+    PAGES[pageKey].forEach(([,l],i)=>{const lb=box.querySelector(`[data-rkl="${i}"]`);if(lb)lb.textContent=l;});
+  }else if(t){
+    const m=L.modules.find(x=>x.id===t.module)||L.modules[0],snd=L.soundFor(t);
+    const modList=curModSounds(t),ix=Math.max(0,modList.findIndex(s=>s.id===t.soundId));
+    box.style.setProperty('--fc',m.color||'#58c4ff');
+    box.querySelector('#fkKasLbl').textContent='KASSETT';
+    box.querySelector('#fkSndLbl').textContent='LJUD';
+    box.querySelector('#fsScOct').textContent='OCT '+((t.oct||0)>=0?'+'+(t.oct||0):t.oct);
+    box.querySelector('#fsScKas').textContent=(m.ikon||'')+' '+m.name.toUpperCase();
+    box.querySelector('#fsScName').textContent=`${snd.name} · ${ix+1}/${modList.length}`;
+    PAGES[pageKey].forEach(([,l],i)=>{const lb=box.querySelector(`[data-rkl="${i}"]`);if(lb)lb.textContent=l;});
+  }
+
+  box.querySelectorAll('[data-fpg]').forEach(b=>b.classList.toggle('on',mode<4&&b.dataset.fpg===pageKey));
+  box.querySelector('#fsArp').classList.toggle('on',mode<4&&!!t?.arp);
+  box.querySelector('#fsGridBtn').classList.toggle('on',mode<4&&showGrid);
   box.querySelector('#fsGridBtn').textContent=showGrid?'KAPSLAR':'GRID';
   leftUpds.forEach(u=>u());
   rightUpds.forEach(u=>u());
@@ -240,6 +419,36 @@ function render(){
 
 function renderStage(){
   const st=box?.querySelector('#fsStage');if(!st)return;
+  if(mode===4){
+    const trs=host.drums?.tracks()||[];
+    st.innerHTML=`<div class="fs-dgrid">${trs.map((tr,i)=>`
+      <button type="button" class="fs-dpad${i===lastDrum?' sel':''}" data-di="${i}" style="--dc:${tr.c}">
+        <small>${DRUM_KEYS[i].toUpperCase()}</small>
+        <b>${tr.n}</b>
+        <span>${tr.vn}</span>
+      </button>`).join('')}</div>`;
+    st.querySelectorAll('.fs-dpad').forEach(b=>{
+      b.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();hitDrum(+b.dataset.di);st.querySelectorAll('.fs-dpad').forEach(x=>x.classList.toggle('sel',x===b));};
+    });
+    return;
+  }
+  if(mode===5){
+    const chs=diatonicChords();
+    const rom=['I','ii','iii','IV','V','vi','vii°','I+'];
+    st.innerHTML=`<div class="fs-dgrid">${chs.map((c,i)=>`
+      <button type="button" class="fs-chpad" data-ci="${i}">
+        <small>${DRUM_KEYS[i].toUpperCase()} · ${rom[i]}</small>
+        <b>${host.chords?.name(c)||''}</b>
+        <span>${CHORD_SPICES[chordSpice].n}</span>
+      </button>`).join('')}</div>`;
+    st.querySelectorAll('.fs-chpad').forEach((b,i)=>{
+      const play=()=>{host.chords?.play(chs[i],chordOct);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),200);};
+      b.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();play();};
+      b.onclick=e=>{if(e.detail===0)play();};
+    });
+    return;
+  }
+
   const S=host.state(),t=curTrack();if(!t)return;
   const keyPc=(S.key|0)%12;
   if(showGrid){
@@ -251,7 +460,6 @@ function renderStage(){
     bindNoteSurface(st.querySelector('#fsGrid'),'.fs-pad');
     return;
   }
-  // Rundade kapsel-tangenter i 2 rader (2 oktaver på dator & liggande mobil, 1 oktav på smal stående mobil)
   const wide=innerWidth>560;
   const octs=wide?2:1,start=60+(wide?0:kbOff*12);
   const whites=[],blacks=[];
@@ -313,7 +521,6 @@ function bindNoteSurface(surf,sel){
       if(wasExpr&&![...ptrs.values()].some(v=>v.expr))resetExpr();
       return;
     }
-    // Vertikal uttryckskontroll: dra fingret/musen uppåt (eko + skimmer) eller nedåt (mörkare filter + wah)
     const dy=cur.y0-e.clientY;
     if(Math.abs(dy)>6||cur.expr){
       cur.expr=true;
@@ -364,5 +571,5 @@ function close(){
   if(inlineSlot){inlineSlot.appendChild(box);render();}
 }
 
-window.PPFicksynt={mount,open,close,setInline,isOpen:()=>isOpen,isActive,render};
+window.PPFicksynt={mount,open,close,setInline,setMode,isOpen:()=>isOpen,isActive,render};
 })();
