@@ -129,11 +129,16 @@ button:disabled{opacity:.42;cursor:default}
 .back:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 .gtitle{margin:0;font-size:1.25rem;line-height:1.1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qn{font-size:.86rem;font-weight:700;color:var(--muted)}
-.pair-tabs{display:inline-flex;gap:5px;background:var(--card);padding:3px;border-radius:14px;box-shadow:0 3px 0 var(--line)}
-.pair-tabs button{padding:4px 13px;border-radius:10px;font-weight:800;font-size:.98rem;min-height:34px;display:inline-flex;align-items:center;gap:5px;transition:background .15s}
-.pair-tabs button .ch{font-family:var(--ord);font-size:1.12rem}
+.pair-tabs{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:4px;background:var(--card);padding:3px;border-radius:14px;box-shadow:0 3px 0 var(--line)}
+.pair-tabs button{padding:4px 11px;border-radius:10px;font-weight:800;font-size:.94rem;min-height:34px;display:inline-flex;align-items:center;gap:5px;transition:background .15s}
+.pair-tabs button .ch{font-family:var(--ord);font-size:1.08rem}
 .pair-tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 .pair-tabs button.done-tab:not([aria-pressed=true]){background:var(--ok-bg,#DDF5E7);color:var(--good-dark)}
+.rep-row{margin-left:auto;display:inline-flex;align-items:center;gap:5px}
+.rep-lbl{font-size:.78rem;font-weight:800;color:var(--muted);margin-right:2px}
+.rep-dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.76rem;font-weight:800;background:var(--soft);color:var(--muted);border:2px solid var(--line);transition:background .15s,border-color .15s,color .15s}
+.rep-dot.nu{border-color:var(--accent);color:var(--accent);background:#EEF2FF}
+.rep-dot.ok{background:var(--good);border-color:var(--good);color:#fff}
 .spk{flex:none;width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:0 3px 0 var(--line);font-size:1.1rem;display:grid;place-items:center}
 .spk:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 
@@ -268,6 +273,7 @@ button:disabled{opacity:.42;cursor:default}
         <span class="sc-num">3</span>
         <h3>Skriv själv</h3>
         <span class="sc-badge" id="badgeSjalv" hidden>✓ Klar</span>
+        <span class="rep-row" id="repRow" hidden></span>
       </div>
       <div class="canvas-box box-sjalv" id="bordSjalv"></div>
       <div class="fb" id="fb" aria-live="polite"></div>
@@ -373,11 +379,13 @@ function wordPrep(text,stil){const g=MPGlyfer.word(text,stil,2.5),out=g.S,wd=Mat
   out.forEach(st=>{if(st.dot)st.dot[0]+=off;else st.pts.forEach(p=>p[0]+=off);});
   let y0=1e9,y1=-1e9;out.forEach(st=>{(st.dot?[st.dot]:st.pts).forEach(p=>{y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});});
   out.h=y1-y0;out.VW=wd;return out;}
+const BOKORD={A:'apa',B:'bil',C:'cykel',D:'dag',E:'ek',F:'fot',G:'god',H:'hus',I:'is',J:'jag',K:'katt',L:'leka',M:'mat',N:'nos',O:'ost',P:'pil',Q:'quiz',R:'ros',S:'sol',T:'tåg',U:'ute',V:'val',W:'webb',X:'sax',Y:'yxa',Z:'zoo','Å':'åka','Ä':'ägg','Ö':'öga'};
 function charsOf(item){
   if(item.pre)return[{ch:item.id,pre:true,namn:item.label}];
   if(item.word)return[{ch:item.word,word:true,namn:item.word}];
   if(item.one)return[{ch:item.ch,one:true}];
-  return[{ch:item.u,stor:true},{ch:item.l,stor:false}];}
+  const o=BOKORD[item.u];
+  return o?[{ch:item.u,stor:true},{ch:item.l,stor:false},{ch:o,word:true,namn:o,ordPar:true}]:[{ch:item.u,stor:true},{ch:item.l,stor:false}];}
 const keyOf=(stil,st)=>st.pre?'pre:'+st.ch:st.word?'ord:'+st.ch:stil+':'+st.ch;
 const itemKeys=(it,stil)=>it.pre?['pre:'+it.id]:it.one?[stil+':'+it.ch]:[stil+':'+it.u,stil+':'+it.l];
 const objNamn=st=>st.pre?'mönstret':st.word?'ordet':st.one?'siffran':'bokstaven';
@@ -508,11 +516,12 @@ function startItem(g,item){
 function renderTop(){
   if(!game)return;
   const st=game.chars[game.ci],mid=$('#gMid'),qtxt=game.queue?`<span class="qn">${game.qi+1}/${game.queue.length}</span>`:'';
-  if(game.chars.length===2){
-    mid.innerHTML=`<div class="pair-tabs" role="group" aria-label="Stor eller liten bokstav">`+
+  if(game.chars.length>=2){
+    mid.innerHTML=`<div class="pair-tabs" role="group" aria-label="Välj övning för bokstaven">`+
       game.chars.map((c,idx)=>{
-        const k=keyOf(data.stil,c),done=(data.klar[k]||0)>=2;
-        return `<button type="button" data-ci="${idx}" aria-pressed="${idx===game.ci}" class="${done?'done-tab':''}">${c.stor?'Stor':'Liten'} <span class="ch">${c.ch}</span>${done?' ✓':''}</button>`;
+        const k=keyOf(data.stil,c),done=c.word?!!game.res[idx]:(data.klar[k]||0)>=2;
+        const lbl=c.word?`Ord: <span class="ch">${c.ch}</span>`:`${c.stor?'Stor':'Liten'} <span class="ch">${c.ch}</span>`;
+        return `<button type="button" data-ci="${idx}" aria-pressed="${idx===game.ci}" class="${done?'done-tab':''}">${lbl}${done?' ✓':''}</button>`;
       }).join('')+`</div>${qtxt}`;
     mid.querySelectorAll('button').forEach(b=>b.onclick=()=>{const idx=+b.dataset.ci;if(idx===game.ci)return;game.ci=idx;runStep();});
   }else{
@@ -672,23 +681,50 @@ function strokeDone(){
   }
 }
 
-/* --- Ruta 3: Skriv själv --- */
-function initSjalv(){
-  game.U=[];game.cur=null;game.tries=0;game.needsClear=false;game.sjalvDone=false;
+/* --- Ruta 3: Skriv själv (3 repetitioner med avtagande stöd för bokstäver/siffror) --- */
+const REP_STOD=['Med svag skugga','Bara startprick','Helt själv'];
+function repMaxOf(st){return st&&(st.word||st.pre)?1:3;}
+function renderRepRow(){
+  const row=$('#repRow'),max=game.repMax||1;
+  if(max<=1){row.hidden=true;return;}
+  row.hidden=false;
+  const done=game.sjalvDone?max:game.rep;
+  const lbl=game.sjalvDone?'Alla 3 klara':REP_STOD[Math.min(game.rep,2)];
+  row.innerHTML=`<span class="rep-lbl">${lbl}</span>`+Array.from({length:max},(_,i)=>
+    `<span class="rep-dot ${i<done?'ok':i===done?'nu':''}">${i<done?'✓':i+1}</span>`).join('');
+}
+function setupRep(){
+  if(game.repTimer){clearTimeout(game.repTimer);game.repTimer=null;}
+  game.U=[];game.cur=null;game.needsClear=false;
   BSjalv.ghost.innerHTML='';BSjalv.start.innerHTML='';BSjalv.user.innerHTML='';
-  startMarker(BSjalv,game.S[0],1,false,true);
+  const max=game.repMax||1,r=game.rep||0;
+  if(max>1){
+    if(r===0){drawGhost(BSjalv,game.S,.22);startMarker(BSjalv,game.S[0],1,false,true);}
+    else if(r===1){startMarker(BSjalv,game.S[0],1,false,true);}
+    // r===2: helt själv (bara stödlinjerna)
+  }else{
+    startMarker(BSjalv,game.S[0],1,false,true);
+  }
+  const prompt=max>1?`Skriv ${objNamn(game.st)} (${r+1} av ${max} · ${REP_STOD[r].toLowerCase()}) och tryck på Klar.`:`Skriv ${objNamn(game.st)} själv och tryck på Klar.`;
+  $('#fb').innerHTML=`<small>${prompt}</small>`;
+  renderRepRow();
+  renderSjalvBtns();
+}
+function initSjalv(){
+  if(game.repTimer){clearTimeout(game.repTimer);game.repTimer=null;}
+  game.repMax=repMaxOf(game.st);game.rep=0;game.tries=0;game.sjalvDone=false;
   $('#cardSjalv').classList.remove('ok');
   $('#badgeSjalv').hidden=true;
-  $('#fb').innerHTML=`<small>Skriv ${objNamn(game.st)} själv och tryck på Klar.</small>`;
-  renderSjalvBtns();
+  setupRep();
   bindPointer(BSjalv,{down:ud,move:um,up:uu});
 }
 function renderSjalvBtns(){
   const box=$('#btns');box.innerHTML='';
   if(game.sjalvDone){
     const harNastaChar=game.ci<game.chars.length-1;
-    const nextLbl=harNastaChar?`Liten ${game.chars[game.ci+1].ch} →`:(game.queue&&game.qi<game.queue.length-1?'Nästa →':'Klart ✓');
-    const b1=document.createElement('button');b1.className='btn';b1.type='button';b1.textContent='Öva igen';b1.onclick=()=>initSjalv();
+    const nxt=harNastaChar?game.chars[game.ci+1]:null;
+    const nextLbl=nxt?(nxt.word?`Ord: ${nxt.ch} →`:`${nxt.stor?'Stor':'Liten'} ${nxt.ch} →`):(game.queue&&game.qi<game.queue.length-1?'Nästa →':'Klart ✓');
+    const b1=document.createElement('button');b1.className='btn';b1.type='button';b1.textContent=(game.repMax>1?'En rad till':'Öva igen');b1.onclick=()=>initSjalv();
     const b2=document.createElement('button');b2.className='btn go';b2.type='button';b2.textContent=nextLbl;b2.onclick=nextChar;
     box.append(b1,b2);
     return;
@@ -701,7 +737,8 @@ function renderSjalvBtns(){
 }
 function clearUser(){
   game.U=[];game.needsClear=false;BSjalv.user.innerHTML='';
-  $('#fb').innerHTML=`<small>Skriv ${objNamn(game.st)} själv och tryck på Klar.</small>`;
+  const max=game.repMax||1,r=game.rep||0;
+  $('#fb').innerHTML=`<small>${max>1?`Skriv ${objNamn(game.st)} (${r+1} av ${max} · ${REP_STOD[r].toLowerCase()}) och tryck på Klar.`:`Skriv ${objNamn(game.st)} själv och tryck på Klar.`}</small>`;
   renderSjalvBtns();
 }
 function undoUser(){
@@ -713,6 +750,7 @@ function undoUser(){
 }
 function ud(e){
   if(game.sjalvDone)return;
+  if(game.repTimer){clearTimeout(game.repTimer);game.repTimer=null;setupRep();}
   if(game.needsClear){game.U=[];BSjalv.user.innerHTML='';game.needsClear=false;$('#fb').innerHTML='';}
   game.cur=[toSvgFor(BSjalv,e)];game.U.push(game.cur);
   game.curPath=el('path',{d:'',fill:'none',stroke:'#1D2B53','stroke-width':4.8,'stroke-linecap':'round','stroke-linejoin':'round'},BSjalv.user);
@@ -751,6 +789,16 @@ function checkUser(){
   const r=evaluate(),fb=$('#fb');
   fb.innerHTML=r.msgs.map(([c,t])=>`<span class="${c}">${c==='good'?'✓':'•'} ${t}</span>`).join('');
   if(r.ok){
+    const max=game.repMax||1;
+    if(game.rep<max-1){
+      game.rep++;
+      renderRepRow();
+      window.Ljud&&Ljud.pop&&Ljud.pop(game.rep);
+      fb.innerHTML=`<span class="good">✓ ${game.rep} av ${max} klar!</span><small>Nästa: ${REP_STOD[game.rep].toLowerCase()}</small>`;
+      const stNu=game.st,repNu=game.rep;
+      game.repTimer=setTimeout(()=>{if(game&&game.st===stNu&&game.rep===repNu&&!game.sjalvDone)setupRep();},850);
+      return;
+    }
     const k=keyOf(data.stil,game.st),firstTry=game.tries===0;
     if(!game.st.word){
       data.klar[k]=Math.max(data.klar[k]||0,2);
@@ -761,6 +809,7 @@ function checkUser(){
     game.sjalvDone=true;game.done=true;game.res[game.ci]=firstTry;
     $('#cardSjalv').classList.add('ok');
     $('#badgeSjalv').hidden=false;
+    renderRepRow();
     renderTop();
     window.Ljud&&Ljud.ok&&Ljud.ok();
     renderSjalvBtns();
