@@ -138,7 +138,7 @@ label.ck{display:flex;gap:8px;align-items:center;font-weight:700}
 <script src="../ljud.js"></script>
 <script src="../djur.js"></script>
 <script src="../huvud.js" data-titel="Övningsblad" data-ikon="🖨️"></script>
-<script src="glyfer.js?v=20261207d"></script>
+<script src="glyfer.js?v=20261207e"></script>
 <main class="wrap">
 <div class="noprint">
   <h1>Övningsblad för handstil</h1>
@@ -152,6 +152,7 @@ label.ck{display:flex;gap:8px;align-items:center;font-weight:700}
   <div class="panel"><h2>1. Vad vill ni öva?</h2>
     <div class="tabs" id="sMode" role="tablist" aria-label="Vad vill ni öva?">
       <button data-v="bok" data-c="#3D5AFE" aria-pressed="true"><i>Aa</i><b>Bokstäver</b></button>
+      <button data-v="flow" data-c="#0E9AA7" aria-pressed="false" id="tabFlow" hidden><i>➰</i><b>Slingor &amp; flow</b></button>
       <button data-v="sif" data-c="#1E9E5E" aria-pressed="false"><i>123</i><b>Siffror</b></button>
       <button data-v="ord" data-c="#F2780C" aria-pressed="false"><i>✎</i><b>Ord och namn</b></button>
       <button data-v="mon" data-c="#7B61FF" aria-pressed="false"><i>〰️</i><b>Mönster för handen</b></button>
@@ -163,6 +164,10 @@ label.ck{display:flex;gap:8px;align-items:center;font-weight:700}
       <div class="chips" id="cBok"></div>
     </div>
     <div id="pSif" hidden><div class="chips" id="cSif"></div></div>
+    <div id="pFlow" hidden>
+      <p class="hint" style="margin-top:8px">Träna rytm och hur bokstäverna hänger ihop utan att lyfta pennan. Varje slinga eller ord får modell, prickad rad och plats att skriva själv.</p>
+      <div class="chips" id="cFlow"></div>
+    </div>
     <div id="pMon" hidden>
       <p class="hint" style="margin-top:10px">Vågor, sicksack, öglor och former som övar handen innan bokstäverna. Varje mönster får tre rader: en prickad rad att dra över, en där man fortsätter mönstret själv och en tom rad.</p>
       <div class="chips" id="cMon"></div>
@@ -189,21 +194,29 @@ label.ck{display:flex;gap:8px;align-items:center;font-weight:700}
 const $=s=>document.querySelector(s);
 const NS='http://www.w3.org/2000/svg';
 const G=MPGlyfer.G||MPGlyfer.GROUPS;
+const SKRIFTORD={A:'apa',B:'bil',C:'cykel',D:'dag',E:'ek',F:'faffa',G:'gul',H:'hus',I:'is',J:'ja',K:'katt',L:'lalla',M:'mamma',N:'nos',O:'ost',P:'pil',Q:'quiz',R:'röd',S:'sol',T:'tåg',U:'ute',V:'våg',W:'webb',X:'sax',Y:'yxa',Z:'zoo','Å':'åka','Ä':'ägg','Ö':'öga'};
+const FLOW_GRP=[
+  {id:'f1',n:'Rytmslingor',w:['eee','lll','uuu','mmm','nnn','aaa']},
+  {id:'f2',n:'Lätta bindningar',w:['la','lalla','ja','fa','faffa','mamma']},
+  {id:'f3',n:'Höga bindningar',w:['bo','bil','sol','val','våg','ost','röd']},
+  {id:'f4',n:'Korta meningar',w:['en dag','vi åker','sol och bad','buss till sjön']}
+];
 let RW=1033,RY0=-35,RH=190,ROWS=6;
-let st={stil:'tryck',fmt:'a4',mode:'bok',kind:'bada',bok:new Set(),sif:new Set('0123456789'.split('')),ord:'',mon:new Set(MPGlyfer.MON.map(m=>m.id))};
+let st={stil:'tryck',fmt:'a4',mode:'bok',kind:'bada',bok:new Set(),sif:new Set('0123456789'.split('')),flow:new Set(['f1','f2']),ord:'',mon:new Set(MPGlyfer.MON.map(m=>m.id))};
 G.filter(g=>!g.pre&&g.id!=='g6').forEach(g=>g.items.forEach(it=>st.bok.add(it.u)));
 
 /* ---------- Val ---------- */
 const PAIRS=[];G.filter(g=>!g.pre&&g.id!=='g6').forEach(g=>g.items.forEach(it=>PAIRS.push(it)));
 function seg(id,fn){$(id).onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;[...$(id).children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fn(b.dataset.v);};}
-seg('#sStil',v=>{st.stil=v;render();});
+seg('#sStil',v=>{st.stil=v;$('#tabFlow').hidden=v!=='skrift';if(v!=='skrift'&&st.mode==='flow'){st.mode='bok';modeStyle('bok');['Bok','Flow','Sif','Ord','Mon'].forEach((n,i)=>$('#p'+n).hidden=['bok','flow','sif','ord','mon'][i]!=='bok');[...$('#sMode').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==='bok')));}render();});
 seg('#sFmt',v=>{st.fmt=v;render();});
-const MODEC={bok:['#3D5AFE','2. Välj bokstäver'],sif:['#1E9E5E','2. Välj siffror'],ord:['#F2780C','2. Skriv ord och namn'],mon:['#7B61FF','2. Välj mönster']};
+const MODEC={bok:['#3D5AFE','2. Välj bokstäver'],flow:['#0E9AA7','2. Välj slingor & bindningar'],sif:['#1E9E5E','2. Välj siffror'],ord:['#F2780C','2. Skriv ord och namn'],mon:['#7B61FF','2. Välj mönster']};
 function modeStyle(v){$('#modeBody').style.setProperty('--mc',MODEC[v][0]);$('#mLabel').textContent=MODEC[v][1];[...$('#sMode').children].forEach(b=>b.style.setProperty('--c',b.dataset.c));}
-seg('#sMode',v=>{modeStyle(v);st.mode=v;['Bok','Sif','Ord','Mon'].forEach((n,i)=>$('#p'+n).hidden=['bok','sif','ord','mon'][i]!==v);$('#sStil').parentElement.style.opacity=v==='mon'?.4:1;render();});
+seg('#sMode',v=>{modeStyle(v);st.mode=v;['Bok','Flow','Sif','Ord','Mon'].forEach((n,i)=>$('#p'+n).hidden=['bok','flow','sif','ord','mon'][i]!==v);$('#sStil').parentElement.style.opacity=v==='mon'?.4:1;render();});
 seg('#sKind',v=>{st.kind=v;render();});
 function chips(){const cb=$('#cBok');cb.innerHTML='';PAIRS.forEach(it=>{const b=document.createElement('button');b.textContent=it.u+it.l;b.setAttribute('aria-pressed',String(st.bok.has(it.u)));b.onclick=()=>{st.bok.has(it.u)?st.bok.delete(it.u):st.bok.add(it.u);b.setAttribute('aria-pressed',String(st.bok.has(it.u)));render();};cb.appendChild(b);});
   const cs=$('#cSif');cs.innerHTML='';'0123456789'.split('').forEach(c=>{const b=document.createElement('button');b.textContent=c;b.setAttribute('aria-pressed',String(st.sif.has(c)));b.onclick=()=>{st.sif.has(c)?st.sif.delete(c):st.sif.add(c);b.setAttribute('aria-pressed',String(st.sif.has(c)));render();};cs.appendChild(b);});
+  const cf=$('#cFlow');cf.innerHTML='';FLOW_GRP.forEach(f=>{const b=document.createElement('button');b.textContent=f.n;b.setAttribute('aria-pressed',String(st.flow.has(f.id)));b.onclick=()=>{st.flow.has(f.id)?st.flow.delete(f.id):st.flow.add(f.id);b.setAttribute('aria-pressed',String(st.flow.has(f.id)));render();};cf.appendChild(b);});
   const cm=$('#cMon');cm.innerHTML='';MPGlyfer.MON.forEach(m=>{const b=document.createElement('button');b.textContent=m.n;b.setAttribute('aria-pressed',String(st.mon.has(m.id)));b.onclick=()=>{st.mon.has(m.id)?st.mon.delete(m.id):st.mon.add(m.id);b.setAttribute('aria-pressed',String(st.mon.has(m.id)));render();};cm.appendChild(b);});
   const sg=$('#sGrp');sg.innerHTML='';
   [['Alla',()=>PAIRS.map(i=>i.u)],['Inga',()=>[]],...G.filter(g=>!g.pre&&g.id!=='g6').map(g=>[g.n,()=>g.items.map(i=>i.u)])].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{st.bok=new Set(f());chips();render();};sg.appendChild(b);});}
@@ -247,11 +260,24 @@ function patRows(m){const g=MPGlyfer.prepare(m.gen(RW-70),2.5),dx=34,S=g.S;
   return[rowSVG(ghost(S,dx,false)+intro+mark),rowSVG(ghost(S2,dx,false)+intro+mark),rowSVG(mark+starSVG(RW-34,60))];}
 
 /* ---------- Sidor ---------- */
+function flowRow(w){const g=MPGlyfer.word(w,'skrift',2.5),cw=Math.max(150,g.w+38),n=Math.min(5,Math.floor(RW/cw));
+  if(n>=2){let o='';for(let k=0;k<n;k++){const dx=k*cw+18;if(k===0)o+=model(g.S,dx,true);else if(k===1)o+=ghost(g.S,dx,true);}
+    o+=starSVG(RW-34,60);return [rowSVG(o)];}
+  const off=Math.min(34,Math.max(10,(RW-g.w)/6));
+  return [rowSVG(model(g.S,off,true)),rowSVG(ghost(g.S,off,true)),rowSVG(starSVG(RW-34,60))];}
 function plan(){
   const rows=[];let titel='',sub='';
   if(st.mode==='bok'){const list=PAIRS.filter(i=>st.bok.has(i.u));
-    list.forEach(it=>{if(st.kind!=='sma')rows.push([glyphRow(it.u)]);if(st.kind!=='stor')rows.push([glyphRow(it.l)]);});
+    list.forEach(it=>{
+      if(st.stil==='skrift'){
+        if(st.kind!=='stor'){rows.push(flowRow(it.l+it.l+it.l));const ord=SKRIFTORD[it.u];if(ord)rows.push(flowRow(ord));}
+        if(st.kind!=='sma')rows.push([glyphRow(it.u)]);
+      }else{
+        if(st.kind!=='sma')rows.push([glyphRow(it.u)]);if(st.kind!=='stor')rows.push([glyphRow(it.l)]);
+      }
+    });
     sub=list.length===PAIRS.length?'Hela alfabetet':list.length?`Bokstäverna ${list.map(i=>i.u+i.l).join(' ')}`:'Välj bokstäver';}
+  else if(st.mode==='flow'){const l=FLOW_GRP.filter(f=>st.flow.has(f.id));l.forEach(f=>f.w.forEach(w=>rows.push(flowRow(w))));sub=l.length?l.map(f=>f.n).join(', '):'Välj slingor';}
   else if(st.mode==='sif'){const l=[...st.sif].sort();l.forEach(c=>rows.push([glyphRow(c)]));sub=l.length?`Siffrorna ${l.join(' ')}`:'Välj siffror';}
   else if(st.mode==='mon'){const l=MPGlyfer.MON.filter(m=>st.mon.has(m.id));l.forEach(m=>rows.push(patRows(m)));sub=l.length?'Mönster för handen':'Välj mönster';}
   else{const ws=st.ord.split('\n').map(x=>x.replace(/[^A-Za-zÅÄÖåäö ]/g,'').replace(/\s+/g,' ').trim().slice(0,14)).filter(Boolean).slice(0,16);
