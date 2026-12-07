@@ -623,12 +623,13 @@ function foljDown(e){
   const P=game.P;if(!P||P.cur>=game.S.length||game.foljDone)return;
   const p=toSvgFor(BFolj,e),s=game.S[P.cur];
   if(s.dot){
-    if(dist(p,s.dot)<20){P.paths[P.cur]=el('circle',{cx:s.dot[0],cy:s.dot[1],r:6,fill:'#1E9E5E'},BFolj.prog);strokeDone();}
+    if(dist(p,s.dot)<16){P.paths[P.cur]=el('circle',{cx:s.dot[0],cy:s.dot[1],r:6,fill:'#1E9E5E'},BFolj.prog);strokeDone();}
     else nudgeStart();
     return;
   }
-  const here=s.pts[P.prog[P.cur]];
-  if(P.prog[P.cur]===0?dist(p,here)<22:dist(p,here)<26){
+  const kort=s.pts.length<=32,here=s.pts[P.prog[P.cur]];
+  const rad=P.prog[P.cur]===0?(kort?13:15):(kort?14:18);
+  if(dist(p,here)<rad){
     P.track=true;
     $('#hintFolj').textContent='';$('#hintFolj').className='hint-line';
   }else{
@@ -638,12 +639,23 @@ function foljDown(e){
 function foljMove(e){
   const P=game.P;if(!P||!P.track)return;
   const p=toSvgFor(BFolj,e),s=game.S[P.cur],pr=P.prog[P.cur];
-  let best=-1;
-  for(let j=Math.min(s.pts.length-1,pr+14);j>pr;j--){if(dist(p,s.pts[j])<20){best=j;break;}}
-  if(best>0){
+  const kort=s.pts.length<=32,tol=kort?9.5:13;
+  const maxStep=Math.min(6,Math.max(2,Math.floor(s.pts.length/5)));
+  const curD=dist(p,s.pts[pr]);
+  let best=-1,bestD=tol;
+  const end=Math.min(s.pts.length-1,pr+maxStep);
+  for(let j=pr+1;j<=end;j++){
+    const d=dist(p,s.pts[j]);
+    if(d<bestD){bestD=d;best=j;}
+  }
+  if(best>0&&bestD<curD){
     P.prog[P.cur]=best;
     P.paths[P.cur].setAttribute('d',pathD(s.pts.slice(0,best+1)));
-    if(best>=s.pts.length-3){P.paths[P.cur].setAttribute('d',pathD(s.pts));P.track=false;strokeDone();}
+    if(best>=s.pts.length-(kort?2:3)){P.paths[P.cur].setAttribute('d',pathD(s.pts));P.track=false;strokeDone();}
+  }else if(curD>(kort?22:28)){
+    P.track=false;
+    $('#hintFolj').textContent='Håll dig på stigen och fortsätt där du var.';
+    $('#hintFolj').className='hint-line warn';
   }
 }
 function foljUp(){if(game&&game.P)game.P.track=false;}
