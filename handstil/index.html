@@ -210,7 +210,7 @@ button:disabled{opacity:.42;cursor:default}
 <script src="../ljud.js"></script>
 <script src="../djur.js"></script>
 <script src="../huvud.js" data-titel="Handstil" data-ikon="✏️"></script>
-<script src="glyfer.js?v=20261207b"></script>
+<script src="glyfer.js?v=20261207c"></script>
 <main class="wrap">
 
 <section class="screen" id="home">
@@ -380,10 +380,22 @@ function wordPrep(text,stil){const g=MPGlyfer.word(text,stil,2.5),out=g.S,wd=Mat
   let y0=1e9,y1=-1e9;out.forEach(st=>{(st.dot?[st.dot]:st.pts).forEach(p=>{y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});});
   out.h=y1-y0;out.VW=wd;return out;}
 const BOKORD={A:'apa',B:'bil',C:'cykel',D:'dag',E:'ek',F:'fot',G:'god',H:'hus',I:'is',J:'jag',K:'katt',L:'leka',M:'mat',N:'nos',O:'ost',P:'pil',Q:'quiz',R:'ros',S:'sol',T:'tåg',U:'ute',V:'val',W:'webb',X:'sax',Y:'yxa',Z:'zoo','Å':'åka','Ä':'ägg','Ö':'öga'};
+const SKRIFTORD={A:'apa',B:'bil',C:'cykel',D:'dag',E:'elefant',F:'faffa',G:'gul',H:'hus',I:'is',J:'ja',K:'katt',L:'lalla',M:'mamma',N:'nos',O:'ost',P:'pil',Q:'quiz',R:'röd',S:'sol',T:'tåg',U:'ute',V:'våg',W:'webb',X:'sax',Y:'yxa',Z:'zoo','Å':'åka','Ä':'ägg','Ö':'öga'};
+const FLOW=[
+  {n:'Rytmslingor',sub:'Skriv flera lika i ett obrutet drag',w:['eee','lll','uuu','mmm','nnn','aaa']},
+  {n:'Lätta bindningar',sub:'Stavelser och rytmord som tränar flödet',w:['la','lalla','ja','fa','faffa','mamma']},
+  {n:'Höga bindningar',sub:'Övergångar efter o, b, v och w',w:['bo','bil','sol','val','våg','ost','röd']},
+  {n:'Korta meningar',sub:'Skriv flera ord i följd',w:['en dag','vi åker','sol och bad','buss till sjön']}
+];
 function charsOf(item){
   if(item.pre)return[{ch:item.id,pre:true,namn:item.label}];
   if(item.word)return[{ch:item.word,word:true,namn:item.word}];
   if(item.one)return[{ch:item.ch,one:true}];
+  if(data.stil==='skrift'){
+    const o=SKRIFTORD[item.u]||BOKORD[item.u];
+    const sl=item.l+item.l+item.l;
+    return[{ch:item.l,stor:false},{ch:sl,word:true,slinga:true,namn:sl},...(o?[{ch:o,word:true,namn:o,ordPar:true}]:[]),{ch:item.u,stor:true}];
+  }
   const o=BOKORD[item.u];
   return o?[{ch:item.u,stor:true},{ch:item.l,stor:false},{ch:o,word:true,namn:o,ordPar:true}]:[{ch:item.u,stor:true},{ch:item.l,stor:false}];}
 const keyOf=(stil,st)=>st.pre?'pre:'+st.ch:st.word?'ord:'+st.ch:stil+':'+st.ch;
@@ -446,12 +458,18 @@ function renderHome(){
   if(nu){ta.hidden=false;ta.innerHTML=`<span class="ti">▶</span><span class="tt"><b>Ta det här näst: ${nu.n}</b><small>${nu.sub} · ${nu.sec==='pre'?nu.items.length+' övningar':nu.items.map(itemLabel).join(' ')}</small></span>`;ta.onclick=()=>startUnit(nu);}
   else{ta.hidden=false;ta.onclick=null;ta.innerHTML=`<span class="ti">🎉</span><span class="tt"><b>Allt är klart i den här stilen!</b><small>Välj något nedan eller byt stil</small></span>`;}
 
-  const SEC=[
-    {id:'bok',n:'Bokstäver',c:'#3D5AFE',ic:data.stil==='skrift'?'<i>Aa</i>':'Aa'},
+  const SEC=data.stil==='skrift'?[
+    {id:'bok',n:'Bokstäver',c:'#3D5AFE',ic:'<i>Aa</i>'},
+    {id:'flow',n:'Slingor & flow',c:'#1E9E5E',ic:'➰',flow:true},
+    {id:'pre',n:'Förövningar',c:'#7B61FF',ic:'〰️'},
+    {id:'ord',n:'Ord & namn',c:'#F2780C',ic:'✎',words:true}
+  ]:[
+    {id:'bok',n:'Bokstäver',c:'#3D5AFE',ic:'Aa'},
     {id:'pre',n:'Förövningar',c:'#7B61FF',ic:'〰️'},
     {id:'sif',n:'Siffror',c:'#1E9E5E',ic:'123'},
     {id:'ord',n:'Ord & namn',c:'#F2780C',ic:'✎',words:true}
   ];
+  if(!SEC.some(s=>s.id===openSec))openSec='bok';
   const kats=$('#kats');kats.innerHTML='';
   SEC.forEach(sec=>{
     const us=U.filter(u=>u.sec===sec.id);
@@ -459,7 +477,7 @@ function renderHome(){
     const b=document.createElement('button');
     b.className='kat';b.type='button';b.style.setProperty('--c',sec.c);
     b.setAttribute('aria-pressed',String(openSec===sec.id));
-    b.innerHTML=`<span class="kic">${sec.ic}</span><span class="ktx"><b>${sec.n}</b><small>${sec.words?'Egna & listor':`${klar}/${tot} klara`}</small></span>`;
+    b.innerHTML=`<span class="kic">${sec.ic}</span><span class="ktx"><b>${sec.n}</b><small>${sec.flow?'Rytm & bindningar':sec.words?'Egna & listor':`${klar}/${tot} klara`}</small></span>`;
     b.onclick=()=>{openSec=sec.id;renderHome();};
     kats.appendChild(b);
   });
@@ -468,6 +486,7 @@ function renderHome(){
   const cur=SEC.find(s=>s.id===openSec)||SEC[0];
   panel.style.setProperty('--c',cur.c);
   if(cur.words){ordBody(panel);return;}
+  if(cur.flow){flowBody(panel);return;}
 
   const us=U.filter(u=>u.sec===cur.id);
   if(cur.id==='bok'){
@@ -488,6 +507,19 @@ function renderHome(){
   });
 }
 
+function flowBody(sb){
+  const info=document.createElement('div');info.className='panel-head';
+  info.innerHTML='<p>Träna rytm och hur bokstäverna hänger ihop utan att lyfta pennan.</p>';
+  sb.appendChild(info);
+  FLOW.forEach(f=>{
+    const gr=document.createElement('div');gr.className='grupp';
+    gr.innerHTML=`<div class="gh"><b>${f.n}</b><span class="st">${f.sub}</span><button class="alla" type="button" aria-label="Öva hela gruppen ${f.n}">▶ Öva grupp</button></div>`;
+    gr.querySelector('.alla').onclick=()=>startList(f.w);
+    const ch=document.createElement('div');ch.className='chips';
+    f.w.forEach(w=>{const b=document.createElement('button');b.className='chip';b.type='button';b.style.fontStyle='italic';b.textContent=w;b.onclick=()=>startWord(w);ch.appendChild(b);});
+    gr.appendChild(ch);sb.appendChild(gr);
+  });
+}
 function ordBody(sb){
   const skF=data.stil==='skrift',alla=MPGlyfer.ORD.map((c,i)=>({c,i})),sk=alla.filter(x=>x.c.sk),ov=alla.filter(x=>!x.c.sk),op=l=>l.map(x=>`<option value="${x.i}">${x.c.n.replace('Skrivstil: ','')}</option>`).join('');
   sb.innerHTML=`<p class="panel-head" style="margin:0 0 8px;color:var(--muted);font-size:.92rem">Skriv ett ord eller ett namn och öva på det. Det sparas aldrig.</p>
@@ -520,7 +552,7 @@ function renderTop(){
     mid.innerHTML=`<div class="pair-tabs" role="group" aria-label="Välj övning för bokstaven">`+
       game.chars.map((c,idx)=>{
         const k=keyOf(data.stil,c),done=c.word?!!game.res[idx]:(data.klar[k]||0)>=2;
-        const lbl=c.word?`Ord: <span class="ch">${c.ch}</span>`:`${c.stor?'Stor':'Liten'} <span class="ch">${c.ch}</span>`;
+        const lbl=c.slinga?`Slinga: <span class="ch">${c.ch}</span>`:c.word?`Ord: <span class="ch">${c.ch}</span>`:`${c.stor?'Stor':'Liten'} <span class="ch">${c.ch}</span>`;
         return `<button type="button" data-ci="${idx}" aria-pressed="${idx===game.ci}" class="${done?'done-tab':''}">${lbl}${done?' ✓':''}</button>`;
       }).join('')+`</div>${qtxt}`;
     mid.querySelectorAll('button').forEach(b=>b.onclick=()=>{const idx=+b.dataset.ci;if(idx===game.ci)return;game.ci=idx;runStep();});
@@ -723,7 +755,7 @@ function renderSjalvBtns(){
   if(game.sjalvDone){
     const harNastaChar=game.ci<game.chars.length-1;
     const nxt=harNastaChar?game.chars[game.ci+1]:null;
-    const nextLbl=nxt?(nxt.word?`Ord: ${nxt.ch} →`:`${nxt.stor?'Stor':'Liten'} ${nxt.ch} →`):(game.queue&&game.qi<game.queue.length-1?'Nästa →':'Klart ✓');
+    const nextLbl=nxt?(nxt.slinga?`Slinga: ${nxt.ch} →`:nxt.word?`Ord: ${nxt.ch} →`:`${nxt.stor?'Stor':'Liten'} ${nxt.ch} →`):(game.queue&&game.qi<game.queue.length-1?'Nästa →':'Klart ✓');
     const b1=document.createElement('button');b1.className='btn';b1.type='button';b1.textContent=(game.repMax>1?'En rad till':'Öva igen');b1.onclick=()=>initSjalv();
     const b2=document.createElement('button');b2.className='btn go';b2.type='button';b2.textContent=nextLbl;b2.onclick=nextChar;
     box.append(b1,b2);
