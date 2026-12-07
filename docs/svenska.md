@@ -48,7 +48,7 @@ Typsnittet för ord som eleven ska läsa är **Andika** (`var(--ord)`).
 
 ## Handstil
 
-- **Penndragen följer lärarens skola.** Bokstäver skrivs med så få drag som i riktig handstil (lilla m i ett drag). Enskilda bokstäver som läraren har rättat (E, K, k, M, 4, 6, 9, och i skrivstil a, b, c, d, r) ska inte ritas om utan att fråga. Skrivstilens versaler följer lärarens blad `skrivstil-2.jpg`.
+- **Penndragen följer lärarens skola.** Tryckbokstäverna (A–Ö, a–ö) följer lärarens alfabetsplansch (dec 2026: bl.a. G i 2 drag med `┐`, M och N i 2 drag uppifrån, T stammen först, W/w hög mittspets, X/x `/` först sedan `\`, Y V-et först sedan stammen). Enskilda rättade tecken (E, G, K, k, M, N, T, W, w, X, x, Y, 4, 6, 9, och i skrivstil a, b, c, d, r) ska inte ritas om utan att fråga. Skrivstilens versaler följer lärarens blad `skrivstil-2.jpg`.
 - **Skrivstil är sammanhängande:** ett ord är ett långt penndrag, prickar och tvärstreck kommer sist. Kopplingarna har inga vågor nere vid raden.
 - **Byt `?v=` för `glyfer.js` i både `index.html` och `blad.html` varje gång filen ändras** (GitHub Pages cachar).
 - **Se-animationen är tidsstyrd efter streckets längd** och påverkas inte av `prefers-reduced-motion` (den rusade annars på PC). Lagom (`fart = 2`) är förinställd, med växlare till Långsam (`fart = 1`).
