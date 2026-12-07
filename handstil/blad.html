@@ -81,10 +81,10 @@ label.ck{display:flex;gap:8px;align-items:center;font-weight:700}
 .ark::after{content:"";position:absolute;left:148.5mm;top:3mm;bottom:3mm;border-left:.3mm dashed #CBD6EE;pointer-events:none}
 .a5{width:148.5mm;height:210mm;position:relative;padding:8mm 9mm 0 11mm;overflow:hidden}
 .a5.left{padding:8mm 11mm 0 9mm}
-.a5-hd{display:flex;align-items:center;justify-content:space-between;height:9mm;border-bottom:.4mm solid #DCE6F9;margin-bottom:3mm;font-size:3.5mm;font-weight:800;color:#56668F}
+.a5-hd{display:flex;align-items:center;justify-content:space-between;height:9mm;border-bottom:.4mm solid #DCE6F9;margin-bottom:2.5mm;font-size:3.5mm;font-weight:800;color:#56668F}
 .a5-hd b{color:#1D2B53;font-size:4.2mm}
 .a5 .rows{margin-top:0}
-.a5 .rw{display:block;width:128.5mm;height:32.1mm;margin-bottom:2.2mm}
+.a5 .rw{display:block;width:128.5mm;height:23.5mm;margin-bottom:1.8mm}
 .a5 .ft{position:absolute;left:11mm;right:9mm;bottom:5mm;display:flex;justify-content:space-between;font-size:3mm;font-weight:700;color:#56668F}
 .a5.left .ft{left:9mm;right:11mm}
 /* Framsida & baksida för A5-häfte */
@@ -114,8 +114,8 @@ label.ck{display:flex;gap:8px;align-items:center;font-weight:700}
 .nm{width:62mm;font-size:3.8mm;font-weight:700}
 .nm div{border-bottom:.35mm solid #1D2B53;margin:3.2mm 0 0;height:6.6mm;display:flex;align-items:flex-end}
 .nm span{font-size:3.2mm;opacity:.75;margin-right:2mm}
-.rows{margin-top:5mm}
-.rw{display:block;width:186mm;height:34.2mm;margin-bottom:2.6mm}
+.rows{margin-top:4mm}
+.rw{display:block;width:186mm;height:26mm;margin-bottom:2.4mm}
 .ft{position:absolute;left:12mm;right:12mm;bottom:6mm;display:flex;justify-content:space-between;font-size:3.4mm;font-weight:700;color:#56668F}
 .rw .g1{stroke:#C9D6F0}.rw .g2{stroke:#9DB4E4}.rw .g3{stroke:#6E86BF}
 .rw .mod{stroke:#1D2B53}.rw .arr{fill:#1D2B53}.rw .gh{stroke:#8C97B5}
@@ -174,7 +174,7 @@ label.ck{display:flex;gap:8px;align-items:center;font-weight:700}
     </div>
     <div id="pOrd" hidden>
       <textarea id="tOrd" rows="4" maxlength="200" placeholder="Skriv ett ord eller ett namn på varje rad" spellcheck="false" autocapitalize="sentences"></textarea>
-      <p class="hint">Högst 16 ord, och högst 14 tecken i varje. Varje ord får en rad att titta på, en prickad rad och en tom rad. Inget sparas.</p>
+      <p class="hint">Högst 16 ord, och högst 14 tecken i varje. Varje ord får två rader (förlaga + prickat ord, och en tom rad att skriva själv på). Inget sparas.</p>
       <div class="seg" id="sPre" style="margin-top:8px"></div>
     </div>
     </div>
@@ -201,7 +201,7 @@ const FLOW_GRP=[
   {id:'f3',n:'Höga bindningar',w:['bo','bil','sol','val','våg','ost','röd']},
   {id:'f4',n:'Korta meningar',w:['en dag','vi åker','sol och bad','buss till sjön']}
 ];
-let RW=1033,RY0=-35,RH=190,ROWS=6;
+let RW=1360,RY0=-35,RH=190,ROWS=8;
 let st={stil:'tryck',fmt:'a4',mode:'bok',kind:'bada',bok:new Set(),sif:new Set('0123456789'.split('')),flow:new Set(['f1','f2']),ord:'',mon:new Set(MPGlyfer.MON.map(m=>m.id))};
 G.filter(g=>!g.pre&&g.id!=='g6').forEach(g=>g.items.forEach(it=>st.bok.add(it.u)));
 
@@ -248,8 +248,12 @@ function glyphRow(ch){const g=MPGlyfer.prepare(MPGlyfer.get(st.stil,ch),2.5),cw=
   const ghMax=st.fmt==='a5'?1:2;
   let o='';for(let k=0;k<n;k++){const dx=k*cw+(cw-g.w)/2;if(k===0)o+=model(g.S,dx);else if(k<=ghMax)o+=ghost(g.S,dx,k===1);}
   if(n>=6)o+=starSVG(RW-34,60);return rowSVG(o);}
-function wordRows(w){const g=MPGlyfer.word(w,st.stil,2.5),dx=Math.max(20,(RW-g.w)/2-0);const off=Math.min(40,Math.max(10,(RW-g.w)/6));
-  return[rowSVG(model(g.S,off,true)),rowSVG(ghost(g.S,off,true)),rowSVG(starSVG(RW-34,60))];}
+function wordRows(w){const g=MPGlyfer.word(w,st.stil,2.5),gap=Math.max(44,Math.round(g.w*.14)),off=20;
+  if(off+g.w*2+gap<=RW-56){
+    return[rowSVG(model(g.S,off,true)+ghost(g.S,off+g.w+gap,true)),rowSVG(starSVG(RW-34,60))];
+  }
+  const o2=Math.min(36,Math.max(10,(RW-g.w)/6));
+  return[rowSVG(model(g.S,o2,true)),rowSVG(ghost(g.S,o2,true)+starSVG(RW-34,60))];}
 
 /* mönsterrader: prickat mönster över hela raden, mönster som ska fortsättas, tom rad med bara startprick */
 function patRows(m){const g=MPGlyfer.prepare(m.gen(RW-70),2.5),dx=34,S=g.S;
@@ -295,7 +299,7 @@ function sampleSVG(){
 }
 function render(){
   const isA5=st.fmt==='a5';
-  RW=isA5?760:1033;ROWS=isA5?5:6;
+  RW=isA5?1040:1360;ROWS=isA5?7:8;
   $('#pageRule').textContent=`@page{size:A4 ${isA5?'landscape':'portrait'};margin:0}`;
   const {rows,sub}=plan(),stilN=st.stil==='tryck'?'Tryckbokstäver':'Skrivstil';
   const pages=[];let cur=[],used=0;
