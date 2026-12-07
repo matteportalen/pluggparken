@@ -128,7 +128,7 @@ details.fb img{width:100%;max-width:420px;border:2px solid var(--line);border-ra
   <button data-home hidden type="button" onclick="MPLopp.hem()"></button>
   <div class="say" id="camSay"></div>
   <div class="stage"><video id="vid" autoplay playsinline muted></video>
-    <svg class="guide" viewBox="0 0 100 100" aria-hidden="true"><g id="gExt"><ellipse cx="50" cy="43.5" rx="29" ry="37" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 2" opacity=".95"/><line x1="24" y1="38" x2="76" y2="38" stroke="#FFE07A" stroke-width="1" stroke-dasharray="2 2"/><line x1="44" y1="65" x2="56" y2="65" stroke="#FFE07A" stroke-width="1"/><line x1="50" y1="60" x2="50" y2="70" stroke="#FFE07A" stroke-width="1"/><circle cx="37" cy="38" r="2" fill="none" stroke="#fff" stroke-width=".8"/><circle cx="63" cy="38" r="2" fill="none" stroke="#fff" stroke-width=".8"/></g><g id="gInt" style="display:none"><ellipse cx="50" cy="50" rx="38" ry="27" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 2"/><line x1="10" y1="50" x2="90" y2="50" stroke="#FFE07A" stroke-width="1" stroke-dasharray="2 2"/><line x1="50" y1="40" x2="50" y2="60" stroke="#FFE07A" stroke-width="1"/><circle cx="12" cy="50" r="2" fill="none" stroke="#fff" stroke-width=".8"/><circle cx="88" cy="50" r="2" fill="none" stroke="#fff" stroke-width=".8"/></g></svg></div>
+    <svg class="guide" viewBox="0 0 100 100" aria-hidden="true"><g id="gExt"><ellipse cx="50" cy="36" rx="27" ry="33" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 2" opacity=".95"/><line x1="25" y1="30" x2="75" y2="30" stroke="#FFE07A" stroke-width="1" stroke-dasharray="2 2"/><line x1="44" y1="54" x2="56" y2="54" stroke="#FFE07A" stroke-width="1"/><line x1="50" y1="49" x2="50" y2="59" stroke="#FFE07A" stroke-width="1"/><circle cx="38" cy="30" r="2" fill="none" stroke="#fff" stroke-width=".8"/><circle cx="62" cy="30" r="2" fill="none" stroke="#fff" stroke-width=".8"/></g><g id="gInt" style="display:none"><ellipse cx="50" cy="50" rx="38" ry="27" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 2"/><line x1="10" y1="50" x2="90" y2="50" stroke="#FFE07A" stroke-width="1" stroke-dasharray="2 2"/><line x1="50" y1="40" x2="50" y2="60" stroke="#FFE07A" stroke-width="1"/><circle cx="12" cy="50" r="2" fill="none" stroke="#fff" stroke-width=".8"/><circle cx="88" cy="50" r="2" fill="none" stroke="#fff" stroke-width=".8"/></g></svg></div>
   <div class="acts"><button class="go" id="camShot" type="button" style="margin-top:0;width:auto;padding:12px 28px">📸 Ta bilden</button><button class="pill" id="camFlip" type="button">🔄 Byt kamera</button><button class="pill" id="camCancel" type="button">Avbryt</button></div>
   <p class="msg" id="camMsg" role="status"></p>
 </section>
@@ -375,15 +375,16 @@ function renderExt(c,n,L){
   var E=1+2*k,M=Math.ceil(n*E);if(M%2)M++;
   var t=document.createElement('canvas');t.width=t.height=M;var tc=t.getContext('2d');
   drawExtM(tc,n,L,M);
-  var e1x=0,e1y=0,e2x=0,e2y=0,mx=0,my=0,irxE=0,iryE=0,irxM=0,iryM=0,esx=0,esy=0,msx=0,msy=0;
+  var e1x=0,e1y=0,e2x=0,e2y=0,mx=0,my=0,irxE=0,iryE=0,irxM=0,iryM=0,esx=0,esy=0,msx=0,msy=0,invW=1;
   if(ds>0){
     var p1=ptNorm(L,L.pts[0]),p2=ptNorm(L,L.pts[1]),pm=ptNorm(L,L.pts[2]);
     e1x=p1[0];e1y=p1[1];e2x=p2[0];e2y=p2[1];mx=pm[0];my=pm[1];
     var edist=Math.hypot(e2x-e1x,e2y-e1y),mdist=Math.hypot(mx-(e1x+e2x)/2,my-(e1y+e2y)/2);
-    var rxE=Math.max(0.18,Math.min(0.48,edist*0.54)),ryE=Math.max(0.16,Math.min(rxE*0.92,mdist*0.48));
-    var rxM=Math.max(0.38,Math.min(0.82,edist*0.95)),ryM=Math.max(0.18,Math.min(0.42,mdist*0.46));
+    var rxE=Math.max(0.20,Math.min(0.50,edist*0.56)),ryE=Math.max(0.18,Math.min(rxE*0.96,mdist*0.52));
+    var rxM=Math.max(0.40,Math.min(0.86,edist*1.02)),ryM=Math.max(0.18,Math.min(0.42,mdist*0.46));
     irxE=1/rxE;iryE=1/ryE;irxM=1/rxM;iryM=1/ryM;
-    esx=ds*0.42;esy=ds*0.46;msx=ds*0.50;msy=ds*0.32;
+    esx=ds*0.50;esy=ds*0.58;msx=ds*0.62;msy=ds*0.36;
+    invW=1/(1+ds*0.22);
   }
   var S=tc.getImageData(0,0,M,M).data,out=c.createImageData(n,n),D=out.data,R=n/2,Mc=M/2,mm=M-1;
   for(var y=0;y<n;y++)for(var x=0;x<n;x++){
@@ -391,6 +392,7 @@ function renderExt(c,n,L){
     var f=k>0?1+k*(dx*dx+dy*dy):1;
     var ux=dx*f,uy=dy*f;
     if(ds>0){
+      ux=mx+(ux-mx)*invW;
       var ox=ux,oy=uy;
       var ax=(ox-e1x)*irxE,ay=(oy-e1y)*iryE,r2=ax*ax+ay*ay;
       if(r2<1){var w=1-r2;w*=w;ux-=(ox-e1x)*esx*w;uy-=(oy-e1y)*esy*w}
@@ -531,8 +533,8 @@ function overlay(c,n,type){
     lines.forEach(function(l){c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);c.stroke()});
   });
   if(type==='ext'){
-    // tydlig munbredds-markering på den vågräta viklinjen (ca 64 % av rutans bredd)
-    var x0=n*0.18,x1=n*0.82,ym=n/2,tk=n*0.028;
+    // tydlig munbredds-markering på den vågräta viklinjen (ca 44 % av rutans bredd, nära mungiporna)
+    var x0=n*0.28,x1=n*0.72,ym=n/2,tk=n*0.026;
     c.setLineDash([]);
     [[n/75,'rgba(0,0,0,.55)'],[n/150,'#FFE07A']].forEach(function(st){
       c.lineWidth=st[0]; c.strokeStyle=st[1];
