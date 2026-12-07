@@ -59,7 +59,7 @@ f:()=>[J(arc(32,22,12,22,-40,-180),L(20,22,20,100)),L(4,50,36,50)],
 g:()=>[J(DROP_L(),L(36,52,36,126),arc(18,126,18,24,0,150))],
 h:()=>[J(L(0,0,0,100),L(0,100,0,70),arc(18,70,18,20,-180,0),L(36,70,36,100))],
 i:()=>[L(4,50,4,100),dot(4,28)],
-j:()=>[J(L(4,50,4,125),arc(-8,125,12,25,0,150)),dot(4,28)],
+j:()=>[J(L(4,50,4,126),arc(-6,126,10,24,0,145)),dot(4,28)],
 k:()=>[L(0,0,0,100),L(36,50,2,76,38,100)],
 l:()=>[L(0,0,0,100)],
 m:()=>[J(L(0,50,0,100),L(0,100,0,70),arc(15,70,15,20,-180,0),L(30,70,30,100),L(30,100,30,70),arc(45,70,15,20,-180,0),L(60,70,60,100))],
@@ -231,6 +231,7 @@ function word(text,stil,step){
   if(stil==="skrift")return wordCursive(text,step);
   const out=[];let cur=0;const GAP=16;
   [...text].forEach(c=>{if(c===" "){cur+=34;return;}const g=prepare(get(stil,c),step);
+    if(c==="j"&&cur>0)cur=Math.max(0,cur-16);
     g.S.forEach(st=>{if(st.dot)st.dot[0]+=cur;else st.pts.forEach(p=>p[0]+=cur);out.push(st);});cur+=g.w+GAP;});
   return{S:out,w:Math.max(0,cur-GAP)};}
 function wordCursive(text,step){
