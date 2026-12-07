@@ -145,8 +145,9 @@ details.fb img{width:100%;max-width:420px;border:2px solid var(--line);border-ra
   <div id="swapBox" hidden style="text-align:center;margin:6px 0 10px"><label for="insMode" style="font-weight:800">Insidan visar: </label><select id="insMode"><option value="both">Min mun + färdig bild (hjärna, tänder, tunga)</option><option value="own">Bara min egen mun (som förut)</option><option value="pre">Bara den färdiga bilden</option></select><label class="chk" for="swapInt" id="swapLbl" style="margin-top:6px"><input type="checkbox" id="swapInt">Byt plats mellan de två öppningarna</label></div>
   <label class="ctl" for="zoom">Zooma <input type="range" id="zoom" min="0.4" max="8" step="0.01" value="1"><output id="zoomv">1,0×</output></label>
   <label class="ctl" for="hsize" id="hsizeBox" hidden>Huvud <input type="range" id="hsize" min="0.12" max="0.5" step="0.005" value="0.32"><output id="hsizev"></output></label>
+  <label class="ctl" for="dock" id="dockBox" hidden>Dockstil <input type="range" id="dock" min="0" max="1" step="0.05" value="0.55"><output id="dockv"></output></label>
   <label class="ctl" for="fish" id="fishBox" hidden>Fisheye <input type="range" id="fish" min="0" max="1" step="0.05" value="0.4"><output id="fishv"></output></label>
-  <p class="hint" id="hsizeHint" hidden>Åt höger blir ansiktet större och fyller loppan. Åt vänster ryms hela huvudet. Fisheye trycker ihop det yttre så att mer ryms utan att ögon och mun blir små.</p>
+  <p class="hint" id="hsizeHint" hidden>Dockstil förstorar ögonen och breddar munnen så ansiktet blir mer som en handdocka. Huvud ändrar hur nära ansiktet är, och Fisheye får plats med mer hår och haka i kanterna.</p>
   <div class="acts">
     <button class="pill" id="eFit" type="button">🎯 Peka ut ögon och mun</button>
     <label class="pill" for="file">🖼️ Annan bild</label>
@@ -347,9 +348,10 @@ function padOf(img){
   s2.drawImage(img,0,0,W,H,pp,pp,w2,h2);   // själva fotot ovanpå den mjuka utvidgningen
   return img._pad={c:Sm,ps:ps,P:P};
 }
-/* Fisheye: runt munnen (rutans mitt) trycks det yttre ihop, mitten behåller sin storlek. Bilden ritas först på en större duk (M) så att
-   det som trycks in är riktigt bildinnehåll (mer av fotot syns), inte utsmetade kanter. Görs före vikningen, så EXT/INT och vikgeometrin är orörda. */
-var fish=0.4;
+/* Fisheye + Dockstil (karikatyr): görs före vikningen, så EXT/INT och vikgeometrin är orörda.
+   Dockstil förstorar ögonen och breddar munnen lokalt runt de tre utpekade punkterna (mjuk förvrängning utan skarvar).
+   Fisheye trycker ihop det yttre så mer av hår och haka ryms i rutan. */
+var fish=0.4, dock=0.55;
 function drawExtM(c,n,L,M){
   c.save();c.setTransform(1,0,0,1,0,0);c.fillStyle='#fff';c.fillRect(0,0,M,M);
   if(L.img){
@@ -361,16 +363,43 @@ function drawExtM(c,n,L,M){
   }
   c.restore();
 }
+function ptNorm(L,p){
+  var W=iw(L.img),H=ih(L.img),base=1/Math.min(W,H)*L.zoom,a=L.rot*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+  var ux=(L.flip?-base:base)*(p[0]-W/2),uy=base*(p[1]-H/2);
+  return[2*(ca*ux-sa*uy+L.x),2*(sa*ux+ca*uy+L.y)];
+}
 function renderExt(c,n,L){
-  var k=(L.kind==='ext'&&L.pts)?fish*0.9:0;
-  if(k<=0){drawExtM(c,n,L,n);return}
+  var usePts=L.kind==='ext'&&L.pts&&L.img;
+  var k=usePts?fish*0.9:0, ds=usePts?dock:0;
+  if(k<=0&&ds<=0){drawExtM(c,n,L,n);return}
   var E=1+2*k,M=Math.ceil(n*E);if(M%2)M++;
   var t=document.createElement('canvas');t.width=t.height=M;var tc=t.getContext('2d');
   drawExtM(tc,n,L,M);
+  var e1x=0,e1y=0,e2x=0,e2y=0,mx=0,my=0,irxE=0,iryE=0,irxM=0,iryM=0,esx=0,esy=0,msx=0,msy=0;
+  if(ds>0){
+    var p1=ptNorm(L,L.pts[0]),p2=ptNorm(L,L.pts[1]),pm=ptNorm(L,L.pts[2]);
+    e1x=p1[0];e1y=p1[1];e2x=p2[0];e2y=p2[1];mx=pm[0];my=pm[1];
+    var edist=Math.hypot(e2x-e1x,e2y-e1y),mdist=Math.hypot(mx-(e1x+e2x)/2,my-(e1y+e2y)/2);
+    var rxE=Math.max(0.18,Math.min(0.48,edist*0.54)),ryE=Math.max(0.16,Math.min(rxE*0.92,mdist*0.48));
+    var rxM=Math.max(0.38,Math.min(0.82,edist*0.95)),ryM=Math.max(0.18,Math.min(0.42,mdist*0.46));
+    irxE=1/rxE;iryE=1/ryE;irxM=1/rxM;iryM=1/ryM;
+    esx=ds*0.42;esy=ds*0.46;msx=ds*0.50;msy=ds*0.32;
+  }
   var S=tc.getImageData(0,0,M,M).data,out=c.createImageData(n,n),D=out.data,R=n/2,Mc=M/2,mm=M-1;
   for(var y=0;y<n;y++)for(var x=0;x<n;x++){
-    var dx=(x+.5-R)/R,dy=(y+.5-R)/R,f=1+k*(dx*dx+dy*dy);
-    var sx=Mc+dx*f*R-.5,sy=Mc+dy*f*R-.5;
+    var dx=(x+.5-R)/R,dy=(y+.5-R)/R;
+    var f=k>0?1+k*(dx*dx+dy*dy):1;
+    var ux=dx*f,uy=dy*f;
+    if(ds>0){
+      var ox=ux,oy=uy;
+      var ax=(ox-e1x)*irxE,ay=(oy-e1y)*iryE,r2=ax*ax+ay*ay;
+      if(r2<1){var w=1-r2;w*=w;ux-=(ox-e1x)*esx*w;uy-=(oy-e1y)*esy*w}
+      var bx=(ox-e2x)*irxE,by=(oy-e2y)*iryE;r2=bx*bx+by*by;
+      if(r2<1){var w2=1-r2;w2*=w2;ux-=(ox-e2x)*esx*w2;uy-=(oy-e2y)*esy*w2}
+      var cx=(ox-mx)*irxM,cy=(oy-my)*iryM;r2=cx*cx+cy*cy;
+      if(r2<1){var w3=1-r2;w3*=w3;ux-=(ox-mx)*msx*w3;uy-=(oy-my)*msy*w3}
+    }
+    var sx=Mc+ux*R-.5,sy=Mc+uy*R-.5;
     if(sx<0)sx=0;else if(sx>mm)sx=mm;if(sy<0)sy=0;else if(sy>mm)sy=mm;
     var x0=sx|0,y0=sy|0,x1=x0<mm?x0+1:x0,y1=y0<mm?y0+1:y0,fx=sx-x0,fy=sy-y0,i=(y*n+x)*4;
     var a=(y0*M+x0)*4,b=(y0*M+x1)*4,d=(y1*M+x0)*4,e=(y1*M+x1)*4;
@@ -501,6 +530,26 @@ function overlay(c,n,type){
     c.lineWidth=st[0]; c.strokeStyle=st[1];
     lines.forEach(function(l){c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);c.stroke()});
   });
+  if(type==='ext'){
+    // tydlig munbredds-markering på den vågräta viklinjen (ca 64 % av rutans bredd)
+    var x0=n*0.18,x1=n*0.82,ym=n/2,tk=n*0.028;
+    c.setLineDash([]);
+    [[n/75,'rgba(0,0,0,.55)'],[n/150,'#FFE07A']].forEach(function(st){
+      c.lineWidth=st[0]; c.strokeStyle=st[1];
+      c.beginPath();
+      c.moveTo(x0,ym);c.lineTo(x1,ym);
+      c.moveTo(x0,ym-tk);c.lineTo(x0,ym+tk);
+      c.moveTo(x1,ym-tk);c.lineTo(x1,ym+tk);
+      c.stroke();
+    });
+  }else if(type==='int'){
+    // romb-kontur som visar öppningens ytterkant när loppan öppnas
+    c.setLineDash([n/42,n/65]);
+    [[n/90,'rgba(0,0,0,.45)'],[n/180,'#FFE07A']].forEach(function(st){
+      c.lineWidth=st[0]; c.strokeStyle=st[1];
+      c.beginPath();c.moveTo(n/2,2);c.lineTo(n-2,n/2);c.lineTo(n/2,n-2);c.lineTo(2,n/2);c.closePath();c.stroke();
+    });
+  }
   c.restore();
 }
 function drawEditor(){
@@ -523,7 +572,7 @@ function syncCtl(){
   $('edhint').textContent=cur==='ext'
     ? 'Dra bilden för att flytta den. Nyp eller använd reglaget för att zooma. Munnen ska ligga där linjerna korsar varandra.'
     : 'Loppan har två insidor. Den andra öppningen visar en färdig bild inne i huvudet som följer munnen du väljer. Här väljer du bilden för den första (valfritt): välj en färdig mun eller ta ett nära foto av bara en stor öppen mun (inga ögon, de sitter på utsidan). Mungiporna ska ligga på den vågräta linjen och munnens mitt där linjerna korsar varandra.';
-  var hs=cur==='ext'&&!!layers.ext.pts;$('hsizeBox').hidden=!hs;$('fishBox').hidden=!hs;$('fishv').textContent=fish>0?Math.round(fish*100)+' %':'Av';$('hsizeHint').hidden=!hs;
+  var hs=cur==='ext'&&!!layers.ext.pts;$('hsizeBox').hidden=!hs;$('dockBox').hidden=!hs;$('dock').value=dock;$('dockv').textContent=dock>0?Math.round(dock*100)+' %':'Av';$('fishBox').hidden=!hs;$('fishv').textContent=fish>0?Math.round(fish*100)+' %':'Av';$('hsizeHint').hidden=!hs;
   if(hs){$('hsize').value=layers.ext.abst;$('hsizev').textContent=layers.ext.abst<.2?'Hela':layers.ext.abst>.38?'Nära':'';}
   $('swapBox').hidden=cur!=='int';
   $('munval').hidden=cur!=='int';
@@ -551,6 +600,7 @@ $('hsize').oninput=function(){
   var L=layers.ext;if(!L.pts)return;var F=refit(L,+this.value,L.flip);if(!F)return;
   layers.ext=F;syncCtl();update();
 };
+$('dock').oninput=function(){dock=+this.value;$('dockv').textContent=dock>0?Math.round(dock*100)+' %':'Av';update()};
 $('fish').oninput=function(){fish=+this.value;$('fishv').textContent=fish>0?Math.round(fish*100)+' %':'Av';update()};
 $('guides').onchange=update;
 $('swapInt').onchange=function(){swapInt=this.checked;update()};
@@ -593,7 +643,7 @@ $('file').onchange=function(){
 $('hPick').onclick=function(){target='ext'};
 document.querySelector('label[for="file"].pill').onclick=function(){target=cur};
 function openEditor(){show('edit');syncCtl();update()}
-$('hDemo').onclick=function(){layers={ext:mk('ext'),int:mk('int')};cur='ext';openEditor()};
+$('hDemo').onclick=function(){munVal='fin';layers={ext:mk('ext'),int:mk('int','fin')};laddaMun('fin',function(im){if(layers.int.sample&&layers.int.munId==='fin'){layers.int.img=im;update()}});cur='ext';openEditor()};
 
 /* ---------- tre klick: ögon och mun ---------- */
 var pk={img:null,pts:[],s:1,ox:0,oy:0,mode:'ext'};
@@ -784,7 +834,7 @@ function testBild(kind){var c=document.createElement('canvas');c.width=c.height=
   return c}
 if(/[?&]test\b/.test(location.search)){
   layers={ext:{img:testBild('ext'),sample:false,x:0,y:0,zoom:1,rot:0,flip:false,kind:'ext'},int:{img:testBild('int'),sample:false,x:0,y:0,zoom:1,rot:0,flip:false,kind:'int'}};
-  insMode='own';testInt=true;if($('insMode'))$('insMode').value='own';if(typeof mouth!=='undefined')mouth.on=false;fish=0;cur='ext';setTimeout(openEditor,0);
+  insMode='own';testInt=true;if($('insMode'))$('insMode').value='own';if(typeof mouth!=='undefined')mouth.on=false;fish=0;dock=0;cur='ext';setTimeout(openEditor,0);
 }
 
 syncCtl();update();
