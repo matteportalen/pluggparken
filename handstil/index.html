@@ -149,17 +149,15 @@ button:disabled{opacity:.42;cursor:default}
 
 .canvas-box{background:#fff;border-radius:12px;border:1.5px solid #DCE6F9;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;transition:border-color .2s,background .2s}
 .step-card.ok .canvas-box{border-color:#93D9B3;background:#F7FDF9}
-.canvas-box svg{display:block;height:100%;width:auto;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.canvas-box svg{display:block;height:auto;max-width:100%;max-height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
 
 /* Avvägda höjder så alla 3 rutor + knappar ryms utan scroll på både dator och mobil */
-.box-se{height:clamp(88px,13vh,128px)}
-.box-folj{height:clamp(142px,20.5vh,196px)}
-.box-sjalv{height:clamp(148px,21.5vh,204px)}
+.box-se{--h:clamp(88px,13vh,128px);height:var(--h)}
+.box-folj{--h:clamp(142px,20.5vh,196px);height:var(--h)}
+.box-sjalv{--h:clamp(148px,21.5vh,204px);height:var(--h)}
 @media (max-width:480px){
   .wrap{padding:6px 10px 14px}
 }
-/* För breda ord får rutan skala på bredden */
-.canvas-box.wide svg{width:100%;height:auto;max-height:100%}
 
 .hint-line{min-height:1.25em;margin:3px 2px 0;font-size:.84rem;font-weight:700;color:var(--muted);text-align:center}
 .hint-line.warn{color:#C95D00}
@@ -310,17 +308,20 @@ let BSe={},BFolj={},BSjalv={};
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);Object.entries(attrs||{}).forEach(([k,v])=>e.setAttribute(k,v));parent.appendChild(e);return e;}
 function makeOneBoard(hostId,label){
   const host=$(hostId);host.innerHTML='';
-  host.classList.toggle('wide',VW>260);
   const svg=document.createElementNS(NS,'svg');
   svg.setAttribute('viewBox',`0 ${VY0} ${VW} ${VH}`);
   svg.setAttribute('role','img');
   svg.setAttribute('aria-label',label);
-  svg.style.aspectRatio=`${VW} / ${VH}`;
+  svg.style.width=`min(100%,calc(var(--h)*${VW}/${VH}))`;
   host.appendChild(svg);
   [[0,'#D7E2F8',1,''],[50,'#9DB4E4',1.2,'4 4'],[100,'#6E86BF',1.8,''],[150,'#D7E2F8',1,'']].forEach(([y,c,w,d])=>el('line',{x1:3,x2:VW-3,y1:y,y2:y,stroke:c,'stroke-width':w,'stroke-dasharray':d},svg));
   return{svg,ghost:el('g',{},svg),prog:el('g',{},svg),start:el('g',{},svg),user:el('g',{},svg),pen:el('g',{},svg),active:null};
 }
-function toSvgFor(board,e){const r=board.svg.getBoundingClientRect();return[(e.clientX-r.left)/r.width*VW,VY0+(e.clientY-r.top)/r.height*VH];}
+function toSvgFor(board,e){
+  const svg=board.svg,ctm=svg.getScreenCTM&&svg.getScreenCTM();
+  if(ctm){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(ctm.inverse());return[p.x,p.y];}
+  const r=svg.getBoundingClientRect();return[(e.clientX-r.left)/r.width*VW,VY0+(e.clientY-r.top)/r.height*VH];
+}
 function drawGhost(board,S,opacity){board.ghost.innerHTML='';S.forEach(s=>{
   if(s.dot)el('circle',{cx:s.dot[0],cy:s.dot[1],r:6,fill:'#D5DCEF',opacity},board.ghost);
   else el('path',{d:pathD(s.pts),fill:'none',stroke:'#D5DCEF','stroke-width':11,'stroke-linecap':'round','stroke-linejoin':'round',opacity},board.ghost);});}
