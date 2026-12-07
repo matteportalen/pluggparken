@@ -51,10 +51,11 @@ Typsnittet för ord som eleven ska läsa är **Andika** (`var(--ord)`).
 - **Penndragen följer lärarens skola.** Bokstäver skrivs med så få drag som i riktig handstil (lilla m i ett drag). Enskilda bokstäver som läraren har rättat (E, K, k, M, 4, 6, 9, och i skrivstil a, b, c, d, r) ska inte ritas om utan att fråga. Skrivstilens versaler följer lärarens blad `skrivstil-2.jpg`.
 - **Skrivstil är sammanhängande:** ett ord är ett långt penndrag, prickar och tvärstreck kommer sist. Kopplingarna har inga vågor nere vid raden.
 - **Byt `?v=` för `glyfer.js` i både `index.html` och `blad.html` varje gång filen ändras** (GitHub Pages cachar).
-- **Se-animationen är tidsstyrd efter streckets längd** och påverkas inte av `prefers-reduced-motion` (den rusade annars på PC). ⏩ x2 är förinställd.
+- **Se-animationen är tidsstyrd efter streckets längd** och påverkas inte av `prefers-reduced-motion` (den rusade annars på PC). Lagom (`fart = 2`) är förinställd, med växlare till Långsam (`fart = 1`).
+- **Tre rutor på samma sida (lärarens önskan dec 2026):** 1. Se hur den skrivs (överst), 2. Följ stigen (mitten, med riktningspil och mjuk vink om man nuddar utanför), 3. Skriv själv (nederst, med Ångra, Sudda, Klar och automatisk rensning av gamla streck när man börjar skriva efter ett fel). Både Följ och Skriv själv är öppna direkt; för bokstavspar finns en tydlig `Stor A | Liten a`-växlare överst.
 - **"Ta det här näst"** ger en blandad omgång: 2 uppvärmningar ur olika grupper och 4 bokstavspar ur olika grupper, sist ett kort ord med bokstäver man klarat. Aldrig en hel grupp av samma sort. Uppvärmning högst en gång per dag. I en omgång går det vidare av sig självt efter en lyckad skrivning.
-- Startsidan är ett dragspel med en grupp öppen i taget (färre val samtidigt).
-- Penna går före finger, handflatan ignoreras.
+- Startsidan har fyra tydliga kategori-flikar (Bokstäver, Förövningar, Siffror, Ord & namn) i stället för dubbla dragspel, så att alla bokstäver i vald kategori syns direkt. `🖨️ Skriv ut blad` ligger kompakt i hero-rutan.
+- Handflatsskydd vid penna: finger ignoreras i 4 sekunder efter penndrag (låser inte längre ut fingret permanent på delade iPads).
 - Tester: `skript/test-handstil-versaler.cjs`, `-bindningar.cjs`, `-animation.cjs`. Testa även förövningarna, inte bara bokstäverna.
 - Inte utskrivet på papper och inte provat med riktig penna.
 
@@ -67,7 +68,7 @@ Rimmaskinen och andra snabba frågeövningar ur en gemensam mall. **Stavningsjak
 - Bokstäver: hittepåord och fonologi (lärarens beslut: vänta).
 
 - Ordklasser: fyll i luckan med rätt sort, hitta det som inte passar, bygg ut meningen med adjektiv.
-- Handstil: diktamen, tre rutor på samma sida.
+- Handstil: diktamen.
 - Engelska ord: läraren gör om bilderna själv (byts i listan `ORD`, se `docs/ovriga-amnen.md`).
 
 ## Utskrivbart (Skriv ut)

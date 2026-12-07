@@ -120,3 +120,15 @@ Lärarens önskan: för långsamt, korgen for till vänster och tillbaka vid få
 - Lappar: fel fångst "katt är ett substantiv, inte ett verb.", miss "Du missade hoppar. Det är ett verb, något man gör.", Alla tre fel låda "simmar är inte ett substantiv. Prova en annan låda!" (svaret avslöjas inte).
 - Rekord `data.rekord[läge]`, 🏆 i HUD, "Nytt rekord!" (bara om det fanns ett förut) med konfetti. Slutskärm: Rätt fångade / Öva på de här, ordbrickor i ordklassens färg, tryck = uppläsning.
 - Testat med Playwright 1280×800 och 390×844: fångst, fel, miss, våg 2, resultat, Alla tre, Meningar; inga sidfel.
+
+## Handstil: tre rutor på samma sida och renare startsida (7 dec 2026)
+Lärarens önskan: göra Handstil mer användarvänlig med ”videon” överst, följ-stigen i mitten och skriv-själv längst ner på samma sida så man slipper klicka mellan tre vyer.
+- `handstil/index.html` byggdes om:
+  - **Skrivvyn (`#game`):** tre kort på samma sida (`#cardSe`, `#cardFolj`, `#cardSjalv`) med avvägda `clamp()`-höjder (`.box-se`, `.box-folj`, `.box-sjalv`) så alla tre rutor + knappar ryms samtidigt utan onödig scroll på både 1280×800 och 390×844. Överst finns `Stor A | Liten a`-växlare (med ✓ när klar) och 🔊.
+  - **Se:** spelas upp en gång vid start; knapparna `↻ Se igen` och `▶ Lagom`/`🐢 Långsam` ligger alltid kvar bredvid.
+  - **Följ stigen:** riktningspil vid startpricken (`drawArrow`), något generösare pek-tolerans, och mjuk visuell puls + textvink (`nudgeStart`) om man nuddar utanför startpricken.
+  - **Skriv själv:** ny `↩ Ångra`-knapp (senaste strecket), `🧽 Sudda`, `✓ Klar`; vid fel sätts `game.needsClear = true` så gamla streck rensas automatiskt när eleven börjar skriva igen, och svag hjälpskugga visas. Rätt benämning för bokstav/siffra/ord/mönster (`objNamn`).
+  - **Penna/finger:** `lastPen` ignorerar finger i 4 s efter pennanvändning i stället för att låsa ut fingret för hela sessionen.
+  - **Startsidan:** dubbla dragspel ersatta med 4 kategori-flikar (Bokstäver, Förövningar, Siffror, Ord & namn) så alla bokstäver syns direkt; kompakt `🖨️ Skriv ut blad`-knapp i hero-rutan; kursiv antydan på bokstavsrutorna i Skrivstil.
+  - **Sparnyckel och tester:** `mattespel-handstil-v1` oförändrad; `B.prog` och `B.svg` behålls kompatibla.
+- Testat: `skript/test-handstil-animation.cjs`, `skript/test-handstil-versaler.cjs` (29 versaler) och `skript/test-handstil-bindningar.cjs` (153 ord/par) samt eget Playwright-test i 1280×800 och 390×844 (nudge, följ, fel+auto-rensning, ångra, godkänt, ord, förövning, skärmbilder granskade, 0 sidfel).
