@@ -65,6 +65,9 @@ const itemOf=(slot,id)=>WARD[slot].items.find(x=>x.id===id)||WARD[slot].items[0]
 function owlSVG(cfg,cls,standalone){
   const an=cfg.animal||"uggla",ci=itemOf("color",cfg.color),[c1,c2]=ci.c||NATUR[an]||NATUR.uggla,dark=["rymd"].includes(cfg.color)||(ci.id==="natur"&&an==="pingvin");
   const L=`stroke="#1D2B53" stroke-width="2" stroke-linejoin="round"`;
+  if(!standalone&&typeof document!=="undefined"&&!document.getElementById("mp-owl-css")){const st=document.createElement("style");st.id="mp-owl-css";
+    st.textContent="@keyframes owlBlink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}.owl .oeye{transform-box:fill-box;transform-origin:center;animation:owlBlink 5.4s infinite}@media(prefers-reduced-motion:reduce),print{.owl .oeye{animation:none}}";
+    document.head.appendChild(st);}
   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -20 120 140"${standalone?' width="240" height="280"':` class="owl ${cls||""}" role="img" aria-label="Avatar"`}>`;
   s+=`<ellipse cx="60" cy="112" rx="34" ry="5" fill="rgba(0,0,0,.18)"/>`;
   // på ryggen (bakom kroppen)
@@ -82,21 +85,21 @@ function owlSVG(cfg,cls,standalone){
   if(an==="hund")s+=`<path d="M92 92 Q112 82 106 64 Q100 62 100 70 Q102 82 88 86Z" fill="${c1}"/>`;
   if(an==="enhorning")s+=`<path d="M86 94 Q118 104 110 78 Q100 90 88 86Z" fill="#FF7EB6"/><path d="M88 90 Q112 96 108 84" stroke="#7B61FF" stroke-width="4" fill="none"/>`;
   // öron
-  if(an==="uggla")s+=`<path d="M24 44 L30 16 L46 34 Z" fill="${c2}"/><path d="M96 44 L90 16 L74 34 Z" fill="${c2}"/>`;
-  if(an==="katt")s+=`<path d="M24 46 L28 12 L52 32Z" fill="${c1}"/><path d="M30 38 L31 20 L44 32Z" fill="#FFB3C7"/><path d="M96 46 L92 12 L68 32Z" fill="${c1}"/><path d="M90 38 L89 20 L76 32Z" fill="#FFB3C7"/>`;
-  if(an==="rav")s+=`<path d="M22 50 L26 6 L54 30Z" fill="${c1}"/><path d="M26 10 L25 22 L34 16Z" fill="#1D2B53"/><path d="M98 50 L94 6 L66 30Z" fill="${c1}"/><path d="M94 10 L95 22 L86 16Z" fill="#1D2B53"/>`;
-  if(an==="kanin")s+=`<ellipse cx="44" cy="4" rx="10" ry="28" fill="${c1}" transform="rotate(-10 44 30)"/><ellipse cx="44" cy="6" rx="5" ry="20" fill="#FFB3C7" transform="rotate(-10 44 30)"/><ellipse cx="76" cy="4" rx="10" ry="28" fill="${c1}" transform="rotate(10 76 30)"/><ellipse cx="76" cy="6" rx="5" ry="20" fill="#FFB3C7" transform="rotate(10 76 30)"/>`;
+  if(an==="uggla")s+=`<path d="M23 45 Q24 18 32 16 Q42 22 48 34 Z" fill="${c2}"/><path d="M97 45 Q96 18 88 16 Q78 22 72 34 Z" fill="${c2}"/>`;
+  if(an==="katt")s+=`<path d="M24 46 Q25 14 30 13 Q42 18 52 32Z" fill="${c1}" stroke="${c2}" stroke-width="1.8" stroke-linejoin="round"/><path d="M30 38 L32 21 L44 32Z" fill="#FFB3C7"/><path d="M96 46 Q95 14 90 13 Q78 18 68 32Z" fill="${c1}" stroke="${c2}" stroke-width="1.8" stroke-linejoin="round"/><path d="M90 38 L88 21 L76 32Z" fill="#FFB3C7"/>`;
+  if(an==="rav")s+=`<path d="M22 48 Q22 10 28 8 Q42 14 54 30Z" fill="${c1}" stroke="${c2}" stroke-width="1.8" stroke-linejoin="round"/><path d="M27 12 Q26 22 36 22 Q33 15 27 12Z" fill="#1D2B53"/><path d="M98 48 Q98 10 92 8 Q78 14 66 30Z" fill="${c1}" stroke="${c2}" stroke-width="1.8" stroke-linejoin="round"/><path d="M93 12 Q94 22 84 22 Q87 15 93 12Z" fill="#1D2B53"/>`;
+  if(an==="kanin")s+=`<ellipse cx="44" cy="4" rx="10" ry="28" fill="${c1}" stroke="${c2}" stroke-width="1.8" transform="rotate(-10 44 30)"/><ellipse cx="44" cy="6" rx="5" ry="20" fill="#FFB3C7" transform="rotate(-10 44 30)"/><ellipse cx="76" cy="4" rx="10" ry="28" fill="${c1}" stroke="${c2}" stroke-width="1.8" transform="rotate(10 76 30)"/><ellipse cx="76" cy="6" rx="5" ry="20" fill="#FFB3C7" transform="rotate(10 76 30)"/>`;
   if(an==="panda")s+=`<circle cx="30" cy="32" r="12" fill="${c2}"/><circle cx="90" cy="32" r="12" fill="${c2}"/>`;
-  if(an==="robot")s+=`<line x1="60" y1="26" x2="60" y2="6" stroke="#56668F" stroke-width="3"/><circle cx="60" cy="5" r="5" fill="#FF6B6B"/><rect x="14" y="50" width="10" height="22" rx="3" fill="${c2}"/><rect x="96" y="50" width="10" height="22" rx="3" fill="${c2}"/>`;
-  if(an==="drake")s+=`<path d="M40 30 L34 8 L48 26Z" fill="#FFC93C"/><path d="M80 30 L86 8 L72 26Z" fill="#FFC93C"/>`;
-  if(an==="enhorning")s+=`<path d="M30 40 L32 18 L46 32Z" fill="${c1}" ${L}/><path d="M90 40 L88 18 L74 32Z" fill="${c1}" ${L}/>`;
+  if(an==="robot")s+=`<line x1="60" y1="26" x2="60" y2="6" stroke="#56668F" stroke-width="3"/><circle cx="60" cy="5" r="5" fill="#FF6B6B"/><circle cx="58.5" cy="3.5" r="1.6" fill="rgba(255,255,255,.7)"/><rect x="14" y="50" width="10" height="22" rx="3" fill="${c2}"/><rect x="96" y="50" width="10" height="22" rx="3" fill="${c2}"/>`;
+  if(an==="drake")s+=`<path d="M40 30 Q34 12 36 8 Q44 16 48 26Z" fill="#FFC93C" stroke="#D99B00" stroke-width="1.5" stroke-linejoin="round"/><path d="M80 30 Q86 12 84 8 Q76 16 72 26Z" fill="#FFC93C" stroke="#D99B00" stroke-width="1.5" stroke-linejoin="round"/>`;
+  if(an==="enhorning")s+=`<path d="M29 41 Q29 18 35 16 Q44 21 47 32Z" fill="${c1}" stroke="#B8C6DF" stroke-width="2" stroke-linejoin="round"/><path d="M33 36 L35 23 L43 32Z" fill="#FFB8D2"/><path d="M91 41 Q91 18 85 16 Q76 21 73 32Z" fill="${c1}" stroke="#B8C6DF" stroke-width="2" stroke-linejoin="round"/><path d="M87 36 L85 23 L77 32Z" fill="#FFB8D2"/>`;
   if(an==="pingvin")s+=``;
-  if(an==="bjorn")s+=`<circle cx="30" cy="32" r="12" fill="${c1}"/><circle cx="30" cy="32" r="6" fill="${c2}"/><circle cx="90" cy="32" r="12" fill="${c1}"/><circle cx="90" cy="32" r="6" fill="${c2}"/>`;
-  if(an==="groda")s+=`<circle cx="42" cy="36" r="17" fill="${c1}"/><circle cx="78" cy="36" r="17" fill="${c1}"/>`;
-  // kroppen
-  const bodyStroke=an==="panda"||an==="enhorning"?` stroke="#D5DDEC" stroke-width="2"`:"";
-  if(an==="robot")s+=`<rect x="22" y="28" width="76" height="80" rx="18" fill="${c1}"${bodyStroke}/>`;
-  else s+=`<ellipse cx="60" cy="68" rx="40" ry="42" fill="${c1}"${bodyStroke}/>`;
+  if(an==="bjorn")s+=`<circle cx="30" cy="32" r="12" fill="${c1}" stroke="${c2}" stroke-width="1.8"/><circle cx="30" cy="32" r="6" fill="${c2}"/><circle cx="90" cy="32" r="12" fill="${c1}" stroke="${c2}" stroke-width="1.8"/><circle cx="90" cy="32" r="6" fill="${c2}"/>`;
+  if(an==="groda")s+=`<circle cx="42" cy="36" r="17" fill="${c1}" stroke="${c2}" stroke-width="1.8"/><circle cx="78" cy="36" r="17" fill="${c1}" stroke="${c2}" stroke-width="1.8"/>`;
+  // kroppen + mjuk volym (högdager upptill och skugga nertill)
+  const bodyStroke=` stroke="${an==="panda"||an==="enhorning"?"#B8C6DF":c2}" stroke-width="2"`;
+  if(an==="robot")s+=`<rect x="22" y="28" width="76" height="80" rx="18" fill="${c1}"${bodyStroke}/><rect x="29" y="31" width="62" height="9" rx="4.5" fill="rgba(255,255,255,.24)"/><path d="M23 93 V96 Q23 107 36 107 H84 Q97 107 97 96 V93 Q60 101 23 93 Z" fill="rgba(0,0,0,.08)"/>`;
+  else s+=`<ellipse cx="60" cy="68" rx="40" ry="42" fill="${c1}"${bodyStroke}/><ellipse cx="60" cy="40" rx="25" ry="10" fill="rgba(255,255,255,${dark?.13:.2})"/><path d="M23 82 A40 42 0 0 0 97 82 A46 24 0 0 1 23 82 Z" fill="rgba(0,0,0,.08)"/>`;
   // mage
   if(an==="uggla")s+=`<ellipse cx="60" cy="80" rx="26" ry="28" fill="${dark?"#DDE3F5":"#F3E8FF"}"/><path d="M44 74q4 4 8 0M56 82q4 4 8 0M68 74q4 4 8 0M50 92q4 4 8 0M62 92q4 4 8 0" stroke="rgba(0,0,0,.14)" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
   else if(an==="pingvin")s+=`<ellipse cx="60" cy="78" rx="28" ry="32" fill="#fff"/>`;
@@ -113,11 +116,14 @@ function owlSVG(cfg,cls,standalone){
   if(an==="pingvin")s+=`<path d="M22 66 Q8 84 20 98 Q24 84 30 76Z" fill="${c2}"/><path d="M98 66 Q112 84 100 98 Q96 84 90 76Z" fill="${c2}"/>`;
   if(an==="panda")s+=`<ellipse cx="24" cy="80" rx="9" ry="16" fill="${c2}" transform="rotate(20 24 80)"/><ellipse cx="96" cy="80" rx="9" ry="16" fill="${c2}" transform="rotate(-20 96 80)"/>`;
   const foot=an==="uggla"||an==="pingvin"?"#FF9F43":an==="panda"?c2:an==="robot"?"#56668F":c2;
-  if(an==="uggla"||an==="pingvin")s+=`<path d="M46 108h8M66 108h8" stroke="${foot}" stroke-width="5" stroke-linecap="round"/>`;
+  if(an==="uggla")s+=`<path d="M43 109 Q47 104 51 109 M47 109 V105 M69 109 Q73 104 77 109 M73 109 V105" stroke="${foot}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
+  else if(an==="pingvin")s+=`<ellipse cx="47" cy="108" rx="8.5" ry="4.5" fill="${foot}"/><ellipse cx="73" cy="108" rx="8.5" ry="4.5" fill="${foot}"/>`;
   else s+=`<ellipse cx="46" cy="107" rx="10" ry="6" fill="${foot}"/><ellipse cx="74" cy="107" rx="10" ry="6" fill="${foot}"/>`;
-  // ögonplättar
+  // ögonplättar och rävkind
   if(an==="panda")s+=`<ellipse cx="42" cy="52" rx="14" ry="17" fill="${c2}" transform="rotate(-20 42 52)"/><ellipse cx="78" cy="52" rx="14" ry="17" fill="${c2}" transform="rotate(20 78 52)"/>`;
-  if(an==="rav")s+=`<path d="M22 60 Q40 74 56 62 Q48 82 26 70Z" fill="#fff"/><path d="M98 60 Q80 74 64 62 Q72 82 94 70Z" fill="#fff"/>`;
+  if(an==="rav")s+=`<path d="M21 63 Q34 58 50 67 Q44 82 26 78 Q21 72 21 63Z" fill="#FFF7F0"/><path d="M99 63 Q86 58 70 67 Q76 82 94 78 Q99 72 99 63Z" fill="#FFF7F0"/>`;
+  // mjuka rosiga kinder
+  if(!["robot","drake","groda"].includes(an))s+=`<ellipse cx="29" cy="64" rx="5.5" ry="3.2" fill="#FF8FB1" opacity=".34"/><ellipse cx="91" cy="64" rx="5.5" ry="3.2" fill="#FF8FB1" opacity=".34"/>`;
   // ögon (samma plats för alla, så att glasögonen passar)
   if(cfg.glasses==="cool"){
     s+=`<path d="M22 40 H58 L55 58 Q40 64 26 58 Z" fill="#2B1B4D"/><path d="M62 40 H98 L94 58 Q80 64 65 58 Z" fill="#2B1B4D"/><path d="M22 40 H98" stroke="#FF5FA2" stroke-width="4"/><path d="M28 46 L36 42 M68 46 L76 42" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linecap="round"/>`;
@@ -125,8 +131,8 @@ function owlSVG(cfg,cls,standalone){
     s+=`<rect x="24" y="38" width="34" height="24" rx="10" fill="#1D2B53"/><rect x="62" y="38" width="34" height="24" rx="10" fill="#1D2B53"/><path d="M56 46h8" stroke="#1D2B53" stroke-width="4"/><path d="M30 44l8-4M68 44l8-4" stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round"/>`;
   }else{
     const r=an==="uggla"?16:an==="robot"?13:12;
-    if(an==="robot")s+=`<rect x="${42-r}" y="${50-r}" width="${2*r}" height="${2*r}" rx="5" fill="#1D2B53"/><rect x="${78-r}" y="${50-r}" width="${2*r}" height="${2*r}" rx="5" fill="#1D2B53"/><circle cx="42" cy="50" r="6" fill="#7CF0B1"/><circle cx="78" cy="50" r="6" fill="#7CF0B1"/>`;
-    else s+=`<circle cx="42" cy="50" r="${r}" fill="#fff"/><circle cx="78" cy="50" r="${r}" fill="#fff"/><circle cx="45" cy="52" r="7" fill="#1D2B53"/><circle cx="75" cy="52" r="7" fill="#1D2B53"/><circle cx="47.5" cy="49.5" r="2.4" fill="#fff"/><circle cx="77.5" cy="49.5" r="2.4" fill="#fff"/>`;
+    if(an==="robot")s+=`<g class="oeye"><rect x="${42-r}" y="${50-r}" width="${2*r}" height="${2*r}" rx="5" fill="#1D2B53"/><rect x="${78-r}" y="${50-r}" width="${2*r}" height="${2*r}" rx="5" fill="#1D2B53"/><circle cx="42" cy="50" r="6" fill="#7CF0B1"/><circle cx="78" cy="50" r="6" fill="#7CF0B1"/><circle cx="44" cy="48" r="2" fill="#fff" opacity=".85"/><circle cx="80" cy="48" r="2" fill="#fff" opacity=".85"/></g>`;
+    else s+=`<g class="oeye"><circle cx="42" cy="50" r="${r}" fill="#fff" stroke="rgba(29,43,83,.14)" stroke-width="1.2"/><circle cx="78" cy="50" r="${r}" fill="#fff" stroke="rgba(29,43,83,.14)" stroke-width="1.2"/><circle cx="45" cy="52" r="7" fill="#1D2B53"/><circle cx="75" cy="52" r="7" fill="#1D2B53"/><circle cx="47.5" cy="49.2" r="2.6" fill="#fff"/><circle cx="77.5" cy="49.2" r="2.6" fill="#fff"/><circle cx="42.5" cy="55" r="1.2" fill="#fff" opacity=".85"/><circle cx="72.5" cy="55" r="1.2" fill="#fff" opacity=".85"/></g>`;
     if(cfg.glasses==="runda")s+=`<circle cx="42" cy="50" r="17" fill="none" stroke="#FFC93C" stroke-width="4"/><circle cx="78" cy="50" r="17" fill="none" stroke="#FFC93C" stroke-width="4"/><line x1="59" y1="50" x2="61" y2="50" stroke="#FFC93C" stroke-width="4"/>`;
     if(cfg.glasses==="stjarn"){const star=(cx,cy)=>{let p=[];for(let i=0;i<10;i++){const rr=i%2?11:22,a=-Math.PI/2+i*Math.PI/5;p.push((cx+rr*Math.cos(a)).toFixed(1)+","+(cy+rr*Math.sin(a)).toFixed(1))}return`<polygon points="${p.join(" ")}" fill="none" stroke="#FF5FA2" stroke-width="3.5" stroke-linejoin="round"/>`};s+=star(42,51)+star(78,51)}
     if(cfg.glasses==="dyk")s+=`<path d="M16 46 H22 M98 46 H104" stroke="#1D2B53" stroke-width="5"/><rect x="22" y="33" width="76" height="32" rx="15" fill="rgba(140,210,255,.45)" stroke="#FF9F43" stroke-width="4"/><path d="M30 40 Q36 36 44 37" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`;
@@ -141,7 +147,7 @@ function owlSVG(cfg,cls,standalone){
   else if(an==="groda")s+=`<path d="M42 68 Q60 82 78 68" stroke="#1D2B53" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="36" cy="68" r="5" fill="#FF9FB8" opacity=".7"/><circle cx="84" cy="68" r="5" fill="#FF9FB8" opacity=".7"/>`;
   else if(an==="robot")s+=`<rect x="48" y="66" width="24" height="7" rx="2" fill="#1D2B53"/><path d="M54 66V73M60 66V73M66 66V73" stroke="#7CF0B1" stroke-width="1.5"/>`;
   else if(an==="drake")s+=`<ellipse cx="60" cy="67" rx="12" ry="7" fill="${c2}"/><circle cx="56" cy="66" r="1.8" fill="#1D2B53"/><circle cx="64" cy="66" r="1.8" fill="#1D2B53"/>`;
-  else if(an==="enhorning")s+=`<ellipse cx="60" cy="68" rx="13" ry="8" fill="#FFD6E7"/><circle cx="56" cy="67" r="1.8" fill="#1D2B53"/><circle cx="64" cy="67" r="1.8" fill="#1D2B53"/><path d="M60 26 L54 6 L66 6Z" fill="#FFC93C" ${L}/><path d="M55 12H65M56 18H64" stroke="#C99A0A" stroke-width="1.5"/>`;
+  else if(an==="enhorning")s+=`<ellipse cx="60" cy="68" rx="13" ry="8" fill="#FFD6E7"/><circle cx="56" cy="67" r="1.8" fill="#1D2B53"/><circle cx="64" cy="67" r="1.8" fill="#1D2B53"/><path d="M54 27 Q57 8 60 3 Q63 8 66 27 Q60 30 54 27Z" fill="#FFC93C" stroke="#D99B00" stroke-width="1.6" stroke-linejoin="round"/><path d="M55.5 21 L64.5 19 M56.5 14 L63.5 12" stroke="#D99B00" stroke-width="1.5" stroke-linecap="round"/><path d="M58.5 8 L57 22" stroke="rgba(255,255,255,.55)" stroke-width="1.6" stroke-linecap="round"/>`;
   // halsband
   if(cfg.neck==="rosett")s+=`<path d="M60 80 L46 72 L46 88 Z M60 80 L74 72 L74 88 Z" fill="#E5484D"/><circle cx="60" cy="80" r="4.5" fill="#B8323A"/>`;
   if(cfg.neck==="halsduk")s+=`<path d="M26 74 Q60 90 94 74 L94 83 Q60 99 26 83 Z" fill="#3D8BFD"/><path d="M70 86 L78 110 L88 106 L80 84 Z" fill="#3D8BFD"/><path d="M36 80 Q60 93 84 80" stroke="#fff" stroke-width="2.5" fill="none" stroke-dasharray="4 5"/>`;
