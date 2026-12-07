@@ -147,7 +147,7 @@ details.fb img{width:100%;max-width:420px;border:2px solid var(--line);border-ra
   <label class="ctl" for="hsize" id="hsizeBox" hidden>Huvud <input type="range" id="hsize" min="0.12" max="0.5" step="0.005" value="0.32"><output id="hsizev"></output></label>
   <label class="ctl" for="dock" id="dockBox" hidden>Dockstil <input type="range" id="dock" min="0" max="1" step="0.05" value="0.55"><output id="dockv"></output></label>
   <label class="ctl" for="fish" id="fishBox" hidden>Fisheye <input type="range" id="fish" min="0" max="1" step="0.05" value="0.4"><output id="fishv"></output></label>
-  <p class="hint" id="hsizeHint" hidden>Dockstil förstorar ögonen och breddar munnen så ansiktet blir mer som en handdocka. Huvud ändrar hur nära ansiktet är, och Fisheye får plats med mer hår och haka i kanterna.</p>
+  <p class="hint" id="hsizeHint" hidden>Dockstil förstorar ögon, näsa och mun så ansiktet blir mer som en handdocka. Huvud ändrar hur nära ansiktet är, och Fisheye får plats med mer hår och haka i kanterna.</p>
   <div class="acts">
     <button class="pill" id="eFit" type="button">🎯 Peka ut ögon och mun</button>
     <label class="pill" for="file">🖼️ Annan bild</label>
@@ -375,15 +375,18 @@ function renderExt(c,n,L){
   var E=1+2*k,M=Math.ceil(n*E);if(M%2)M++;
   var t=document.createElement('canvas');t.width=t.height=M;var tc=t.getContext('2d');
   drawExtM(tc,n,L,M);
-  var e1x=0,e1y=0,e2x=0,e2y=0,mx=0,my=0,irxE=0,iryE=0,irxM=0,iryM=0,esx=0,esy=0,msx=0,msy=0,invW=1;
+  var e1x=0,e1y=0,e2x=0,e2y=0,mx=0,my=0,nx=0,ny=0,irxE=0,iryE=0,irxM=0,iryM=0,irxN=0,iryN=0,esx=0,esy=0,msx=0,msy=0,nsx=0,nsy=0,invW=1;
   if(ds>0){
     var p1=ptNorm(L,L.pts[0]),p2=ptNorm(L,L.pts[1]),pm=ptNorm(L,L.pts[2]);
     e1x=p1[0];e1y=p1[1];e2x=p2[0];e2y=p2[1];mx=pm[0];my=pm[1];
-    var edist=Math.hypot(e2x-e1x,e2y-e1y),mdist=Math.hypot(mx-(e1x+e2x)/2,my-(e1y+e2y)/2);
+    var exm=(e1x+e2x)*0.5,eym=(e1y+e2y)*0.5;
+    nx=exm+(mx-exm)*0.58;ny=eym+(my-eym)*0.58;
+    var edist=Math.hypot(e2x-e1x,e2y-e1y),mdist=Math.hypot(mx-exm,my-eym);
     var rxE=Math.max(0.20,Math.min(0.50,edist*0.56)),ryE=Math.max(0.18,Math.min(rxE*0.96,mdist*0.52));
     var rxM=Math.max(0.40,Math.min(0.86,edist*1.02)),ryM=Math.max(0.18,Math.min(0.42,mdist*0.46));
-    irxE=1/rxE;iryE=1/ryE;irxM=1/rxM;iryM=1/ryM;
-    esx=ds*0.50;esy=ds*0.58;msx=ds*0.62;msy=ds*0.36;
+    var rxN=Math.max(0.14,Math.min(0.32,edist*0.36)),ryN=Math.max(0.14,Math.min(0.34,mdist*0.38));
+    irxE=1/rxE;iryE=1/ryE;irxM=1/rxM;iryM=1/ryM;irxN=1/rxN;iryN=1/ryN;
+    esx=ds*0.50;esy=ds*0.58;msx=ds*0.62;msy=ds*0.36;nsx=ds*0.28;nsy=ds*0.24;
     invW=1/(1+ds*0.22);
   }
   var S=tc.getImageData(0,0,M,M).data,out=c.createImageData(n,n),D=out.data,R=n/2,Mc=M/2,mm=M-1;
@@ -400,6 +403,8 @@ function renderExt(c,n,L){
       if(r2<1){var w2=1-r2;w2*=w2;ux-=(ox-e2x)*esx*w2;uy-=(oy-e2y)*esy*w2}
       var cx=(ox-mx)*irxM,cy=(oy-my)*iryM;r2=cx*cx+cy*cy;
       if(r2<1){var w3=1-r2;w3*=w3;ux-=(ox-mx)*msx*w3;uy-=(oy-my)*msy*w3}
+      var dxn=(ox-nx)*irxN,dyn=(oy-ny)*iryN;r2=dxn*dxn+dyn*dyn;
+      if(r2<1){var w4=1-r2;w4*=w4;ux-=(ox-nx)*nsx*w4;uy-=(oy-ny)*nsy*w4}
     }
     var sx=Mc+ux*R-.5,sy=Mc+uy*R-.5;
     if(sx<0)sx=0;else if(sx>mm)sx=mm;if(sy<0)sy=0;else if(sy>mm)sy=mm;
@@ -533,16 +538,12 @@ function overlay(c,n,type){
     lines.forEach(function(l){c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);c.stroke()});
   });
   if(type==='ext'){
-    // tydlig munbredds-markering på den vågräta viklinjen (ca 44 % av rutans bredd, nära mungiporna)
-    var x0=n*0.28,x1=n*0.72,ym=n/2,tk=n*0.026;
+    // ren gul mittlinje längs munnens viklinje (utan ändstreck som lurar till inzoomning)
+    var x0=n*0.30,x1=n*0.70,ym=n/2;
     c.setLineDash([]);
     [[n/75,'rgba(0,0,0,.55)'],[n/150,'#FFE07A']].forEach(function(st){
       c.lineWidth=st[0]; c.strokeStyle=st[1];
-      c.beginPath();
-      c.moveTo(x0,ym);c.lineTo(x1,ym);
-      c.moveTo(x0,ym-tk);c.lineTo(x0,ym+tk);
-      c.moveTo(x1,ym-tk);c.lineTo(x1,ym+tk);
-      c.stroke();
+      c.beginPath(); c.moveTo(x0,ym); c.lineTo(x1,ym); c.stroke();
     });
   }else if(type==='int'){
     // romb-kontur som visar öppningens ytterkant när loppan öppnas
