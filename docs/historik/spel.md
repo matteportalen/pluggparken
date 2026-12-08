@@ -537,3 +537,10 @@ Slutförde Etapp 3 i `spel/sagoriket/index.html`:
 - **Gamla världar uppgraderade:** **🚀 Stjärnkanoner** (Flipper-bonusrum), **🌈 Super-studsmattor** (Stjärndimensionen) och **🕳️ Hemliga skattkällare** (`startaKallare`) utspridda i Sagoskogen, Ökenriket, Isriket, Havsriket och Molnriket.
 - Fixade även `if(p.spar && performance.now()-p.spar < 500)` i `huvud()` så första svaret aldrig råkar ignoreras inom 0,5 s efter sidladdning.
 - Robot-testat alla 8 Nyårsbanor (med verifierade zonbyten `gata → himmel → kallare`) + Raketkungen + gamla världarnas nya kanoner/studsmattor/källarluckor + granskade 4 skärmbilder (0 fel).
+
+### Sagoriket — världskartan borttagen, tillbaka till alla världar under varandra + hopprad (8 dec 2026)
+- Läraren tyckte att världskartan med filter-klick blev mer förvirrande än att se alla världar under varandra direkt.
+- Tog bort `#karta` och `.varld-wrap.dold` i `spel/sagoriket/index.html`, så alla 11 världar alltid ligger öppna under varandra.
+- Lade till en kompakt hopprad (`#hopprad`, `.hopp-btn`) överst under `🌍 Alla världar` som scrollar mjukt (`scrollIntoView`, respekterar `prefers-reduced-motion`) till `#v-<id>` (`scroll-margin-top: 12px`).
+- Allt annat (4 krafter, bonuskista, mattefördjupning, 3 märken per bana, Nyårsriket) lämnades orört.
+- Testat i Playwright (1280×800 och 390×844): alla 11 världar synliga direkt, alla 11 hoppknappar scrollar rätt, 0 konsolfel, skärmbilder granskade.

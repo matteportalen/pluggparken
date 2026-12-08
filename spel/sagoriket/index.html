@@ -60,17 +60,11 @@ h2{font-size:1.25rem;margin:18px 0 8px}
 .bana .mrk .av{opacity:.22;filter:grayscale(1)}
 .bana.nasta{background:var(--lc-E3F6E9,#E3F6E9);box-shadow:0 0 0 3px var(--good),0 3px 0 var(--good-dark)}
 .bana:disabled{opacity:.45;cursor:default}
-/* Världskarta & valbara krafter */
-.karta{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:14px}
-@media(max-width:680px){.karta{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.k-nod{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:18px;background:var(--card,#fff);box-shadow:0 4px 0 var(--line);text-align:center;border:2px solid transparent;transition:transform .08s,border-color .12s}
-.k-nod:active{transform:translateY(2px)}
-.k-nod.vald{border-color:#7B61FF;background:var(--lc-EFE8FF,#EFE8FF);box-shadow:0 4px 0 #C9B8F5}
-.k-nod .ik{font-size:1.75rem;line-height:1.1}
-.k-nod b{font-size:.88rem;line-height:1.1}
-.k-nod small{font-size:.72rem;color:var(--gold);letter-spacing:1px}
-.k-nod .nr{position:absolute;top:5px;left:7px;font-size:.68rem;font-weight:800;opacity:.55}
-.varld-wrap.dold{display:none}
+/* Hopprad & valbara krafter */
+.hopprad{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.hopp-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;min-height:40px;border-radius:999px;background:var(--card,#fff);box-shadow:0 3px 0 var(--line);font-weight:800;font-size:.9rem;transition:transform .08s}
+.hopp-btn:active{transform:translateY(2px)}
+.varld-wrap{scroll-margin-top:12px}
 .krafter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
 @media(max-width:680px){.krafter{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kr-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 8px;border-radius:16px;background:var(--card,#fff);box-shadow:0 3px 0 var(--line);border:2px solid transparent;text-align:center}
@@ -115,8 +109,8 @@ h2{font-size:1.25rem;margin:18px 0 8px}
   <div class="tabs" id="tabs" hidden></div>
   <h2>🪄 Välj din kraft</h2>
   <div class="krafter" id="krafter"></div>
-  <h2>🗺️ Världskarta (11 världar &amp; 11 bossar)</h2>
-  <div class="karta" id="karta"></div>
+  <h2>🌍 Alla världar</h2>
+  <nav class="hopprad" id="hopprad" aria-label="Hoppa till en värld"></nav>
   <div id="varldar"></div>
   <p class="info"><b>Världens stjärnor:</b> klara alla banor och bossen = ⭐, alla med minst ⭐⭐ = ⭐⭐, alla med ⭐⭐⭐ = ⭐⭐⭐.</p>
   <p class="info">Dator: ← → springer, ↑ hoppar (två gånger = dubbelhopp), mellanslag förtrollar fiender med trollstaven (eller hoppa på dem). Surfplatta och mobil: knapparna på skärmen. Hoppa med huvudet i rätt svar för att öppna porten! I Havsriket simmar du: håll ↑ (eller ⤒) för att simma uppåt.</p>
@@ -2050,15 +2044,12 @@ function meny(){laddaDjur();
   const kl=klaradeBanor();
   $("krafter").innerHTML=KRAFTER.map(k=>{const ok=kl>=k.krav;
     return`<button class="kr-btn" data-kr="${k.id}" aria-pressed="${data.utr===k.id}" ${ok?"":"disabled"}><span class="ik">${ok?k.ikon:"🔒"}</span><b>${k.namn}</b><small>${ok?k.txt:`Klara ${k.krav} banor (${kl}/${k.krav})`}</small></button>`;}).join("");
-  // Världskarta (10 världar): klicka på en värld för att se dess banor direkt under kartan
-  if(!VARLDAR.some(v=>v.id===data.vald))data.vald="skog";
-  $("karta").innerHTML=VARLDAR.map((V,vi)=>{const vs=Math.min(...BANOR[V.id].map((_,i)=>data.betyg[`${V.id}-${i+1}`]||0),data.betyg[`${V.id}-boss`]||0);
-    return`<button class="k-nod${data.vald===V.id?" vald":""}" data-karta="${V.id}" aria-pressed="${data.vald===V.id}"><span class="nr">${vi+1}</span><span class="ik">${V.ikon}</span><b>${V.namn}</b><small>${"⭐".repeat(vs)}${"☆".repeat(3-vs)}</small></button>`;}).join("");
+  // Hopprad överst som scrollar mjukt ner till vald värld (alla världar ligger alltid öppet under varandra)
+  $("hopprad").innerHTML=VARLDAR.map(V=>`<button type="button" class="hopp-btn" data-hopp="${V.id}"><span>${V.ikon}</span><span>${V.namn}</span></button>`).join("");
   let nastaFunnen=false;
   $("varldar").innerHTML=VARLDAR.map(V=>{
     const vs=Math.min(...BANOR[V.id].map((_,i)=>data.betyg[`${V.id}-${i+1}`]||0),data.betyg[`${V.id}-boss`]||0);
-    const dold=data.vald!==V.id?" dold":"";
-    return`<div class="varld-wrap${dold}" data-vw="${V.id}"><h2>${V.ikon} ${V.namn}</h2><div class="varld"><h3><span>${BANOR[V.id].length} banor och en boss (${BOSSAR[V.id].namn})</span><span style="color:var(--gold);font-size:1.15rem" title="Världens stjärnor">${"⭐".repeat(vs)}${"☆".repeat(3-vs)}</span></h3><div class="banor">${BANOR[V.id].map((_,i)=>{const id=`${V.id}-${i+1}`,s=data.betyg[id]||0,ok=upplast(V.id,i);
+    return`<div class="varld-wrap" id="v-${V.id}" data-vw="${V.id}"><h2>${V.ikon} ${V.namn}</h2><div class="varld"><h3><span>${BANOR[V.id].length} banor och en boss (${BOSSAR[V.id].namn})</span><span style="color:var(--gold);font-size:1.15rem" title="Världens stjärnor">${"⭐".repeat(vs)}${"☆".repeat(3-vs)}</span></h3><div class="banor">${BANOR[V.id].map((_,i)=>{const id=`${V.id}-${i+1}`,s=data.betyg[id]||0,ok=upplast(V.id,i);
       const gm=data.marken[id]||{};const m1=s>=1||gm.klar,m2=s>=3||gm.stj,m3=!!gm.ratt;
       const nasta=ok&&!s&&!nastaFunnen;if(nasta)nastaFunnen=true;
       return`<button class="bana${nasta?" nasta":""}" data-v="${V.id}" data-n="${i}" ${ok?"":"disabled"}>${ok?i+1:"🔒"}<small>${ok?"★".repeat(s)+"☆".repeat(3-s):""}</small>${ok?`<span class="mrk"><span class="${m1?"":"av"}">🏁</span><span class="${m2?"":"av"}">⭐</span><span class="${m3?"":"av"}">🧠</span></span>`:""}</button>`;}).join("")}${(()=>{const id=`${V.id}-boss`,s=data.betyg[id]||0,ok=!!data.betyg[`${V.id}-${BANOR[V.id].length}`];
@@ -2066,7 +2057,7 @@ function meny(){laddaDjur();
 $("cats").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;data.cat=b.dataset.c;data.tables=[];save();meny();};
 $("tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;const t=+b.dataset.t;data.tables=data.tables.includes(t)?data.tables.filter(x=>x!==t):[...data.tables,t];save();meny();};
 $("krafter").onclick=e=>{const b=e.target.closest("[data-kr]");if(!b||b.disabled)return;data.utr=b.dataset.kr;save();meny();};
-$("karta").onclick=e=>{const b=e.target.closest("[data-karta]");if(!b)return;data.vald=b.dataset.karta;save();meny();};
+$("hopprad").onclick=e=>{const b=e.target.closest("[data-hopp]");if(!b)return;const el=$("v-"+b.dataset.hopp);if(el)el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});};
 $("varldar").onclick=e=>{const b=e.target.closest("[data-n]");if(!b||b.disabled)return;start(b.dataset.v,b.dataset.n==="boss"?"boss":+b.dataset.n);};
 
 function show(id){["meny","game","result"].forEach(s=>$(s).hidden=s!==id);window.MPS&&MPS.visa(id==="meny"?"home":id);if(id==="meny"){meny();window.scrollTo(0,0);}}
