@@ -5,13 +5,13 @@
 <script src="../../tema.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sagoriket – Pluggparken</title>
-<meta name="description" content="Sagoriket: ett plattformsspel där du hoppar, förtrollar fiender och löser matteuppgifter för att öppna portarna. Sex världar och sex bossar: under vatten, bland molnen och inne i en vulkan.">
+<meta name="description" content="Sagoriket: ett plattformsspel där du hoppar, förtrollar fiender och löser matteuppgifter för att öppna portarna. Åtta världar och åtta bossar, bland annat Spökriket och Julriket.">
 <link rel="canonical" href="https://pluggparken.se/spel/sagoriket/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pluggparken">
 <meta property="og:locale" content="sv_SE">
 <meta property="og:title" content="Sagoriket – Pluggparken">
-<meta property="og:description" content="Sagoriket: ett plattformsspel där du hoppar, förtrollar fiender och löser matteuppgifter för att öppna portarna. Sex världar och sex bossar: under vatten, bland molnen och inne i en vulkan.">
+<meta property="og:description" content="Sagoriket: ett plattformsspel där du hoppar, förtrollar fiender och löser matteuppgifter för att öppna portarna. Åtta världar och åtta bossar, bland annat Spökriket och Julriket.">
 <meta property="og:url" content="https://pluggparken.se/spel/sagoriket/">
 <meta property="og:image" content="https://pluggparken.se/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -159,7 +159,11 @@ const VARLDAR=[
   // Molnriket (lärarens val nov 2026): ingen mark, man hoppar mellan moln; moln som löses upp, vindbyar, studsmoln, blixtar och regnbågsbroar som tänds av rätt svar
   {id:"moln",namn:"Molnriket",ikon:"☁️",mark:"snow",moln:true,bg:[],himmel:"#58A9EC",gaende:["ladybug","snail","mouse"],flyg:"fly",dekor:[],fart:1.15},
   // Vulkanriket (lärarens val nov 2026): banor på höjden. Man klättrar uppåt inne i berget, lavan stiger underifrån och rätt svar öppnar en lucka i taket
-  {id:"vulkan",namn:"Vulkanriket",ikon:"🌋",mark:"sand",vulkan:true,hog:true,bg:[],himmel:"#2A1826",gaende:["slime_fire"],flyg:"fly",dekor:["rock","rock"],fart:1.2}];
+  {id:"vulkan",namn:"Vulkanriket",ikon:"🌋",mark:"sand",vulkan:true,hog:true,bg:[],himmel:"#2A1826",gaende:["slime_fire"],flyg:"fly",dekor:["rock","rock"],fart:1.2},
+  // Spökriket (dec 2026, Halloween-tema): skymning med pumpalyktor, blinkande spökblock, spindelnät som bromsar, blyga spöken och studspumpor
+  {id:"spok",namn:"Spökriket",ikon:"🎃",mark:"grass",spok:true,bg:[],himmel:"#1D1536",gaende:["slime_normal","mouse","snail"],flyg:"fly",dekor:["lykta","sten","lykta","buske"],fart:1.15},
+  // Julriket (dec 2026, Jul-tema): vinterkväll med norrsken och snöflingor, paketstuds, polkagris-boost, fallande snöbollar, vintervind och flygande slädar
+  {id:"jul",namn:"Julriket",ikon:"🎄",mark:"snow",jul:true,bg:[],himmel:"#102244",gaende:["slime_block","mouse","snail"],flyg:"bee",dekor:["gran","paket","gran","gubbe"],fart:1.15}];
 /* Bitar: marken som höjd per kolumn (0 = grop), sedan saker: o mynt, * plats för stjärna, e fiende som går, f fiende som flyger,
    ^ spikar, p plattform (kol,rad,längd), k kloss, d dekor. Raderna räknas uppifrån (0–11), marken med höjd 3 har ytan på rad 9. */
 const BITAR={
@@ -221,6 +225,31 @@ const BITAR={
   mhog:["3333333333",["p2,6,2","p5,4,2","*6,1","o2,5","o5,3"]],
   mport:["33333333300000000003333",["Z"]],
   aska:["",[]],                                                                                  // tagg: åskväder, blixtar slår ner (ett gult streck varnar först)
+  // Spökriket: P blinkande spökblock (kol,rad,bredd,fas), N spindelnät (kol,rad,bredd,höjd), y blygt spöke (kol,rad)
+  sstart:["33333333",["d1","d5"]],
+  smynt:["3333333333",["o3,7","o4,6","o5,6","o6,7","*5,5","d8"]],
+  sblock:["33300000000333",["P4,8,2,0","P7,7,2,1.2","o4,6","o7,5","*7,3","d1","d12"]],
+  sblock2:["3330000000000333",["P4,8,2,0","P7,6,2,1","P10,8,2,2","o4,6","o7,4","o10,6","*7,2","d1"]],
+  snat:["33333333333333",["N4,7,4,2","p3,5,6","o4,4","o6,4","o8,4","*6,3","e11","d1"]],         // övre plattformsväg över spindelnätet!
+  snat2:["3333333333333333",["N3,7,3,2","N9,7,3,2","p2,5,4","p8,5,4","o4,4","o10,4","*7,3","e6","d14"]],
+  spokf:["333333333333",["y7,6","o3,7","o7,5","o10,7","*7,3","d1","d11"]],
+  spokf2:["33333333333333",["y5,6","y10,5","p4,6,3","o5,5","o9,4","*10,3","d1","d12"]],
+  spumpa:["333333333333",["S3","p5,4,4","o5,3","o7,3","*7,2","e10","d1"]],
+  spumpa2:["33330000003333",["S3","p6,5,3","o5,3","o7,4","*7,2","y11,6","d12"]],
+  sflytt:["3330000003333",["M3,8,2,4","N10,7,2,2","o5,6","o6,6","*6,3","d1"]],
+  spetage:["3333333333333333",["p2,6,3","p6,4,4","p11,6,3","N5,7,5,2","o3,5","o7,3","o12,5","*8,2","y13,5","d0","d15"]],
+  // Julriket: I polkagris-boost (kol,bredd), K fallande snöboll (kol,rad)
+  jstart:["33333333",["d1","d5"]],
+  jmynt:["3333333333",["o3,7","o4,6","o5,6","o6,7","*5,5","d8"]],
+  jpaket:["333333333333",["S3","p5,4,4","o5,3","o7,3","*7,2","e10","d1"]],
+  jpaket2:["33330000003333",["S3","p6,5,3","o5,3","o7,4","*7,2","e11","d12"]],
+  jboost:["33333300003333",["I1,5","o4,7","o7,5","o8,5","*8,3","d12"]],
+  jboost2:["3333330000033333",["I1,5","o4,7","o7,5","o9,5","*8,3","e13","d14"]],
+  jsno:["33333333333333",["K5,1","K9,1","o4,7","o7,6","o10,7","*7,4","d1","d12"]],
+  jsno2:["3333333333333333",["K4,1","K8,1","K12,1","p5,5,5","o6,4","o8,4","*8,3","e14","d1"]],
+  jetage:["3333333333333333",["p2,6,3","p6,4,4","p11,6,3","o3,5","o7,3","o12,5","*8,2","e5","e12","d0","d15"]],
+  jvind:["3333000000003333",["w3,0,10,10,185","p7,7,2","o5,5","o8,4","o10,5","*8,3","d1","d14"]],
+  jslade:["3330000003333",["M3,8,2,4","o5,6","o6,6","*6,3","K11,1","d1"]],
   port:["333333333333",["Q"]],
   mal:["33333333",["X5","d1","d7"]]};
 const BANOR={
@@ -275,7 +304,25 @@ const BANOR={
         ["lava","vstart","vstuds","vport","vzig","vstuds","vport","vstuds","vsmal","vport","vmal"],
         ["lava","vstart","vflytt","vport","vfiende","vflytt","vport","vfiende","vzag","vport","vmal"],
         ["lava","vstart","vspik","vsten","vport","vsjunk","vspik","vport","vflytt","vsten","vport","vmal"],
-        ["lava","vstart","vsmal","vsten","vport","vstuds","vsjunk","vport","vflytt","vfiende","vport","vspik","vstuds","vport","vmal"]]};
+        ["lava","vstart","vsmal","vsten","vport","vstuds","vsjunk","vport","vflytt","vfiende","vport","vspik","vstuds","vport","vmal"]],
+  // Spökriket (Halloween): en ny sak per bana (lyktor, blinkande spökblock, spindelnät + övre väg, blyga spöken, studspumpor, rörliga plankor, mörk spöknatt, allt tillsammans)
+  spok:[["sstart","smynt","grop","port","smynt","fiende","port","smynt","mal"],
+        ["sstart","smynt","sblock","port","sblock","fiende","port","sblock2","port","mal"],
+        ["sstart","smynt","snat","port","snat2","port","sblock","snat","port","mal"],
+        ["sstart","smynt","spokf","port","snat","spokf","port","spokf2","port","mal"],
+        ["sstart","smynt","spumpa","port","spokf","spumpa2","port","spetage","port","mal"],
+        ["sstart","smynt","sflytt","port","spetage","snat","port","sflytt","spokf2","port","mal"],
+        ["mork","sstart","smynt","sblock","port","spokf","snat","port","spumpa","spokf2","port","mal"],
+        ["sstart","sblock","spokf","port","snat2","spumpa2","port","sflytt","spetage","port","sblock2","spokf2","port","mal"]],
+  // Julriket (Jul): en ny sak per bana (paketstuds, polkagris-boost, fallande snöbollar, övre/nedre väg, vintervind, flygande slädar, norrsken med boost+snö, julaftonsfinal)
+  jul: [["jstart","jmynt","jpaket","port","jmynt","fiende","port","jpaket","mal"],
+        ["jstart","jmynt","jboost","port","jpaket","jboost","port","jboost2","port","mal"],
+        ["jstart","jmynt","jsno","port","jboost","jsno","port","jsno2","port","mal"],
+        ["jstart","jmynt","jetage","port","jpaket2","jsno","port","jetage","port","mal"],
+        ["jstart","jmynt","jvind","port","jboost","jvind","port","jpaket","jsno","port","mal"],
+        ["jstart","jmynt","jslade","port","jetage","jslade","port","jvind","jsno2","port","mal"],
+        ["jstart","jboost2","jsno","port","jpaket2","jslade","port","jvind","jboost2","port","mal"],
+        ["jstart","jboost","jsno2","port","jvind","jpaket2","port","jslade","jetage","port","jboost2","jsno2","port","mal"]]};
 const T=64;let ROWS=12; // ROWS sätts om för Vulkanrikets höga banor (start)
 /* Vulkanrikets våningar: 12 rutor breda, raderna uppifrån och ner. # berg, = fast häll, - häll man kan hoppa upp igenom, s häll som sjunker,
    m/n häll som åker åt höger/vänster, o mynt, * stjärnplats, e fiende som går, f fiende som flyger, ^ spikar, S studsfjäder, F sten som faller,
@@ -299,7 +346,9 @@ const VANING={
 const BOSSAR={skog:{namn:"Slemkungen",typ:"slime_normal",hp:5,krafter:[]},oken:{namn:"Eldslemmet",typ:"slime_fire",hp:6,krafter:["slag"]},is:{namn:"Isjätten",typ:"slime_block",hp:7,krafter:["tapp","slag"]},
   hav:{namn:"Bläckfisken",typ:"blackfisk",hp:7,krafter:["black","tentakel"]},
   moln:{namn:"Åskmolnet",typ:"askmoln",hp:7,krafter:["blixt","vind"]},
-  vulkan:{namn:"Draken",typ:"drake",hp:8,krafter:["slag","eld","sten"]}}; // slår i marken (eldvåg), sprutar eld längs golvet och, när den är svag, får glödande stenar att falla // simmar fram och tillbaka, sprutar bläck och sticker upp tentakler ur sanden
+  vulkan:{namn:"Draken",typ:"drake",hp:8,krafter:["slag","eld","sten"]},
+  spok:{namn:"Pumpakungen",typ:"pumpakung",hp:7,krafter:["pumpa","morker"]},
+  jul:{namn:"Frostgubben",typ:"frostgubbe",hp:8,krafter:["snoboll","tapp","vind"]}}; // slår i marken (eldvåg), sprutar eld längs golvet och, när den är svag, får glödande stenar att falla
 const pek=MPPlatt.pek;
 
 /* ---------- Bilder ---------- */
@@ -325,11 +374,11 @@ function laddaDjur(){const d=MPPlatt.djur();djurBild=d.bild;$("bDjur").innerHTML
 /* ---------- Bygga en bana ---------- */
 let LV=null;
 function bygg(vid,nr){const V=VARLDAR.find(v=>v.id===vid),lista=BANOR[vid][nr];
-  let grid=[],obj={mynt:[],stjPlats:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,fjadrar:[],plankor:[],groparX:[],vaggX:[],frukter:[],nycklar:[],jagare:null,mork:false,radda:false,minor:[],strommar:[],vindar:[],blixtar:[],aska:false},x0=0;
+  let grid=[],obj={mynt:[],stjPlats:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,fjadrar:[],plankor:[],groparX:[],vaggX:[],frukter:[],nycklar:[],jagare:null,mork:false,radda:false,minor:[],strommar:[],vindar:[],blixtar:[],aska:false,nat:[],boost:[],snobollar:[],pumpor:[]},x0=0;
   const bas=b=>b.replace("+n",""); // "dal+n": bitens stjärnplats blir en nyckel
   const cols=lista.reduce((s,b)=>s+BITAR[bas(b)][0].length,0);
   for(let r=0;r<ROWS;r++)grid.push(Array(cols).fill("."));
-  let seed=nr*97+(vid==="oken"?500:vid==="is"?900:vid==="hav"?1300:vid==="moln"?1700:0);const slump=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
+  let seed=nr*97+(vid==="oken"?500:vid==="is"?900:vid==="hav"?1300:vid==="moln"?1700:vid==="spok"?2500:vid==="jul"?2900:0);const slump=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
   lista.forEach(b=>{const nb=b.endsWith("+n"),[h,items]=BITAR[bas(b)],w=h.length;
     if(b==="jaktsten")obj.jagare={typ:"sten"};if(b==="jaktflod")obj.jagare={typ:"flod"};if(b==="mork")obj.mork=true;if(b==="aska")obj.aska=true;if(b==="mholm")obj.groparX.push((x0+4)*T);if(b==="raddabur")obj.radda=true;
     if(b==="grop"||b==="gropar"||b==="isgrop")obj.groparX.push((x0+3)*T);if(b==="vagg")obj.vaggX.push((x0+4)*T);
@@ -354,6 +403,11 @@ function bygg(vid,nr){const V=VARLDAR.find(v=>v.id===vid),lista=BANOR[vid][nr];
       if(t==="d")obj.dekor.push({x:x0+c,y:yta(c)-1,typ:V.dekor[Math.floor(slump()*V.dekor.length)]});
       if(t==="X")obj.mal={x:x0+c,y:yta(c)-2};
       if(t==="C")obj.plankor.push({x0:(x0+c)*T,x:(x0+c)*T,y:n[1]*T,y0:n[1]*T,w:n[2]*T,amp:0,fas:0,dx:0,los:true,t:0,borta:0});
+      if(t==="P")obj.plankor.push({x0:(x0+c)*T,x:(x0+c)*T,y:n[1]*T,y0:n[1]*T,w:n[2]*T,amp:0,fas:n[3]||0,dx:0,spok:true,synlig:true});
+      if(t==="N")obj.nat.push({x:(x0+c)*T,y:n[1]*T,w:n[2]*T,h:n[3]*T});
+      if(t==="y")obj.fiender.push({typ:"spokf",spokF:true,flyg:true,bx:(x0+c)*T+T/2,by:n[1]*T+T/2,x:(x0+c)*T+T/2,y:n[1]*T+T/2,fas:slump()*6,blyg:false});
+      if(t==="I")obj.boost.push({x:(x0+c)*T,y:yta(c)*T,w:n[1]*T});
+      if(t==="K")obj.snobollar.push({x:(x0+c)*T+T/2,y0:n[1]*T,y:n[1]*T,vy:0,lage:0,t:0});
       if(t==="w")obj.vindar.push({x:(x0+c)*T,y:n[1]*T,w:n[2]*T,h:n[3]*T,vx:n[4],fas:slump()*3});
       if(t==="Z"){// Molnrikets svarsport: ingen mur, rätt svar tänder en regnbågsbro över avgrunden (kolumn 9–18)
         const p={x:x0+7,bro:true,pre:(x0+1)*T+T/2,broX:x0+9,broN:10,broT:0,block:[2,4,6].map(k=>({x:x0+k,y:6,bump:0,fel:0})),skylt:x0+4,open:false,q:gen(),visa:0,fel:0,forsta:true};
@@ -402,8 +456,8 @@ function byggBoss(vid){const V=VARLDAR.find(v=>v.id===vid),B=BOSSAR[vid],cols=22
   for(let r=0;r<=8;r++){grid[r][0]="W";grid[r][cols-1]="W";}
   const p={x:-99,boss:true,block:[7,10,13].map(k=>({x:k,y:6,bump:0,fel:0})),skylt:9.5,open:false,q:gen(),visa:0,forsta:true};
   p.block.forEach((bl,j)=>{grid[6][bl.x]="A";bl.v=p.q.opts[j];});
-  return{V,vid,nr:8,boss:{namn:B.namn,typ:B.typ,hp:B.hp,max:B.hp,x:16*T,y:V.moln?3.3*T:9*T,vx:-110*V.fart,vy:0,hoppT:3,arg:0,hit:0,trollad:0,krafter:B.krafter,slagT:4.5,tappT:3.5,slag:null,octo:!!V.vatten,moln:!!V.moln,blixtT:3,vindT:5,blackT:3.2,tentT:5,black:null,fas:0},vagor:[],tappar:[],grid,cols,w:cols*T,h:ROWS*T,
-    mynt:[],stjarnor:[],fiender:[],dekor:[{x:2,y:8,typ:V.dekor[0]},{x:5,y:8,typ:V.dekor[1]}].concat(V.vatten?[{x:15,y:8,typ:V.dekor[2]},{x:17,y:8,typ:V.dekor[4]}]:[]),spikar:[],portar:[p],mal:{x:19,y:7,last:true},fjadrar:[],plankor:[],minor:[],strommar:[],blackbollar:[],tentakler:[],vindar:[],blixtar:[]};}
+  return{V,vid,nr:8,boss:{namn:B.namn,typ:B.typ,hp:B.hp,max:B.hp,x:16*T,y:V.moln?3.3*T:9*T,vx:-110*V.fart,vy:0,hoppT:3,arg:0,hit:0,trollad:0,krafter:B.krafter,slagT:4.5,tappT:3.5,slag:null,octo:!!V.vatten,moln:!!V.moln,blixtT:3,vindT:5,blackT:3.2,tentT:5,black:null,pumpT:3.2,morkT:5.5,morkKvar:0,fas:0},vagor:[],tappar:[],pumpor:[],grid,cols,w:cols*T,h:ROWS*T,
+    mynt:[],stjarnor:[],fiender:[],dekor:[{x:2,y:8,typ:V.dekor[0]},{x:5,y:8,typ:V.dekor[1]}].concat(V.vatten?[{x:15,y:8,typ:V.dekor[2]},{x:17,y:8,typ:V.dekor[4]}]:[]),spikar:[],portar:[p],mal:{x:19,y:7,last:true},fjadrar:[],plankor:[],minor:[],strommar:[],blackbollar:[],tentakler:[],vindar:[],blixtar:[],nat:[],boost:[],snobollar:[]};}
 const fast=(c,r,lv=LV)=>{if(c<0)return true;if(c>=lv.cols||r<0)return false;if(r>=ROWS)return false;const t=lv.grid[r][c];
   if(t==="D"){const p=lv.portar.find(p=>p.x===c);return !(p&&p.open);}
   if(t==="L"){const p=lv.portar.find(p=>p.torn&&p.ly===r);return !(p&&p.open);}
@@ -455,7 +509,7 @@ function huvud(c,r){const t=LV.grid[r]&&LV.grid[r][c];if(t!=="A")return;
     setTimeout(()=>{if(p.open)return;p.q=gen();p.block.forEach((b,j)=>{b.v=p.q.opts[j];b.fel=0;});},2200);}}
 /* ---------- Bossarnas krafter ---------- */
 const slagKan=B=>B.krafter.includes("slag")&&(B.typ!=="slime_block"||B.hp<=Math.ceil(B.max/2));
-function bossAttack(B){if(B.trollad)return;if(B.moln){B.blixtT=Math.min(B.blixtT,.3);return;}if(B.octo){B.blackT=Math.min(B.blackT,.3);return;}if(B.krafter.includes("tapp"))B.tappT=Math.min(B.tappT,.3);if(slagKan(B)&&!B.slag)B.slagT=Math.min(B.slagT,.3);} // fel svar gör bossen arg: en attack kommer direkt
+function bossAttack(B){if(B.trollad)return;if(B.moln){B.blixtT=Math.min(B.blixtT,.3);return;}if(B.octo){B.blackT=Math.min(B.blackT,.3);return;}if(B.krafter.includes("pumpa")||B.krafter.includes("snoboll"))B.pumpT=Math.min(B.pumpT,.3);if(B.krafter.includes("tapp"))B.tappT=Math.min(B.tappT,.3);if(slagKan(B)&&!B.slag)B.slagT=Math.min(B.slagT,.3);} // fel svar gör bossen arg: en attack kommer direkt
 function bossKrafter(B,dt,svag){const frost=B.typ==="slime_block",fl=LV.cols*T;
   // markslag: varnar (lyser rött och darrar), hoppar högt och slår i marken så att en våg glider åt båda hållen
   if(slagKan(B)){
@@ -489,7 +543,29 @@ function bossKrafter(B,dt,svag){const frost=B.typ==="slime_block",fl=LV.cols*T;
   LV.vagor.forEach(v=>{v.x+=v.vx*dt;const w=v.frost?3.0*T:.9*T;
     if(Math.abs(P.x-v.x)<w/2+P.b/2-8&&P.y>9*T-.45*T)skadad();
     if(Math.random()<.5)PAR.push({x:v.x+(Math.random()-.5)*w,y:9*T-10,vx:0,vy:-90,t:0,liv:.4,f:v.frost?"#DFF4FF":"#FFB347"});});
-  LV.vagor=LV.vagor.filter(v=>v.x>1.1*T&&v.x<fl-1.1*T);}
+  LV.vagor=LV.vagor.filter(v=>v.x>1.1*T&&v.x<fl-1.1*T);
+  // Pumpakungen (studsande minipumpor + släcker ljuset när svag) & Frostgubben (rullande snöbollar + snöstormsvind när svag)
+  if(B.krafter.includes("pumpa")||B.krafter.includes("snoboll")){
+    const arSno=B.krafter.includes("snoboll");
+    B.pumpT-=dt;if(B.pumpT<=0){B.pumpT=Math.max(2.3,4.3-svag*1.9);
+      const dir=P.x<B.x?-1:1,vx=dir*(arSno?290:250)*(1+svag*.3);
+      LV.pumpor.push({x:B.x+dir*.8*T,y:9*T-(arSno?26:46),vx,vy:arSno?0:-460,sno:arSno,rot:0});
+      L().hop&&L().hop();
+      if(!B.tipPump){B.tipPump=1;tips(arSno?"Frostgubben rullar snöbollar! Hoppa över dem.":"Pumpakungen kastar studsande pumpor! Hoppa över eller smyg under.",3000);}}
+    LV.pumpor.forEach(q=>{q.rot+=q.vx*dt*.015;q.x+=q.vx*dt;
+      if(!q.sno){q.vy+=1200*dt;q.y+=q.vy*dt;if(q.y>9*T-24){q.y=9*T-24;q.vy=-560;gnistor(q.x,9*T,"#FF9A3C",6);}}
+      else if(Math.random()<.4)PAR.push({x:q.x,y:9*T-6,vx:-q.vx*.2,vy:-50,t:0,liv:.35,f:"#EAF6FF"});
+      if(Math.hypot(P.x-q.x,(P.y-P.hh/2)-q.y)<22+P.b/2-4)skadad();});
+    LV.pumpor=LV.pumpor.filter(q=>q.x>1.1*T&&q.x<fl-1.1*T);}
+  if(B.krafter.includes("morker")&&svag>=.45){
+    if(B.morkKvar>0)B.morkKvar=Math.max(0,B.morkKvar-dt);
+    else{B.morkT-=dt;if(B.morkT<=0){B.morkKvar=3.2;B.morkT=Math.max(6.5,9.5-svag*2.5);
+      if(!B.tipMork){B.tipMork=1;tips("Pumpakungen släckte ljuset! Håll ögonen på svarsblocken.",2800);}}}}
+  if(B.krafter.includes("vind")&&svag>=.45){
+    B.vindT-=dt;if(B.vindT<=0){B.vindT=Math.max(5.5,8-svag*2.5);const hall=P.x>11*T?1:-1;
+      LV.vindar.push({x:T,y:0,w:20*T,h:9*T,vx:hall*195,fas:0,boss:true,kvar:2.4});
+      if(!B.tipVind){B.tipVind=1;tips("Frostgubben blåser snöstorm! Spring mot vinden.",2600);}}
+    vindSteg(dt);}}
 /* ---------- Bläckfisken (Havsrikets boss) ----------
    Simmar fram och tillbaka nära botten (simma över den), sprutar tre bläckbollar mot djuret (lyser lila och visar ! först)
    och sticker upp tentakler ur sanden där djuret är (bubblor och en skugga varnar en sekund före). Besegras med rätta svar. */
@@ -539,7 +615,7 @@ function bossSteg(dt){const B=LV.boss;B.hit=Math.max(0,B.hit-dt);B.arg=Math.max(
   BL.forEach(b=>{b.t+=dt*1.6;const e=Math.min(1,b.t);b.x=b.sx+(B.x-b.sx)*e;b.y=b.sy+((B.y-(B.octo?1.45:1)*T)-b.sy)*e-Math.sin(e*Math.PI)*90;
     if(Math.random()<.7)PAR.push({x:b.x,y:b.y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,t:0,liv:.35,f:"#FFE680"});
     if(e>=1&&!b.klar){b.klar=1;if(B.trollad)return;B.hp--;B.hit=.7;gnistor(B.x,B.y-T,"#FFE680",24);L().magic&&L().magic();
-      if(B.hp<=0){B.trollad=.01;LV.mal.last=false;P.poang+=200;gnistor(B.x,B.y-T,"#FF7EB6",40);LV.vagor=[];LV.tappar=[];LV.blackbollar=[];LV.tentakler=[];LV.blixtar=[];LV.vindar=[];L().fanfare&&L().fanfare();tips(`Du förtrollade ${B.namn}! Gå ut genom dörren.`,4000);}
+      if(B.hp<=0){B.trollad=.01;LV.mal.last=false;P.poang+=200;gnistor(B.x,B.y-T,"#FF7EB6",40);LV.vagor=[];LV.tappar=[];LV.pumpor=[];B.morkKvar=0;LV.blackbollar=[];LV.tentakler=[];LV.blixtar=[];LV.vindar=[];L().fanfare&&L().fanfare();tips(`Du förtrollade ${B.namn}! Gå ut genom dörren.`,4000);}
       else tips(`Träff! ${B.namn} har ${B.hp} liv kvar.`,1400);}});
   BL=BL.filter(b=>!b.klar);
   if(B.trollad){B.trollad+=dt;return;}
@@ -613,10 +689,27 @@ function forhaxa(f){f.trollad=1;gnistor(f.x,f.y-24,"#FFD84D",18);P.poang+=20;L()
 function uppdatera(dt){if(!igang)return;const tnu=performance.now()/1000;
   // trollstaven
   P.cool=Math.max(0,P.cool-dt);if(((IN.m&&!IN.mFor)||IN.mT)&&P.cool<=0){IN.mT=false;E.push({x:P.x+P.riktning*30,y:P.y-40,vx:P.riktning*620,t:0});P.cool=.35;L().magic&&L().magic();}IN.mFor=IN.m;
-  // rörliga plankor (fram och tillbaka över gropen)
-  LV.plankor.forEach(m=>{m.fas+=dt*.9;const nx=m.x0+(1-Math.cos(m.fas))/2*m.amp;m.dx=nx-m.x;m.x=nx;});
+  // rörliga plankor (fram och tillbaka över gropen) & blinkande spökblock
+  LV.plankor.forEach(m=>{
+    if(m.spok){m.fas+=dt;const cyc=m.fas%4.0;m.synlig=cyc<2.6;m.blink=cyc>=2.0&&cyc<2.6;m.y=m.synlig?m.y0:1e6;m.dx=0;return;}
+    m.fas+=dt*.9;const nx=m.x0+(1-Math.cos(m.fas))/2*m.amp;m.dx=nx-m.x;m.x=nx;});
   // springa, hoppa, plankor och fjädrar: gemensam fysik (plattform.js); huvud() när huvudet slår i ett svarsblock
   const vatten=!!LV.V.vatten,ev=vatten?simSteg(P,IN,dt):MPPlatt.steg(P,IN,dt,{fast:(c,r)=>fast(c,r),huvud,fjadrar:LV.fjadrar,plankor:LV.plankor,hoppMult:P.kraft==="stovlar"?1.28:1,flyg:P.kraft==="vingar"});
+  // Spökriket: spindelnät bromsar farten mjukt; Julriket: polkagris-räls ger fart-boost!
+  if(LV.nat&&LV.nat.some(z=>P.x+P.b/2>z.x&&P.x-P.b/2<z.x+z.w&&P.y>z.y&&P.y-P.hh<z.y+z.h)){P.vx*=.55;}
+  if(LV.boost&&P.mark&&LV.boost.some(b=>P.x>b.x&&P.x<b.x+b.w&&Math.abs(P.y-b.y)<14)){
+    P.vx=Math.min(540,Math.max(P.vx+420*dt,430));
+    if(Math.random()<.45)PAR.push({x:P.x-14,y:P.y-4,vx:-140,vy:-40-Math.random()*50,t:0,liv:.35,f:Math.random()<.5?"#FF4D6D":"#FFFFFF"});}
+  // Julriket: fallande snöbollar (skakar 0,65 s när man närmar sig, faller sedan ner)
+  (LV.snobollar||[]).forEach(k=>{
+    if(k.lage===0){if(Math.abs(P.x-k.x)<2.2*T&&P.y>k.y0){k.lage=1;k.t=0;}}
+    else if(k.lage===1){k.t+=dt;if(k.t>=.65){k.lage=2;k.vy=0;}}
+    else if(k.lage===2){k.vy=Math.min(780,k.vy+1600*dt);k.y+=k.vy*dt;
+      if(Math.hypot(P.x-k.x,(P.y-P.hh/2)-(k.y+24))<24+P.b/2-6)skadad();
+      const c=Math.floor(k.x/T),r=Math.floor((k.y+44)/T);
+      if(k.y>k.y0+T&&(fast(c,r)||k.y>LV.h)){k.lage=3;k.t=0;gnistor(k.x,k.y+20,"#EAF6FF",14);}}
+    else{k.t+=dt;if(k.t>=3.0){k.lage=0;k.y=k.y0;}}});
+  if(LV.V.jul&&!LV.boss&&LV.vindar.length)vindSteg(dt);
   ev.forEach(e=>{if(e==="sim"){bubblor(P.x-P.riktning*18,P.y-46,3);return;}L().hop&&L().hop();if(e!=="hopp")gnistor(P.x,P.y,"#fff",e==="fjader"?10:8);});
   if(vatten&&Math.random()<dt*1.4)bubblor(P.x+P.riktning*16,P.y-56,1,.7);
   LV.fjadrar.forEach(f=>f.ut=Math.max(0,f.ut-dt));
@@ -643,7 +736,17 @@ function uppdatera(dt){if(!igang)return;const tnu=performance.now()/1000;
   visaTips("bi",LV.fiender.some(f=>f.flyg&&!f.trollad&&f.bx>P.x&&f.bx-P.x<420),"Se upp för bin! De flyger i luften. Förtrolla dem med trollstaven eller hoppa över dem.");
   visaTips("spik",(LV.spikar||[]).some(k=>k.x*T>P.x&&k.x*T-P.x<300),"Spikar gör ont! Hoppa över dem.");
   if(LV.V.moln)visaTips("studsmoln",LV.fjadrar.some(f=>f.x*T>P.x&&f.x*T-P.x<300),"Det rosa molnet är ett studsmoln. Hoppa på det, så flyger du högt!");
+  else if(LV.V.spok)visaTips("studspumpa",LV.fjadrar.some(f=>f.x*T>P.x&&f.x*T-P.x<300),"Hoppa på den stora pumpan, så studsar du högt upp!");
+  else if(LV.V.jul)visaTips("studspaket",LV.fjadrar.some(f=>f.x*T>P.x&&f.x*T-P.x<300),"Hoppa på julpaketet, så flyger du högt upp!");
   else visaTips("fjader",LV.fjadrar.some(f=>f.x*T>P.x&&f.x*T-P.x<300),"Hoppa på fjädern, så studsar du högt!");
+  if(LV.V.spok){
+    visaTips("spokblock",LV.plankor.some(m=>m.spok&&m.x0>P.x&&m.x0-P.x<340),"Spökblocken blinkar och försvinner ibland! Hoppa när de lyser stadigt.");
+    visaTips("spindelnat",(LV.nat||[]).some(z=>z.x>P.x&&z.x-P.x<300),"Spindelnätet är klibbigt och bromsar dig. Hoppa över eller ta övre vägen!");
+    visaTips("blygspok",LV.fiender.some(f=>f.spokF&&!f.trollad&&f.x>P.x&&f.x-P.x<380),"Ett blygt spöke! Det står still när du tittar på det, men smyger när du vänder ryggen till.");}
+  if(LV.V.jul){
+    visaTips("polkaboost",(LV.boost||[]).some(b=>b.x>P.x&&b.x-P.x<300),"Polkagris-räls ger extra fart! Spring på den och hoppa långt.");
+    visaTips("fallsnoboll",(LV.snobollar||[]).some(k=>k.x>P.x&&k.x-P.x<320),"Se upp för snöbollarna ovanför! När en snöboll skakar faller den snart ner.");
+    visaTips("julvind",LV.vindar.some(z=>!z.boss&&z.x>P.x-T&&z.x-P.x<260),"Vintervinden bär dig över dalen! Hoppa när snöstrecken blåser.");}
   visaTips("planka",LV.plankor.some(m=>m.x0>P.x&&m.x0-P.x<300),"Plankan åker fram och tillbaka. Hoppa upp när den är nära!");
   if(LV.V.moln){visaTips("losmoln",LV.plankor.some(m=>m.los&&m.x0>P.x&&m.x0-P.x<320),"De lila molnen löses upp när du står på dem. Hoppa vidare direkt!");
     visaTips("medvind",LV.vindar.some(z=>!z.boss&&z.vx>0&&z.x>P.x-T&&z.x-P.x<260),"Här blåser medvind i byar. Hoppa när strecken syns, så bär vinden dig över!");
@@ -681,6 +784,9 @@ function uppdatera(dt){if(!igang)return;const tnu=performance.now()/1000;
   LV.fiender.forEach(f=>{if(f.trollad){f.trollad+=dt;return;}
     if(f.blas){f.fas+=dt;f.x=f.bx+Math.sin(f.fas*.8)*70;f.y=f.by+Math.sin(f.fas*1.6)*12;
       const nara2=Math.hypot(P.x-f.x,P.y-31-f.y)<2.6*T;f.puff=Math.max(0,Math.min(1,f.puff+(nara2?3.5:-1.2)*dt));}
+    else if(f.spokF){f.fas+=dt;const mot=(f.x>P.x&&P.riktning>0)||(f.x<P.x&&P.riktning<0);f.blyg=mot;
+      if(!mot&&Math.abs(P.x-f.x)<7.5*T){const dx=P.x-f.x,dy=(P.y-42)-f.y,d=Math.hypot(dx,dy)||1;f.x+=dx/d*92*dt;f.y+=dy/d*72*dt;}
+      else f.y=f.by+Math.sin(f.fas*2)*8;}
     else if(f.fisk){f.fas+=dt;f.x=f.bx+Math.sin(f.fas*.9)*120;f.y=f.by+Math.sin(f.fas*1.8)*8;}
     else if(f.flyg){f.fas+=dt;f.x=f.bx+Math.sin(f.fas*1.2)*110;f.y=f.by+Math.sin(f.fas*2.4)*14;}
     else{const nx=f.x+f.vx*dt,fram=f.vx>0?nx+22:nx-22,c=Math.floor(fram/T),rad=Math.floor((f.y-10)/T),under=Math.floor((f.y+4)/T);
@@ -733,7 +839,7 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
   ctx.setTransform(1,0,0,1,0,0);
   // himlen tonar till vitt där bakgrundsbilden börjar (bilderna är vita upptill)
   const bh=Math.min(vh*.62,LV.h*.62)*s,bot=(oy+9.6*T)*s,bgTopp=Math.max(1,bot-bh);
-  if(LV.V.vatten)havBakgrund(W,H,s,oy);else if(LV.V.moln)molnBakgrund(W,H,s,oy);else if(LV.V.vulkan)vulkanBakgrund(W,H,s,oy);else{
+  if(LV.V.vatten)havBakgrund(W,H,s,oy);else if(LV.V.moln)molnBakgrund(W,H,s,oy);else if(LV.V.vulkan)vulkanBakgrund(W,H,s,oy);else if(LV.V.spok)spokBakgrund(W,H,s,oy);else if(LV.V.jul)julBakgrund(W,H,s,oy);else{
   const gr=ctx.createLinearGradient(0,0,0,bgTopp);gr.addColorStop(0,LV.V.himmel);gr.addColorStop(1,"#FFFFFF");ctx.fillStyle=gr;ctx.fillRect(0,0,W,bgTopp+1);ctx.fillStyle="#fff";ctx.fillRect(0,bgTopp,W,H-bgTopp);}
   // bakgrund med parallax: kullarna står bakom marken
   const bg=BG[LV.V.bg[LV.nr%LV.V.bg.length]];if(bg&&bg.complete&&bg.naturalWidth){const bw=bh,off=(-cam*s*.3)%bw;
@@ -747,6 +853,8 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
   const tt0=performance.now()/1000;
   if(LV.V.vatten)LV.dekor.forEach(d=>{if(d.x<c0||d.x>c1)return;const sten=d.typ.startsWith("rock"),w=sten?T*1.05:T*.95,sw=sten?0:Math.sin(tt0*1.3+d.x*1.7)*.06;
       ctx.save();ctx.translate(d.x*T+T/2,(d.y+1)*T+4);ctx.transform(1,0,sw,1,0,0);hspr(d.typ,-w/2,0,w,d.x%2===1);ctx.restore();});
+  else if(LV.V.spok)LV.dekor.forEach(d=>{if(d.x>=c0&&d.x<=c1)spokDekor(d,tt0);});
+  else if(LV.V.jul)LV.dekor.forEach(d=>{if(d.x>=c0&&d.x<=c1)julDekor(d,tt0);});
   else LV.dekor.forEach(d=>{if(d.x>=c0&&d.x<=c1)spr(d.typ,d.x*T,d.y*T);});
   // rutor
   const r0=LV.hog?Math.max(0,Math.floor(-oy/T)-1):0,r1=LV.hog?Math.min(ROWS-1,Math.ceil((vh-oy)/T)+1):ROWS-1;
@@ -754,6 +862,8 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
     if(LV.V.vatten&&(t==="#"||t==="R"||t==="W")){havRuta(t,c,r);continue;}
     if(LV.V.vulkan){if(t==="#"||t==="="||t==="W")vulkanRuta(t,c,r);else if(t==="L")luckaRita(c,r);if(t!=="k"&&t!=="D")continue;}
     if(t==="B")continue;if(LV.V.moln&&(t==="#"||t==="="||t==="W")){molnRuta(t,c,r);continue;}
+    if(LV.V.spok&&(t==="#"||t==="="||t==="W")){spokRuta(t,c,r);continue;}
+    if(LV.V.jul&&(t==="#"||t==="="||t==="W")){julRuta(t,c,r);continue;}
     if(t==="#")spr(markRuta(c,r),c*T-.5,r*T-.5,T+1.5,T+1.5);
     else if(t==="="){const v=LV.grid[r][c-1]==="=",h=LV.grid[r][c+1]==="=";spr(`terrain_${LV.V.mark}_horizontal_${!v&&h?"left":v&&!h?"right":"middle"}`,c*T,r*T);}
     else if(t==="k")spr("block_strong_empty",c*T,r*T);
@@ -779,7 +889,10 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
   if(LV.mal&&LV.mal.last){spr("door_closed_top",LV.mal.x*T,LV.mal.y*T);spr("door_closed",LV.mal.x*T,(LV.mal.y+1)*T);}
   else if(LV.mal){spr("door_open_top",LV.mal.x*T,LV.mal.y*T);spr("door_open",LV.mal.x*T,(LV.mal.y+1)*T);spr(Math.floor(performance.now()/300)%2?"flag_green_a":"flag_green_b",(LV.mal.x+1)*T,(LV.mal.y+1)*T);}
   if(LV.hog){LV.plankor.forEach(m=>{if(m.y<1e5)hallRita(m,tt0);});LV.fjadrar.forEach(f=>spr(f.ut>0?"spring_out":"spring",f.x*T,f.y*T));LV.stenar.forEach(k=>fallstenRita(k,tt0));}
-  else if(LV.V.moln){LV.plankor.forEach(m=>molnPlanka(m,tt0));LV.fjadrar.forEach(f=>studsmoln(f,tt0));}else{
+  else if(LV.V.moln){LV.plankor.forEach(m=>molnPlanka(m,tt0));LV.fjadrar.forEach(f=>studsmoln(f,tt0));}
+  else if(LV.V.spok){(LV.nat||[]).forEach(z=>spindelnatRita(z));LV.plankor.forEach(m=>spokPlanka(m,tt0));LV.fjadrar.forEach(f=>studspumpaRita(f,tt0));}
+  else if(LV.V.jul){(LV.boost||[]).forEach(b=>polkaboostRita(b,tt0));LV.plankor.forEach(m=>julPlanka(m,tt0));LV.fjadrar.forEach(f=>studspaketRita(f,tt0));(LV.snobollar||[]).forEach(k=>fallsnobollRita(k,tt0));}
+  else{
   LV.plankor.forEach(m=>{for(let i=0;i<m.w/T;i++)spr("block_planks",m.x+i*T,m.y,T,T*.55);});
   LV.fjadrar.forEach(f=>spr(f.ut>0?"spring_out":"spring",f.x*T,f.y*T));}
   // spikar, mynt, stjärnor
@@ -797,6 +910,7 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
   LV.fiender.forEach(f=>{if(f.trollad&&LV.V.vatten){if(f.trollad<3.5){ctx.globalAlpha=Math.min(1,3.5-f.trollad);trollbubbla(f.x,f.y-f.trollad*70,24,tt);ctx.globalAlpha=1;}return;}
     if(f.trollad){if(f.trollad<4){ctx.globalAlpha=Math.min(1,4-f.trollad);blomma(f.x,(f.flyg?f.y+20:f.y));ctx.globalAlpha=1;}return;}
     if(f.blas){blasfisk(f,tt);return;}
+    if(f.spokF){blygtSpokeRita(f,tt);return;}
     if(f.fisk){const w=T*1.1,vand=Math.cos(f.fas*.9)<0;ctx.save();ctx.translate(f.x,f.y+Math.sin(tt*6+f.bx)*2);hspr(f.typ,-w/2,w*.35,w,vand);ctx.restore();return;}
     const ram=Math.floor(tt*6)%2?"b":"a",n=f.flyg?`${f.typ}_${ram}`:`${f.typ}_${f.typ.startsWith("worm")?"move":"walk"}_${ram}`;
     const vand=f.flyg?Math.cos(f.fas*1.2)>0:f.vx>0;spr(n,f.x-T/2,(f.flyg?f.y-T/2:f.y-T),T,T,vand);});
@@ -806,6 +920,10 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
   else if(LV.boss&&LV.boss.moln){/* ritas tidigare, bakom skylten */}
   else if(LV.boss&&LV.boss.typ==="drake"){const B=LV.boss;if(B.trollad){const g=Math.min(1,B.trollad*1.5);ctx.save();ctx.translate(B.x,B.y);ctx.scale(2.6*g,2.6*g);blomma(0,0);ctx.restore();}
     else if(!(B.hit>0&&Math.floor(tt*14)%2))drakeRita(B,tt);}
+  else if(LV.boss&&LV.boss.typ==="pumpakung"){const B=LV.boss;if(B.trollad){const g=Math.min(1,B.trollad*1.5);ctx.save();ctx.translate(B.x,B.y);ctx.scale(2.6*g,2.6*g);blomma(0,0);ctx.restore();}
+    else if(!(B.hit>0&&Math.floor(tt*14)%2))pumpakungRita(B,tt);}
+  else if(LV.boss&&LV.boss.typ==="frostgubbe"){const B=LV.boss;if(B.trollad){const g=Math.min(1,B.trollad*1.5);ctx.save();ctx.translate(B.x,B.y);ctx.scale(2.6*g,2.6*g);blomma(0,0);ctx.restore();}
+    else if(!(B.hit>0&&Math.floor(tt*14)%2))frostgubbeRita(B,tt);}
   else if(LV.boss){const B=LV.boss,st=2.6*T;
     if(B.trollad){const g=Math.min(1,B.trollad*1.5);ctx.save();ctx.translate(B.x,B.y);ctx.scale(2.6*g,2.6*g);blomma(0,0);ctx.restore();}
     else if(!(B.hit>0&&Math.floor(tt*14)%2)){const n=`${B.typ}_walk_${Math.floor(tt*(B.arg>0?10:5))%2?"b":"a"}`;
@@ -814,6 +932,7 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
       ctx.fillStyle="#F2C230";ctx.strokeStyle="#C99A0A";ctx.lineWidth=4;const kx=B.x,ky=B.y-st*.62;ctx.beginPath();ctx.moveTo(kx-30,ky);ctx.lineTo(kx-30,ky-26);ctx.lineTo(kx-15,ky-12);ctx.lineTo(kx,ky-32);ctx.lineTo(kx+15,ky-12);ctx.lineTo(kx+30,ky-26);ctx.lineTo(kx+30,ky);ctx.closePath();ctx.fill();ctx.stroke();
       if(B.arg>0){ctx.fillStyle="#E5484D";ctx.font='800 34px "Baloo 2",sans-serif';ctx.textAlign="center";ctx.fillText("!",kx+46,ky-20);}}}
   if(LV.boss&&LV.boss.octo)ritaOcto(tt);else if(LV.boss&&!LV.boss.moln)ritaKrafter(LV.boss,tt);
+  (LV.pumpor||[]).forEach(q=>bossKlotRita(q,tt));
   (LV.blixtar||[]).forEach(b=>blixtRita(b,tt));
   BL.forEach(b=>{ctx.fillStyle="#FFE680";stjarna(b.x,b.y,18,b.t*10);ctx.strokeStyle="rgba(255,230,128,.6)";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(b.sx,b.sy);ctx.lineTo(b.x,b.y);ctx.stroke();});
   // skott och partiklar
@@ -840,17 +959,19 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
       ctx.save();ctx.globalAlpha=.55+.45*dd;ctx.fillStyle=J.typ==="sten"?"#8A8FA3":"#3C9DE0";ctx.strokeStyle=J.typ==="sten"?"#3C4256":"#1A5FA0";ctx.lineWidth=4;
       ctx.beginPath();ctx.moveTo(8,y0);ctx.lineTo(8+r*1.3,y0-r*.8);ctx.lineTo(8+r*1.3,y0+r*.8);ctx.closePath();ctx.fill();ctx.stroke();
       ctx.beginPath();ctx.arc(8+r*2.3,y0,r*.6,0,7);ctx.fill();ctx.stroke();ctx.restore();}}
-  if(LV.mork){ // mörk bana: bara en cirkel runt djuret, svarsportarna, stjärnorna, nycklarna och dörren syns
+  if(LV.mork||(LV.boss&&LV.boss.morkKvar>0)){ // mörk bana eller Pumpakungens mörkerattack
     if(!MORK||MORK.width!==W||MORK.height!==H){MORK=document.createElement("canvas");MORK.width=W;MORK.height=H;}
-    const m=MORK.getContext("2d");m.globalCompositeOperation="source-over";m.clearRect(0,0,W,H);m.fillStyle="rgba(8,10,32,.95)";m.fillRect(0,0,W,H);m.globalCompositeOperation="destination-out";
+    const m=MORK.getContext("2d");m.globalCompositeOperation="source-over";m.clearRect(0,0,W,H);m.fillStyle="rgba(8,10,32,.93)";m.fillRect(0,0,W,H);m.globalCompositeOperation="destination-out";
     const ljus=(wx,wy,r)=>{const sx=(wx-cam)*s,sy=(wy+oy)*s,rr=r*s,g=m.createRadialGradient(sx,sy,rr*.3,sx,sy,rr);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");m.fillStyle=g;m.beginPath();m.arc(sx,sy,rr,0,7);m.fill();};
     ljus(P.x,P.y-30,4.2*T+Math.sin(tt*3)*6);
-    LV.portar.forEach(p=>{if(!p.open)ljus((p.x-4)*T,6*T,2.8*T);});
+    LV.portar.forEach(p=>{if(!p.open)ljus((p.boss?p.skylt+1:p.x-4)*T,6*T,3.0*T);});
+    if(LV.boss&&LV.boss.morkKvar>0){ljus(LV.boss.x,LV.boss.y-1.2*T,2.2*T);(LV.pumpor||[]).forEach(q=>ljus(q.x,q.y,1.5*T));}
+    if(LV.V.spok)LV.dekor.forEach(d=>{if(d.typ==="lykta")ljus(d.x*T+T/2,d.y*T+T/2,2.4*T);});
     LV.stjarnor.forEach(st=>{if(!st.tagen)ljus(st.x*T+T/2,st.y*T+T/2,1.6*T);});
     (LV.nycklar||[]).forEach(k=>{if(!k.tagen)ljus(k.x*T+T/2,k.y*T+T/2,1.6*T);});
     (LV.frukter||[]).forEach(k=>{if(!k.tagen)ljus(k.x*T+T/2,k.y*T+T/2,1.6*T);});
     if(LV.mal)ljus(LV.mal.x*T+T/2,(LV.mal.y+1)*T,2.6*T);
-    E.forEach(e=>ljus(e.x,e.y,1.6*T));
+    E.forEach(e=>ljus(e.x,e.y,1.9*T));
     ctx.drawImage(MORK,0,0);}
   // bossens livmätare
   if(LV.boss&&!LV.boss.trollad){const B=LV.boss,d=cv._dpr||1,w=Math.min(W*.62,420*d),x=(W-w)/2,y=B.moln&&oy*s<200*d?H-34*d:86*d,h=16*d;
@@ -1002,6 +1123,182 @@ function drakeRita(B,tt){const r=B.eld?B.eld.rikt:(B.vx>0?1:-1),arg=B.arg>0||!!B
   // krona (inte spegelvänd)
   ctx.fillStyle="#F2C230";ctx.strokeStyle="#C99A0A";ctx.lineWidth=4;const kx=B.x+sk+r*52,ky=B.y+gung-176;ctx.beginPath();ctx.moveTo(kx-24,ky);ctx.lineTo(kx-24,ky-20);ctx.lineTo(kx-12,ky-9);ctx.lineTo(kx,ky-25);ctx.lineTo(kx+12,ky-9);ctx.lineTo(kx+24,ky-20);ctx.lineTo(kx+24,ky);ctx.closePath();ctx.fill();ctx.stroke();
   if(B.arg>0&&!B.eld){ctx.fillStyle="#E5484D";ctx.font='800 34px "Baloo 2",sans-serif';ctx.textAlign="center";ctx.fillText("!",kx+r*44,ky-10);}}
+/* ---------- Spökriket (Halloween): ritning ---------- */
+function spokBakgrund(W,H,s,oy){const tt=performance.now()/1000;
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#15102C");g.addColorStop(.55,"#2C1E4A");g.addColorStop(.86,"#5B2E4E");g.addColorStop(1,"#361D36");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // stor fullmåne med mjuk glöd och kratrar
+  const mx=W*.78,my=H*.22,mr=Math.min(W,H)*.095;
+  const mg=ctx.createRadialGradient(mx,my,mr*.3,mx,my,mr*2.5);mg.addColorStop(0,"rgba(255,236,170,.35)");mg.addColorStop(1,"rgba(255,236,170,0)");
+  ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mx,my,mr*2.5,0,7);ctx.fill();
+  ctx.fillStyle="#FFF0B8";ctx.beginPath();ctx.arc(mx,my,mr,0,7);ctx.fill();
+  ctx.fillStyle="rgba(210,185,120,.38)";[[-.28,-.18,.2],[.3,.22,.14],[.12,-.34,.1]].forEach(([dx,dy,rr])=>{ctx.beginPath();ctx.arc(mx+mr*dx,my+mr*dy,mr*rr,0,7);ctx.fill();});
+  // stjärnor och fladdermöss långt bort
+  ctx.fillStyle="rgba(255,245,210,.7)";for(let i=0;i<22;i++){const sx=((i*197+43)%1000)/1000*W,sy=((i*89+17)%420)/1000*H,a=.4+.6*Math.sin(tt*2+i*1.7);ctx.globalAlpha=a*.75;ctx.beginPath();ctx.arc(sx,sy,1.6*s,0,7);ctx.fill();}ctx.globalAlpha=1;
+  // kullar + spökträd i parallax
+  const bot=(oy+9.6*T)*s;
+  ctx.fillStyle="#24173B";ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W+40;x+=40){const y=bot-110*s+Math.sin((x+cam*s*.18)/(140*s))*28*s;ctx.lineTo(x,y);}ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+  const step=340*s,off=(-cam*s*.32)%step;
+  ctx.fillStyle="#180F29";for(let x=off-step;x<W+step;x+=step){
+    // krokigt spökträd
+    ctx.fillRect(x-8*s,bot-155*s,16*s,160*s);
+    ctx.strokeStyle="#180F29";ctx.lineWidth=8*s;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(x,bot-115*s);ctx.lineTo(x-42*s,bot-150*s);ctx.moveTo(x,bot-135*s);ctx.lineTo(x+38*s,bot-170*s);ctx.moveTo(x-20*s,bot-133*s);ctx.lineTo(x-28*s,bot-168*s);ctx.stroke();
+    // gammalt staket/gravsten
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(x+120*s,bot-64*s,34*s,66*s,[16*s,16*s,0,0]):ctx.rect(x+120*s,bot-64*s,34*s,66*s);ctx.fill();}
+  // drivande lila dimslöja nära marken
+  const dg=ctx.createLinearGradient(0,bot-70*s,0,bot+20*s);dg.addColorStop(0,"rgba(180,145,255,0)");dg.addColorStop(.7,"rgba(155,120,235,.15)");dg.addColorStop(1,"rgba(155,120,235,0)");
+  ctx.fillStyle=dg;ctx.fillRect(0,bot-70*s,W,90*s);}
+function spokRuta(t,c,r){const x=c*T,y=r*T,g=LV.grid,top=r>0&&g[r-1][c]==="#";
+  if(t==="W"){ctx.fillStyle="#2F2747";ctx.fillRect(x,y,T+.5,T+.5);ctx.strokeStyle="#1B152C";ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,T-4,T/2-2);ctx.strokeRect(x+2,y+T/2,T-4,T/2-2);return;}
+  if(t==="="){ctx.fillStyle="#3E325D";ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,T,T*.46,8):ctx.rect(x,y,T,T*.46);ctx.fill();
+    ctx.fillStyle="#5F9E5A";ctx.fillRect(x+2,y,T-4,8);return;}
+  ctx.fillStyle=top?"#2A2142":"#3A2F5A";ctx.fillRect(x-.5,y-.5,T+1.5,T+1.5);
+  if(!top){ctx.fillStyle="#4D8C57";ctx.fillRect(x-.5,y-.5,T+1.5,14);ctx.fillStyle="#6AB46D";ctx.fillRect(x-.5,y-.5,T+1.5,5);}
+  ctx.fillStyle="rgba(255,255,255,.06)";if((c+r)%2===0)ctx.fillRect(x+8,y+22,18,12);}
+function spokDekor(d,tt){const x=d.x*T+T/2,y=(d.y+1)*T;
+  if(d.typ==="lykta"){
+    const gl=.25+.1*Math.sin(tt*6+d.x);ctx.fillStyle=`rgba(255,168,40,${gl})`;ctx.beginPath();ctx.arc(x,y-22,42,0,7);ctx.fill();
+    ctx.fillStyle="#2E7D32";ctx.fillRect(x-4,y-44,8,10);
+    ctx.fillStyle="#F2780C";ctx.strokeStyle="#9E4206";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y-20,22,18,0,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#FFE680";ctx.beginPath();ctx.moveTo(x-11,y-24);ctx.lineTo(x-5,y-29);ctx.lineTo(x-3,y-21);ctx.moveTo(x+11,y-24);ctx.lineTo(x+5,y-29);ctx.lineTo(x+3,y-21);ctx.fill();
+    ctx.beginPath();ctx.arc(x,y-14,8,.1*Math.PI,.9*Math.PI);ctx.fill();}
+  else if(d.typ==="sten"){ctx.fillStyle="#494263";ctx.strokeStyle="#262038";ctx.lineWidth=3;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-18,y-42,36,42,[18,18,2,2]):ctx.rect(x-18,y-42,36,42);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#262038";ctx.fillRect(x-8,y-28,16,4);ctx.fillRect(x-5,y-20,10,4);}
+  else{ctx.fillStyle="#2A3E36";ctx.beginPath();ctx.arc(x-12,y-14,16,0,7);ctx.arc(x+10,y-12,14,0,7);ctx.arc(x,y-22,16,0,7);ctx.fill();}}
+function spokPlanka(m,tt){
+  if(!m.spok){for(let i=0;i<m.w/T;i++){const x=m.x+i*T;ctx.fillStyle="#4B3B6E";ctx.strokeStyle="#24193A";ctx.lineWidth=3;ctx.beginPath();ctx.roundRect?ctx.roundRect(x+2,m.y,T-4,T*.48,8):ctx.rect(x+2,m.y,T-4,T*.48);ctx.fill();ctx.stroke();}return;}
+  if(!m.synlig){ctx.save();ctx.setLineDash([7,6]);ctx.strokeStyle="rgba(210,185,255,.35)";ctx.lineWidth=2.5;ctx.strokeRect(m.x+4,m.y0+4,m.w-8,T*.44);ctx.restore();return;}
+  const a=m.blink?(.35+.55*Math.abs(Math.sin(tt*18))):1;
+  ctx.save();ctx.globalAlpha=a;ctx.fillStyle="#A78BFA";ctx.strokeStyle="#EDE9FE";ctx.lineWidth=3;
+  ctx.beginPath();ctx.roundRect?ctx.roundRect(m.x+2,m.y0,m.w-4,T*.5,12):ctx.rect(m.x+2,m.y0,m.w-4,T*.5);ctx.fill();ctx.stroke();
+  ctx.fillStyle="rgba(255,255,255,.45)";ctx.fillRect(m.x+12,m.y0+6,m.w-24,5);ctx.restore();}
+function spindelnatRita(z){ctx.save();ctx.strokeStyle="rgba(235,230,255,.45)";ctx.lineWidth=2;
+  const cx=z.x+z.w/2,cy=z.y+z.h/2,rx=z.w/2,ry=z.h/2;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*rx,cy+Math.sin(a)*ry);ctx.stroke();}
+  [.35,.65,.95].forEach(k=>{ctx.beginPath();ctx.ellipse(cx,cy,rx*k,ry*k,0,0,7);ctx.stroke();});ctx.restore();}
+function blygtSpokeRita(f,tt){const x=f.x,y=f.y+Math.sin(tt*4+f.fas)*4;ctx.save();ctx.translate(x,y);
+  ctx.fillStyle="rgba(245,242,255,.94)";ctx.strokeStyle="#8E7CC3";ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(0,-4,22,Math.PI,0);ctx.lineTo(22,18);ctx.lineTo(11,11);ctx.lineTo(0,18);ctx.lineTo(-11,11);ctx.lineTo(-22,18);ctx.closePath();ctx.fill();ctx.stroke();
+  if(f.blyg){
+    // håller händerna för ögonen och rodnar!
+    ctx.fillStyle="#FFB3C6";ctx.beginPath();ctx.arc(-11,1,4,0,7);ctx.arc(11,1,4,0,7);ctx.fill();
+    ctx.fillStyle="#EDE9FE";ctx.strokeStyle="#8E7CC3";ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(-7,-4,7,5,-.3,0,7);ctx.ellipse(7,-4,7,5,.3,0,7);ctx.fill();ctx.stroke();
+  }else{
+    const dir=P.x<f.x?-1:1;ctx.fillStyle="#1D1430";ctx.beginPath();ctx.arc(-7+dir*2,-5,4,0,7);ctx.arc(7+dir*2,-5,4,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(0,5,5,0,7);ctx.fill();}
+  ctx.restore();}
+function studspumpaRita(f,tt){const x=f.x*T+T/2,y=(f.y+1)*T,sq=f.ut>0?1+Math.sin(f.ut*16)*.22:1;
+  ctx.save();ctx.translate(x,y);ctx.scale(1/sq,sq);
+  ctx.fillStyle="#2E7D32";ctx.fillRect(-5,-52,10,12);
+  ctx.fillStyle="#FF8A1E";ctx.strokeStyle="#9E4206";ctx.lineWidth=3.5;ctx.beginPath();ctx.ellipse(0,-22,30,22,0,0,7);ctx.fill();ctx.stroke();
+  ctx.strokeStyle="rgba(158,66,6,.4)";ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,-22,14,21,0,0,7);ctx.stroke();
+  ctx.fillStyle="#FFE680";ctx.beginPath();ctx.moveTo(-12,-26);ctx.lineTo(-5,-31);ctx.lineTo(-4,-22);ctx.moveTo(12,-26);ctx.lineTo(5,-31);ctx.lineTo(4,-22);ctx.fill();
+  ctx.restore();}
+function pumpakungRita(B,tt){const x=B.x,y=B.y,arg=B.arg>0,gung=B.vy?0:Math.sin(tt*7)*4;
+  ctx.save();ctx.translate(x,y+gung);
+  // varm skrämmande glöd
+  ctx.fillStyle="rgba(255,140,30,.22)";ctx.beginPath();ctx.arc(0,-66,86,0,7);ctx.fill();
+  // grön knorrstjälk
+  ctx.strokeStyle="#2E7D32";ctx.lineWidth=11;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(0,-120);ctx.quadraticCurveTo(14,-146,28,-138);ctx.stroke();
+  // pumpakropp med klyftor
+  ctx.fillStyle=arg?"#FF5E1A":"#F2780C";ctx.strokeStyle="#8C3404";ctx.lineWidth=5;
+  ctx.beginPath();ctx.ellipse(0,-62,74,60,0,0,7);ctx.fill();ctx.stroke();
+  ctx.strokeStyle="rgba(140,52,4,.45)";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,-62,42,58,0,0,7);ctx.ellipse(0,-62,16,59,0,0,7);ctx.stroke();
+  // lysande gula ögon och tandigt leende
+  ctx.fillStyle="#FFF066";
+  ctx.beginPath();ctx.moveTo(-38,-74);ctx.lineTo(-14,-88);ctx.lineTo(-10,-62);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(38,-74);ctx.lineTo(14,-88);ctx.lineTo(10,-62);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(-36,-42);ctx.lineTo(-22,-32);ctx.lineTo(-10,-42);ctx.lineTo(0,-30);ctx.lineTo(10,-42);ctx.lineTo(22,-32);ctx.lineTo(36,-42);ctx.lineTo(28,-22);ctx.lineTo(-28,-22);ctx.closePath();ctx.fill();
+  // krona
+  ctx.fillStyle="#F2C230";ctx.strokeStyle="#C99A0A";ctx.lineWidth=4;const ky=-122;
+  ctx.beginPath();ctx.moveTo(-28,ky);ctx.lineTo(-28,ky-24);ctx.lineTo(-14,ky-11);ctx.lineTo(0,ky-30);ctx.lineTo(14,ky-11);ctx.lineTo(28,ky-24);ctx.lineTo(28,ky);ctx.closePath();ctx.fill();ctx.stroke();
+  if(arg){ctx.fillStyle="#FF5252";ctx.font='800 36px "Baloo 2",sans-serif';ctx.textAlign="center";ctx.fillText("!",58,-118);}
+  ctx.restore();}
+/* ---------- Julriket (Jul): ritning ---------- */
+function julBakgrund(W,H,s,oy){const tt=performance.now()/1000;
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0A1833");g.addColorStop(.55,"#193560");g.addColorStop(1,"#2C5282");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // dansande norrsken
+  ctx.save();ctx.globalCompositeOperation="lighter";
+  for(let k=0;k<2;k++){const ag=ctx.createLinearGradient(0,H*.04,0,H*.42);
+    ag.addColorStop(0,"rgba(72,245,180,0)");ag.addColorStop(.45,k?"rgba(80,210,255,.22)":"rgba(72,245,170,.24)");ag.addColorStop(1,"rgba(72,245,180,0)");
+    ctx.fillStyle=ag;ctx.beginPath();ctx.moveTo(0,H*.42);
+    for(let x=0;x<=W+40;x+=40){const y=H*(.14+k*.07)+Math.sin(x/(130*s)+tt*.7+k*2)*26*s;ctx.lineTo(x,y);}
+    ctx.lineTo(W,H*.42);ctx.closePath();ctx.fill();}ctx.restore();
+  // blinkande stjärnor
+  ctx.fillStyle="#FFF9D6";for(let i=0;i<24;i++){const sx=((i*211+31)%1000)/1000*W,sy=((i*73+19)%420)/1000*H;ctx.globalAlpha=.35+.55*Math.sin(tt*2.2+i);ctx.beginPath();ctx.arc(sx,sy,1.8*s,0,7);ctx.fill();}ctx.globalAlpha=1;
+  // snökullar + julgranar i parallax
+  const bot=(oy+9.6*T)*s;
+  ctx.fillStyle="#D8EEFF";ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W+40;x+=40){const y=bot-92*s+Math.sin((x+cam*s*.18)/(150*s))*24*s;ctx.lineTo(x,y);}ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+  const step=280*s,off=(-cam*s*.3)%step;
+  for(let x=off-step;x<W+step;x+=step){
+    ctx.fillStyle="#1D5B45";ctx.beginPath();ctx.moveTo(x,bot-165*s);ctx.lineTo(x-38*s,bot-95*s);ctx.lineTo(x+38*s,bot-95*s);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(x,bot-135*s);ctx.lineTo(x-46*s,bot-55*s);ctx.lineTo(x+46*s,bot-55*s);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#FFF";ctx.beginPath();ctx.moveTo(x,bot-165*s);ctx.lineTo(x-13*s,bot-140*s);ctx.lineTo(x+13*s,bot-140*s);ctx.closePath();ctx.fill();}
+  // mjukt fallande snöflingor
+  ctx.fillStyle="rgba(255,255,255,.85)";for(let i=0;i<36;i++){const sx=(((i*157+tt*(22+(i%4)*8)-cam*s*.4)%W)+W)%W,sy=(((i*97+tt*(42+(i%5)*10))%H)+H)%H;ctx.beginPath();ctx.arc(sx,sy,(1.8+(i%3)*.8)*s,0,7);ctx.fill();}}
+function julRuta(t,c,r){const x=c*T,y=r*T,g=LV.grid,top=r>0&&g[r-1][c]==="#";
+  if(t==="W"){ctx.fillStyle="#355C8C";ctx.fillRect(x,y,T+.5,T+.5);ctx.strokeStyle="#1E3A5F";ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,T-4,T/2-2);ctx.strokeRect(x+2,y+T/2,T-4,T/2-2);return;}
+  if(t==="="){ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#C92A3E";ctx.lineWidth=3;ctx.beginPath();ctx.roundRect?ctx.roundRect(x+1,y+1,T-2,T*.44,9):ctx.rect(x+1,y+1,T-2,T*.44);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#E53946";for(let k=6;k<T-8;k+=16)ctx.fillRect(x+k,y+3,7,T*.44-4);return;}
+  ctx.fillStyle=top?"#B9D9F2":"#D8EEFF";ctx.fillRect(x-.5,y-.5,T+1.5,T+1.5);
+  if(!top){ctx.fillStyle="#FFFFFF";ctx.fillRect(x-.5,y-.5,T+1.5,16);ctx.fillStyle="#9CC4E8";ctx.fillRect(x-.5,y+15,T+1.5,4);}}
+function julDekor(d,tt){const x=d.x*T+T/2,y=(d.y+1)*T;
+  if(d.typ==="gran"){
+    ctx.fillStyle="#6B4423";ctx.fillRect(x-6,y-14,12,14);
+    ctx.fillStyle="#1B6B46";ctx.beginPath();ctx.moveTo(x,y-64);ctx.lineTo(x-22,y-34);ctx.lineTo(x+22,y-34);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(x,y-48);ctx.lineTo(x-28,y-14);ctx.lineTo(x+28,y-14);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#FFE680";stjarna(x,y-66,8,0);
+    [[-10,-24,"#FF4D6D"],[9,-22,"#FFD84D"],[-4,-40,"#4CC9F0"],[8,-38,"#FF4D6D"]].forEach(([dx,dy,f],i)=>{ctx.fillStyle=f;ctx.globalAlpha=.65+.35*Math.sin(tt*5+i+d.x);ctx.beginPath();ctx.arc(x+dx,y+dy,4,0,7);ctx.fill();});ctx.globalAlpha=1;}
+  else if(d.typ==="paket"){ctx.fillStyle="#E53946";ctx.fillRect(x-16,y-30,32,30);ctx.fillStyle="#FFD84D";ctx.fillRect(x-3,y-30,6,30);ctx.fillRect(x-16,y-18,32,6);}
+  else{ctx.fillStyle="#FFF";ctx.strokeStyle="#9CC4E8";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y-14,14,0,7);ctx.arc(x,y-34,10,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#FF8A1E";ctx.beginPath();ctx.moveTo(x+2,y-34);ctx.lineTo(x+13,y-32);ctx.lineTo(x+2,y-30);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#E53946";ctx.fillRect(x-10,y-26,20,5);}}
+function julPlanka(m){ctx.fillStyle="#C92A3E";ctx.strokeStyle="#FFD84D";ctx.lineWidth=3.5;
+  ctx.beginPath();ctx.roundRect?ctx.roundRect(m.x+2,m.y+4,m.w-4,T*.44,10):ctx.rect(m.x+2,m.y+4,m.w-4,T*.44);ctx.fill();ctx.stroke();
+  ctx.strokeStyle="#FFD84D";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(m.x+6,m.y+T*.52);ctx.lineTo(m.x+m.w-6,m.y+T*.52);ctx.stroke();}
+function studspaketRita(f){const x=f.x*T+T/2,y=(f.y+1)*T,sq=f.ut>0?1+Math.sin(f.ut*16)*.22:1;
+  ctx.save();ctx.translate(x,y);ctx.scale(1/sq,sq);
+  ctx.fillStyle="#E53946";ctx.strokeStyle="#9B1B2A";ctx.lineWidth=3.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(-24,-44,48,44,8):ctx.rect(-24,-44,48,44);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#FFD84D";ctx.fillRect(-5,-44,10,44);ctx.fillRect(-24,-26,48,10);
+  ctx.beginPath();ctx.ellipse(-9,-48,9,5,-.4,0,7);ctx.ellipse(9,-48,9,5,.4,0,7);ctx.fill();
+  ctx.restore();}
+function polkaboostRita(b,tt){ctx.save();ctx.fillStyle="#FFFFFF";ctx.fillRect(b.x,b.y-10,b.w,12);
+  ctx.fillStyle="#E53946";const off=(tt*90)%24;
+  ctx.beginPath();ctx.rect(b.x,b.y-10,b.w,12);ctx.clip();
+  for(let x=b.x-24+off;x<b.x+b.w+24;x+=24){ctx.beginPath();ctx.moveTo(x,b.y-10);ctx.lineTo(x+11,b.y-10);ctx.lineTo(x+5,b.y+2);ctx.lineTo(x-6,b.y+2);ctx.closePath();ctx.fill();}
+  ctx.restore();ctx.fillStyle="#FFE680";ctx.font='800 18px "Baloo 2",sans-serif';ctx.textAlign="center";
+  for(let x=b.x+32;x<b.x+b.w-16;x+=64)ctx.fillText("»",x,b.y-14);}
+function fallsnobollRita(k,tt){if(k.lage===3)return;const sx=k.lage===1?Math.sin(tt*45)*4:0;
+  ctx.save();ctx.translate(k.x+sx,k.y+24);
+  if(k.lage===1){ctx.fillStyle="rgba(255,230,128,.45)";ctx.beginPath();ctx.arc(0,0,30,0,7);ctx.fill();}
+  ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#8CC0E8";ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(0,0,22,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#D8EEFF";ctx.beginPath();ctx.arc(5,5,10,0,7);ctx.fill();ctx.restore();}
+function frostgubbeRita(B,tt){const x=B.x,y=B.y,arg=B.arg>0,gung=B.vy?0:Math.sin(tt*7)*4;
+  ctx.save();ctx.translate(x,y+gung);
+  // två stora snökulor
+  ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#8CC0E8";ctx.lineWidth=5;
+  ctx.beginPath();ctx.arc(0,-48,54,0,7);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(0,-116,38,0,7);ctx.fill();ctx.stroke();
+  // röd halsduk
+  ctx.fillStyle="#E53946";ctx.fillRect(-34,-88,68,14);ctx.fillRect(14,-82,14,34);
+  // kvastarmar
+  ctx.strokeStyle="#6B4423";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-48,-62);ctx.lineTo(-84,-86);ctx.moveTo(48,-62);ctx.lineTo(84,-86);ctx.stroke();
+  // knappar, kolögon & morotsnäsa
+  ctx.fillStyle="#1D2B53";[[-12,-122],[12,-122],[0,-60],[0,-40]].forEach(([dx,dy])=>{ctx.beginPath();ctx.arc(dx,dy,5,0,7);ctx.fill();});
+  if(arg){ctx.strokeStyle="#1D2B53";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-22,-132);ctx.lineTo(-4,-126);ctx.moveTo(22,-132);ctx.lineTo(4,-126);ctx.stroke();}
+  ctx.fillStyle="#FF8A1E";ctx.beginPath();ctx.moveTo(0,-116);ctx.lineTo(28,-110);ctx.lineTo(0,-105);ctx.closePath();ctx.fill();
+  // krona
+  ctx.fillStyle="#F2C230";ctx.strokeStyle="#C99A0A";ctx.lineWidth=4;const ky=-152;
+  ctx.beginPath();ctx.moveTo(-24,ky);ctx.lineTo(-24,ky-22);ctx.lineTo(-12,ky-10);ctx.lineTo(0,ky-28);ctx.lineTo(12,ky-10);ctx.lineTo(24,ky-22);ctx.lineTo(24,ky);ctx.closePath();ctx.fill();ctx.stroke();
+  if(arg){ctx.fillStyle="#E5484D";ctx.font='800 36px "Baloo 2",sans-serif';ctx.textAlign="center";ctx.fillText("!",52,-142);}
+  ctx.restore();}
+function bossKlotRita(q){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.rot||0);
+  if(q.sno){ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#8CC0E8";ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(0,0,24,0,7);ctx.fill();ctx.stroke();ctx.fillStyle="#D8EEFF";ctx.beginPath();ctx.arc(6,6,9,0,7);ctx.fill();}
+  else{ctx.fillStyle="#F2780C";ctx.strokeStyle="#8C3404";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,24,20,0,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#2E7D32";ctx.fillRect(-3,-25,6,7);ctx.fillStyle="#FFF066";ctx.beginPath();ctx.arc(-7,-3,3.5,0,7);ctx.arc(7,-3,3.5,0,7);ctx.fill();}
+  ctx.restore();}
 /* ---------- Havsriket: ritning ---------- */
 function havBakgrund(W,H,s,oy){const tt=performance.now()/1000,yta=(.95*T+oy)*s,botten=(9.4*T+oy)*s;
   const g=ctx.createLinearGradient(0,yta,0,H);g.addColorStop(0,"#5CC6EF");g.addColorStop(.45,"#2382C2");g.addColorStop(1,"#0C3A6E");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -1122,6 +1419,8 @@ const MUSIK={
   vulkan:{bpm:132,ton:"sawtooth",langd:.8,vol:.02,basDriv:true,basVol:.07,bas:[45,45,43,41],mel:[69,0,72,0,76,0,72,74, 69,0,72,0,77,76,0,0, 67,0,71,0,74,0,71,72, 65,0,69,0,72,74,76,0]},
   moln:{bpm:108,ton:"sine",langd:2.2,vol:.07,trummor:"latt",bas:[53,48,50,46],mel:[77,0,81,84,0,81,77,0, 76,0,79,84,0,79,76,0, 74,0,77,81,0,84,86,0, 82,0,79,0,77,0,0,0]},
   hav:{bpm:88,ton:"triangle",langd:1.8,vol:.06,trummor:"latt",bas:[50,46,48,45],mel:[74,0,77,0,81,0,79,77, 74,0,0,0,72,74,0,0, 70,0,74,0,77,0,76,74, 72,0,0,0,69,0,0,0]},
+  spok:{bpm:118,ton:"triangle",langd:1.1,vol:.055,basDriv:true,basVol:.075,bas:[50,46,48,45],mel:[74,0,77,81,80,0,77,74, 70,0,74,77,76,0,74,0, 72,0,76,79,77,0,74,72, 69,0,73,76,81,0,76,0]},
+  jul:{bpm:122,ton:"sine",langd:1.8,vol:.07,trummor:"latt",bas:[53,48,50,46],mel:[81,0,81,0,81,0,0,0, 81,0,84,0,77,0,79,0, 81,0,0,0,82,0,82,82, 81,0,81,79,79,77,79,84]},
   havboss:{bpm:124,ton:"triangle",langd:1.1,vol:.06,basDriv:true,basVol:.1,bas:[50,46,43,45],mel:[62,65,69,65,62,65,69,72, 62,65,70,65,62,65,70,74, 67,70,74,70,67,70,74,77, 64,67,73,67,76,0,73,0]},
   boss:{bpm:150,ton:"square",langd:.9,vol:.028,basDriv:true,basVol:.11,bas:[45,41,43,40],mel:[69,72,76,72,69,72,76,79, 69,72,77,72,69,72,77,81, 71,74,79,74,71,74,79,83, 68,71,76,71,80,0,76,0]}};
 // spelas av den gemensamma musikmotorn (plattform.js)
