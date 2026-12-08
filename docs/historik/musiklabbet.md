@@ -532,3 +532,4 @@ Ny egen sida under **Fler ämnen → 🎵 Musik** (`djbaset/index.html`, kort i 
 - **Jog-hjul & Scratch:** Riktig fram-/baklänges-scratch på lokala/inbyggda spår; på YouTube dämpas videoljudet medan man drar i hjulet och en responsiv Web Audio vinyl-scratch-synt tar över.
 - **Mixerbord:** 3-bands EQ + Kill (`H/M/L`), bipolärt LP/HP-filter, kanalvolym med live LED VU-mätare, equal-power crossfader, Hot Cues (4 per deck), loopar (1–8 takter), SYNC, tempo-fader (±16 %) och 6 globala DJ-FX-pads (`Scratch-break` med kort musik-duck, `Tape stop`, `Airhorn`, `Riser`, `Bass drop`, `Siren`).
 - Testat med `node --check` (`sok.js`) och Playwright på dator (1280 × 800) och mobil (390 × 844) med granskade skärmbilder: 0 konsolfel, 0 sidledsscroll på mobil. Ljuden är inte avlyssnade.
+- **Borttagen (dec 2026):** DJ-båset (`djbaset/`) togs bort på lärarens beslut – höll inte kvaliteten.
