@@ -510,3 +510,14 @@ Ytterligare två världar (8 banor + 1 boss vardera) i `spel/sagoriket/index.htm
 - **🪐 Rymdriket (`rymd`):** djup stjärnhimmel med nebulosa och ringplanet, rymdhjälm på djuret, låg mångravitation (`gravMult: 0.66`), blinkande lasrar (`L`), teleporterande stjärnportaler (`T`), antigrav-studs (`S`), rörliga rymdskepp (`M`) och bossen **Rymdtefatet** (svävar över arenan, skjuter laser med gul förvarning och släpper drönare). Egen rymdmelodi (`MUSIK.rymd`).
 - **🍬 Godisriket (`godis`):** pastellhimmel med sockervaddsmoln och klubbor, våffelmark med rosa glasyr och strössel, automatiskt studsiga gelékuddar (`J`), klibbig kolasås (`O`) med övre kexväg, sprickande kex-plattformar (`C`), läsk-gejsrar (`S`), flygande rosa donuts (`M`) och bossen **Tårtmonstret** (hoppar med chockvåg och kastar studsande muffins). Egen godismelodi (`MUSIK.godis`).
 - Testat med robot som spelade igenom alla 16 nya banor + båda bossarna (0 fel), granskade skärmbilder på båda världarna och bossarna (fixade sockervaddsmolnens `beginPath`) och `node --check spel/plattform.js`. Ljud/musik ej avlyssnade.
+
+
+## Sagoriket: Världskarta, krafter, bonuskista & mattefördjupning (dec 2026, Etapp 3)
+
+Slutförde Etapp 3 i `spel/sagoriket/index.html`:
+- **🗺️ Världskarta (`#karta`):** 10 klickbara världskort (5×2 på dator, 2×5 på mobil) med nummer, ikon och världsstjärnor; klick visar valt rikes banor direkt under kartan (alla 10 världar kvar i DOM:en för bakåtkompatibilitet med tester).
+- **🪄 4 valbara krafter (`#krafter`, `data.utr`):** `Stjärnstav` (0 banor), `Froststav` (3 banor – förtrollade fiender blir isblock i `LV.plankor` i 6 s), `Vindkappa` (8 banor – håll hopp i luften för att sväva sakta ner), `Magnetamulett` (14 banor – drar åt sig mynt/stjärnor inom 3,2 rutor + 4 hjärtan).
+- **🧰 Valfri bonuskista (`LV.kista`, `#kistaRuta`):** dyker upp efter första svarsporten på vanliga banor (ej bana 1 i Sagoskogen); rätt svar ger `+100 p` och en magisk **Sköld** (`P.skold`, tål nästa träff); 0,5 s klickskydd och "Hoppa över"-knapp.
+- **🧮 Mattefördjupning:** nya kategorierna **Saknat tal** (`a + ? = s`, `a − ? = r`, `? · T = p`) och **Blandat**, smart repetition (`LV.felKo`) som ger tillbaka felräknade uppgifter, samt **Kombo** (`P.kombo >= 3` → `+50 p` bonus).
+- **🏅 3 märken per bana (`data.marken`):** `🏁 Klarat`, `⭐ 3 stjärnor`, `🧠 Alla rätt direkt` på banknapparna och resultatskärmen, plus korta **boss-repliker** på alla 10 bossar.
+- Testat med nytt Etapp 3-Playwright-test (dator 1280 × 800 & mobil 390 × 844, skärmbildsgranskning, 0 fel) samt befintliga `skript/test-sagoriket-moln.cjs` (grönt).
