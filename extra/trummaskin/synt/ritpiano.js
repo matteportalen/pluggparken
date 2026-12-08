@@ -22,17 +22,17 @@ const SOUNDS=[
 ];
 const MOBIL=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent);
 
-// Nyp-trösklar (med hysteres så streck inte klipps av mitt i ritandet)
-const NYP_PA=.37,NYP_AV=.52,SLAPP_BILDER=3,MAX_VOICES=8;
+// Nyp-trösklar (aspect-korrigerade, med hysteres och 2-bilders start/släpp-bekräftelse)
+const NYP_PA=.30,NYP_AV=.44,NYP_IN_BILDER=2,SLAPP_BILDER=2,MAX_VOICES=8;
 const MARGIN_L=56,MARGIN_R=16,MARGIN_T=72,MARGIN_B=68;
 
 let ov=null,vid=null,cvs=null,isOpen=false;
 let keyIdx=0,scaleIdx=0,sndIdx=0,bars=2,glideMode=false,playing=true;
 let lm=null,laddar=null,strom=null,raf=0,senast=-1,tvingaCPU=false,felN=0,camOk=false;
 
-// Ritade streck: varje streck = {id, pts:[{x,y}], created} där x,y är normaliserade [0..1] i notytan
+// Ritade streck: varje streck = {id, pts:[{x,y}]} där x,y är normaliserade [0..1] i notytan
 let strokes=[],nextStrokeId=1,curHandStroke=null,curPtrStroke=null,activePtrId=null;
-let handPinch=false,releaseFrames=0,handPt=null,handSeenTs=0;
+let handPinch=false,pinchInFrames=0,releaseFrames=0,handPt=null,handSeenTs=0;
 let smoothX=0,smoothY=0,hasSmooth=false;
 
 // Playhead + visuella träffpulser
@@ -453,40 +453,61 @@ async function loadModel(){
   return laddar;
 }
 
+/* Mappa en kamerapunkt (0..1) till skärmpixlar genom exakt samma object-fit:cover + scaleX(-1) som <video> */
+function camToScreen(p){
+  const vw=(vid&&vid.videoWidth)||640,vh=(vid&&vid.videoHeight)||480;
+  const W=innerWidth,H=innerHeight;
+  const sc=Math.max(W/vw,H/vh);
+  const ox=(W-vw*sc)*.5,oy=(H-vh*sc)*.5;
+  return{x:ox+(1-p.x)*vw*sc,y:oy+p.y*vh*sc,vw,vh};
+}
+
 function processHand(hands){
   const now=performance.now();
   if(!hands||!hands.length){
     if(now-handSeenTs>220){
-      handPt=null;hasSmooth=false;
+      handPt=null;hasSmooth=false;pinchInFrames=0;
       if(handPinch){handPinch=false;curHandStroke=null;releaseFrames=0}
     }
     return;
   }
   handSeenTs=now;
   const h=hands[0];
-  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-  const scale=dist(h[0],h[9])||1e-3;
-  const pinchRatio=dist(h[4],h[8])/scale;
+  const vw=(vid&&vid.videoWidth)||640,vh=(vid&&vid.videoHeight)||480;
+  const aspect=vw/vh;
+  const distA=(a,b)=>Math.hypot((a.x-b.x)*aspect,a.y-b.y);
+  // Handstorlek: största av handlängd (0→9) och handbredd (5→17) så den är stabil även när handen vinklas
+  const handScale=Math.max(distA(h[0],h[9]),distA(h[5],h[17])*1.15,1e-3);
+  const pinchRatio=distA(h[4],h[8])/handScale;
 
-  // Mittpunkt mellan tumme (4) och pekfinger (8), spegelvänd x
-  const rawX=(1-(h[4].x+h[8].x)*.5)*innerWidth;
-  const rawY=((h[4].y+h[8].y)*.5)*innerHeight;
+  // Exakt skärmposition för tumme (4), pekfinger (8) och mittpunkten dem emellan
+  const tSc=camToScreen(h[4]),iSc=camToScreen(h[8]);
+  const rawX=(tSc.x+iSc.x)*.5,rawY=(tSc.y+iSc.y)*.5;
+
+  // Adaptiv utjämning: lugn vid stilla hand, snabb respons vid snabba drag
   if(!hasSmooth){smoothX=rawX;smoothY=rawY;hasSmooth=true}
-  else{smoothX+=.42*(rawX-smoothX);smoothY+=.42*(rawY-smoothY)}
-
-  const thumbX=(1-h[4].x)*innerWidth,thumbY=h[4].y*innerHeight;
-  const idxX=(1-h[8].x)*innerWidth,idxY=h[8].y*innerHeight;
+  else{
+    const mv=Math.hypot(rawX-smoothX,rawY-smoothY);
+    const alpha=Math.max(.25,Math.min(.78,.22+mv*.016));
+    smoothX+=alpha*(rawX-smoothX);
+    smoothY+=alpha*(rawY-smoothY);
+  }
 
   if(!handPinch){
     if(pinchRatio<NYP_PA){
-      handPinch=true;releaseFrames=0;
-      ensureAudio();
-      const gp=screenToGrid(smoothX,smoothY);
-      if(gp){
-        curHandStroke={id:nextStrokeId++,pts:[gp]};
-        strokes.push(curHandStroke);
-        syncButtons();
+      pinchInFrames++;
+      if(pinchInFrames>=NYP_IN_BILDER){
+        handPinch=true;pinchInFrames=0;releaseFrames=0;
+        ensureAudio();
+        const gp=screenToGrid(smoothX,smoothY);
+        if(gp){
+          curHandStroke={id:nextStrokeId++,pts:[gp]};
+          strokes.push(curHandStroke);
+          syncButtons();
+        }
       }
+    }else{
+      pinchInFrames=0;
     }
   }else{
     if(pinchRatio>NYP_AV){
@@ -503,7 +524,8 @@ function processHand(hands){
       }
     }
   }
-  handPt={x:smoothX,y:smoothY,tx:thumbX,ty:thumbY,ix:idxX,iy:idxY,pinch:handPinch};
+  const closeness=Math.max(0,Math.min(1,1-(pinchRatio-NYP_PA)/.42));
+  handPt={x:smoothX,y:smoothY,tx:tSc.x,ty:tSc.y,ix:iSc.x,iy:iSc.y,pinch:handPinch,closeness,pinchRatio};
 }
 
 /* ---------- Rendering ---------- */
@@ -622,29 +644,38 @@ function render(notes,dt){
     g.beginPath();g.arc(hx,hy,10+k*32,0,Math.PI*2);g.stroke();
   }
 
-  // 7. Hand-markör (tumme + pekfinger + nyp-ring)
+  // 7. Hand-markör (tumme + pekfinger + mätlinje + nyp-ring som drar ihop sig)
   if(handPt){
     g.save();
-    g.fillStyle='rgba(255,255,255,.72)';
+    const cl=handPt.closeness||0;
+    if(!handPt.pinch){
+      // Tunn mätlinje mellan tumme och pekfinger som lyser upp när de närmar sig
+      g.strokeStyle=cl>.45?`rgba(168,255,62,${.35+cl*.55})`:'rgba(255,255,255,.32)';
+      g.lineWidth=1.5+cl*1.2;
+      g.beginPath();g.moveTo(handPt.tx,handPt.ty);g.lineTo(handPt.ix,handPt.iy);g.stroke();
+    }
+    g.fillStyle=handPt.pinch?'#dfff9e':'rgba(255,255,255,.82)';
     g.beginPath();g.arc(handPt.tx,handPt.ty,4.5,0,Math.PI*2);g.fill();
     g.beginPath();g.arc(handPt.ix,handPt.iy,4.5,0,Math.PI*2);g.fill();
 
     if(handPt.pinch){
       g.shadowColor='rgba(168,255,62,.95)';g.shadowBlur=16;
       g.fillStyle='#a8ff3e';
-      g.beginPath();g.arc(handPt.x,handPt.y,11,0,Math.PI*2);g.fill();
+      g.beginPath();g.arc(handPt.x,handPt.y,10.5,0,Math.PI*2);g.fill();
       g.fillStyle='#fff';
       g.beginPath();g.arc(handPt.x,handPt.y,4.5,0,Math.PI*2);g.fill();
     }else{
-      g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2.2;
-      g.beginPath();g.arc(handPt.x,handPt.y,13,0,Math.PI*2);g.stroke();
+      const rad=16-cl*5;
+      g.strokeStyle=cl>.5?`rgba(168,255,62,${.65+cl*.35})`:'rgba(255,255,255,.82)';
+      g.lineWidth=2.2;
+      g.beginPath();g.arc(handPt.x,handPt.y,rad,0,Math.PI*2);g.stroke();
       const gp=screenToGrid(handPt.x,handPt.y);
       if(gp){
         const pt=yToPitch(gp.y,notes);
         g.font='800 11px ui-monospace,monospace';
         g.textAlign='left';g.textBaseline='middle';
         g.fillStyle='rgba(255,255,255,.9)';
-        g.fillText(pt.name,handPt.x+18,handPt.y);
+        g.fillText(pt.name,handPt.x+rad+6,handPt.y);
       }
     }
     g.restore();
@@ -788,7 +819,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&isOpen)clo
 window.PPRitPiano={
   open,close,isOpen:()=>isOpen,
   _test:{
-    buildUI,buildNotes,yToPitch,findIntersections,processHand,
+    buildUI,buildNotes,yToPitch,findIntersections,processHand,camToScreen,
+    get handPt(){return handPt},
     get strokes(){return strokes},
     set strokes(v){strokes=v;syncButtons()},
     openMock:()=>{
