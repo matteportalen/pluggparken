@@ -521,3 +521,11 @@ Slutförde Etapp 3 i `spel/sagoriket/index.html`:
 - **🧮 Mattefördjupning:** nya kategorierna **Saknat tal** (`a + ? = s`, `a − ? = r`, `? · T = p`) och **Blandat**, smart repetition (`LV.felKo`) som ger tillbaka felräknade uppgifter, samt **Kombo** (`P.kombo >= 3` → `+50 p` bonus).
 - **🏅 3 märken per bana (`data.marken`):** `🏁 Klarat`, `⭐ 3 stjärnor`, `🧠 Alla rätt direkt` på banknapparna och resultatskärmen, plus korta **boss-repliker** på alla 10 bossar.
 - Testat med nytt Etapp 3-Playwright-test (dator 1280 × 800 & mobil 390 × 844, skärmbildsgranskning, 0 fel) samt befintliga `skript/test-sagoriket-moln.cjs` (grönt).
+
+
+## Sagoriket: Geléfix + Flipper-bonusrum & Stjärndimensionen (dec 2026)
+
+- **Geléstuds-fix (`spel/plattform.js` + `spel/sagoriket/index.html`):** lade till `studsFri` i `MPPlatt.steg` så automatiska studsar (gelémattor och fjädrar) inte bromsas av kort-hopp-bromsen när hoppknappen inte hålls inne, och höjde geléstudsen till `-1450` (uppmätt 392 px = 6,1 rutor rakt upp utan hoppknapp).
+- **🚀 Stjärnkanon → Flipper-bonusrum** (på Sagoskogen 2, Spökriket 3, Julriket 3, Godisriket 2): skjuter in djuret med ljusblixt, skärmskak och regnbågs-glittersvans i ett eget flipperrum med 7 lysande neon-bumpers (+30 p per studs), mynt, 12 s timer och återkomstportal (man kan aldrig dö där inne).
+- **🌈 Super-studsmatta → ✨ Stjärndimensionen** (på Spökriket 5, Julriket 5, Rymdriket 4, Godisriket 4): regnbågs-studsmatta som skickar djuret med regnbågsstjärnor i baken till en neonlila stjärndimension med svävande kristallplattformar och extra mynt fram till en återkomstportal tillbaka till banan.
+- Testat med Playwright (`node --check spel/plattform.js`, geléstudshöjd 392 px utan hoppknapp, Flipper-bonusrum, Stjärndimensionen, återkomst + granskade skärmbilder, 0 fel).

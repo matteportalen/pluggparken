@@ -30,15 +30,16 @@ window.MPPlatt=(()=>{
       else if(s.hopp<2&&!s.mark){s.vy=Math.min(s.vy,-G.hopp2*hm);s.hopp=2;s.buffert=0;ev.push("hopp2");}
       else if(o.flyg&&!s.mark){s.vy=Math.min(s.vy,-G.hopp2*.85);s.buffert=0;ev.push("hopp2");}} // vingar: man kan hoppa hur många gånger som helst i luften
     const gm=o.gravMult||1;
-    if(!inp.u&&s.vy<-300)s.vy+=G.grav*gm*dt*.9; // kort hopp om man släpper
+    if(!inp.u&&!s.studsFri&&s.vy<-300)s.vy+=G.grav*gm*dt*.9; // kort hopp om man släpper (ej på automatisk studs!)
     s.vy=Math.min(s.vy+G.grav*gm*dt,1400);
+    if(s.vy>=0)s.studsFri=false;
     // rörliga plankor bär med sig den som står på dem
     const pl=o.plankor&&o.plankor.find(m=>s.paPl===m);if(pl)s.x+=pl.dx||0;
     const fore=s.y;s.mark=false;s.paPl=null;flytta(s,s.vx*dt,0,o);flytta(s,0,s.vy*dt,o);
     if(o.plankor&&s.vy>=0)o.plankor.forEach(m=>{if(fore<=m.y+4&&s.y>=m.y&&s.x>m.x-G.b/2+4&&s.x<m.x+m.w+G.b/2-4){s.y=m.y;s.vy=0;s.mark=true;s.paPl=m;}});
-    if(s.mark)s.hopp=0;
+    if(s.mark){s.hopp=0;s.studsFri=false;}
     if(o.fjadrar)o.fjadrar.forEach(f=>{if(s.vy>=0&&Math.abs(s.x-(f.x*T+T/2))<T/2+G.b/2-14&&s.y>=f.y*T+T*.45&&s.y<=(f.y+1)*T+2){
-      s.y=f.y*T+T*.45;s.vy=-G.fjader;s.hopp=1;s.mark=false;f.ut=.35;ev.push("fjader");}});
+      s.y=f.y*T+T*.45;s.vy=-G.fjader;s.hopp=1;s.mark=false;s.studsFri=true;f.ut=.35;ev.push("fjader");}});
     return ev;}
 
   /* ---------- Styrning: ← → / A D springer, ↑ / W hoppar, mellanslag / X / Enter trollstaven, och pekknapparna ---------- */
