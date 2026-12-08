@@ -529,3 +529,11 @@ Slutförde Etapp 3 i `spel/sagoriket/index.html`:
 - **🚀 Stjärnkanon → Flipper-bonusrum** (på Sagoskogen 2, Spökriket 3, Julriket 3, Godisriket 2): skjuter in djuret med ljusblixt, skärmskak och regnbågs-glittersvans i ett eget flipperrum med 7 lysande neon-bumpers (+30 p per studs), mynt, 12 s timer och återkomstportal (man kan aldrig dö där inne).
 - **🌈 Super-studsmatta → ✨ Stjärndimensionen** (på Spökriket 5, Julriket 5, Rymdriket 4, Godisriket 4): regnbågs-studsmatta som skickar djuret med regnbågsstjärnor i baken till en neonlila stjärndimension med svävande kristallplattformar och extra mynt fram till en återkomstportal tillbaka till banan.
 - Testat med Playwright (`node --check spel/plattform.js`, geléstudshöjd 392 px utan hoppknapp, Flipper-bonusrum, Stjärndimensionen, återkomst + granskade skärmbilder, 0 fel).
+
+
+## Sagoriket: Nyårsriket (Värld 11 & Boss #11) + nivåbyten i gamla världar (dec 2026)
+
+- **🎆 Nyårsriket (`nyar`, 8 flervåningsbanor + 👑 Raketkungen):** tre riktiga nivåer i samma bana via `LV.zoner` och `LV.nivaByten`: **🌆 Festgatan** (midnattsstad + fyrverkerier), **🎇 Fyrverkerihimlen** (via 🚀 Nyårsraket `U` → tomtebloss-broar, luftballonger och täta fyrverkerier) och **🚇 Festkällaren** (via 🕳️ grönt källarrör `Y` → varma valv, guldlampor och skatter). Boss #11 **Raketkungen** skjuter fyrverkeriblixtar och studsande smällare. Egen melodi `MUSIK.nyar`.
+- **Gamla världar uppgraderade:** **🚀 Stjärnkanoner** (Flipper-bonusrum), **🌈 Super-studsmattor** (Stjärndimensionen) och **🕳️ Hemliga skattkällare** (`startaKallare`) utspridda i Sagoskogen, Ökenriket, Isriket, Havsriket och Molnriket.
+- Fixade även `if(p.spar && performance.now()-p.spar < 500)` i `huvud()` så första svaret aldrig råkar ignoreras inom 0,5 s efter sidladdning.
+- Robot-testat alla 8 Nyårsbanor (med verifierade zonbyten `gata → himmel → kallare`) + Raketkungen + gamla världarnas nya kanoner/studsmattor/källarluckor + granskade 4 skärmbilder (0 fel).
