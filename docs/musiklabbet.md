@@ -2,7 +2,7 @@
 
 _Det som gäller nu för `extra/trummaskin/` (visas som **Musiklabbet**; mappen och nycklarna heter kvar trummaskin). Hur varje del byggdes, mätvärden och funktionsnamn står i `docs/historik/musiklabbet.md` (sök där med `grep -n "ord" docs/historik/musiklabbet.md`, läs inte hela)._
 
-Kortet ligger i **Fler ämnen under 🎵 Musik** (flyttat från Extra 16 nov 2026; adressen `extra/trummaskin/` är kvar så att länkar och framsteg fungerar).
+Kortet ligger i **Fler ämnen under 🎵 Musik** (flyttat från Extra 16 nov 2026; adressen `extra/trummaskin/` är kvar så att länkar och framsteg fungerar). Bredvid den under 🎵 Musik ligger också **🎧 DJ-båset** (`djbaset/index.html`, dec 2026): hybrid-DJ med två spelare (inbyggda syntetiserade beats, egna MP3/WAV-filer eller YouTube-länkar), dubbel rullande frekvensfärgad DJ-vågform, jog-hjul med riktig fil-scratch och vinyl-scratch-duck på YouTube, 3-bands EQ + Kill + Filter, crossfader, Hot Cues, loopar och DJ-FX-pads. YouTube IFrame API laddas först när användaren laddar en YouTube-länk.
 
 ## Var ligger vad
 

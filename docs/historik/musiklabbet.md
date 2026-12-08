@@ -522,3 +522,13 @@ Nytt helskärmsläge **`🎨 RITPIANO (RITA I LUFTEN)`** under `🖐 HAND`-menyn
 - Polyfonisk rösthantering (max 8 samtidiga röster) som spårar varje korsning mellan playhead och ritade kurvor, med `♯ Snäpp` (ren skala: Pentatonisk, Dur, Moll, Kromatisk) eller `〜 Glid` (steglös pitch-följning), 6 syntljud (Elpiano, Varm synt, Klocka, Pluck, Arkad 8-bit, Drömpad) och tempo-synkat eko.
 - Testat med `node --check` och Playwright på dator (1280 × 800) och mobil (390 × 844): 0 konsolfel, verifierad polyfonisk korsning på båge/oval, beat-synk, Snäpp/Glid, Ångra/Rensa, Esc och skärmbildsgranskning. Ljuden är inte avlyssnade.
 - **Nyp-förfining (dec 2026):** lade till exakt `object-fit: cover`-mappning (`camToScreen`) så ritpunkten sitter mitt mellan tummen och pekfingret över hela skärmen oavsett bildformat, aspect-korrigerat och handbreddsstabilt nyp-mått (`NYP_PA = 0.30`, `NYP_AV = 0.44`, 2-bilders start- och släppbekräftelse), adaptiv utjämning samt tunn mätlinje mellan tumme och pekfinger som lyser upp när nypet närmar sig.
+
+
+## DJ-båset (`djbaset/index.html`, dec 2026)
+
+Ny egen sida under **Fler ämnen → 🎵 Musik** (`djbaset/index.html`, kort i `fler/index.html`, sökpost i `sok.js`):
+- **Hybrid-decks (Deck A & Deck B):** 4 inbyggda syntetiserade DJ-spår (House Groove 124 BPM, Boom Bap Break 96 BPM, Synthwave Club 128 BPM, Electro Funk 112 BPM renderade lokalt i `OfflineAudioContext`), uppladdning/drag-and-drop av egna MP3/WAV-filer samt YouTube-länkar (YouTube IFrame API laddas först vid användning; sökord öppnar YouTube-sökning i ny flik via 🔍).
+- **Dubbel rullande DJ-vågform** i toppen (Deck A ovanpå Deck B med fast vit mitt-playhead, frekvensfärgad och med rullande taktslagslinjer) plus klickbar översikts-vågform per deck.
+- **Jog-hjul & Scratch:** Riktig fram-/baklänges-scratch på lokala/inbyggda spår; på YouTube dämpas videoljudet medan man drar i hjulet och en responsiv Web Audio vinyl-scratch-synt tar över.
+- **Mixerbord:** 3-bands EQ + Kill (`H/M/L`), bipolärt LP/HP-filter, kanalvolym med live LED VU-mätare, equal-power crossfader, Hot Cues (4 per deck), loopar (1–8 takter), SYNC, tempo-fader (±16 %) och 6 globala DJ-FX-pads (`Scratch-break` med kort musik-duck, `Tape stop`, `Airhorn`, `Riser`, `Bass drop`, `Siren`).
+- Testat med `node --check` (`sok.js`) och Playwright på dator (1280 × 800) och mobil (390 × 844) med granskade skärmbilder: 0 konsolfel, 0 sidledsscroll på mobil. Ljuden är inte avlyssnade.
