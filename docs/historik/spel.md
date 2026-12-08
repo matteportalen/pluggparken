@@ -502,3 +502,11 @@ Två nya världar (8 banor + 1 boss vardera) i `spel/sagoriket/index.html`, nu 8
 - **🎃 Spökriket (`spok`):** skymningshimmel med fullmåne och spökträd, glödande pumpalyktor, blinkande spökblock (`P`), spindelnät som bromsar (`N`) med övre plattformsväg, blyga spöken (`y`) som gömmer ansiktet när man tittar på dem, studspumpor (`S`), mörk spöknatt på bana 7 och bossen **Pumpakungen** (kastar studsande minipumpor och släcker ljuset en stund när han är svag). Egen spökmelodi (`MUSIK.spok`).
 - **🎄 Julriket (`jul`):** vinterkväll med dansande norrsken och fallande snöflingor, paketstuds (`S`), polkagris-räls med fart-boost (`I`), fallande snöbollar (`K`), vintervind (`w`), flygande slädar (`M`) och bossen **Frostgubben** (rullande snöbollar, istappar och snöstormsvind). Egen julmelodi (`MUSIK.jul`).
 - Testat med robot som spelade igenom alla 16 nya banor + båda bossarna (0 fel), granskade skärmbilder på dator och mobil (fixade månkrater-linjer) samt körde `skript/test-sagoriket-moln.cjs` och `skript/test-sagoriket-vulkan.cjs` (alla gröna). Ljud/musik ej avlyssnade.
+
+
+## Sagoriket: Rymdriket & Godisriket (dec 2026, Etapp 2 – nu 10 världar & 10 bossar)
+
+Ytterligare två världar (8 banor + 1 boss vardera) i `spel/sagoriket/index.html` samt valfri `gravMult`-parameter i `spel/plattform.js`:
+- **🪐 Rymdriket (`rymd`):** djup stjärnhimmel med nebulosa och ringplanet, rymdhjälm på djuret, låg mångravitation (`gravMult: 0.66`), blinkande lasrar (`L`), teleporterande stjärnportaler (`T`), antigrav-studs (`S`), rörliga rymdskepp (`M`) och bossen **Rymdtefatet** (svävar över arenan, skjuter laser med gul förvarning och släpper drönare). Egen rymdmelodi (`MUSIK.rymd`).
+- **🍬 Godisriket (`godis`):** pastellhimmel med sockervaddsmoln och klubbor, våffelmark med rosa glasyr och strössel, automatiskt studsiga gelékuddar (`J`), klibbig kolasås (`O`) med övre kexväg, sprickande kex-plattformar (`C`), läsk-gejsrar (`S`), flygande rosa donuts (`M`) och bossen **Tårtmonstret** (hoppar med chockvåg och kastar studsande muffins). Egen godismelodi (`MUSIK.godis`).
+- Testat med robot som spelade igenom alla 16 nya banor + båda bossarna (0 fel), granskade skärmbilder på båda världarna och bossarna (fixade sockervaddsmolnens `beginPath`) och `node --check spel/plattform.js`. Ljud/musik ej avlyssnade.

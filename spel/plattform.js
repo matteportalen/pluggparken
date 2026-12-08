@@ -29,8 +29,9 @@ window.MPPlatt=(()=>{
       // dubbelhopp: bromsar aldrig (t.ex. direkt efter en fjäder)
       else if(s.hopp<2&&!s.mark){s.vy=Math.min(s.vy,-G.hopp2*hm);s.hopp=2;s.buffert=0;ev.push("hopp2");}
       else if(o.flyg&&!s.mark){s.vy=Math.min(s.vy,-G.hopp2*.85);s.buffert=0;ev.push("hopp2");}} // vingar: man kan hoppa hur många gånger som helst i luften
-    if(!inp.u&&s.vy<-300)s.vy+=G.grav*dt*.9; // kort hopp om man släpper
-    s.vy=Math.min(s.vy+G.grav*dt,1400);
+    const gm=o.gravMult||1;
+    if(!inp.u&&s.vy<-300)s.vy+=G.grav*gm*dt*.9; // kort hopp om man släpper
+    s.vy=Math.min(s.vy+G.grav*gm*dt,1400);
     // rörliga plankor bär med sig den som står på dem
     const pl=o.plankor&&o.plankor.find(m=>s.paPl===m);if(pl)s.x+=pl.dx||0;
     const fore=s.y;s.mark=false;s.paPl=null;flytta(s,s.vx*dt,0,o);flytta(s,0,s.vy*dt,o);
