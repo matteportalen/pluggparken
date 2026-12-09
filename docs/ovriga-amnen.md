@@ -18,6 +18,7 @@ _Det som gäller nu för Kodverkstan, Tangentbordet, Pengar och sparande, Tidsli
 | `ovriga/ansiktsloppan/` | Ansiktsloppan (ligger under Extra, adressen är kvar) | – (sparar inget) |
 | `extra/hornillusion/` | Hörnillusioner | – (sparar inget) |
 | `extra/trummaskin/` | Musiklabbet (kortet ligger i Fler ämnen under 🎵 Musik sedan 16 nov 2026, adressen är kvar), se `docs/musiklabbet.md` | – |
+| `oandliga/` | Oändliga duken: oändligt zoom-ritprogram under 🎨 Bild i Fler ämnen (sparas bara lokalt i IndexedDB `pluggparken-oandliga-v1`, aldrig i `PKEYS`) | – |
 
 **Extra** är bara för udda pyssel och sådant som inte är ett ämne (nu Hörnillusioner och Ansiktsloppan). Allt som hör till ett ämne, som musik, ligger i Fler ämnen (lärarens beslut 16 nov 2026).
 
@@ -152,3 +153,10 @@ Kartorna är gjorda ur Natural Earth (public domain). Europakartan, Världskarta
 - **Version 2 (lärarens "bygg alla coola grejer" efter chimera.audio):** egen text sjungs till sex melodier (Drömsk, Glad, Sorgsen, Lekfull, Mjuk vals, Blinka lilla), varje mening blir en rad (originalets fit-regler); **tonrulle** (grönt = det du spelar, gult = sången); **🎬 Spela in film** (huvudet, munnen och texten i en stående film 540×960 med ljudet, MediaRecorder, mp4 där det går annars webm, sparas bara på enheten, "💾 Spara filmen"); **beatbox-rutnät** (ett ljud per rad, ett steg per ruta, Töm takten); **djurens genomskärningar** (`djurbild.js`, luftvägarna lyser av ljudtrycket, ljudkällorna pulserar); fliken **🔤 Ljudskola** (`skola.js`): vokalkarta där man drar fram vokalen (svenska bokstäver där de finns) och konsonanter i grupper efter var i munnen de görs, sägs mellan två a. Inte med: spektrum, spektrogram, stämband i slowmotion, mätvärden och 3D (läraren fick välja; för avancerat).
 
 - **Engelska ord (26 nov 2026):** djur, föremål, kroppsdelar och mat använder `illustrationer.js` med det gemensamma rasterbiblioteket. Färger och siffror visas fortfarande direkt. Orduppgifter, uppläsning och rättning är oförändrade.
+
+## Oändliga duken (`oandliga/`)
+- Fristående fullskärms-ritprogram för **oändliga zoom-bilder** under ämnet **🎨 Bild** i Fler ämnen (`fler/index.html`, `ovriga/index.html`) och i `sok.js`.
+- **Zoom-motor:** hierarkiskt zoom-träd (`NODE_F = 256`, upp till 28 nivåer) med kamerarelativ skärmprojicering och polygon-/linjeklippning i JS, så ritandet aldrig tappar precision eller darrar vid djup zoom.
+- **UI & verktyg:** samma frostade glas-stil som Klasstavlan (`Inter`), men verktygen ligger direkt framme: Penna, Pensel (fart/tryck), Tusch, Fyllpensel, Överstrykare/mjuk pensel, Krita (med LOD), Former (linje/cirkel/rektangel, fylld eller kontur), Sudd (mask-sudd + streck-sudd), Lasso (flytta, skala, rotera, duplicera, färga, radera), Hand, Pipett, storleks- och opacitetsreglage, färgpalett med senast använda, upp till 12 lager med opacitet/lås/synlighet, samt valbar bakgrund (vitt, varmt papper, skiffer, rymdsvart, egen färg + rutnät; mörkt glas på mörk duk).
+- **Zoom-resa & film:** bokmärken på olika djup (eller auto-resa från yta till djupaste detalj), mjuk logaritmisk uppspelning och inspelning via `MediaRecorder` (`mp4` där webbläsaren stöder det, annars `webm`).
+- **Lagring:** lokalt i **IndexedDB** (`pluggparken-oandliga-v1`, aldrig i `PKEYS` eller molnet), plus fil-export/import (`.zoom.json`) och PNG-export.

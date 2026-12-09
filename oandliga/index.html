@@ -1,0 +1,2468 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Oändliga duken – Pluggparken</title>
+<meta name="description" content="Oändliga duken: rita oändliga zoom-bilder med penslar, fyllpensel, lager, opacitet, lasso och spela upp resan som film.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/apple-touch-icon.png" sizes="180x180">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{
+  --ui-bg: rgba(255,255,255,.88);
+  --ui-bg-solid: #ffffff;
+  --ui-ink: #1D2B53;
+  --ui-muted: #56668F;
+  --ui-border: rgba(15,23,42,.1);
+  --ui-hover: rgba(15,23,42,.06);
+  --ui-active: #3D5AFE;
+  --ui-active-bg: rgba(61,90,254,.12);
+  --ui-shadow: 0 8px 28px rgba(15,23,42,.12), 0 1px 3px rgba(15,23,42,.06);
+  --good: #1E9E5E;
+  --bad: #E5484D;
+  --font: "Inter", "Baloo 2", system-ui, -apple-system, sans-serif;
+}
+body.mork{
+  --ui-bg: rgba(22,28,40,.86);
+  --ui-bg-solid: #181F2E;
+  --ui-ink: #F1F5F9;
+  --ui-muted: #94A3B8;
+  --ui-border: rgba(255,255,255,.12);
+  --ui-hover: rgba(255,255,255,.1);
+  --ui-active: #6C8AFF;
+  --ui-active-bg: rgba(108,138,255,.22);
+  --ui-shadow: 0 10px 32px rgba(0,0,0,.42), 0 1px 3px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;font-family:var(--font);color:var(--ui-ink);user-select:none;-webkit-user-select:none;background:#fff}
+button,input,select{font-family:inherit;color:inherit}
+button{border:none;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ui-active);outline-offset:2px}
+.ic{width:20px;height:20px;display:block;flex:none}
+
+/* Canvas */
+#dukWrap{position:fixed;inset:0;overflow:hidden;touch-action:none}
+#duk{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#duk.hand{cursor:grab}
+#duk.hand.drar{cursor:grabbing}
+#duk.pipett{cursor:cell}
+#duk.lasso{cursor:crosshair}
+#duk.flytta{cursor:move}
+
+/* Glas-kapslar (samma lugna stil som Klasstavlan) */
+.kapsel{
+  background:var(--ui-bg);
+  -webkit-backdrop-filter:blur(22px) saturate(165%);
+  backdrop-filter:blur(22px) saturate(165%);
+  border:1px solid var(--ui-border);
+  box-shadow:var(--ui-shadow);
+  border-radius:16px;
+}
+
+/* Övre rad: vänster (tillbaka + projekt) och höger (ångra, bakgrund, lager, film) */
+#topV{
+  position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));
+  z-index:120;display:flex;align-items:center;gap:4px;padding:4px;
+}
+#topH{
+  position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));
+  z-index:120;display:flex;align-items:center;gap:3px;padding:4px;
+}
+.tbtn{
+  height:38px;min-width:38px;padding:0 10px;border-radius:12px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font-size:.86rem;font-weight:600;color:var(--ui-ink);
+  transition:background .12s,transform .08s,color .12s;
+  white-space:nowrap;
+}
+.tbtn:hover{background:var(--ui-hover)}
+.tbtn:active{transform:scale(.94)}
+.tbtn.on{background:var(--ui-active-bg);color:var(--ui-active)}
+.tbtn:disabled{opacity:.35;pointer-events:none}
+.tbtn.prim{background:var(--ui-active);color:#fff}
+.tbtn.prim:hover{filter:brightness(1.08);background:var(--ui-active)}
+.sep{width:1px;height:22px;background:var(--ui-border);margin:0 2px;flex:none}
+.hsep{height:1px;width:26px;background:var(--ui-border);margin:3px auto;flex:none}
+#projNamn{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Vänster verktygsfält: alltid framme */
+#verktyg{
+  position:fixed;left:max(12px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);
+  z-index:110;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;
+  max-height:calc(100dvh - 130px);overflow-y:auto;scrollbar-width:none;
+}
+#verktyg::-webkit-scrollbar{display:none}
+.vbtn{
+  width:42px;height:42px;border-radius:12px;position:relative;
+  display:grid;place-items:center;color:var(--ui-ink);
+  transition:background .12s,transform .08s,color .12s;flex:none;
+}
+.vbtn:hover{background:var(--ui-hover)}
+.vbtn:active{transform:scale(.92)}
+.vbtn.on{background:var(--ui-active-bg);color:var(--ui-active)}
+.vbtn .prick{
+  width:24px;height:24px;border-radius:50%;
+  border:2px solid var(--ui-border);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);
+}
+
+/* Kompakt reglageremsa direkt bredvid verktygen (storlek + opacitet + underval) */
+#reglage{
+  position:fixed;left:calc(max(12px,env(safe-area-inset-left)) + 64px);top:50%;transform:translateY(-50%);
+  z-index:105;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 8px;
+  width:46px;
+}
+.vreg{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.vreg-lbl{font-size:.66rem;font-weight:700;color:var(--ui-muted);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.vreg-wrap{height:96px;width:28px;position:relative}
+.vreg input[type=range]{
+  position:absolute;left:50%;top:50%;margin:0;
+  -webkit-appearance:none;appearance:none;width:90px;height:6px;border-radius:99px;
+  background:var(--ui-border);outline:none;transform:translate(-50%,-50%) rotate(-90deg);cursor:pointer;
+}
+.vreg input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--ui-active);border:2.5px solid var(--ui-bg-solid);
+  box-shadow:0 2px 6px rgba(0,0,0,.22);
+}
+.vreg input[type=range]::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;
+  background:var(--ui-active);border:2.5px solid var(--ui-bg-solid);
+  box-shadow:0 2px 6px rgba(0,0,0,.22);
+}
+#storPrick{
+  width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+  background:var(--ui-hover);
+}
+#storPrick span{display:block;border-radius:50%;background:var(--ui-ink);transition:width .08s,height .08s}
+
+/* Underverktygslist (t.ex. former: linje/cirkel/rekt + fylld; sudd: mask/streck; lasso: åtgärder) */
+#underbar{
+  position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:115;display:none;align-items:center;gap:4px;padding:5px 7px;
+  max-width:calc(100vw - 24px);overflow-x:auto;
+}
+#underbar.syn{display:flex}
+
+/* Zoom-kapsel och djupmätare nere till höger */
+#zoomrad{
+  position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));
+  z-index:115;display:flex;align-items:center;gap:2px;padding:4px;
+}
+#zDjup{
+  min-width:68px;text-align:center;font-variant-numeric:tabular-nums;
+  font-size:.82rem;font-weight:700;padding:0 8px;
+}
+
+/* Flytande popover-paneler (Färg, Lager, Bakgrund, Zoom-resa, Projekt) */
+.pop{
+  position:fixed;z-index:160;display:none;flex-direction:column;gap:10px;
+  padding:14px;width:296px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 88px);
+  overflow-y:auto;background:rgba(255,255,255,.95);
+  animation:popIn .14s ease-out;
+}
+body.mork .pop{background:rgba(22,28,40,.95)}
+.pop.syn{display:flex}
+@keyframes popIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.pop-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pop-h b{font-size:.95rem;font-weight:700}
+.pop-stang{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--ui-muted)}
+.pop-stang:hover{background:var(--ui-hover);color:var(--ui-ink)}
+
+/* Färgpanel */
+#fargPop{left:calc(max(12px,env(safe-area-inset-left)) + 64px);top:max(64px,env(safe-area-inset-top));width:276px}
+.fgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.fdot{
+  aspect-ratio:1;border-radius:50%;border:2px solid var(--ui-border);
+  transition:transform .1s,box-shadow .1s;position:relative;
+}
+.fdot:hover{transform:scale(1.1)}
+.fdot.on{box-shadow:0 0 0 2.5px var(--ui-bg-solid), 0 0 0 4.5px var(--ui-active)}
+.frad{display:flex;align-items:center;gap:8px}
+.frad input[type=color]{
+  width:40px;height:36px;border:1px solid var(--ui-border);border-radius:10px;
+  padding:2px;background:transparent;cursor:pointer;
+}
+.flbl{font-size:.75rem;font-weight:700;color:var(--ui-muted);text-transform:uppercase;letter-spacing:.04em}
+
+/* Lagerpanel */
+#lagerPop{right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 54px);width:304px}
+.llist{display:flex;flex-direction:column;gap:6px}
+.lrad{
+  display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:12px;
+  border:1px solid var(--ui-border);background:var(--ui-hover);cursor:pointer;
+  transition:border-color .12s,background .12s;
+}
+.lrad.akt{border-color:var(--ui-active);background:var(--ui-active-bg)}
+.lrad-top{display:flex;align-items:center;gap:6px}
+.lrad-namn{flex:1;min-width:0;font-size:.86rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrad-kn{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--ui-muted)}
+.lrad-kn:hover{background:var(--ui-hover);color:var(--ui-ink)}
+.lrad-kn.on{color:var(--ui-active)}
+.lrad-op{display:flex;align-items:center;gap:8px;font-size:.76rem;color:var(--ui-muted)}
+.lrad-op input{flex:1;accent-color:var(--ui-active)}
+
+/* Bakgrundspanel */
+#bgPop{right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 54px);width:264px}
+.bggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bgval{
+  display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;
+  border:1.5px solid var(--ui-border);font-size:.84rem;font-weight:600;text-align:left;
+}
+.bgval.on{border-color:var(--ui-active);background:var(--ui-active-bg)}
+.bgprov{width:22px;height:22px;border-radius:7px;border:1px solid rgba(128,128,128,.35);flex:none}
+.radsw{display:flex;align-items:center;justify-content:space-between;font-size:.86rem;font-weight:600;padding:4px 2px}
+
+/* Zoom-resa / Film-panel */
+#filmPop{right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 54px);width:324px}
+.vylist{display:flex;flex-direction:column;gap:6px;max-height:210px;overflow-y:auto}
+.vyrad{
+  display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:11px;
+  border:1px solid var(--ui-border);background:var(--ui-hover);font-size:.84rem;
+}
+.vyrad .vyn{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.vyrad .vyz{font-size:.74rem;font-weight:700;color:var(--ui-muted);font-variant-numeric:tabular-nums}
+.filmkn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.filmkn .tbtn{width:100%;height:40px;border:1px solid var(--ui-border)}
+.filmkn .tbtn.prim{border-color:transparent}
+.filminfo{font-size:.78rem;color:var(--ui-muted);line-height:1.4}
+
+/* Projektpanel */
+#projPop{left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 54px);width:320px}
+.plist{display:flex;flex-direction:column;gap:7px;max-height:240px;overflow-y:auto}
+.prad{
+  display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:12px;
+  border:1px solid var(--ui-border);background:var(--ui-hover);cursor:pointer;
+}
+.prad.akt{border-color:var(--ui-active);background:var(--ui-active-bg)}
+.prad img{width:48px;height:36px;border-radius:7px;object-fit:cover;background:#fff;border:1px solid var(--ui-border);flex:none}
+.prad-t{flex:1;min-width:0}
+.prad-t b{display:block;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prad-t small{display:block;font-size:.72rem;color:var(--ui-muted)}
+
+/* Uppspelnings- och inspelnings-overlay */
+#spelHud{
+  position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:200;display:none;align-items:center;gap:10px;padding:8px 14px;
+}
+#spelHud.syn{display:flex}
+.prog{width:150px;height:6px;border-radius:99px;background:var(--ui-border);overflow:hidden}
+.prog span{display:block;height:100%;width:0;background:var(--ui-active);border-radius:99px}
+#recPrick{width:10px;height:10px;border-radius:50%;background:var(--bad);display:none;animation:blink 1s infinite}
+#recPrick.on{display:block}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* Notis / toast */
+#toast{
+  position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 56px);transform:translateX(-50%) translateY(-8px);
+  z-index:220;padding:9px 16px;border-radius:999px;font-size:.86rem;font-weight:600;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+}
+#toast.syn{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Dölj UI under uppspelning */
+body.spelar #topV,body.spelar #topH,body.spelar #verktyg,body.spelar #reglage,body.spelar #underbar,body.spelar #zoomrad{
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+
+/* Mobilanpassning (<= 720 px) */
+@media(max-width:720px){
+  .tbtn{height:36px;min-width:34px;padding:0 7px}
+  .tbtn span.txt,#projNamn{display:none}
+  #verktyg{
+    top:auto;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+    flex-direction:row;max-width:calc(100vw - 20px);max-height:none;overflow-x:auto;padding:5px;
+  }
+  .hsep{width:1px;height:24px;margin:0 2px}
+  #reglage{
+    left:max(10px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);
+    padding:8px 6px;width:44px;
+  }
+  .vreg-wrap{height:76px}
+  .vreg input[type=range]{width:70px}
+  #zoomrad{
+    right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 60px);
+  }
+  #underbar{
+    bottom:calc(max(10px,env(safe-area-inset-bottom)) + 60px);
+    left:max(10px,env(safe-area-inset-left));transform:none;
+  }
+  #fargPop{left:12px;top:64px}
+}
+</style>
+</head>
+<body>
+<div id="dukWrap">
+  <canvas id="duk" aria-label="Oändliga duken – rityta"></canvas>
+</div>
+
+<!-- Övre vänster: tillbaka + projekt -->
+<div id="topV" class="kapsel">
+  <a class="tbtn" href="../fler/" title="Tillbaka till Fler ämnen" aria-label="Tillbaka" style="text-decoration:none">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+  </a>
+  <div class="sep"></div>
+  <button type="button" class="tbtn" id="btnProj" title="Mina verk, spara och öppna">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+    <span id="projNamn">Oändliga duken</span>
+  </button>
+</div>
+
+<!-- Övre höger: ångra/gör om, bakgrund, lager, zoom-resa -->
+<div id="topH" class="kapsel">
+  <button type="button" class="tbtn" id="btnUndo" title="Ångra (Ctrl+Z)" aria-label="Ångra">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+  </button>
+  <button type="button" class="tbtn" id="btnRedo" title="Gör om (Ctrl+Shift+Z)" aria-label="Gör om">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+  </button>
+  <div class="sep"></div>
+  <button type="button" class="tbtn" id="btnBg" title="Bakgrund och rutnät">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 12h18M12 3v18"/></svg>
+    <span class="txt">Duk</span>
+  </button>
+  <button type="button" class="tbtn" id="btnLager" title="Lager och opacitet">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+    <span class="txt">Lager</span>
+  </button>
+  <button type="button" class="tbtn prim" id="btnFilm" title="Bokmärken, spela upp zoom-resa och spara film">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+    <span class="txt">Zoom-film</span>
+  </button>
+</div>
+
+<!-- Vänster verktygsfält -->
+<div id="verktyg" class="kapsel" role="toolbar" aria-label="Ritverktyg">
+  <button type="button" class="vbtn on" data-v="penna" title="Penna (1)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+  </button>
+  <button type="button" class="vbtn" data-v="pensel" title="Pensel – fart- och tryckkänslig (2)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02Z"/></svg>
+  </button>
+  <button type="button" class="vbtn" data-v="tusch" title="Tuschpenna – kalligrafi (3)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19 7-7 3 3-7 7-3-3Z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5Z"/><path d="m2 2 7.586 7.586"/></svg>
+  </button>
+  <button type="button" class="vbtn" data-v="fyll" title="Fyllpensel – rita en fylld form direkt (4)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7c-4.5 5-7 8.4-7 11.8a7 7 0 0 0 14 0c0-3.4-2.5-6.8-7-11.8Z" fill="currentColor" fill-opacity=".2"/></svg>
+  </button>
+  <button type="button" class="vbtn" data-v="mjuk" title="Överstrykare / mjuk pensel (5)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+  </button>
+  <button type="button" class="vbtn" data-v="krita" title="Krita (6)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 18 6l2 2L6 22H4v-2Z"/><circle cx="7" cy="7" r="1" fill="currentColor"/><circle cx="11" cy="5" r="1" fill="currentColor"/><circle cx="17" cy="15" r="1" fill="currentColor"/><circle cx="14" cy="19" r="1" fill="currentColor"/></svg>
+  </button>
+  <button type="button" class="vbtn" data-v="form" title="Former – linje, cirkel, rektangel (7)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1.5"/></svg>
+  </button>
+  <div class="hsep"></div>
+  <button type="button" class="vbtn" data-v="sudd" title="Sudd (E)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+  </button>
+  <button type="button" class="vbtn" data-v="lasso" title="Lasso – markera, flytta, skala och rotera (L)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/><circle cx="5" cy="18" r="2"/></svg>
+  </button>
+  <button type="button" class="vbtn" data-v="hand" title="Hand – flytta duken (H eller mellanslag)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+  </button>
+  <div class="hsep"></div>
+  <button type="button" class="vbtn" id="btnFarg" title="Färg och pipett">
+    <span class="prick" id="fargPrick" style="background:#1D2B53"></span>
+  </button>
+</div>
+
+<!-- Direktreglage: storlek och opacitet -->
+<div id="reglage" class="kapsel" aria-label="Storlek och opacitet">
+  <div id="storPrick" title="Penselstorlek"><span></span></div>
+  <div class="vreg">
+    <div class="vreg-wrap"><input type="range" id="regStor" min="1" max="80" value="6" aria-label="Storlek"></div>
+    <span class="vreg-lbl" id="lblStor">6 px</span>
+  </div>
+  <div class="hsep" style="margin:0"></div>
+  <div class="vreg">
+    <div class="vreg-wrap"><input type="range" id="regOp" min="5" max="100" value="100" aria-label="Opacitet"></div>
+    <span class="vreg-lbl" id="lblOp">100%</span>
+  </div>
+</div>
+
+<!-- Underverktygslist (kontextberoende: Former / Sudd / Lasso) -->
+<div id="underbar" class="kapsel"></div>
+
+<!-- Zoom & djupmätare nere till höger -->
+<div id="zoomrad" class="kapsel">
+  <button type="button" class="tbtn" id="zMinus" title="Zooma ut (-)" aria-label="Zooma ut">−</button>
+  <button type="button" class="tbtn" id="zDjup" title="Hoppa tillbaka till 1× (0)">1×</button>
+  <button type="button" class="tbtn" id="zPlus" title="Zooma in (+)" aria-label="Zooma in">+</button>
+  <div class="sep"></div>
+  <button type="button" class="tbtn" id="zAllt" title="Visa hela ritningen" aria-label="Visa allt">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+  </button>
+</div>
+
+<!-- Popover: Färg -->
+<div id="fargPop" class="kapsel pop" role="dialog" aria-label="Välj färg">
+  <div class="pop-h"><b>Färg</b><button type="button" class="pop-stang" data-stang aria-label="Stäng">✕</button></div>
+  <div class="fgrid" id="fargGrid"></div>
+  <div id="senastWrap" style="display:none">
+    <div class="flbl" style="margin-bottom:6px">Senast använda</div>
+    <div class="fgrid" id="senastGrid"></div>
+  </div>
+  <div class="frad">
+    <input type="color" id="fargValj" value="#1D2B53" title="Egen färg">
+    <span id="fargHex" style="font-size:.82rem;font-weight:700;color:var(--ui-muted);flex:1;font-variant-numeric:tabular-nums">#1D2B53</span>
+    <button type="button" class="tbtn" id="btnPipett" style="border:1px solid var(--ui-border)" title="Plocka färg från duken (I)">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
+      <span>Pipett</span>
+    </button>
+  </div>
+</div>
+
+<!-- Popover: Lager -->
+<div id="lagerPop" class="kapsel pop" role="dialog" aria-label="Lager">
+  <div class="pop-h">
+    <b>Lager</b>
+    <div style="display:flex;gap:4px;align-items:center">
+      <button type="button" class="tbtn" id="btnNyttLager" style="height:30px;padding:0 9px;font-size:.8rem;border:1px solid var(--ui-border)">+ Nytt</button>
+      <button type="button" class="pop-stang" data-stang aria-label="Stäng">✕</button>
+    </div>
+  </div>
+  <div class="llist" id="lagerLista"></div>
+</div>
+
+<!-- Popover: Bakgrund -->
+<div id="bgPop" class="kapsel pop" role="dialog" aria-label="Duk och bakgrund">
+  <div class="pop-h"><b>Duk och bakgrund</b><button type="button" class="pop-stang" data-stang aria-label="Stäng">✕</button></div>
+  <div class="bggrid" id="bgGrid">
+    <button type="button" class="bgval" data-bg="#FFFFFF"><span class="bgprov" style="background:#FFFFFF"></span>Vitt papper</button>
+    <button type="button" class="bgval" data-bg="#FBF7EE"><span class="bgprov" style="background:#FBF7EE"></span>Varmt papper</button>
+    <button type="button" class="bgval" data-bg="#1E2430"><span class="bgprov" style="background:#1E2430"></span>Skiffer</button>
+    <button type="button" class="bgval" data-bg="#0B0E17"><span class="bgprov" style="background:#0B0E17"></span>Rymdsvart</button>
+  </div>
+  <div class="frad">
+    <span style="font-size:.84rem;font-weight:600;flex:1">Egen färg</span>
+    <input type="color" id="bgEgen" value="#FFFFFF">
+  </div>
+  <label class="radsw">
+    <span>Diskret rutnät (följer zoomen)</span>
+    <input type="checkbox" id="chkRut" style="width:18px;height:18px;accent-color:var(--ui-active)">
+  </label>
+</div>
+
+<!-- Popover: Zoom-resa & Film -->
+<div id="filmPop" class="kapsel pop" role="dialog" aria-label="Zoom-resa och film">
+  <div class="pop-h"><b>Zoom-resa &amp; film</b><button type="button" class="pop-stang" data-stang aria-label="Stäng">✕</button></div>
+  <p class="filminfo" style="margin:0">Spara bokmärken på olika djup längs din bild, eller tryck Spela upp direkt så skapas resan automatiskt från ytan ner till minsta detaljen.</p>
+  <div style="display:flex;gap:6px">
+    <button type="button" class="tbtn" id="btnSparaVy" style="flex:1;border:1px solid var(--ui-border)">+ Spara nuvarande vy</button>
+  </div>
+  <div class="vylist" id="vyLista"></div>
+  <div class="frad" style="justify-content:space-between">
+    <span style="font-size:.82rem;font-weight:600">Längd</span>
+    <select id="filmTid" style="padding:5px 8px;border-radius:9px;border:1px solid var(--ui-border);background:var(--ui-bg-solid);font-size:.82rem;font-weight:600">
+      <option value="6">Snabb (6 s)</option>
+      <option value="12" selected>Lagom (12 s)</option>
+      <option value="20">Långsam (20 s)</option>
+      <option value="32">Bio (32 s)</option>
+    </select>
+    <select id="filmRikt" style="padding:5px 8px;border-radius:9px;border:1px solid var(--ui-border);background:var(--ui-bg-solid);font-size:.82rem;font-weight:600">
+      <option value="in">Zooma in</option>
+      <option value="ut">Zooma ut</option>
+      <option value="tur">In &amp; ut</option>
+    </select>
+  </div>
+  <div class="filmkn">
+    <button type="button" class="tbtn prim" id="btnSpela">▶ Spela upp</button>
+    <button type="button" class="tbtn" id="btnSparaFilm">⏺ Spara film</button>
+  </div>
+</div>
+
+<!-- Popover: Projekt & Fil -->
+<div id="projPop" class="kapsel pop" role="dialog" aria-label="Mina verk">
+  <div class="pop-h"><b>Mina verk</b><button type="button" class="pop-stang" data-stang aria-label="Stäng">✕</button></div>
+  <div class="frad">
+    <input type="text" id="projInput" maxlength="40" placeholder="Namn på verket" style="flex:1;padding:7px 10px;border-radius:10px;border:1px solid var(--ui-border);background:var(--ui-bg-solid);font-size:.86rem;font-weight:600">
+    <button type="button" class="tbtn prim" id="btnNyttVerk" style="height:34px;padding:0 11px;font-size:.82rem">+ Nytt</button>
+  </div>
+  <div class="plist" id="projLista"></div>
+  <div class="hsep" style="width:100%"></div>
+  <div class="filmkn">
+    <button type="button" class="tbtn" id="btnExpJson">💾 Spara fil</button>
+    <button type="button" class="tbtn" id="btnImpJson">📂 Öppna fil</button>
+  </div>
+  <button type="button" class="tbtn" id="btnExpPng" style="width:100%;border:1px solid var(--ui-border)">🖼️ Spara nuvarande vy som PNG</button>
+  <input type="file" id="filIn" accept=".json,.zoom.json,application/json" style="display:none">
+</div>
+
+<!-- Uppspelnings-HUD -->
+<div id="spelHud" class="kapsel">
+  <span id="recPrick"></span>
+  <span id="spelTxt" style="font-size:.84rem;font-weight:700">Spelar upp…</span>
+  <div class="prog"><span id="spelProg"></span></div>
+  <button type="button" class="tbtn" id="btnStoppSpel" style="height:32px;padding:0 10px;border:1px solid var(--ui-border)">Stoppa</button>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="kapsel" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const cv = $("duk"), cx = cv.getContext("2d", { willReadFrequently: true });
+  const tmpCv = document.createElement("canvas"), tmpG = tmpCv.getContext("2d");
+
+  /* =========================================================================
+     1. KONSTANTER & TILLSTÅND
+     ========================================================================= */
+  const NODE_F = 256;          /* Varje barn-nod är 256× mindre än sin förälder */
+  const LOG_F = Math.log(NODE_F);
+  const MAX_DEPTH = 28;        /* 256^28 ≈ 2.7 × 10^67× zoom */
+  const MIN_ROOT_Z = 0.02;
+  const LMAX = 12;
+
+  const PALETT = [
+    "#1D2B53", "#0F172A", "#64748B", "#CBD5E1", "#FFFFFF", "#FFFBEB",
+    "#E5484D", "#F97316", "#F2B707", "#84CC16", "#1E9E5E", "#0E9AA7",
+    "#3B82F6", "#3D5AFE", "#8B5CF6", "#EC4899", "#92400E", "#FCA5A5"
+  ];
+
+  let DPR = 1, W = innerWidth, H = innerHeight;
+  let uidC = 1;
+  const uid = p => p + Date.now().toString(36) + (uidC++).toString(36);
+
+  /* Dokumenttillstånd */
+  let doc = nyttDokument("Oändliga duken");
+  let projId = null;
+
+  /* Kamera i aktiv nod */
+  const cam = { nodeId: 0, x: 0, y: 0, z: 1 };
+
+  /* Verktygstillstånd */
+  const tool = {
+    v: "penna",     /* penna | pensel | tusch | fyll | mjuk | krita | form | sudd | lasso | hand | pipett */
+    prevV: "penna",
+    c: "#1D2B53",
+    w: 6,
+    o: 1,
+    form: "cirkel", /* linje | cirkel | rekt */
+    formFyll: true,
+    suddTyp: "mask",/* mask | streck */
+    senast: []
+  };
+
+  /* Historik (ångra / gör om) */
+  let undoStack = [], redoStack = [];
+  const MAX_HIST = 50;
+
+  /* Live-ritning, pekare och lasso */
+  let cur = null;
+  let lassoPath = null;
+  let sel = null; /* { items: [{nodeId, idx}], box: [x0,y0,x1,y1] i skärmpx, center, angle, scale, drag: ... } */
+  const ptrs = new Map();
+  let pan = null, gest = null, spaceDown = false;
+  let rafId = 0;
+
+  /* Uppspelning & videoinspelning */
+  let playing = false, playRaf = 0, recorder = null, recChunks = [], recCancelled = false;
+
+  function nyttDokument(namn) {
+    const l0 = "l" + Math.random().toString(36).slice(2, 8);
+    return {
+      v: 1,
+      namn: namn || "Oändliga duken",
+      bg: "#FFFFFF",
+      rut: false,
+      lager: [{ id: l0, n: "Lager 1", v: true, l: false, o: 1 }],
+      lagerAkt: l0,
+      nodes: [{ id: 0, parent: null, ox: 0, oy: 0, depth: 0, children: [], strokes: [] }],
+      nextNodeId: 1,
+      vyer: []
+    };
+  }
+
+  /* =========================================================================
+     2. ZOOM-TRÄD & KAMERAMATEMATIK (ÄKTA OÄNDLIG ZOOM)
+     ========================================================================= */
+  function nodeById(id) {
+    return doc.nodes.find(n => n.id === id) || doc.nodes[0];
+  }
+
+  function totalLogZ(nodeId, z) {
+    const n = nodeById(nodeId);
+    return n.depth * LOG_F + Math.log(Math.max(1e-9, z));
+  }
+
+  function skarmTillNod(sx, sy) {
+    return [cam.x + (sx - W / 2) / cam.z, cam.y + (sy - H / 2) / cam.z];
+  }
+
+  function skapaBarnNod(parent, ox, oy) {
+    const id = doc.nextNodeId++;
+    const child = { id, parent: parent.id, ox, oy, depth: parent.depth + 1, children: [], strokes: [] };
+    parent.children.push(id);
+    doc.nodes.push(child);
+    return child;
+  }
+
+  function stadaTomNod(node) {
+    if (!node || node.id === 0) return;
+    if (node.strokes.length || node.children.length) return;
+    if (doc.vyer.some(v => v.nodeId === node.id)) return;
+    if (cam.nodeId === node.id) return;
+    const p = nodeById(node.parent);
+    if (p) p.children = p.children.filter(cid => cid !== node.id);
+    const i = doc.nodes.indexOf(node);
+    if (i >= 0) doc.nodes.splice(i, 1);
+    stadaTomNod(p);
+  }
+
+  /* Håller cam.z i [1, 256) för djup > 0 och skapar/byter nod sömlöst */
+  function normaliseraKamera() {
+    let guard = 0;
+    while (cam.z >= NODE_F && guard++ < 32) {
+      const n = nodeById(cam.nodeId);
+      if (n.depth >= MAX_DEPTH) { cam.z = NODE_F * 0.999; break; }
+      let target = null, bestD = 512;
+      for (const cid of n.children) {
+        const c = nodeById(cid);
+        const d = Math.hypot(c.ox - cam.x, c.oy - cam.y);
+        if (d < bestD) { bestD = d; target = c; }
+      }
+      if (!target) target = skapaBarnNod(n, cam.x, cam.y);
+      cam.x = (cam.x - target.ox) * NODE_F;
+      cam.y = (cam.y - target.oy) * NODE_F;
+      cam.z /= NODE_F;
+      cam.nodeId = target.id;
+    }
+    while (cam.z < 1 && guard++ < 64) {
+      const n = nodeById(cam.nodeId);
+      if (n.parent === null) {
+        if (cam.z < MIN_ROOT_Z) cam.z = MIN_ROOT_Z;
+        break;
+      }
+      const old = n;
+      cam.x = n.ox + cam.x / NODE_F;
+      cam.y = n.oy + cam.y / NODE_F;
+      cam.z *= NODE_F;
+      cam.nodeId = n.parent;
+      stadaTomNod(old);
+    }
+    /* Om vi har glidit långt från nuvarande icke-rot-nod, lyft inte i onödan, men om >1e6 i lokal koordinat re-centrera via förälder */
+    const cn = nodeById(cam.nodeId);
+    if (cn.parent !== null && (Math.abs(cam.x) > 2e5 || Math.abs(cam.y) > 2e5)) {
+      const p = nodeById(cn.parent);
+      const px = cn.ox + cam.x / NODE_F, py = cn.oy + cam.y / NODE_F;
+      const sibling = skapaBarnNod(p, px, py);
+      cam.nodeId = sibling.id;
+      cam.x = 0; cam.y = 0;
+      stadaTomNod(cn);
+    }
+  }
+
+  function zoomVid(sx, sy, faktor) {
+    const w = skarmTillNod(sx, sy);
+    const nextZ = cam.z * faktor;
+    const n = nodeById(cam.nodeId);
+    if (n.parent === null && nextZ < MIN_ROOT_Z) faktor = MIN_ROOT_Z / cam.z;
+    if (n.depth >= MAX_DEPTH && nextZ >= NODE_F) faktor = (NODE_F * 0.999) / cam.z;
+    cam.z *= faktor;
+    cam.x = w[0] - (sx - W / 2) / cam.z;
+    cam.y = w[1] - (sy - H / 2) / cam.z;
+    normaliseraKamera();
+    if (sel) sel = null;
+    uppdateraZoomHud();
+    begarOmritning();
+  }
+
+  function formateraDjup(logZ) {
+    const z = Math.exp(logZ);
+    if (!isFinite(z) || logZ > 23) {
+      const exp10 = Math.round(logZ / Math.LN10);
+      return "10^" + exp10 + "×";
+    }
+    if (z >= 1e9) return (z / 1e9).toFixed(1).replace(".", ",") + "G×";
+    if (z >= 1e6) return (z / 1e6).toFixed(1).replace(".", ",") + "M×";
+    if (z >= 1e4) return Math.round(z / 1e3) + "k×";
+    if (z >= 1e3) return (z / 1e3).toFixed(1).replace(".", ",") + "k×";
+    if (z >= 10) return Math.round(z) + "×";
+    if (z >= 1) return (Math.round(z * 10) / 10).toString().replace(".", ",") + "×";
+    return (Math.round(z * 100) / 100).toString().replace(".", ",") + "×";
+  }
+
+  function uppdateraZoomHud() {
+    $("zDjup").textContent = formateraDjup(totalLogZ(cam.nodeId, cam.z));
+  }
+
+  /* Samla alla synliga noder relativt aktuell kamera: { node, cx, cy, k } */
+  function samlaSynligaNoder() {
+    const out = [];
+    const besokta = new Set();
+
+    function laggTillBarn(node, cx0, cy0, k0) {
+      if (besokta.has(node.id)) return;
+      besokta.add(node.id);
+      out.push({ node, cx: cx0, cy: cy0, k: k0 });
+      if (k0 < 1e-3) return;
+      for (const cid of node.children) {
+        const c = nodeById(cid);
+        const bcx = (cx0 - c.ox) * NODE_F;
+        const bcy = (cy0 - c.oy) * NODE_F;
+        const bk = k0 / NODE_F;
+        /* Kolla om barn-nodens ungefärliga centrum ens är nära skärmen */
+        const sx = (c.ox - cx0) * k0 + W / 2;
+        const sy = (c.oy - cy0) * k0 + H / 2;
+        const mar = Math.max(W, H) * 3 + 2000 * k0;
+        if (Math.abs(sx - W / 2) > mar || Math.abs(sy - H / 2) > mar) continue;
+        laggTillBarn(c, bcx, bcy, bk);
+      }
+    }
+
+    /* Gå först upp till förfäder (upp till 5 nivåer upp) så de ritas i rätt ordning */
+    const forfader = [];
+    let curN = nodeById(cam.nodeId), cx0 = cam.x, cy0 = cam.y, k0 = cam.z;
+    forfader.push({ node: curN, cx: cx0, cy: cy0, k: k0 });
+    for (let steg = 0; steg < 5 && curN.parent !== null; steg++) {
+      const p = nodeById(curN.parent);
+      cx0 = curN.ox + cx0 / NODE_F;
+      cy0 = curN.oy + cy0 / NODE_F;
+      k0 = k0 * NODE_F;
+      curN = p;
+      forfader.push({ node: curN, cx: cx0, cy: cy0, k: k0 });
+    }
+    /* Lägg till från översta förfadern neråt (inkl. synliga syskon) */
+    for (let i = forfader.length - 1; i >= 0; i--) {
+      const f = forfader[i];
+      laggTillBarn(f.node, f.cx, f.cy, f.k);
+    }
+    return out;
+  }
+
+  /* =========================================================================
+     3. PENSLAR, KLIPPNING & DARRFRI RENDERING
+     ========================================================================= */
+  function rng(sd) {
+    let a = (sd | 0) || 1;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function bboxAv(s) {
+    if (s._bb && s !== cur) return s._bb;
+    let a = 1e30, b = 1e30, c = -1e30, d = -1e30;
+    for (let i = 0; i < s.p.length; i++) {
+      const q = s.p[i];
+      if (q[0] < a) a = q[0];
+      if (q[0] > c) c = q[0];
+      if (q[1] < b) b = q[1];
+      if (q[1] > d) d = q[1];
+    }
+    const pad = s.w * (s.b === "mjuk" ? 2.2 : s.b === "pensel" ? 1.5 : 1.2);
+    const bb = [a - pad, b - pad, c + pad, d + pad];
+    if (s !== cur) s._bb = bb;
+    return bb;
+  }
+
+  /* Sutherland-Hodgman polygonklippning i skärmpixlar (förhindrar 32-bitars overflow i Canvas 2D) */
+  function klippPoly(pts, xmin, ymin, xmax, ymax) {
+    const klippKant = (inp, inne, skarn) => {
+      if (!inp.length) return [];
+      const out = [];
+      let prev = inp[inp.length - 1], prevIn = inne(prev);
+      for (let i = 0; i < inp.length; i++) {
+        const curP = inp[i], curIn = inne(curP);
+        if (curIn) {
+          if (!prevIn) out.push(skarn(prev, curP));
+          out.push(curP);
+        } else if (prevIn) {
+          out.push(skarn(prev, curP));
+        }
+        prev = curP; prevIn = curIn;
+      }
+      return out;
+    };
+    let res = pts;
+    res = klippKant(res, p => p[0] >= xmin, (a, b) => [xmin, a[1] + (b[1] - a[1]) * (xmin - a[0]) / (b[0] - a[0])]);
+    res = klippKant(res, p => p[0] <= xmax, (a, b) => [xmax, a[1] + (b[1] - a[1]) * (xmax - a[0]) / (b[0] - a[0])]);
+    res = klippKant(res, p => p[1] >= ymin, (a, b) => [a[0] + (b[0] - a[0]) * (ymin - a[1]) / (b[1] - a[1]), ymin]);
+    res = klippKant(res, p => p[1] <= ymax, (a, b) => [a[0] + (b[0] - a[0]) * (ymax - a[1]) / (b[1] - a[1]), ymax]);
+    return res;
+  }
+
+  /* Linjeklippning mot skärmruta (Liang-Barsky) */
+  function klippSeg(x0, y0, x1, y1, xmin, ymin, xmax, ymax) {
+    let t0 = 0, t1 = 1;
+    const dx = x1 - x0, dy = y1 - y0;
+    const p = [-dx, dx, -dy, dy];
+    const q = [x0 - xmin, xmax - x0, y0 - ymin, ymax - y0];
+    for (let i = 0; i < 4; i++) {
+      if (p[i] === 0) { if (q[i] < 0) return null; }
+      else {
+        const r = q[i] / p[i];
+        if (p[i] < 0) { if (r > t1) return null; if (r > t0) t0 = r; }
+        else { if (r < t0) return null; if (r < t1) t1 = r; }
+      }
+    }
+    return [x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy];
+  }
+
+  /* Projicera ett streck direkt till skärmpixlar och rita det helt utan 32-bitars matris-darr */
+  function ritaStreckSkarm(g, s, cx0, cy0, k) {
+    const bb = bboxAv(s);
+    const sx0 = (bb[0] - cx0) * k + W / 2;
+    const sy0 = (bb[1] - cy0) * k + H / 2;
+    const sx1 = (bb[2] - cx0) * k + W / 2;
+    const sy1 = (bb[3] - cy0) * k + H / 2;
+    if (sx1 < -20 || sx0 > W + 20 || sy1 < -20 || sy0 > H + 20) return;
+    if (Math.max(sx1 - sx0, sy1 - sy0) < 0.7 && s !== cur) return;
+
+    const lw = Math.max(0.5, s.w * k);
+    const op = s.o == null ? 1 : s.o;
+    const stor = Math.max(Math.abs(sx0), Math.abs(sx1), Math.abs(sy0), Math.abs(sy1)) > 16000;
+
+    /* Konvertera punkter till skärmkoordinater */
+    const P = s.p;
+    const n = P.length;
+    if (!n) return;
+    const sp = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const q = P[i];
+      sp[i] = [(q[0] - cx0) * k + W / 2, (q[1] - cy0) * k + H / 2, q[2] == null ? 1 : q[2]];
+    }
+
+    g.save();
+    g.globalCompositeOperation = s.e ? "destination-out" : "source-over";
+    g.globalAlpha = s.e ? 1 : (s.b === "mjuk" ? op * 0.38 : op);
+    g.strokeStyle = g.fillStyle = s.e ? "#000" : s.c;
+    g.lineCap = s.b === "mjuk" ? "square" : "round";
+    g.lineJoin = "round";
+
+    /* Fylld form (fyllpensel eller fylld cirkel/rektangel) */
+    if (s.b === "fyll" || s.fill) {
+      let poly = sp;
+      if (stor) poly = klippPoly(sp, -40, -40, W + 40, H + 40);
+      if (poly.length >= 3) {
+        g.beginPath();
+        g.moveTo(poly[0][0], poly[0][1]);
+        for (let i = 1; i < poly.length; i++) g.lineTo(poly[i][0], poly[i][1]);
+        g.closePath();
+        g.fill();
+      } else if (poly.length === 1) {
+        g.beginPath();
+        g.arc(poly[0][0], poly[0][1], Math.min(lw / 2, 4000), 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+      return;
+    }
+
+    /* En enda punkt */
+    if (n === 1) {
+      if (sp[0][0] >= -lw && sp[0][0] <= W + lw && sp[0][1] >= -lw && sp[0][1] <= H + lw) {
+        g.beginPath();
+        g.arc(sp[0][0], sp[0][1], Math.min(lw * (s.b === "mjuk" ? 1.6 : 0.5), 4000), 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+      return;
+    }
+
+    /* Om strecket är enormt (från högre nivå): rita klippta segment så Skia inte krånglar */
+    if (stor || lw > 2500) {
+      const pad = Math.min(1800, lw * 0.7 + 40);
+      g.lineWidth = Math.min(lw * (s.b === "mjuk" ? 3 : 1), 3600);
+      g.beginPath();
+      for (let i = 0; i < n - 1; i++) {
+        const seg = klippSeg(sp[i][0], sp[i][1], sp[i + 1][0], sp[i + 1][1], -pad, -pad, W + pad, H + pad);
+        if (seg) { g.moveTo(seg[0], seg[1]); g.lineTo(seg[2], seg[3]); }
+      }
+      g.stroke();
+      g.restore();
+      return;
+    }
+
+    /* Pensel (variabel bredd efter fart/tryck) */
+    if (s.b === "pensel" && !s.e && lw >= 1.5) {
+      const Lp = [], Rp = [];
+      const dist = [0];
+      for (let i = 1; i < n; i++) dist.push(dist[i - 1] + Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]));
+      const L = dist[n - 1] || 1;
+      for (let i = 0; i < n; i++) {
+        const a = sp[Math.max(0, i - 1)], b = sp[Math.min(n - 1, i + 1)];
+        let tx = b[0] - a[0], ty = b[1] - a[1];
+        const tl = Math.hypot(tx, ty) || 1;
+        tx /= tl; ty /= tl;
+        const ramp = Math.min(1, 0.15 + dist[i] / (lw * 3 + 1), 0.08 + (L - dist[i]) / (lw * 5 + 1));
+        const r = Math.max(0.4, lw * 0.9 * sp[i][2] * ramp);
+        Lp.push([sp[i][0] - ty * r, sp[i][1] + tx * r]);
+        Rp.push([sp[i][0] + ty * r, sp[i][1] - tx * r]);
+      }
+      g.beginPath();
+      g.moveTo(Lp[0][0], Lp[0][1]);
+      for (let i = 1; i < n; i++) g.lineTo(Lp[i][0], Lp[i][1]);
+      for (let i = n - 1; i >= 0; i--) g.lineTo(Rp[i][0], Rp[i][1]);
+      g.closePath();
+      g.fill();
+      g.restore();
+      return;
+    }
+
+    /* Tusch (45° kalligrafispets) */
+    if (s.b === "tusch" && !s.e && lw >= 1.4) {
+      const u = Math.SQRT1_2 * lw * 0.85;
+      g.beginPath();
+      for (let i = 0; i < n - 1; i++) {
+        const a = sp[i], b = sp[i + 1];
+        g.moveTo(a[0] - u, a[1] + u);
+        g.lineTo(a[0] + u, a[1] - u);
+        g.lineTo(b[0] + u, b[1] - u);
+        g.lineTo(b[0] - u, b[1] + u);
+        g.closePath();
+      }
+      g.fill("nonzero");
+      g.restore();
+      return;
+    }
+
+    /* Krita (kornig med LOD så många små kritstreck inte saktar ner) */
+    if (s.b === "krita" && !s.e && lw >= 2.2) {
+      const r = rng(s.sd || 1);
+      const wd = lw * 1.5;
+      const step = Math.max(2.2, wd * 0.22);
+      const korn = lw < 5 ? 3 : lw < 12 ? 5 : 8;
+      g.globalAlpha *= 0.82;
+      let rest = 0;
+      for (let i = 1; i < n; i++) {
+        const a = sp[i - 1], b = sp[i];
+        const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+        if (!len) continue;
+        let t = rest;
+        while (t <= len) {
+          const px = a[0] + dx * t / len, py = a[1] + dy * t / len;
+          if (px >= -wd && px <= W + wd && py >= -wd && py <= H + wd) {
+            for (let j = 0; j < korn; j++) {
+              const ang = r() * 6.2832, rr = Math.sqrt(r()) * wd * 0.5, q = Math.max(1, wd * (0.09 + r() * 0.1));
+              g.fillRect(px + Math.cos(ang) * rr - q / 2, py + Math.sin(ang) * rr - q / 2, q, q);
+            }
+          }
+          t += step;
+        }
+        rest = t - len;
+      }
+      g.restore();
+      return;
+    }
+
+    /* Standard: Penna, Mjuk/Överstrykare, Mask-sudd (eller förenklad LOD för små streck) */
+    g.lineWidth = s.b === "mjuk" ? lw * 3 : lw;
+    g.beginPath();
+    g.moveTo(sp[0][0], sp[0][1]);
+    for (let i = 1; i < n - 1; i++) {
+      const mx = (sp[i][0] + sp[i + 1][0]) * 0.5;
+      const my = (sp[i][1] + sp[i + 1][1]) * 0.5;
+      g.quadraticCurveTo(sp[i][0], sp[i][1], mx, my);
+    }
+    g.lineTo(sp[n - 1][0], sp[n - 1][1]);
+    g.stroke();
+    g.restore();
+  }
+
+  /* Diskret rutnät som följer oändlig zoom i steg om 4 */
+  function ritaRutnat(g) {
+    if (!doc.rut) return;
+    let steg = 40 * cam.z;
+    while (steg < 24) steg *= 4;
+    while (steg > 160) steg /= 4;
+    const mod = (a, m) => ((a % m) + m) % m;
+    const ox = mod(W / 2 - cam.x * cam.z, steg);
+    const oy = mod(H / 2 - cam.y * cam.z, steg);
+    g.save();
+    g.strokeStyle = arMork(doc.bg) ? "rgba(255,255,255,.07)" : "rgba(29,43,83,.07)";
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let x = ox; x < W; x += steg) { g.moveTo(x, 0); g.lineTo(x, H); }
+    for (let y = oy; y < H; y += steg) { g.moveTo(0, y); g.lineTo(W, y); }
+    g.stroke();
+    g.restore();
+  }
+
+  function ritaScen(targetCtx, tw, th, tdpr, inklUI) {
+    const oldW = W, oldH = H;
+    W = tw; H = th;
+    targetCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
+    targetCtx.fillStyle = doc.bg;
+    targetCtx.fillRect(0, 0, tw, th);
+    if (inklUI) ritaRutnat(targetCtx);
+
+    const synNoder = samlaSynligaNoder();
+    const synLager = doc.lager.filter(l => l.v && l.o > 0);
+    const enkelt = synLager.length === 1 && synLager[0].o >= 1;
+
+    if (enkelt) {
+      const lid = synLager[0].id;
+      const harSudd = synNoder.some(e => e.node.strokes.some(s => s.ly === lid && s.e));
+      if (!harSudd) {
+        for (const e of synNoder) {
+          for (const s of e.node.strokes) {
+            if (s.ly === lid) ritaStreckSkarm(targetCtx, s, e.cx, e.cy, e.k);
+          }
+        }
+      } else {
+        ritaLagerOffscreen(targetCtx, synLager[0], synNoder, tw, th, tdpr);
+      }
+    } else {
+      for (const lag of synLager) {
+        ritaLagerOffscreen(targetCtx, lag, synNoder, tw, th, tdpr);
+      }
+    }
+
+    if (inklUI) {
+      if (lassoPath && lassoPath.length > 1) {
+        targetCtx.save();
+        targetCtx.strokeStyle = "#3D5AFE";
+        targetCtx.fillStyle = "rgba(61,90,254,.1)";
+        targetCtx.lineWidth = 2;
+        targetCtx.setLineDash([6, 5]);
+        targetCtx.beginPath();
+        targetCtx.moveTo(lassoPath[0][0], lassoPath[0][1]);
+        for (let i = 1; i < lassoPath.length; i++) targetCtx.lineTo(lassoPath[i][0], lassoPath[i][1]);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.stroke();
+        targetCtx.restore();
+      }
+      if (sel) ritaLassoRam(targetCtx);
+    }
+
+    W = oldW; H = oldH;
+  }
+
+  function ritaLagerOffscreen(targetCtx, lag, synNoder, tw, th, tdpr) {
+    const pw = Math.round(tw * tdpr), ph = Math.round(th * tdpr);
+    if (tmpCv.width !== pw || tmpCv.height !== ph) { tmpCv.width = pw; tmpCv.height = ph; }
+    tmpG.setTransform(1, 0, 0, 1, 0, 0);
+    tmpG.clearRect(0, 0, pw, ph);
+    tmpG.setTransform(tdpr, 0, 0, tdpr, 0, 0);
+    let ritat = false;
+    for (const e of synNoder) {
+      for (const s of e.node.strokes) {
+        if (s.ly !== lag.id) continue;
+        ritaStreckSkarm(tmpG, s, e.cx, e.cy, e.k);
+        ritat = true;
+      }
+    }
+    if (!ritat) return;
+    targetCtx.save();
+    targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+    targetCtx.globalAlpha = lag.o;
+    targetCtx.drawImage(tmpCv, 0, 0);
+    targetCtx.restore();
+    targetCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
+  }
+
+  function omrita() {
+    ritaScen(cx, W, H, DPR, !playing);
+  }
+
+  function begarOmritning() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => { rafId = 0; omrita(); });
+  }
+
+  function storlek() {
+    DPR = Math.min(2, devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    omrita();
+  }
+
+  /* =========================================================================
+     4. FORMER, LASSO & TRANSFORMATIONER
+     ========================================================================= */
+  function formPunkter(m, a, b, shift) {
+    if (m === "linje") {
+      let dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+      if (shift && len > 0) {
+        const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+        dx = Math.cos(ang) * len; dy = Math.sin(ang) * len;
+      }
+      return [a.slice(), [a[0] + dx, a[1] + dy]];
+    }
+    if (m === "cirkel") {
+      const r = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const n = 48;
+      const out = [];
+      for (let i = 0; i <= n; i++) {
+        const t = (i / n) * Math.PI * 2;
+        out.push([a[0] + Math.cos(t) * r, a[1] + Math.sin(t) * r]);
+      }
+      return out;
+    }
+    let x1 = b[0], y1 = b[1];
+    if (shift) {
+      const sx = Math.sign(x1 - a[0]) || 1, sy = Math.sign(y1 - a[1]) || 1;
+      const sd = Math.max(Math.abs(x1 - a[0]), Math.abs(y1 - a[1]));
+      x1 = a[0] + sx * sd; y1 = a[1] + sy * sd;
+    }
+    return [a.slice(), [x1, a[1]], [x1, y1], [a[0], y1], a.slice()];
+  }
+
+  function punktIPoly(px, py, poly) {
+    let inne = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi + 1e-12) + xi)) inne = !inne;
+    }
+    return inne;
+  }
+
+  function slutLasso() {
+    if (!lassoPath || lassoPath.length < 3) { lassoPath = null; omrita(); return; }
+    const synNoder = samlaSynligaNoder();
+    const lid = doc.lagerAkt;
+    const hittade = [];
+    let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+
+    for (const e of synNoder) {
+      for (let idx = 0; idx < e.node.strokes.length; idx++) {
+        const s = e.node.strokes[idx];
+        if (s.ly !== lid || s.e) continue;
+        let inneAnt = 0;
+        const step = Math.max(1, Math.floor(s.p.length / 20));
+        let koll = 0;
+        for (let i = 0; i < s.p.length; i += step) {
+          const sx = (s.p[i][0] - e.cx) * e.k + W / 2;
+          const sy = (s.p[i][1] - e.cy) * e.k + H / 2;
+          if (punktIPoly(sx, sy, lassoPath)) inneAnt++;
+          koll++;
+        }
+        if (inneAnt > 0 && inneAnt >= koll * 0.45) {
+          hittade.push({ nodeId: e.node.id, stroke: s, cx: e.cx, cy: e.cy, k: e.k });
+          for (const q of s.p) {
+            const sx = (q[0] - e.cx) * e.k + W / 2;
+            const sy = (q[1] - e.cy) * e.k + H / 2;
+            if (sx < minX) minX = sx; if (sx > maxX) maxX = sx;
+            if (sy < minY) minY = sy; if (sy > maxY) maxY = sy;
+          }
+        }
+      }
+    }
+    lassoPath = null;
+    if (!hittade.length) {
+      sel = null;
+      uppdateraUnderbar();
+      omrita();
+      return;
+    }
+    const pad = 12;
+    sel = {
+      items: hittade,
+      box: [minX - pad, minY - pad, maxX + pad, maxY + pad],
+      drag: null
+    };
+    uppdateraUnderbar();
+    omrita();
+  }
+
+  function lassoHandtag() {
+    if (!sel) return [];
+    const [x0, y0, x1, y1] = sel.box;
+    const mx = (x0 + x1) / 2;
+    return [
+      { id: "rot", x: mx, y: y0 - 26 },
+      { id: "nw", x: x0, y: y0 },
+      { id: "ne", x: x1, y: y0 },
+      { id: "se", x: x1, y: y1 },
+      { id: "sw", x: x0, y: y1 }
+    ];
+  }
+
+  function ritaLassoRam(g) {
+    const [x0, y0, x1, y1] = sel.box;
+    const mx = (x0 + x1) / 2;
+    g.save();
+    g.strokeStyle = "rgba(255,255,255,.88)";
+    g.lineWidth = 3.4;
+    g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    g.beginPath(); g.moveTo(mx, y0); g.lineTo(mx, y0 - 22); g.stroke();
+    g.strokeStyle = "#3D5AFE";
+    g.lineWidth = 1.8;
+    g.setLineDash([5, 4]);
+    g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    g.setLineDash([]);
+    g.beginPath(); g.moveTo(mx, y0); g.lineTo(mx, y0 - 22); g.stroke();
+    for (const h of lassoHandtag()) {
+      g.fillStyle = "#fff";
+      g.strokeStyle = "#3D5AFE";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(h.x, h.y, h.id === "rot" ? 7 : 6, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  function traffaLasso(sx, sy) {
+    if (!sel) return null;
+    for (const h of lassoHandtag()) {
+      if (Math.hypot(sx - h.x, sy - h.y) <= 15) return h.id;
+    }
+    const [x0, y0, x1, y1] = sel.box;
+    if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) return "move";
+    return null;
+  }
+
+  function startLassoDrag(typ, sx, sy) {
+    const [x0, y0, x1, y1] = sel.box;
+    const cxm = (x0 + x1) / 2, cym = (y0 + y1) / 2;
+    sel.drag = {
+      typ, sx0: sx, sy0: sy, cxm, cym,
+      origBox: sel.box.slice(),
+      origDist: Math.max(10, Math.hypot(sx - cxm, sy - cym)),
+      origAng: Math.atan2(sy - cym, sx - cxm),
+      origPts: sel.items.map(it => ({ w: it.stroke.w, p: it.stroke.p.map(q => q.slice()) }))
+    };
+  }
+
+  function uppdLassoDrag(sx, sy) {
+    const d = sel.drag;
+    if (!d) return;
+    if (d.typ === "move") {
+      const dx = sx - d.sx0, dy = sy - d.sy0;
+      sel.box = [d.origBox[0] + dx, d.origBox[1] + dy, d.origBox[2] + dx, d.origBox[3] + dy];
+      sel.items.forEach((it, i) => {
+        const op = d.origPts[i];
+        it.stroke.p = op.p.map(q => [q[0] + dx / it.k, q[1] + dy / it.k, q[2]]);
+        it.stroke._bb = null;
+      });
+    } else if (d.typ === "rot") {
+      const ang = Math.atan2(sy - d.cym, sx - d.cxm) - d.origAng;
+      const co = Math.cos(ang), si = Math.sin(ang);
+      sel.items.forEach((it, i) => {
+        const op = d.origPts[i];
+        const lcx = it.cx + (d.cxm - W / 2) / it.k;
+        const lcy = it.cy + (d.cym - H / 2) / it.k;
+        it.stroke.p = op.p.map(q => {
+          const rx = q[0] - lcx, ry = q[1] - lcy;
+          return [lcx + rx * co - ry * si, lcy + rx * si + ry * co, q[2]];
+        });
+        it.stroke._bb = null;
+      });
+    } else {
+      const f = Math.max(0.08, Math.min(20, Math.hypot(sx - d.cxm, sy - d.cym) / d.origDist));
+      const bw = (d.origBox[2] - d.origBox[0]) * f / 2;
+      const bh = (d.origBox[3] - d.origBox[1]) * f / 2;
+      sel.box = [d.cxm - bw, d.cym - bh, d.cxm + bw, d.cym + bh];
+      sel.items.forEach((it, i) => {
+        const op = d.origPts[i];
+        const lcx = it.cx + (d.cxm - W / 2) / it.k;
+        const lcy = it.cy + (d.cym - H / 2) / it.k;
+        it.stroke.w = op.w * f;
+        it.stroke.p = op.p.map(q => [lcx + (q[0] - lcx) * f, lcy + (q[1] - lcy) * f, q[2]]);
+        it.stroke._bb = null;
+      });
+    }
+    begarOmritning();
+  }
+
+  function lassoDuplicera() {
+    if (!sel) return;
+    sparaHistorik();
+    const nya = [];
+    for (const it of sel.items) {
+      const n = nodeById(it.nodeId);
+      const klon = JSON.parse(JSON.stringify(it.stroke));
+      delete klon._bb;
+      klon.p = klon.p.map(q => [q[0] + 24 / it.k, q[1] + 24 / it.k, q[2]]);
+      n.strokes.push(klon);
+      nya.push({ nodeId: it.nodeId, stroke: klon, cx: it.cx, cy: it.cy, k: it.k });
+    }
+    sel.items = nya;
+    sel.box = sel.box.map(v => v + 24);
+    omrita();
+    schemalaggSpara();
+    visaToast("Duplicerade markeringen");
+  }
+
+  function lassoFarga() {
+    if (!sel) return;
+    sparaHistorik();
+    for (const it of sel.items) it.stroke.c = tool.c;
+    omrita();
+    schemalaggSpara();
+  }
+
+  function lassoRadera() {
+    if (!sel) return;
+    sparaHistorik();
+    for (const it of sel.items) {
+      const n = nodeById(it.nodeId);
+      const i = n.strokes.indexOf(it.stroke);
+      if (i >= 0) n.strokes.splice(i, 1);
+    }
+    sel = null;
+    uppdateraUnderbar();
+    omrita();
+    schemalaggSpara();
+  }
+
+  /* Strecksudd: ta bort hela streck som man drar över på aktivt lager */
+  function suddaStreckVid(sx, sy) {
+    const synNoder = samlaSynligaNoder();
+    const lid = doc.lagerAkt;
+    const rad = Math.max(14, tool.w * 1.4);
+    let bort = false;
+    for (const e of synNoder) {
+      for (let i = e.node.strokes.length - 1; i >= 0; i--) {
+        const s = e.node.strokes[i];
+        if (s.ly !== lid || s.e) continue;
+        const bb = bboxAv(s);
+        const bx0 = (bb[0] - e.cx) * e.k + W / 2 - rad;
+        const by0 = (bb[1] - e.cy) * e.k + H / 2 - rad;
+        const bx1 = (bb[2] - e.cx) * e.k + W / 2 + rad;
+        const by1 = (bb[3] - e.cy) * e.k + H / 2 + rad;
+        if (sx < bx0 || sx > bx1 || sy < by0 || sy > by1) continue;
+        for (const q of s.p) {
+          const px = (q[0] - e.cx) * e.k + W / 2;
+          const py = (q[1] - e.cy) * e.k + H / 2;
+          if (Math.hypot(px - sx, py - sy) <= rad + s.w * e.k * 0.5) {
+            e.node.strokes.splice(i, 1);
+            bort = true;
+            break;
+          }
+        }
+      }
+    }
+    if (bort) begarOmritning();
+    return bort;
+  }
+
+  /* =========================================================================
+     5. PEKARHÄNDELSER, MULTITOUCH & SCROLL-ZOOM
+     ========================================================================= */
+  function aktivtLager() {
+    return doc.lager.find(l => l.id === doc.lagerAkt) || doc.lager[0];
+  }
+
+  function startGest() {
+    const [a, b] = [...ptrs.values()];
+    const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    return {
+      d0: Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])),
+      c0: c,
+      lastD: Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])),
+      lastC: c
+    };
+  }
+
+  function uppdGest() {
+    const [a, b] = [...ptrs.values()];
+    const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const d = Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1]));
+    const f = d / gest.lastD;
+    cam.x -= (c[0] - gest.lastC[0]) / cam.z;
+    cam.y -= (c[1] - gest.lastC[1]) / cam.z;
+    gest.lastD = d;
+    gest.lastC = c;
+    zoomVid(c[0], c[1], f);
+  }
+
+  let suddRaderat = false;
+
+  cv.addEventListener("pointerdown", e => {
+    if (playing) return;
+    if (e.button === 2) return;
+    stangAllaPop();
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+
+    if (ptrs.size === 2) {
+      if (cur) {
+        const n = nodeById(cam.nodeId);
+        const i = n.strokes.indexOf(cur);
+        if (i >= 0 && cur.p.length < 10) n.strokes.splice(i, 1);
+        cur = null;
+        omrita();
+      }
+      lassoPath = null;
+      pan = null;
+      gest = startGest();
+      e.preventDefault();
+      return;
+    }
+    if (ptrs.size > 2) return;
+
+    /* Hand / mellanslag / mittenknapp */
+    if (e.button === 1 || tool.v === "hand" || spaceDown) {
+      pan = { x: e.clientX, y: e.clientY };
+      cv.classList.add("drar");
+      e.preventDefault();
+      return;
+    }
+    if (e.button > 0) return;
+
+    /* Pipett */
+    if (tool.v === "pipett") {
+      const px = Math.max(0, Math.min(cv.width - 1, Math.round(e.clientX * DPR)));
+      const py = Math.max(0, Math.min(cv.height - 1, Math.round(e.clientY * DPR)));
+      const d = cx.getImageData(px, py, 1, 1).data;
+      const hex = "#" + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+      sattFarg(hex);
+      valjVerktyg(tool.prevV || "penna");
+      visaToast("Plockade " + hex);
+      return;
+    }
+
+    const lag = aktivtLager();
+    if (!lag.v || lag.l) {
+      visaToast(!lag.v ? "Lagret är dolt. Visa det i Lager först." : "Lagret är låst. Lås upp det i Lager.");
+      return;
+    }
+
+    /* Lasso */
+    if (tool.v === "lasso") {
+      const tr = traffaLasso(e.clientX, e.clientY);
+      if (tr) {
+        sparaHistorik();
+        startLassoDrag(tr, e.clientX, e.clientY);
+      } else {
+        sel = null;
+        uppdateraUnderbar();
+        lassoPath = [[e.clientX, e.clientY]];
+        begarOmritning();
+      }
+      e.preventDefault();
+      return;
+    }
+
+    /* Strecksudd */
+    if (tool.v === "sudd" && tool.suddTyp === "streck") {
+      suddRaderat = false;
+      sparaHistorik();
+      suddRaderat = suddaStreckVid(e.clientX, e.clientY);
+      e.preventDefault();
+      return;
+    }
+
+    /* Ritning (penslar, former, mask-sudd) */
+    sel = null;
+    sparaHistorik();
+    const arSudd = tool.v === "sudd";
+    const w0 = skarmTillNod(e.clientX, e.clientY);
+    const tryck = (e.pointerType === "pen" && e.pressure > 0) ? (0.4 + e.pressure * 1.2) : 1;
+    const bredd = (arSudd ? Math.max(18, tool.w * 2.2) : tool.w) * (tool.v === "penna" ? tryck : 1) / cam.z;
+
+    cur = {
+      b: arSudd ? "penna" : (tool.v === "form" ? "penna" : tool.v),
+      c: tool.c,
+      w: bredd,
+      o: arSudd ? 1 : tool.o,
+      e: arSudd,
+      fill: tool.v === "fyll" || (tool.v === "form" && tool.form !== "linje" && tool.formFyll),
+      ly: lag.id,
+      sd: (Math.random() * 1e9) | 0,
+      p: [w0],
+      _p0: w0.slice(),
+      _form: tool.v === "form" ? tool.form : null,
+      _fv: 1,
+      _lpx: e.clientX,
+      _lpy: e.clientY,
+      _lpt: e.timeStamp
+    };
+    nodeById(cam.nodeId).strokes.push(cur);
+    begarOmritning();
+    e.preventDefault();
+  });
+
+  cv.addEventListener("pointermove", e => {
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (gest && ptrs.size >= 2) { uppdGest(); e.preventDefault(); return; }
+    if (pan) {
+      cam.x -= (e.clientX - pan.x) / cam.z;
+      cam.y -= (e.clientY - pan.y) / cam.z;
+      pan.x = e.clientX; pan.y = e.clientY;
+      normaliseraKamera();
+      begarOmritning();
+      e.preventDefault();
+      return;
+    }
+    if (sel && sel.drag) { uppdLassoDrag(e.clientX, e.clientY); e.preventDefault(); return; }
+    if (lassoPath) {
+      const last = lassoPath[lassoPath.length - 1];
+      if (Math.hypot(e.clientX - last[0], e.clientY - last[1]) >= 4) {
+        lassoPath.push([e.clientX, e.clientY]);
+        begarOmritning();
+      }
+      e.preventDefault();
+      return;
+    }
+    if (tool.v === "sudd" && tool.suddTyp === "streck" && ptrs.has(e.pointerId)) {
+      if (suddaStreckVid(e.clientX, e.clientY)) suddRaderat = true;
+      e.preventDefault();
+      return;
+    }
+    if (!cur || !ptrs.has(e.pointerId)) return;
+
+    const wp = skarmTillNod(e.clientX, e.clientY);
+    if (cur._form) {
+      cur.p = formPunkter(cur._form, cur._p0, wp, e.shiftKey);
+      begarOmritning();
+      e.preventDefault();
+      return;
+    }
+
+    const dd = Math.hypot(e.clientX - cur._lpx, e.clientY - cur._lpy);
+    if (dd < 1.2) return;
+    let f = null;
+    if (cur.b === "pensel") {
+      const dt = Math.max(1, e.timeStamp - cur._lpt);
+      const v = dd / dt;
+      const tgt = (e.pointerType === "pen" && e.pressure > 0)
+        ? 0.25 + e.pressure * 1.65
+        : Math.max(0.22, Math.min(1.85, 1.85 - 0.65 * v));
+      cur._fv = cur._fv * 0.55 + tgt * 0.45;
+      f = Math.round(cur._fv * 100) / 100;
+    }
+    cur._lpx = e.clientX; cur._lpy = e.clientY; cur._lpt = e.timeStamp;
+    cur.p.push(f == null ? wp : [wp[0], wp[1], f]);
+    begarOmritning();
+    e.preventDefault();
+  });
+
+  function slutPekare(e) {
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) gest = null;
+    if (!ptrs.size) { pan = null; cv.classList.remove("drar"); }
+    if (sel && sel.drag) {
+      sel.drag = null;
+      schemalaggSpara();
+      return;
+    }
+    if (lassoPath) { slutLasso(); return; }
+    if (tool.v === "sudd" && tool.suddTyp === "streck") {
+      if (!suddRaderat) undoStack.pop();
+      else schemalaggSpara();
+      uppdUndoKnappar();
+      return;
+    }
+    if (cur && !ptrs.size) {
+      delete cur._p0; delete cur._form; delete cur._fv; delete cur._lpx; delete cur._lpy; delete cur._lpt;
+      cur._bb = null;
+      cur = null;
+      omrita();
+      schemalaggSpara();
+    }
+  }
+  cv.addEventListener("pointerup", slutPekare);
+  cv.addEventListener("pointercancel", slutPekare);
+
+  /* Scrollhjul och styrplatta */
+  cv.addEventListener("wheel", e => {
+    if (playing) return;
+    e.preventDefault();
+    const arPad = e.deltaMode === 0 && !e.ctrlKey && (e.deltaX !== 0 || Math.abs(e.deltaY) < 40);
+    if (e.ctrlKey) {
+      zoomVid(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.012));
+    } else if (arPad) {
+      cam.x += e.deltaX / cam.z;
+      cam.y += e.deltaY / cam.z;
+      normaliseraKamera();
+      begarOmritning();
+    } else {
+      zoomVid(e.clientX, e.clientY, e.deltaY < 0 ? 1.24 : 1 / 1.24);
+    }
+  }, { passive: false });
+
+  /* =========================================================================
+     6. VISA HEM, VISA ALLT, BOKMÄRKEN & ZOOM-RESA / FILM
+     ========================================================================= */
+  function visaHem() {
+    cam.nodeId = 0; cam.x = 0; cam.y = 0; cam.z = 1;
+    uppdateraZoomHud();
+    begarOmritning();
+  }
+
+  function visaAllt() {
+    /* Hitta alla streck i rot-noden (eller grundaste noden med streck) */
+    const noderMed = doc.nodes.filter(n => n.strokes.some(s => !s.e));
+    if (!noderMed.length) { visaHem(); visaToast("Duken är tom ännu"); return; }
+    noderMed.sort((a, b) => a.depth - b.depth);
+    const n = noderMed[0];
+    let a = 1e30, b = 1e30, c = -1e30, d = -1e30;
+    for (const s of n.strokes) {
+      if (s.e) continue;
+      const bb = bboxAv(s);
+      if (bb[0] < a) a = bb[0]; if (bb[1] < b) b = bb[1];
+      if (bb[2] > c) c = bb[2]; if (bb[3] > d) d = bb[3];
+    }
+    const bw = Math.max(c - a, 1e-3), bh = Math.max(d - b, 1e-3);
+    cam.nodeId = n.id;
+    cam.x = (a + c) / 2;
+    cam.y = (b + d) / 2;
+    cam.z = Math.min(W * 0.82 / bw, H * 0.82 / bh);
+    normaliseraKamera();
+    uppdateraZoomHud();
+    begarOmritning();
+  }
+
+  /* Omvandla en punkt (x, y) från nod A till nod B:s koordinater (via närmaste gemensamma förfader) */
+  function kedjaTillRot(nodeId) {
+    const arr = [];
+    let n = nodeById(nodeId);
+    while (n) { arr.push(n); n = n.parent == null ? null : nodeById(n.parent); }
+    return arr.reverse(); /* [rot, ..., node] */
+  }
+
+  function konverteraPunkt(fromId, x, y, toId) {
+    if (fromId === toId) return [x, y];
+    const ca = kedjaTillRot(fromId), cb = kedjaTillRot(toId);
+    let i = 0;
+    while (i < ca.length && i < cb.length && ca[i].id === cb[i].id) i++;
+    const lcaIdx = i - 1;
+    /* Gå upp från fromId till LCA */
+    let px = x, py = y;
+    for (let k = ca.length - 1; k > lcaIdx; k--) {
+      px = ca[k].ox + px / NODE_F;
+      py = ca[k].oy + py / NODE_F;
+    }
+    /* Gå ner från LCA till toId */
+    for (let k = lcaIdx + 1; k < cb.length; k++) {
+      px = (px - cb[k].ox) * NODE_F;
+      py = (py - cb[k].oy) * NODE_F;
+    }
+    return [px, py];
+  }
+
+  /* Bygg nyckelbilder för zoom-resan */
+  function hamtaResaVyer() {
+    if (doc.vyer.length >= 2) {
+      return doc.vyer.slice().sort((a, b) => totalLogZ(a.nodeId, a.z) - totalLogZ(b.nodeId, b.z));
+    }
+    /* Auto-resa: från grundaste ritade noden ner till djupaste ritade strecket */
+    const med = doc.nodes.filter(n => n.strokes.some(s => !s.e));
+    if (!med.length) return [];
+    med.sort((a, b) => a.depth - b.depth);
+    const ut = med[0], inN = med[med.length - 1];
+    const bbNod = n => {
+      let a = 1e30, b = 1e30, c = -1e30, d = -1e30;
+      for (const s of n.strokes) {
+        if (s.e) continue;
+        const q = bboxAv(s);
+        if (q[0] < a) a = q[0]; if (q[1] < b) b = q[1];
+        if (q[2] > c) c = q[2]; if (q[3] > d) d = q[3];
+      }
+      const bw = Math.max(c - a, 1e-3), bh = Math.max(d - b, 1e-3);
+      return { nodeId: n.id, x: (a + c) / 2, y: (b + d) / 2, z: Math.min(W * 0.8 / bw, H * 0.8 / bh) };
+    };
+    const v0 = bbNod(ut), v1 = bbNod(inN);
+    if (Math.abs(totalLogZ(v1.nodeId, v1.z) - totalLogZ(v0.nodeId, v0.z)) < 0.3) {
+      v0.z = Math.max(MIN_ROOT_Z, v0.z * 0.2);
+    }
+    return [v0, v1];
+  }
+
+  /* Sömlös log-interpolering mellan vy A och vy B oavsett hur många noder som skiljer dem */
+  function sattKameraMellan(A, B, t) {
+    const la = totalLogZ(A.nodeId, A.z);
+    const lb = totalLogZ(B.nodeId, B.z);
+    const lNu = la + (lb - la) * t;
+
+    /* Välj den djupare noden som referens om möjligt, eller vandra längs kedjan till rätt djup */
+    const djupNu = Math.max(0, Math.min(MAX_DEPTH, Math.floor(lNu / LOG_F)));
+    const bas = lb >= la ? B : A;
+    const kedja = kedjaTillRot(bas.nodeId);
+    const refNod = kedja[Math.min(djupNu, kedja.length - 1)];
+
+    const pA = konverteraPunkt(A.nodeId, A.x, A.y, refNod.id);
+    const pB = konverteraPunkt(B.nodeId, B.x, B.y, refNod.id);
+
+    /* Perspektiv-korrekt viktning så att fokus glider rakt in i målet vid zoom */
+    let w = t;
+    const dL = lb - la;
+    if (Math.abs(dL) > 0.05) {
+      const e0 = 1, e1 = Math.exp(-dL), eT = Math.exp(-dL * t);
+      w = (e0 - eT) / (e0 - e1);
+    }
+
+    cam.nodeId = refNod.id;
+    cam.x = pA[0] + (pB[0] - pA[0]) * w;
+    cam.y = pA[1] + (pB[1] - pA[1]) * w;
+    cam.z = Math.exp(lNu - refNod.depth * LOG_F);
+    normaliseraKamera();
+  }
+
+  function stoppaUppspelning() {
+    playing = false;
+    if (playRaf) cancelAnimationFrame(playRaf);
+    playRaf = 0;
+    if (recorder && recorder.state !== "inactive") {
+      recCancelled = true;
+      recorder.stop();
+    }
+    document.body.classList.remove("spelar");
+    $("spelHud").classList.remove("syn");
+    $("recPrick").classList.remove("on");
+    uppdateraZoomHud();
+    omrita();
+  }
+
+  function startaResa(spelaIn) {
+    let vyer = hamtaResaVyer();
+    if (vyer.length < 2) {
+      visaToast("Rita något på olika djup (eller spara 2 vyer) först!");
+      return;
+    }
+    const rikt = $("filmRikt").value;
+    if (rikt === "ut") vyer = vyer.slice().reverse();
+    else if (rikt === "tur") vyer = vyer.concat(vyer.slice(0, -1).reverse());
+
+    const totalMs = Number($("filmTid").value || 12) * 1000;
+    const segAnt = vyer.length - 1;
+    stangAllaPop();
+    sel = null;
+    playing = true;
+    recCancelled = false;
+    document.body.classList.add("spelar");
+    $("spelHud").classList.add("syn");
+    $("spelTxt").textContent = spelaIn ? "Spelar in film…" : "Spelar upp zoom-resa…";
+    $("recPrick").classList.toggle("on", !!spelaIn);
+
+    /* Förbered videoinspelning (provar MP4 först, annars WebM) */
+    let recCv = null, recCtx = null, mime = "", ext = "webm";
+    if (spelaIn) {
+      if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) {
+        visaToast("Din webbläsare stöder tyvärr inte videoinspelning.");
+        stoppaUppspelning();
+        return;
+      }
+      const sorter = [
+        ["video/mp4;codecs=avc1.42E01E", "mp4"],
+        ["video/mp4;codecs=avc1", "mp4"],
+        ["video/mp4", "mp4"],
+        ["video/webm;codecs=vp9", "webm"],
+        ["video/webm;codecs=vp8", "webm"],
+        ["video/webm", "webm"]
+      ];
+      for (const [m, ex] of sorter) {
+        if (MediaRecorder.isTypeSupported(m)) { mime = m; ext = ex; break; }
+      }
+      recCv = document.createElement("canvas");
+      const maxS = 1280;
+      const asp = W / Math.max(1, H);
+      recCv.width = asp >= 1 ? maxS : Math.round(maxS * asp);
+      recCv.height = asp >= 1 ? Math.round(maxS / asp) : maxS;
+      recCv.width -= recCv.width % 2;
+      recCv.height -= recCv.height % 2;
+      recCtx = recCv.getContext("2d");
+
+      recChunks = [];
+      const stream = recCv.captureStream(30);
+      recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 5000000 } : undefined);
+      recorder.ondataavailable = ev => { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+      recorder.onstop = () => {
+        const chunks = recChunks;
+        recorder = null;
+        if (recCancelled || !chunks.length) return;
+        const blob = new Blob(chunks, { type: mime || "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = (doc.namn || "oandliga-duken").toLowerCase().replace(/[^a-z0-9åäö_-]+/gi, "-") + "." + ext;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        visaToast("Film sparad som ." + ext.toUpperCase() + "!");
+      };
+      recorder.start();
+    }
+
+    const t0 = performance.now();
+    const steg = now => {
+      if (!playing) return;
+      const p = Math.min(1, (now - t0) / totalMs);
+      /* Mjuk in- och uttoning på hela resan */
+      const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      const pos = ease * segAnt;
+      const idx = Math.min(segAnt - 1, Math.floor(pos));
+      const locT = pos - idx;
+
+      sattKameraMellan(vyer[idx], vyer[idx + 1], locT);
+      omrita();
+      if (recCtx) ritaScen(recCtx, recCv.width, recCv.height, 1, false);
+      $("spelProg").style.width = Math.round(p * 100) + "%";
+
+      if (p < 1) {
+        playRaf = requestAnimationFrame(steg);
+      } else {
+        setTimeout(() => {
+          if (recorder && recorder.state !== "inactive") recorder.stop();
+          playing = false;
+          document.body.classList.remove("spelar");
+          $("spelHud").classList.remove("syn");
+          $("recPrick").classList.remove("on");
+          uppdateraZoomHud();
+          omrita();
+        }, 250);
+      }
+    };
+    playRaf = requestAnimationFrame(steg);
+  }
+
+  /* =========================================================================
+     7. HISTORIK (ÅNGRA / GÖR OM) & INDEXEDDB-LAGRING
+     ========================================================================= */
+  function klonaDoc() {
+    return JSON.stringify({
+      bg: doc.bg, rut: doc.rut, lager: doc.lager, lagerAkt: doc.lagerAkt,
+      nodes: doc.nodes.map(n => ({
+        id: n.id, parent: n.parent, ox: n.ox, oy: n.oy, depth: n.depth, children: n.children.slice(),
+        strokes: n.strokes.map(s => ({ b: s.b, c: s.c, w: s.w, o: s.o, e: s.e, fill: s.fill, ly: s.ly, sd: s.sd, p: s.p }))
+      })),
+      nextNodeId: doc.nextNodeId,
+      vyer: doc.vyer
+    });
+  }
+
+  function sparaHistorik() {
+    undoStack.push(klonaDoc());
+    if (undoStack.length > MAX_HIST) undoStack.shift();
+    redoStack = [];
+    uppdUndoKnappar();
+  }
+
+  function laddaSnap(str) {
+    const s = JSON.parse(str);
+    doc.bg = s.bg; doc.rut = s.rut; doc.lager = s.lager; doc.lagerAkt = s.lagerAkt;
+    doc.nodes = s.nodes; doc.nextNodeId = s.nextNodeId; doc.vyer = s.vyer;
+    if (!doc.nodes.some(n => n.id === cam.nodeId)) { cam.nodeId = 0; cam.x = 0; cam.y = 0; cam.z = 1; }
+    sel = null;
+    uppdateraBakgrundUI();
+    ritaLagerLista();
+    ritaVyLista();
+    omrita();
+    schemalaggSpara();
+  }
+
+  function angra() {
+    if (!undoStack.length) return;
+    redoStack.push(klonaDoc());
+    laddaSnap(undoStack.pop());
+    uppdUndoKnappar();
+  }
+
+  function gorOm() {
+    if (!redoStack.length) return;
+    undoStack.push(klonaDoc());
+    laddaSnap(redoStack.pop());
+    uppdUndoKnappar();
+  }
+
+  function uppdUndoKnappar() {
+    $("btnUndo").disabled = !undoStack.length;
+    $("btnRedo").disabled = !redoStack.length;
+  }
+
+  /* IndexedDB */
+  const DB_NAMN = "pluggparken-oandliga-v1", DB_STORE = "projekt";
+  let dbProm = null;
+  function oppnaDB() {
+    if (dbProm) return dbProm;
+    dbProm = new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAMN, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE, { keyPath: "id" });
+      };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+    return dbProm;
+  }
+
+  function gorTumnagel() {
+    const tc = document.createElement("canvas");
+    tc.width = 160; tc.height = 120;
+    const tg = tc.getContext("2d");
+    ritaScen(tg, 160, 120, 1, false);
+    try { return tc.toDataURL("image/jpeg", 0.72); } catch (_) { return ""; }
+  }
+
+  let sparaTimer = 0;
+  function schemalaggSpara() {
+    clearTimeout(sparaTimer);
+    sparaTimer = setTimeout(sparaNu, 650);
+  }
+
+  async function sparaNu() {
+    try {
+      const db = await oppnaDB();
+      if (!projId) projId = uid("p");
+      const post = {
+        id: projId,
+        namn: doc.namn || "Oändliga duken",
+        uppdaterad: Date.now(),
+        thumb: gorTumnagel(),
+        data: JSON.parse(klonaDoc()),
+        cam: { nodeId: cam.nodeId, x: cam.x, y: cam.y, z: cam.z }
+      };
+      await new Promise((res, rej) => {
+        const tx = db.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).put(post);
+        tx.oncomplete = res;
+        tx.onerror = () => rej(tx.error);
+      });
+      try { localStorage.setItem("pluggparken-oandliga-senast", projId); } catch (_) {}
+    } catch (_) {}
+  }
+
+  async function hamtaAllaProjekt() {
+    try {
+      const db = await oppnaDB();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction(DB_STORE, "readonly");
+        const req = tx.objectStore(DB_STORE).getAll();
+        req.onsuccess = () => res((req.result || []).sort((a, b) => (b.uppdaterad || 0) - (a.uppdaterad || 0)));
+        req.onerror = () => rej(req.error);
+      });
+    } catch (_) { return []; }
+  }
+
+  async function raderaProjekt(id) {
+    try {
+      const db = await oppnaDB();
+      await new Promise((res, rej) => {
+        const tx = db.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).delete(id);
+        tx.oncomplete = res;
+        tx.onerror = () => rej(tx.error);
+      });
+    } catch (_) {}
+  }
+
+  function laddaProjektPost(post) {
+    projId = post.id;
+    doc = nyttDokument(post.namn);
+    Object.assign(doc, post.data);
+    doc.namn = post.namn || "Oändliga duken";
+    if (post.cam && doc.nodes.some(n => n.id === post.cam.nodeId)) {
+      Object.assign(cam, post.cam);
+    } else {
+      cam.nodeId = 0; cam.x = 0; cam.y = 0; cam.z = 1;
+    }
+    undoStack = []; redoStack = [];
+    uppdUndoKnappar();
+    $("projNamn").textContent = doc.namn;
+    $("projInput").value = doc.namn;
+    uppdateraBakgrundUI();
+    uppdateraZoomHud();
+    ritaLagerLista();
+    ritaVyLista();
+    omrita();
+  }
+
+  /* =========================================================================
+     8. UI-KONTROLLER & PANELER
+     ========================================================================= */
+  let toastT = 0;
+  function visaToast(txt) {
+    const el = $("toast");
+    el.textContent = txt;
+    el.classList.add("syn");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => el.classList.remove("syn"), 2400);
+  }
+
+  function arMork(hex) {
+    const c = (hex || "#ffffff").replace("#", "");
+    if (c.length !== 6) return false;
+    const r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 128;
+  }
+
+  function uppdateraBakgrundUI() {
+    document.body.classList.toggle("mork", arMork(doc.bg));
+    document.body.style.background = doc.bg;
+    $("bgEgen").value = doc.bg;
+    $("chkRut").checked = !!doc.rut;
+    document.querySelectorAll(".bgval").forEach(b => b.classList.toggle("on", b.dataset.bg.toLowerCase() === doc.bg.toLowerCase()));
+  }
+
+  function stangAllaPop(utom) {
+    document.querySelectorAll(".pop").forEach(p => { if (p !== utom) p.classList.remove("syn"); });
+  }
+  function vaxlaPop(id) {
+    const p = $(id);
+    const varSyn = p.classList.contains("syn");
+    stangAllaPop();
+    if (!varSyn) {
+      p.classList.add("syn");
+      if (id === "lagerPop") ritaLagerLista();
+      if (id === "filmPop") ritaVyLista();
+      if (id === "projPop") ritaProjLista();
+    }
+  }
+  document.querySelectorAll("[data-stang]").forEach(b => b.onclick = () => stangAllaPop());
+
+  function sattFarg(hex) {
+    tool.c = hex;
+    $("fargPrick").style.background = hex;
+    $("fargValj").value = hex;
+    $("fargHex").textContent = hex.toUpperCase();
+    document.querySelectorAll(".fdot").forEach(d => d.classList.toggle("on", d.dataset.c.toLowerCase() === hex.toLowerCase()));
+    if (!PALETT.some(c => c.toLowerCase() === hex.toLowerCase())) {
+      tool.senast = [hex, ...tool.senast.filter(c => c.toLowerCase() !== hex.toLowerCase())].slice(0, 6);
+      ritaSenastFarger();
+    }
+  }
+
+  function ritaFargPalett() {
+    const g = $("fargGrid");
+    g.innerHTML = "";
+    PALETT.forEach(c => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "fdot" + (c.toLowerCase() === tool.c.toLowerCase() ? " on" : "");
+      b.dataset.c = c;
+      b.style.background = c;
+      b.title = c;
+      b.onclick = () => { sattFarg(c); stangAllaPop(); };
+      g.appendChild(b);
+    });
+  }
+
+  function ritaSenastFarger() {
+    const w = $("senastWrap"), g = $("senastGrid");
+    if (!tool.senast.length) { w.style.display = "none"; return; }
+    w.style.display = "block";
+    g.innerHTML = "";
+    tool.senast.forEach(c => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "fdot" + (c.toLowerCase() === tool.c.toLowerCase() ? " on" : "");
+      b.dataset.c = c;
+      b.style.background = c;
+      b.onclick = () => { sattFarg(c); stangAllaPop(); };
+      g.appendChild(b);
+    });
+  }
+
+  function uppdStorPrick() {
+    const s = Math.max(3, Math.min(22, Math.round(2 + Math.sqrt(tool.w) * 2.2)));
+    const sp = $("storPrick").firstElementChild;
+    sp.style.width = s + "px";
+    sp.style.height = s + "px";
+    sp.style.opacity = tool.o;
+    $("lblStor").textContent = tool.w + " px";
+    $("lblOp").textContent = Math.round(tool.o * 100) + "%";
+  }
+
+  function valjVerktyg(v) {
+    if (v !== "pipett") tool.prevV = tool.v === "pipett" ? tool.prevV : tool.v;
+    tool.v = v;
+    if (v !== "lasso") sel = null;
+    document.querySelectorAll("#verktyg [data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+    cv.className = v === "hand" ? "hand" : v === "pipett" ? "pipett" : v === "lasso" ? "lasso" : "";
+    uppdateraUnderbar();
+    begarOmritning();
+  }
+
+  function uppdateraUnderbar() {
+    const u = $("underbar");
+    u.innerHTML = "";
+    if (tool.v === "form") {
+      const former = [["linje", "Linje"], ["cirkel", "Cirkel"], ["rekt", "Rektangel"]];
+      former.forEach(([id, n]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tbtn" + (tool.form === id ? " on" : "");
+        b.textContent = n;
+        b.onclick = () => { tool.form = id; uppdateraUnderbar(); };
+        u.appendChild(b);
+      });
+      const sep = document.createElement("div"); sep.className = "sep"; u.appendChild(sep);
+      const fb = document.createElement("button");
+      fb.type = "button";
+      fb.className = "tbtn" + (tool.formFyll ? " on" : "");
+      fb.textContent = tool.formFyll ? "Fylld" : "Kontur";
+      fb.onclick = () => { tool.formFyll = !tool.formFyll; uppdateraUnderbar(); };
+      u.appendChild(fb);
+      u.classList.add("syn");
+    } else if (tool.v === "sudd") {
+      [["mask", "Suddgummi"], ["streck", "Radera hela streck"]].forEach(([id, n]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tbtn" + (tool.suddTyp === id ? " on" : "");
+        b.textContent = n;
+        b.onclick = () => { tool.suddTyp = id; uppdateraUnderbar(); };
+        u.appendChild(b);
+      });
+      u.classList.add("syn");
+    } else if (tool.v === "lasso" && sel) {
+      const kn = [
+        ["Duplicera", lassoDuplicera],
+        ["Färga", lassoFarga],
+        ["Radera", lassoRadera],
+        ["Klar", () => { sel = null; uppdateraUnderbar(); omrita(); }]
+      ];
+      kn.forEach(([n, fn]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tbtn" + (n === "Radera" ? "" : "");
+        if (n === "Radera") b.style.color = "var(--bad)";
+        b.textContent = n;
+        b.onclick = fn;
+        u.appendChild(b);
+      });
+      u.classList.add("syn");
+    } else {
+      u.classList.remove("syn");
+    }
+  }
+
+  /* Lagerpanel */
+  function ritaLagerLista() {
+    const box = $("lagerLista");
+    box.innerHTML = "";
+    /* Visa översta lagret först */
+    for (let i = doc.lager.length - 1; i >= 0; i--) {
+      const l = doc.lager[i];
+      const rad = document.createElement("div");
+      rad.className = "lrad" + (l.id === doc.lagerAkt ? " akt" : "");
+      rad.onclick = e => {
+        if (e.target.closest("button,input")) return;
+        doc.lagerAkt = l.id;
+        ritaLagerLista();
+      };
+
+      const top = document.createElement("div");
+      top.className = "lrad-top";
+
+      const btnV = document.createElement("button");
+      btnV.type = "button"; btnV.className = "lrad-kn" + (l.v ? " on" : "");
+      btnV.title = l.v ? "Dölj lager" : "Visa lager";
+      btnV.textContent = l.v ? "👁" : "—";
+      btnV.onclick = () => { sparaHistorik(); l.v = !l.v; ritaLagerLista(); omrita(); schemalaggSpara(); };
+
+      const namn = document.createElement("span");
+      namn.className = "lrad-namn";
+      namn.textContent = l.n;
+      namn.ondblclick = () => {
+        const ny = prompt("Byt namn på lagret:", l.n);
+        if (ny && ny.trim()) { l.n = ny.trim().slice(0, 24); ritaLagerLista(); schemalaggSpara(); }
+      };
+
+      const btnL = document.createElement("button");
+      btnL.type = "button"; btnL.className = "lrad-kn" + (l.l ? " on" : "");
+      btnL.title = l.l ? "Lås upp" : "Lås lager";
+      btnL.textContent = l.l ? "🔒" : "🔓";
+      btnL.onclick = () => { l.l = !l.l; ritaLagerLista(); schemalaggSpara(); };
+
+      const btnUpp = document.createElement("button");
+      btnUpp.type = "button"; btnUpp.className = "lrad-kn"; btnUpp.textContent = "↑";
+      btnUpp.disabled = i === doc.lager.length - 1;
+      btnUpp.onclick = () => {
+        sparaHistorik();
+        [doc.lager[i], doc.lager[i + 1]] = [doc.lager[i + 1], doc.lager[i]];
+        ritaLagerLista(); omrita(); schemalaggSpara();
+      };
+
+      const btnNer = document.createElement("button");
+      btnNer.type = "button"; btnNer.className = "lrad-kn"; btnNer.textContent = "↓";
+      btnNer.disabled = i === 0;
+      btnNer.onclick = () => {
+        sparaHistorik();
+        [doc.lager[i], doc.lager[i - 1]] = [doc.lager[i - 1], doc.lager[i]];
+        ritaLagerLista(); omrita(); schemalaggSpara();
+      };
+
+      top.append(btnV, namn, btnL, btnUpp, btnNer);
+
+      if (doc.lager.length > 1) {
+        const btnDel = document.createElement("button");
+        btnDel.type = "button"; btnDel.className = "lrad-kn"; btnDel.textContent = "✕";
+        btnDel.title = "Ta bort lager";
+        btnDel.onclick = () => {
+          sparaHistorik();
+          doc.lager.splice(i, 1);
+          doc.nodes.forEach(n => { n.strokes = n.strokes.filter(s => s.ly !== l.id); });
+          if (doc.lagerAkt === l.id) doc.lagerAkt = doc.lager[Math.max(0, i - 1)].id;
+          ritaLagerLista(); omrita(); schemalaggSpara();
+        };
+        top.appendChild(btnDel);
+      }
+
+      const opRad = document.createElement("div");
+      opRad.className = "lrad-op";
+      const opLbl = document.createElement("span");
+      opLbl.textContent = "Opacitet " + Math.round(l.o * 100) + "%";
+      const opIn = document.createElement("input");
+      opIn.type = "range"; opIn.min = "0"; opIn.max = "100"; opIn.value = String(Math.round(l.o * 100));
+      opIn.oninput = () => {
+        l.o = Number(opIn.value) / 100;
+        opLbl.textContent = "Opacitet " + opIn.value + "%";
+        begarOmritning();
+        schemalaggSpara();
+      };
+      opRad.append(opLbl, opIn);
+      rad.append(top, opRad);
+      box.appendChild(rad);
+    }
+  }
+
+  /* Bokmärkeslista i Film-panelen */
+  function ritaVyLista() {
+    const box = $("vyLista");
+    box.innerHTML = "";
+    if (!doc.vyer.length) {
+      box.innerHTML = '<div style="font-size:.8rem;color:var(--ui-muted);text-align:center;padding:8px 0">Inga sparade vyer än (auto-resa används).</div>';
+      return;
+    }
+    const sorterad = doc.vyer.slice().sort((a, b) => totalLogZ(a.nodeId, a.z) - totalLogZ(b.nodeId, b.z));
+    sorterad.forEach(vy => {
+      const rad = document.createElement("div");
+      rad.className = "vyrad";
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "vyn"; b.textContent = vy.n;
+      b.onclick = () => {
+        cam.nodeId = vy.nodeId; cam.x = vy.x; cam.y = vy.y; cam.z = vy.z;
+        uppdateraZoomHud(); omrita();
+      };
+      const z = document.createElement("span");
+      z.className = "vyz";
+      z.textContent = formateraDjup(totalLogZ(vy.nodeId, vy.z));
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "lrad-kn"; del.textContent = "✕";
+      del.onclick = () => {
+        doc.vyer = doc.vyer.filter(x => x.id !== vy.id);
+        ritaVyLista(); schemalaggSpara();
+      };
+      rad.append(b, z, del);
+      box.appendChild(rad);
+    });
+  }
+
+  /* Projektlista */
+  async function ritaProjLista() {
+    $("projInput").value = doc.namn || "Oändliga duken";
+    const list = await hamtaAllaProjekt();
+    const box = $("projLista");
+    box.innerHTML = "";
+    if (!list.length) {
+      box.innerHTML = '<div style="font-size:.8rem;color:var(--ui-muted);text-align:center;padding:8px 0">Inga sparade verk än.</div>';
+      return;
+    }
+    list.forEach(p => {
+      const rad = document.createElement("div");
+      rad.className = "prad" + (p.id === projId ? " akt" : "");
+      rad.onclick = e => {
+        if (e.target.closest("button")) return;
+        laddaProjektPost(p);
+        stangAllaPop();
+        visaToast("Öppnade " + p.namn);
+      };
+      const img = document.createElement("img");
+      img.src = p.thumb || "";
+      img.alt = "";
+      const txt = document.createElement("div");
+      txt.className = "prad-t";
+      const b = document.createElement("b"); b.textContent = p.namn || "Namnlöst verk";
+      const sm = document.createElement("small");
+      sm.textContent = new Date(p.uppdaterad || Date.now()).toLocaleDateString("sv-SE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      txt.append(b, sm);
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "lrad-kn"; del.textContent = "✕";
+      del.title = "Ta bort verk";
+      del.onclick = async () => {
+        if (!confirm('Ta bort "' + (p.namn || "verket") + '"?')) return;
+        await raderaProjekt(p.id);
+        if (p.id === projId) {
+          projId = uid("p");
+          doc = nyttDokument("Oändliga duken");
+          visaHem();
+          ritaLagerLista(); ritaVyLista();
+        }
+        ritaProjLista();
+      };
+      rad.append(img, txt, del);
+      box.appendChild(rad);
+    });
+  }
+
+  /* =========================================================================
+     9. KOPPLINGAR & TANGENTBORD
+     ========================================================================= */
+  document.querySelectorAll("#verktyg [data-v]").forEach(b => b.onclick = () => valjVerktyg(b.dataset.v));
+  $("btnFarg").onclick = () => vaxlaPop("fargPop");
+  $("btnLager").onclick = () => vaxlaPop("lagerPop");
+  $("btnBg").onclick = () => vaxlaPop("bgPop");
+  $("btnFilm").onclick = () => vaxlaPop("filmPop");
+  $("btnProj").onclick = () => vaxlaPop("projPop");
+
+  $("btnUndo").onclick = angra;
+  $("btnRedo").onclick = gorOm;
+
+  $("regStor").oninput = e => { tool.w = Number(e.target.value); uppdStorPrick(); };
+  $("regOp").oninput = e => { tool.o = Number(e.target.value) / 100; uppdStorPrick(); };
+
+  $("fargValj").oninput = e => sattFarg(e.target.value);
+  $("btnPipett").onclick = () => { stangAllaPop(); valjVerktyg("pipett"); visaToast("Tryck på duken för att plocka färg"); };
+
+  $("btnNyttLager").onclick = () => {
+    if (doc.lager.length >= LMAX) { visaToast("Max " + LMAX + " lager."); return; }
+    sparaHistorik();
+    const id = uid("l");
+    doc.lager.push({ id, n: "Lager " + (doc.lager.length + 1), v: true, l: false, o: 1 });
+    doc.lagerAkt = id;
+    ritaLagerLista();
+    schemalaggSpara();
+  };
+
+  document.querySelectorAll(".bgval").forEach(b => {
+    b.onclick = () => { sparaHistorik(); doc.bg = b.dataset.bg; uppdateraBakgrundUI(); omrita(); schemalaggSpara(); };
+  });
+  $("bgEgen").oninput = e => { doc.bg = e.target.value; uppdateraBakgrundUI(); begarOmritning(); schemalaggSpara(); };
+  $("chkRut").onchange = e => { doc.rut = e.target.checked; omrita(); schemalaggSpara(); };
+
+  $("btnSparaVy").onclick = () => {
+    const n = "Vy " + (doc.vyer.length + 1) + " (" + formateraDjup(totalLogZ(cam.nodeId, cam.z)) + ")";
+    doc.vyer.push({ id: uid("v"), n, nodeId: cam.nodeId, x: cam.x, y: cam.y, z: cam.z });
+    ritaVyLista();
+    schemalaggSpara();
+    visaToast("Sparade " + n);
+  };
+  $("btnSpela").onclick = () => startaResa(false);
+  $("btnSparaFilm").onclick = () => startaResa(true);
+  $("btnStoppSpel").onclick = stoppaUppspelning;
+
+  $("zMinus").onclick = () => zoomVid(W / 2, H / 2, 1 / 1.45);
+  $("zPlus").onclick = () => zoomVid(W / 2, H / 2, 1.45);
+  $("zDjup").onclick = visaHem;
+  $("zAllt").onclick = visaAllt;
+
+  $("projInput").oninput = e => {
+    doc.namn = e.target.value.trim() || "Oändliga duken";
+    $("projNamn").textContent = doc.namn;
+    schemalaggSpara();
+  };
+
+  $("btnNyttVerk").onclick = async () => {
+    await sparaNu();
+    projId = uid("p");
+    doc = nyttDokument("Nytt verk");
+    $("projNamn").textContent = doc.namn;
+    $("projInput").value = doc.namn;
+    undoStack = []; redoStack = []; uppdUndoKnappar();
+    visaHem();
+    uppdateraBakgrundUI(); ritaLagerLista(); ritaVyLista();
+    stangAllaPop();
+    await sparaNu();
+    visaToast("Skapade ett nytt verk");
+  };
+
+  $("btnExpJson").onclick = () => {
+    const blob = new Blob([JSON.stringify({ app: "oandliga-duken", namn: doc.namn, data: JSON.parse(klonaDoc()), cam })], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = (doc.namn || "oandliga-duken").toLowerCase().replace(/[^a-z0-9åäö_-]+/gi, "-") + ".zoom.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    visaToast("Filen sparades");
+  };
+
+  $("btnImpJson").onclick = () => $("filIn").click();
+  $("filIn").onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const j = JSON.parse(r.result);
+        if (!j || !j.data || !Array.isArray(j.data.nodes)) throw new Error();
+        projId = uid("p");
+        laddaProjektPost({ id: projId, namn: j.namn || f.name.replace(/\.zoom\.json$|\.json$/i, ""), data: j.data, cam: j.cam });
+        sparaNu();
+        stangAllaPop();
+        visaToast("Öppnade " + doc.namn);
+      } catch (_) {
+        visaToast("Kunde inte läsa filen.");
+      }
+      $("filIn").value = "";
+    };
+    r.readAsText(f);
+  };
+
+  $("btnExpPng").onclick = () => {
+    const ec = document.createElement("canvas");
+    ec.width = Math.round(W * DPR); ec.height = Math.round(H * DPR);
+    ritaScen(ec.getContext("2d"), W, H, DPR, false);
+    const a = document.createElement("a");
+    a.href = ec.toDataURL("image/png");
+    a.download = (doc.namn || "oandliga-duken").toLowerCase().replace(/[^a-z0-9åäö_-]+/gi, "-") + ".png";
+    a.click();
+    stangAllaPop();
+    visaToast("Sparade PNG-bild");
+  };
+
+  /* Tangentbordsgenvägar */
+  addEventListener("keydown", e => {
+    if (e.target.closest("input,textarea,select")) return;
+    if (e.key === "Escape") {
+      if (playing) { stoppaUppspelning(); return; }
+      if (sel) { sel = null; uppdateraUnderbar(); omrita(); return; }
+      stangAllaPop();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      if (e.shiftKey) gorOm(); else angra();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); gorOm(); return; }
+    if (e.code === "Space") { spaceDown = true; cv.classList.add("hand"); e.preventDefault(); return; }
+    if ((e.key === "Delete" || e.key === "Backspace") && sel) { e.preventDefault(); lassoRadera(); return; }
+    const k = e.key.toLowerCase();
+    const mapp = { "1": "penna", "2": "pensel", "3": "tusch", "4": "fyll", "5": "mjuk", "6": "krita", "7": "form", "e": "sudd", "l": "lasso", "h": "hand", "i": "pipett" };
+    if (mapp[k]) { valjVerktyg(mapp[k]); return; }
+    if (e.key === "+" || e.key === "=") zoomVid(W / 2, H / 2, 1.35);
+    else if (e.key === "-") zoomVid(W / 2, H / 2, 1 / 1.35);
+    else if (e.key === "0") visaHem();
+  });
+  addEventListener("keyup", e => {
+    if (e.code === "Space") { spaceDown = false; if (tool.v !== "hand") cv.classList.remove("hand"); }
+  });
+  addEventListener("resize", storlek);
+
+  /* =========================================================================
+     10. START
+     ========================================================================= */
+  ritaFargPalett();
+  uppdStorPrick();
+  uppdUndoKnappar();
+  uppdateraBakgrundUI();
+  uppdateraZoomHud();
+  storlek();
+
+  (async () => {
+    const alla = await hamtaAllaProjekt();
+    let senastId = null;
+    try { senastId = localStorage.getItem("pluggparken-oandliga-senast"); } catch (_) {}
+    const hittad = (senastId && alla.find(p => p.id === senastId)) || alla[0];
+    if (hittad) laddaProjektPost(hittad);
+    else projId = uid("p");
+  })();
+
+  /* Testkrok för automatiska kontroller */
+  window.__oandliga = {
+    cam, getDoc: () => doc, zoomVid, visaHem, visaAllt, valjVerktyg, sattFarg,
+    totalLogZ: () => totalLogZ(cam.nodeId, cam.z),
+    sparaVy: () => $("btnSparaVy").click()
+  };
+})();
+</script>
+</body>
+</html>
