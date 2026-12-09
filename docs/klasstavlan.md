@@ -33,7 +33,8 @@ localStorage: `pluggparken-larare-v1` (rutor, tavlor, lager, favoriter, Squishy-
 - **Inga varningsrutor för sådant som går att ångra.** Ny lektion, mallar, byte av tavla och Sudda hela ritningen visar i stället "↩ Ångra" i nio sekunder. Fråga bara vid Ladda från fil och Grundlistan.
 - **Låsta rutor och post-it med text ligger kvar** vid Ny lektion, mallar och byte av tavla.
 - **Ritlås 🔓/🔒** överst bland ritknapparna (nov 2026, lärarens önskan: barnen ska inte kunna rita när läraren inte vill). Ett tryck låser: pennan, suddet, ångra och sudda allt slutar fungera (knapparna tonas ned, även Ctrl+Z). **Upplåsning kräver att man håller in knappen en sekund**, så att barnen inte råkar låsa upp. Låset sparas i webbläsaren (`pluggparken-larare-v1-ritlas`) och överlever omladdning. Zoom, flytt och rutorna (timer, post-it, textrutor) påverkas inte.
-- **Verktygsfältet får inte hoppa:** knappar som inte gäller tonas ned, de göms inte. Grupper öppnas som små paneler med text.
+- **Verktygsfält och högerklick (dec 2026, lärarens önskan):** bantat från 19 permanenta knappar till en smal flytande kapsel med **4 knappar** (`Ritverktyg`, `Lägg till`, `Ritlås`, `Meny`) med tunna monokroma SVG-ikoner (lärarens okej för just UI-kontrollerna i Klasstavlan; elevinnehållet behåller bilder/emojis). **Ritverktygen** (`Penna`, `Sudd`, `Hand`, `Färg/tjocklek`, `Lager`, `Ångra`, `Sudda ritning`) fälls bara ut som en tillfällig remsa (`#ritbar`) vid klick på pennan eller `P`/`E`/`H`. **Högerklick på tom yta** öppnar samma meny vid muspekaren (inkl. direktval av bakgrund, ordna/fyll, Mina tavlor, presentationsläge, helskärm, ljud, fil, Exit tickets, Uppdrag med QR-kod och Tillbaka). **Högerklick på en ruta** ger snabbval för rutan (utanför textfält/contenteditable). **Zoomraden** göms vid `1 ×` och visas först när man zoomar eller flyttar tavlan.
+- **Design och fönster (dec 2026):** professionell, lugn look med lokalt laddat **Inter** (ur `/fonts/fonts.css`), ljusa frostade kort med tunn neutral ram och bara en liten färgprick i rubriken i stället för tunga färgblock, samt fönsterknappar och `+ Välj saker` dolda i viloläge (visas vid hover/fokus). Mörk glasanpassning på Griffeltavla (`body.mork-tavla`). På mobil (`≤ 700 px`) ligger kapseln centrerad längst ner.
 - Storlek ändras med handtaget i hörnet (+ och − togs bort: lätta att trycka på av misstag).
 - Rutor snappar mot varandra och mot marginalerna. Alt slår av snappningen. En ny ruta hamnar på första lediga plats uppifrån.
 - Namn och bild som läraren ändrar på en sak sparas och används nästa gång.
@@ -44,7 +45,7 @@ localStorage: `pluggparken-larare-v1` (rutor, tavlor, lager, favoriter, Squishy-
 - **Ljudnivån** räknar bara röstljud (250–3400 Hz) över rummets egen tystnad, med **knäppfilter** (45:e percentilen över 18 bildrutor, ~300 ms, och mjukare attack) så korta knäpp/tappade pennor filtreras bort, samt 15:e percentilen som tystnadsgolv. Har fyra lägen med färg på hela rutan plus ikon och ord. Reglagen Gräns och Känslighet ligger framme på rutan. Delar mätmotor (`MAT`) med Hemlig Squishy.
 - **Par och grupper:** namnen skrivs på en rad (mellanslag, komma eller radbrytning; understreck i tvåordsnamn). Byter man läge slumpas det om direkt.
 - Videorutan bäddar in via `youtube-nocookie.com`. YouTubes sökning går inte att bädda in.
-- Designen: frostat glas, runda hörn, diskreta skuggor ("Apple-känsla").
+- Designen: frostat glas, runda hörn, diskreta skuggor, lokalt laddat `Inter` och tunna monokroma SVG-ikoner i verktygsfält/fönsterknappar.
 
 ## Fällor i koden
 

@@ -20,234 +20,277 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <style>
-:root{--ink:#1D2B53;--muted:#56668F;--line:#C6D6F2;--accent:#3D5AFE;--good:#1E9E5E;--font:"Baloo 2","Trebuchet MS",system-ui,sans-serif}
+:root{--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--accent:#2563EB;--good:#16A34A;--bad:#DC2626;--font:"Inter",system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;font-family:var(--font);color:var(--ink);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 [hidden]{display:none!important}
-#board{position:fixed;inset:0;background:#fff;transition:background .3s}
+.ic{width:19px;height:19px;display:block;flex:none}
+#board{position:fixed;inset:0;background:#F8FAFC;transition:background .3s}
 #board{--g:40px}
-#board.rutat{background-color:#fff;background-image:linear-gradient(#DCE6F7 1px,transparent 1px),linear-gradient(90deg,#DCE6F7 1px,transparent 1px);background-size:var(--gz,var(--g)) var(--gz,var(--g));background-position:var(--bx,0) var(--by,0)}
-#board.linjerat{background-color:#fff;background-image:linear-gradient(#DCE6F7 2px,transparent 2px);background-size:100% var(--gz,var(--g));background-position:0 var(--byl,calc(var(--g) - 16px))}
-#board.tavla{background:radial-gradient(ellipse 40% 70% at 20% 40%,rgba(255,255,255,.05),transparent 70%),radial-gradient(ellipse 45% 50% at 72% 90%,rgba(255,255,255,.035),transparent 70%),#1F3A35}
+#board.rutat{background-color:#FFFFFF;background-image:linear-gradient(#E8EEF7 1px,transparent 1px),linear-gradient(90deg,#E8EEF7 1px,transparent 1px);background-size:var(--gz,var(--g)) var(--gz,var(--g));background-position:var(--bx,0) var(--by,0)}
+#board.linjerat{background-color:#FFFFFF;background-image:linear-gradient(#E2EAF5 1.5px,transparent 1.5px);background-size:100% var(--gz,var(--g));background-position:0 var(--byl,calc(var(--g) - 16px))}
+#board.tavla{background:radial-gradient(ellipse 40% 70% at 20% 40%,rgba(255,255,255,.045),transparent 70%),radial-gradient(ellipse 45% 50% at 72% 90%,rgba(255,255,255,.03),transparent 70%),#1A2E2A}
 #rita{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #rita.sudd{cursor:cell}
-#bPenna{position:relative}#bPenna::after{content:"▾";position:absolute;right:5px;bottom:2px;font-size:.7rem;opacity:.75}
-.pop.pensler{width:360px;box-sizing:border-box;grid-template-columns:minmax(0,1fr);white-space:normal}
-.pens{display:grid;gap:6px}.pens button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:50px;padding:0 12px}.pens button canvas{width:150px;height:34px;flex:none}.pens button span{font-weight:800;font-size:.95rem;flex:1;text-align:left;min-width:0}
-.formrad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.formrad button{display:flex;flex-direction:column;align-items:center;justify-content:center;height:58px;padding:0 4px;font-size:.78rem;line-height:1.1}
+#bPenna{position:relative}#bPenna::after{content:"";position:absolute;right:5px;bottom:5px;width:0;height:0;border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-top:4px solid currentColor;opacity:.55}
+.pop.pensler{width:356px;box-sizing:border-box;grid-template-columns:minmax(0,1fr);white-space:normal}
+.pens{display:grid;gap:4px}.pens button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:46px;padding:0 12px}.pens button canvas{width:144px;height:32px;flex:none}.pens button span{font-weight:600;font-size:.9rem;flex:1;text-align:left;min-width:0}
+.formrad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.formrad button{display:flex;flex-direction:column;align-items:center;justify-content:center;height:54px;padding:0 4px;font-size:.76rem;font-weight:600;line-height:1.15}
 .pop .fg.egen{position:relative;overflow:hidden;background:conic-gradient(#E5484D,#F5C400,#1E9E5E,#2F6BFF,#7B61FF,#E5484D)}.pop .fg.egen input{position:absolute;inset:-6px;width:60px;height:60px;opacity:0;cursor:pointer}
 #rita.hand{cursor:grab}#rita.tag{cursor:grabbing}
-#zoomrad{position:fixed;right:14px;bottom:14px;z-index:150;display:flex;gap:4px;background:rgba(31,58,53,.94);border-radius:16px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
-#zoomrad button{min-width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-weight:800;font-size:1.1rem;padding:0 10px}#zoomrad button:hover{background:rgba(255,255,255,.24)}
-#bar.mini ~ #zoomrad,#bar.mini ~ .fly{display:none}
-#bar #bLagg{font-size:2.1rem;font-weight:800;line-height:1;color:#fff;padding-bottom:3px}
-.grp{position:relative}.grp::after{content:"▸";position:absolute;right:5px;bottom:2px;font-size:.7rem;opacity:.75}.grp.oppen{background:rgba(255,255,255,.3)!important}
-.fly{max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;position:fixed;z-index:205;background:#fff;border-radius:16px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;gap:6px;min-width:280px}
-.fly button{display:flex;align-items:center;gap:12px;width:100%;height:48px;padding:0 14px;border-radius:12px;background:#F1F6FF;font-weight:800;font-size:1.02rem;text-align:left}.fly button i{font-style:normal;font-size:1.3rem;width:1.6rem;text-align:center;flex:none}.fly button:hover{background:#E3EAFF}.fly button:disabled{opacity:.45;cursor:default}
-.pop.lager{width:430px;box-sizing:border-box;grid-template-columns:minmax(0,1fr);white-space:normal}
-.lagrad{display:flex;gap:4px}.lagrad button{flex:0 0 44px;padding:0}.lagrad .ln{flex:1 1 auto;min-width:0;padding:0 10px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lagrad.dold .ln{opacity:.5}.lagop{display:grid;gap:4px;font-weight:800;font-size:.9rem;color:var(--muted);padding:2px 4px}.lagop b{color:var(--ink);float:right}.lagop input{width:100%}
-#barGrepp{height:16px;margin:-2px 0 -2px;display:grid;place-items:center;color:rgba(255,255,255,.5);cursor:grab;touch-action:none;font-size:1rem;letter-spacing:2px;line-height:1}#barGrepp:active{cursor:grabbing}
+#zoomrad{position:fixed;right:14px;bottom:14px;z-index:150;display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(15,23,42,.09);border-radius:14px;padding:4px;box-shadow:0 4px 16px rgba(15,23,42,.1);transition:opacity .18s,transform .18s}
+#zoomrad.dolj{opacity:0;pointer-events:none;transform:translateY(8px)}
+#zoomrad button{min-width:36px;height:36px;border-radius:10px;background:transparent;color:var(--ink);font-weight:600;font-size:.9rem;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;gap:4px;transition:background .12s,transform .1s}
+#zoomrad button:hover{background:rgba(15,23,42,.07)}
+#zoomrad button:active{transform:scale(.94)}
+#bar.mini ~ #zoomrad,#bar.mini ~ #ritbar{display:none!important}
+.pop.lager{width:420px;box-sizing:border-box;grid-template-columns:minmax(0,1fr);white-space:normal}
+.lagrad{display:flex;gap:4px}.lagrad button{flex:0 0 40px;padding:0}.lagrad .ln{flex:1 1 auto;min-width:0;padding:0 10px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lagrad.dold .ln{opacity:.48}.lagop{display:grid;gap:4px;font-weight:600;font-size:.84rem;color:var(--muted);padding:4px 4px 2px}.lagop b{color:var(--ink);float:right}.lagop input{width:100%}
+#barGrepp{height:14px;margin:-1px 0 0;display:grid;place-items:center;color:rgba(15,23,42,.28);cursor:grab;touch-action:none;font-size:.85rem;letter-spacing:1px;line-height:1}#barGrepp:hover{color:rgba(15,23,42,.55)}#barGrepp:active{cursor:grabbing}
 #rita.av{pointer-events:none}
 #widgets{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
-/* verktygsfält */
-#bar{position:fixed;left:10px;top:10px;z-index:200;display:flex;flex-direction:column;gap:6px;background:rgba(31,58,53,.94);border-radius:20px;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.28);max-height:calc(100% - 20px);overflow:auto}
-#bar button,#bar a{width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,.12);color:#fff;font-size:1.5rem;line-height:1;display:grid;place-items:center;text-decoration:none;position:relative}
-#bar button:hover,#bar a:hover{background:rgba(255,255,255,.24)}
-#bar button.v{background:#F4D35E;color:#1F3A35}
-#bar button#bRitLas.las{background:#E5484D;color:#fff}#bar button#bRitLas.haller{background:#F4A3A6;transition:background 1s linear}
-#bar.ritlas #bPenna,#bar.ritlas #bSudd,#bar.ritlas #bAngra,#bar.ritlas #bRensa{opacity:.35}
-#bar small{position:absolute;bottom:2px;font-size:.6rem;font-weight:800;opacity:.85}
-#bar hr{width:100%;border:0;border-top:1px solid rgba(255,255,255,.18);margin:2px 0}
-#bar.mini{padding:0;background:none;box-shadow:none}
-#bar.mini>*:not(#bMin){display:none!important}
-#bar.mini #bMin{background:rgba(31,58,53,.94);box-shadow:0 4px 12px rgba(0,0,0,.28)}
-.pop{max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;position:fixed;z-index:210;background:#fff;border-radius:16px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;gap:8px;min-width:200px}
+/* verktygskapsel & ritremsa */
+#bar,#ritbar{position:fixed;z-index:200;display:flex;flex-direction:column;gap:4px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(15,23,42,.09);border-radius:16px;padding:6px;box-shadow:0 2px 6px rgba(15,23,42,.06),0 12px 28px rgba(15,23,42,.11)}
+#bar{left:12px;top:12px;max-height:calc(100% - 24px);overflow:auto}
+#ritbar{flex-direction:row;align-items:center;padding:5px 6px;border-radius:14px;animation:panelIn .16s cubic-bezier(.2,.9,.3,1.1)}
+#bar button,#ritbar button{width:42px;height:42px;border-radius:11px;background:transparent;color:#334155;font-size:1.15rem;line-height:1;display:grid;place-items:center;text-decoration:none;position:relative;transition:background .12s,color .12s,transform .1s}
+#bar button:hover,#ritbar button:hover{background:rgba(15,23,42,.06);color:#0F172A}
+#bar button:active,#ritbar button:active{transform:scale(.93)}
+#bar button.v,#ritbar button.v{background:#EFF6FF;color:var(--accent)}
+#bar button#bRitToggle .pri{position:absolute;right:7px;bottom:7px;width:8px;height:8px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(15,23,42,.15)}
+#bar button#bRitLas.las{background:#FEF2F2;color:var(--bad)}#bar button#bRitLas.haller{background:#FECACA;color:#991B1B;transition:background 1s linear}
+#bar.ritlas #bRitToggle,#ritbar.ritlas #bPenna,#ritbar.ritlas #bSudd,#ritbar.ritlas #bAngra,#ritbar.ritlas #bRensa{opacity:.35}
+#ritbar small{position:absolute;right:3px;bottom:2px;font-size:.58rem;font-weight:700;opacity:.8}
+#ritbar .sep{width:1px;height:22px;background:rgba(15,23,42,.1);margin:0 2px}
+#bar.mini{padding:4px;border-radius:14px;opacity:.45;transition:opacity .18s}#bar.mini:hover{opacity:1}
+#bar.mini>*:not(#bMeny){display:none!important}
+/* mörk anpassning när griffeltavla är vald */
+body.mork-tavla #bar,body.mork-tavla #ritbar,body.mork-tavla #zoomrad{background:rgba(24,36,33,.86);border-color:rgba(255,255,255,.12);box-shadow:0 8px 28px rgba(0,0,0,.34)}
+body.mork-tavla #bar button,body.mork-tavla #ritbar button,body.mork-tavla #zoomrad button{color:rgba(255,255,255,.82)}
+body.mork-tavla #bar button:hover,body.mork-tavla #ritbar button:hover,body.mork-tavla #zoomrad button:hover{background:rgba(255,255,255,.12);color:#fff}
+body.mork-tavla #bar button.v,body.mork-tavla #ritbar button.v{background:rgba(59,130,246,.28);color:#93C5FD}
+body.mork-tavla #bar button#bRitLas.las{background:rgba(220,38,38,.3);color:#FCA5A5}
+body.mork-tavla #barGrepp{color:rgba(255,255,255,.32)}
+body.mork-tavla #ritbar .sep{background:rgba(255,255,255,.16)}
+/* paneler & högerklicksmeny */
+.pop,.ctx{max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;position:fixed;z-index:220;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(15,23,42,.09);border-radius:16px;padding:8px;box-shadow:0 4px 12px rgba(15,23,42,.08),0 20px 48px rgba(15,23,42,.18);display:grid;gap:6px;min-width:210px;transform-origin:top left;animation:panelIn .14s cubic-bezier(.2,.9,.3,1.1)}
 .pop .rad{display:flex;gap:6px;flex-wrap:wrap}
-.pop button{min-width:44px;height:44px;border-radius:12px;background:#F1F6FF;border:2px solid transparent;font-weight:800;padding:0 10px}
-.pop button.v{border-color:var(--accent);background:#E3EAFF}
-.pop .fg{width:38px;min-width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
-.pop .fg.v{box-shadow:0 0 0 4px var(--accent)}
-.pop .tj{display:grid;place-items:center}.pop .tj i{display:block;background:#1D2B53;border-radius:50%}
-.pop h4{margin:0;font-size:.85rem;color:var(--muted)}
-.meny button{display:flex;gap:10px;align-items:center;justify-content:flex-start;width:100%;height:46px;font-size:1.02rem}
-.pop.laggmeny{width:min(540px,calc(100vw - 24px));grid-template-columns:minmax(0,1fr);gap:8px;padding:12px}
+.pop button{min-width:40px;height:40px;border-radius:10px;background:#F1F5F9;border:1.5px solid transparent;font-weight:600;font-size:.9rem;padding:0 10px;color:var(--ink);transition:background .12s,border-color .12s}
+.pop button:hover{background:#E2E8F0}
+.pop button.v{border-color:var(--accent);background:#EFF6FF;color:var(--accent)}
+.pop .fg{width:34px;min-width:34px;height:34px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1.5px rgba(15,23,42,.14)}
+.pop .fg.v{box-shadow:0 0 0 3px var(--accent)}
+.pop .tj{display:grid;place-items:center}.pop .tj i{display:block;background:#0F172A;border-radius:50%}
+.pop h4,.ctx h4{margin:4px 6px 2px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.meny button{display:flex;gap:10px;align-items:center;justify-content:flex-start;width:100%;height:42px;font-size:.92rem}
+.ctx{min-width:248px;padding:6px;gap:2px}
+.ctx button{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 10px;border-radius:10px;background:transparent;font-weight:500;font-size:.88rem;color:var(--ink);text-align:left;transition:background .1s}
+.ctx button:hover:not(:disabled){background:rgba(15,23,42,.06)}
+.ctx button:disabled{opacity:.38;cursor:default}
+.ctx button.fara{color:var(--bad)}.ctx button.fara:hover:not(:disabled){background:#FEF2F2}
+.ctx button .ic{width:17px;height:17px;color:var(--muted);flex:none}
+.ctx button:hover:not(:disabled) .ic{color:var(--ink)}
+.ctx button.fara .ic{color:var(--bad)}
+.ctx kbd{margin-left:auto;font:inherit;font-size:.74rem;font-weight:600;color:var(--muted);background:rgba(15,23,42,.06);border-radius:6px;padding:1px 6px}
+.ctx .csep{height:1px;background:rgba(15,23,42,.08);margin:4px 6px}
+.ctx .bgbar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:2px 4px 4px}
+.ctx .bgbar button{height:32px;padding:0 6px;justify-content:center;font-size:.78rem;font-weight:600;border-radius:8px;background:#F1F5F9;color:#475569;gap:0}
+.ctx .bgbar button:hover{background:#E2E8F0;color:var(--ink)}
+.ctx .bgbar button.v{background:var(--accent);color:#fff}
+.pop.laggmeny{width:min(520px,calc(100vw - 24px));grid-template-columns:minmax(0,1fr);gap:8px;padding:12px}
 .lagggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.lagggrid button{display:flex;align-items:center;gap:10px;width:100%;height:46px;padding:0 10px;border-radius:13px;background:rgba(241,246,255,.85);border:1.5px solid rgba(198,214,242,.65);font-weight:800;font-size:.94rem;text-align:left;transition:background .12s,transform .1s,border-color .12s}
-.lagggrid button:hover{background:#E5EEFF;border-color:rgba(61,90,254,.35)}
+.lagggrid button{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 10px;border-radius:11px;background:#F8FAFC;border:1px solid #E2E8F0;font-weight:600;font-size:.88rem;text-align:left;transition:background .12s,transform .1s,border-color .12s}
+.lagggrid button:hover{background:#EFF6FF;border-color:rgba(37,99,235,.32)}
 .lagggrid button:active{transform:scale(.98)}
-.lagggrid button i{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:1.15rem;flex:none;background:rgba(61,90,254,.1)}
+.lagggrid button i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:1.05rem;flex:none;background:rgba(37,99,235,.08)}
 .lagggrid button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lagggrid.bel button i{background:rgba(139,92,246,.13)}
-.lagggrid.tid button i{background:rgba(14,154,167,.13)}
-.lagggrid.mallar button i{background:rgba(30,158,94,.13)}
-.laggny{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;border-radius:12px;background:#FFF2F2;border:1.5px solid #F6C6C8;color:#B4232A;font-weight:800;font-size:.92rem}
-.laggny:hover{background:#FFE4E6}
+.lagggrid.bel button i{background:rgba(124,58,237,.1)}
+.lagggrid.tid button i{background:rgba(14,154,167,.1)}
+.lagggrid.mallar button i{background:rgba(22,163,74,.1)}
+.laggny{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;border-radius:10px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-weight:600;font-size:.88rem}
+.laggny:hover{background:#FEE2E2}
 @media(max-width:560px){.lagggrid{grid-template-columns:1fr}}
-/* rutor */
-.w{position:absolute;pointer-events:auto;transform-origin:0 0;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border-radius:22px;box-shadow:0 12px 32px rgba(15,25,60,.16),0 2px 6px rgba(15,25,60,.08);border:2px solid color-mix(in srgb,var(--c,#3D5AFE) 42%,#fff);min-width:240px;max-width:1700px;animation:wIn .22s ease-out;user-select:none;-webkit-user-select:none}
+/* rutor – ren, lugn och professionell design */
+.w{position:absolute;pointer-events:auto;transform-origin:0 0;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-radius:18px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 12px 32px rgba(15,23,42,.09);border:1px solid rgba(15,23,42,.09);min-width:240px;max-width:1700px;animation:wIn .2s ease-out;user-select:none;-webkit-user-select:none;transition:box-shadow .18s}
+.w:hover{box-shadow:0 2px 4px rgba(15,23,42,.06),0 16px 38px rgba(15,23,42,.12)}
 .w.fram{z-index:50}
-.wh{display:flex;align-items:center;gap:6px;background:var(--c,#3D5AFE);color:#fff;padding:8px 10px 8px 14px;border-radius:20px 20px 0 0;cursor:grab;touch-action:none}
+.wh{display:flex;align-items:center;gap:8px;background:transparent;color:var(--ink);padding:11px 12px 9px 16px;border-bottom:1px solid rgba(15,23,42,.06);border-radius:17px 17px 0 0;cursor:grab;touch-action:none}
 .wh:active{cursor:grabbing}
-.wh input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:inherit;font-weight:800;font-size:1.2rem;padding:2px 4px;border-radius:8px}
-.wh input::placeholder{color:rgba(255,255,255,.7)}
-.wh input:focus{background:rgba(255,255,255,.2)}
-.wh b{flex:1;font-size:1.2rem;letter-spacing:-.01em}
-.wh button{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-weight:800;font-size:.95rem;line-height:1;opacity:.76;transition:opacity .15s,background .15s,transform .12s}
-.w:hover .wh button,.w:focus-within .wh button{opacity:1}
-.wh button:hover{background:rgba(255,255,255,.36)}
-.wh button:active{transform:scale(.92)}
-.wb{padding:14px;user-select:text;-webkit-user-select:text}
+.wh::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#2563EB);flex:none;opacity:.9}
+.w.lapp .wh::before,.w.textruta .wh::before,.w.skrivrad .wh::before{display:none}
+.wh input{flex:1;min-width:0;background:#F1F5F9;border:0;color:var(--ink);font:inherit;font-weight:700;font-size:1.08rem;padding:2px 6px;border-radius:7px}
+.wh input::placeholder{color:var(--muted)}
+.wh input:focus{background:#EFF6FF;outline:2px solid var(--accent)}
+.wh b{flex:1;font-size:1.08rem;font-weight:700;letter-spacing:-.015em;color:var(--ink)}
+.wh button{width:28px;height:28px;border-radius:8px;background:transparent;color:#64748B;font-weight:600;font-size:.9rem;line-height:1;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .15s,background .12s,color .12s,transform .1s}
+.wh button .ic{width:15px;height:15px}
+.w:hover .wh button,.w:focus-within .wh button{opacity:1;pointer-events:auto}
+.wh button:hover{background:rgba(15,23,42,.07);color:var(--ink)}
+.wh button[data-a="x"]:hover{background:#FEF2F2;color:var(--bad)}
+.wh button:active{transform:scale(.9)}
+@media(hover:none){.wh button{opacity:.65;pointer-events:auto}}
+.wb{padding:14px 16px 16px;user-select:text;-webkit-user-select:text}
 @keyframes wIn{from{opacity:0;transform:scale(.97)}to{opacity:1}}
-.pop.tavlor{width:380px;box-sizing:border-box;grid-template-columns:minmax(0,1fr);white-space:normal}
-.tavrad{display:flex;gap:4px}.tavrad button{flex:0 0 44px;padding:0}.tavrad .tn{flex:1 1 auto;min-width:0;padding:0 12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tavny{display:flex;gap:6px}.tavny button{flex:none}.tavny input{flex:1 1 auto;min-width:0;width:100%;height:44px;box-sizing:border-box;font:inherit;font-weight:700;border:2px solid var(--line);border-radius:10px;padding:0 10px;color:var(--ink);background:#fff}
-.tavinfo,.tomtav{font-size:.85rem;font-weight:700;color:var(--muted);padding:0 4px;line-height:1.3}
-.efter{margin-top:10px;font-size:.8rem;font-weight:800;color:var(--muted)}.efter select{display:block;width:100%;margin-top:3px;font:inherit;font-weight:700;border:2px solid var(--line);border-radius:10px;padding:5px 8px;background:#fff;color:var(--ink)}
+.pop.tavlor{width:370px;box-sizing:border-box;grid-template-columns:minmax(0,1fr);white-space:normal}
+.tavrad{display:flex;gap:4px}.tavrad button{flex:0 0 38px;padding:0;display:grid;place-items:center}.tavrad .tn{flex:1 1 auto;min-width:0;padding:0 12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tavny{display:flex;gap:6px}.tavny button{flex:none}.tavny input{flex:1 1 auto;min-width:0;width:100%;height:40px;box-sizing:border-box;font:inherit;font-weight:500;font-size:.92rem;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;color:var(--ink);background:#fff}
+.tavinfo,.tomtav{font-size:.82rem;font-weight:500;color:var(--muted);padding:2px 4px;line-height:1.35}
+.efter{margin-top:10px;font-size:.8rem;font-weight:600;color:var(--muted)}.efter select{display:block;width:100%;margin-top:4px;font:inherit;font-weight:500;border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;color:var(--ink)}
 .gp{width:780px;display:grid;gap:10px}   /* fast bredd: annars blir rutan lika bred som alla kort på en rad */
-.gplage{display:flex;gap:6px;flex-wrap:wrap}.gplage button{flex:1 1 auto;height:44px;border-radius:12px;background:#F1F6FF;border:2px solid var(--line);font-weight:800;padding:0 12px}.gplage button.v{background:#E3EAFF;border-color:var(--accent)}
-.gpn{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--muted)}.gpn b{font-size:1.6rem;color:var(--ink);min-width:2ch;text-align:center}.gpn button{width:44px;height:44px;border-radius:12px;background:#F1F6FF;border:2px solid var(--line);font-size:1.4rem;font-weight:800}
-.gpgo{justify-self:center;background:var(--accent);color:#fff;border-radius:14px;padding:10px 26px;font-weight:800;font-size:1.3rem;box-shadow:0 4px 0 #2A3FB8}.gpgo:disabled{opacity:.5}
-.gpres{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}.gptom{color:var(--muted);font-weight:700;text-align:center}
-.gpk{border:3px solid;border-radius:14px;padding:8px 12px}.gpk h5{margin:0 0 4px;font-size:.9rem;color:var(--muted)}.gpk div{font-weight:800;font-size:1.35rem;line-height:1.25;color:var(--ink)}
+.gplage{display:flex;gap:6px;flex-wrap:wrap}.gplage button{flex:1 1 auto;height:40px;border-radius:10px;background:#F1F5F9;border:1.5px solid transparent;font-weight:600;font-size:.92rem;padding:0 12px}.gplage button.v{background:#EFF6FF;border-color:var(--accent);color:var(--accent)}
+.gpn{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--muted)}.gpn b{font-size:1.5rem;color:var(--ink);min-width:2ch;text-align:center}.gpn button{width:38px;height:38px;border-radius:10px;background:#F1F5F9;border:1px solid var(--line);font-size:1.3rem;font-weight:600}
+.gpgo{justify-self:center;background:var(--accent);color:#fff;border-radius:12px;padding:9px 24px;font-weight:600;font-size:1.05rem;box-shadow:0 2px 8px rgba(37,99,235,.28)}.gpgo:disabled{opacity:.45}
+.gpres{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}.gptom{color:var(--muted);font-weight:500;text-align:center}
+.gpk{border:1.5px solid;border-radius:12px;padding:9px 12px}.gpk h5{margin:0 0 4px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.gpk div{font-weight:700;font-size:1.25rem;line-height:1.3;color:var(--ink)}
 @media(prefers-reduced-motion:no-preference){.gpres.ny .gpk{animation:gpIn .3s ease-out both}@keyframes gpIn{from{transform:scale(.85);opacity:0}}}
-.gpchips{display:flex;flex-wrap:wrap;gap:6px}.gpchips button{border-radius:999px;padding:4px 12px;background:#F1F6FF;border:2px solid var(--line);font-weight:800;font-size:.95rem}.gpchips button.borta{opacity:.45;text-decoration:line-through}
-.gp textarea{width:100%;height:130px;font:inherit;font-weight:700;border:2px solid var(--line);border-radius:12px;padding:8px;resize:vertical;color:var(--ink)}
-.gpsm{justify-self:start;background:#F1F6FF;border:2px solid var(--line);border-radius:10px;padding:6px 12px;font-weight:800;font-size:.9rem}.gpnot{font-size:.8rem;font-weight:700;color:var(--muted)}
+.gpchips{display:flex;flex-wrap:wrap;gap:6px}.gpchips button{border-radius:999px;padding:4px 12px;background:#F1F5F9;border:1px solid var(--line);font-weight:600;font-size:.88rem}.gpchips button.borta{opacity:.45;text-decoration:line-through}
+.gp textarea{width:100%;height:124px;font:inherit;font-weight:500;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;resize:vertical;color:var(--ink)}
+.gpsm{justify-self:start;background:#F1F5F9;border:1px solid var(--line);border-radius:9px;padding:6px 12px;font-weight:600;font-size:.85rem}.gpnot{font-size:.78rem;font-weight:500;color:var(--muted)}
 .w.ordnar{transition:left .45s ease,top .45s ease,transform .45s ease}
-.w.last{box-shadow:0 8px 24px rgba(20,30,70,.28),0 0 0 3px rgba(255,255,255,.65)}
+.w.last{box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 22px rgba(15,23,42,.08)}
 .w.last .wh{cursor:default}
-.hjorn{position:absolute;right:-8px;bottom:-8px;width:30px;height:30px;cursor:nwse-resize;touch-action:none;pointer-events:auto;z-index:3}
-.hjorn::after{content:"";position:absolute;right:9px;bottom:9px;width:14px;height:14px;border-right:4px solid var(--c,#3D5AFE);border-bottom:4px solid var(--c,#3D5AFE);border-radius:0 0 6px 0;opacity:0;transition:opacity .15s}
+.w.last .wh button[data-a="las"]{opacity:.42;pointer-events:auto}
+.w.last:hover .wh button[data-a="las"]{opacity:1}
+.hjorn{position:absolute;right:-8px;bottom:-8px;width:28px;height:28px;cursor:nwse-resize;touch-action:none;pointer-events:auto;z-index:3}
+.hjorn::after{content:"";position:absolute;right:9px;bottom:9px;width:12px;height:12px;border-right:3px solid rgba(100,116,139,.65);border-bottom:3px solid rgba(100,116,139,.65);border-radius:0 0 5px 0;opacity:0;transition:opacity .15s}
 .w:hover .hjorn::after,.hjorn:active::after{opacity:.85}
 .w.last .hjorn{display:none}
-@media(hover:none){.hjorn::after{opacity:.6}}
-.gl{position:absolute;background:#F2780C;pointer-events:none;z-index:9999;opacity:.9;border-radius:2px}
-.gl.v{width:3px;top:0;bottom:0;margin-left:-1px}
-.gl.h{height:3px;left:0;right:0;margin-top:-1px}
-#widgets.pres .wh button{display:none}
+@media(hover:none){.hjorn::after{opacity:.5}}
+.gl{position:absolute;background:var(--accent);pointer-events:none;z-index:9999;opacity:.85;border-radius:2px}
+.gl.v{width:2px;top:0;bottom:0;margin-left:-1px}
+.gl.h{height:2px;left:0;right:0;margin-top:-1px}
+#widgets.pres .wh button{display:none!important}
+#widgets.pres .lagg{display:none!important}
 #widgets.pres .wh{cursor:grab}
-.wh button[data-a="las"]{opacity:.75}
 /* lista */
 .saker{display:flex;flex-wrap:wrap;gap:10px;min-height:56px}
-.it{position:relative;width:112px;text-align:center;background:#F6F9FF;border:2px solid var(--line);border-radius:16px;padding:8px 4px 6px}
-.it .ik{font-size:3rem;line-height:1.1;height:3.4rem;display:grid;place-items:center}
-.it .ik svg{width:64px;height:44px}
-.it .n{display:block;font-weight:800;font-size:.95rem;line-height:1.1;margin-top:2px}
-.it input{width:92%;margin-top:4px;font:inherit;font-weight:800;font-size:1.05rem;text-align:center;border:2px solid #B9C9EE;border-radius:10px;padding:2px;background:#fff;color:var(--ink)}
-.it .x{position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 0 var(--line);font-size:.7rem;font-weight:800;opacity:0}
+.it{position:relative;width:112px;text-align:center;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:10px 6px 8px;transition:border-color .14s,background .14s}
+.it:hover{border-color:#CBD5E1;background:#F1F5F9}
+.it .ik{font-size:2.9rem;line-height:1.1;height:3.3rem;display:grid;place-items:center}
+.it .ik svg{width:62px;height:42px}
+.it .n{display:block;font-weight:600;font-size:.92rem;line-height:1.2;margin-top:4px;color:var(--ink)}
+.it input{width:92%;margin-top:4px;font:inherit;font-weight:600;font-size:.9rem;text-align:center;border:1px solid rgba(15,23,42,.08);border-radius:8px;padding:2px 4px;background:rgba(255,255,255,.7);color:var(--ink);transition:border-color .12s,background .12s}
+.it input:hover,.it input:focus{border-color:#CBD5E1;background:#fff}
+.it .x{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 1px 3px rgba(15,23,42,.15);font-size:.7rem;font-weight:700;color:#64748B;opacity:0;transition:opacity .12s}
+.it .x:hover{color:var(--bad)}
 .it:hover .x,.it:focus-within .x{opacity:1}
-.tomrad{color:var(--muted);font-weight:700;align-self:center}
-.it .ik:has(>img.eg){height:auto;min-height:3.4rem}
+.tomrad{color:var(--muted);font-weight:500;font-size:.92rem;align-self:center}
+.it .ik:has(>img.eg){height:auto;min-height:3.3rem}
 .it .ik img.eg{width:auto;height:auto;max-width:96px;max-height:100px;object-fit:contain;border-radius:8px;display:block}   /* hela bilden syns, ingen beskärning */
-.it .bi{position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 0 var(--line);font-size:.8rem;opacity:0}
+.it .bi{position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 1px 3px rgba(15,23,42,.15);font-size:.75rem;opacity:0;transition:opacity .12s}
 .it:hover .bi,.it:focus-within .bi{opacity:1}
-.it textarea.en{width:94%;margin-top:2px;font:inherit;font-weight:800;font-size:.95rem;line-height:1.1;text-align:center;border:2px solid #B9C9EE;border-radius:10px;padding:3px;background:#fff;color:var(--ink);resize:none;overflow:hidden}
-@media(hover:none){.it .x,.it .bi{opacity:.85}}
-.egenform{flex:1 1 100%;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:#F1F6FF;border:2px dashed var(--line);border-radius:14px;padding:10px}
-.egenform input[type=text]{grid-column:1/-1;font:inherit;font-weight:700;border:2px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--ink);background:#fff}
-.egenform label{font-weight:800;font-size:.95rem;display:flex;gap:6px;align-items:center;cursor:pointer}
-.egenform .bildv{background:#fff;border:2px solid var(--line);border-radius:10px;padding:4px 10px}
+.it textarea.en{width:96%;margin-top:3px;font:inherit;font-weight:600;font-size:.9rem;line-height:1.15;text-align:center;border:1px solid transparent;border-radius:7px;padding:2px 3px;background:transparent;color:var(--ink);resize:none;overflow:hidden;transition:border-color .12s,background .12s}
+.it textarea.en:hover,.it textarea.en:focus{border-color:#CBD5E1;background:#fff}
+@media(hover:none){.it .x,.it .bi{opacity:.8}}
+.egenform{flex:1 1 100%;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:12px;padding:10px}
+.egenform input[type=text]{grid-column:1/-1;font:inherit;font-weight:500;border:1.5px solid var(--line);border-radius:9px;padding:6px 10px;color:var(--ink);background:#fff}
+.egenform label{font-weight:600;font-size:.88rem;display:flex;gap:6px;align-items:center;cursor:pointer}
+.egenform .bildv{background:#fff;border:1px solid var(--line);border-radius:9px;padding:4px 10px}
 .egenform .bildv img{width:34px;height:28px;object-fit:contain;border-radius:6px}
 .egenform .emojirad{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px}
-.emojirad button,.pop .eg button{width:36px;min-width:36px;height:36px;border-radius:10px;background:#fff;border:2px solid transparent;font-size:1.25rem;line-height:1;padding:0}
-.emojirad button.v{border-color:var(--accent);background:#E3EAFF}
+.emojirad button,.pop .eg button{width:36px;min-width:36px;height:36px;border-radius:9px;background:#fff;border:1.5px solid transparent;font-size:1.2rem;line-height:1;padding:0}
+.emojirad button.v{border-color:var(--accent);background:#EFF6FF}
 .pop .eg{display:flex;flex-wrap:wrap;gap:3px;max-width:340px}
-.egenform .ok{grid-column:1/-1;background:var(--good);color:#fff;border-radius:12px;padding:8px;font-weight:800;font-size:1.05rem}
-.palett{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:2px dashed var(--line);max-width:640px}   /* max 8 per rad, så att rutan inte blir en lång rad i sidled */
-.palett button{position:relative;width:74px;min-height:72px;border-radius:12px;background:#F1F6FF;border:2px solid var(--line);font-size:1.7rem;line-height:1.1;display:grid;place-items:center;align-content:center;padding:2px}
-.palett small{font-size:.62rem;font-weight:800;line-height:1;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.egenform .ok{grid-column:1/-1;background:var(--good);color:#fff;border-radius:10px;padding:8px;font-weight:600;font-size:.95rem}
+.palett{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);max-width:640px}   /* max 8 per rad, så att rutan inte blir en lång rad i sidled */
+.palett button{position:relative;width:74px;min-height:70px;border-radius:11px;background:#F8FAFC;border:1px solid var(--line);font-size:1.65rem;line-height:1.1;display:grid;place-items:center;align-content:center;padding:3px;transition:background .12s,border-color .12s}
+.palett button:hover{background:#F1F5F9;border-color:#CBD5E1}
+.palett small{font-size:.64rem;font-weight:600;line-height:1.1;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
 .palett button img.eg{width:48px;height:34px;object-fit:contain;border-radius:6px}
-.palett .rm{position:absolute;top:-7px;right:-7px;background:#E5484D;color:#fff;border-radius:50%;width:20px;height:20px;font-size:.65rem;display:grid;place-items:center;font-style:normal;font-weight:800}
-.palett.red button[data-add]{border-color:#F0A3A6;background:#FFF1F1}
-.rednot{flex:1 1 100%;font-weight:700;font-size:.85rem;color:#B4232A}
-.palett button.on{border-color:var(--good);background:#E6F7EE}
+.palett .rm{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;border-radius:50%;width:19px;height:19px;font-size:.65rem;display:grid;place-items:center;font-style:normal;font-weight:700}
+.palett.red button[data-add]{border-color:#FCA5A5;background:#FEF2F2}
+.rednot{flex:1 1 100%;font-weight:600;font-size:.82rem;color:#B91C1C}
+.palett button.on{border-color:var(--good);background:#F0FDF4}
 .palett button svg{width:40px;height:28px}
-.palett .eget{width:auto;min-height:56px;padding:0 12px;font-size:.95rem;font-weight:800}
-.lagg{margin-top:8px;background:#F1F6FF;border:2px dashed var(--line);border-radius:12px;padding:6px 12px;font-weight:800;color:var(--muted)}
+.palett .eget{width:auto;min-height:48px;padding:0 12px;font-size:.85rem;font-weight:600}
+.lagg{margin-top:6px;background:transparent;border:1px dashed #CBD5E1;border-radius:9px;padding:4px 10px;font-weight:600;font-size:.82rem;color:var(--muted);transition:opacity .16s,background .12s,color .12s}
+.lagg:hover{background:#F1F5F9;color:var(--ink)}
+.w:not(:hover):not(:focus-within) .saker:has(.it) + .lagg{opacity:0;pointer-events:none}
+@media(hover:none){.w:not(:hover):not(:focus-within) .saker:has(.it) + .lagg{opacity:.6;pointer-events:auto}}
 /* timer */
 .tm{text-align:center;-webkit-user-select:none;user-select:none}
-.tm .ring{position:relative;width:210px;height:210px;margin:0 auto}
+.tm .ring{position:relative;width:206px;height:206px;margin:0 auto}
 .tm svg{width:100%;height:100%;transform:rotate(-90deg)}
-.tm .tid{position:absolute;inset:0;display:grid;place-items:center;font-size:3.6rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.tm .tid{position:absolute;inset:0;display:grid;place-items:center;font-size:3.1rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-1.5px;color:var(--ink)}
 .tm .rad{display:flex;gap:6px;justify-content:center;margin:8px 0 0;flex-wrap:wrap}
-.tm .rad button{min-width:44px;height:42px;border-radius:12px;background:#F1F6FF;border:2px solid var(--line);font-weight:800;padding:0 10px}
-.tm .rad.min{gap:14px;align-items:center;margin-top:14px}
-.tm .rad button.rund{width:46px;min-width:46px;height:46px;border-radius:50%;padding:0;font-size:1.15rem;background:#F1F6FF}.tm .rad button.rund:disabled{opacity:.3;cursor:default}
+.tm .rad button{min-width:42px;height:40px;border-radius:11px;background:#F1F5F9;border:1px solid var(--line);font-weight:600;font-size:.92rem;padding:0 12px;color:var(--ink)}
+.tm .rad.min{gap:12px;align-items:center;margin-top:12px}
+.tm .rad button.rund{width:42px;min-width:42px;height:42px;border-radius:50%;padding:0;font-size:1.1rem;background:#F1F5F9}.tm .rad button.rund:disabled{opacity:.3;cursor:default}
 .tm .ring,.tm .tid{cursor:grab}.tm .ring:active,.tm .tid:active{cursor:grabbing}
 .w:has(.tm) .wb,.w:has(.tm) .wb *{-webkit-user-select:none;user-select:none}
-.tinst{margin-top:10px;border-top:1px dashed var(--line);padding-top:6px}.tm .rad button.rund.ok{background:var(--good);border-color:var(--good);color:#fff;font-weight:800}
-.tm.val{width:230px}.rullbox{position:relative;width:200px;margin:2px auto 0}
-.rband{position:absolute;left:0;right:0;top:80px;height:40px;border-radius:12px;background:rgba(242,120,12,.13)}
+.tinst{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.tm .rad button.rund.ok{background:var(--good);border-color:var(--good);color:#fff;font-weight:700}
+.tm.val{width:224px}.rullbox{position:relative;width:196px;margin:2px auto 0}
+.rband{position:absolute;left:0;right:0;top:80px;height:40px;border-radius:10px;background:rgba(242,120,12,.11)}
 .rull{position:relative;height:200px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;outline:none;touch-action:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent);mask-image:linear-gradient(transparent,#000 34%,#000 66%,transparent)}
-.rull{cursor:grab}.rull.dras{cursor:grabbing}.rull::-webkit-scrollbar{display:none}.rull:focus-visible{box-shadow:0 0 0 3px var(--accent);border-radius:12px}
+.rull{cursor:grab}.rull.dras{cursor:grabbing}.rull::-webkit-scrollbar{display:none}.rull:focus-visible{box-shadow:0 0 0 2px var(--accent);border-radius:10px}
 .rullin{padding:80px 0}
-.ljudrad{display:flex;gap:6px;margin-top:3px}.ljudrad select{flex:1;min-width:0;font:inherit;font-weight:700;border:2px solid var(--line);border-radius:10px;padding:5px 8px;background:#fff;color:var(--ink)}.ljudrad .lyssna{width:42px;border-radius:10px;background:#F1F6FF;border:2px solid var(--line);font-size:1.05rem}
-.rm{height:40px;line-height:40px;scroll-snap-align:center;text-align:center;font-size:1.7rem;font-weight:800;color:#A3AED0;cursor:pointer;font-variant-numeric:tabular-nums;transition:transform .12s,color .12s}.rm.ev{color:#6E7DA6}.rm.on{color:var(--ink);transform:scale(1.4)}
-.renhet{position:absolute;top:80px;left:calc(50% + 38px);height:40px;line-height:40px;font-weight:800;color:var(--muted);font-size:1.05rem;pointer-events:none}
-.tm .rad button.stor{background:var(--good);color:#fff;border-color:var(--good);min-width:96px;font-size:1.1rem}
-.tm .rad button.stor.paus{background:#F2780C;border-color:#F2780C}
+.ljudrad{display:flex;gap:6px;margin-top:4px}.ljudrad select{flex:1;min-width:0;font:inherit;font-weight:500;border:1.5px solid var(--line);border-radius:10px;padding:5px 8px;background:#fff;color:var(--ink)}.ljudrad .lyssna{width:40px;border-radius:10px;background:#F1F5F9;border:1px solid var(--line);font-size:1rem}
+.rm{height:40px;line-height:40px;scroll-snap-align:center;text-align:center;font-size:1.55rem;font-weight:600;color:#94A3B8;cursor:pointer;font-variant-numeric:tabular-nums;transition:transform .12s,color .12s}.rm.ev{color:#64748B}.rm.on{color:var(--ink);font-weight:700;transform:scale(1.32)}
+.renhet{position:absolute;top:80px;left:calc(50% + 36px);height:40px;line-height:40px;font-weight:600;color:var(--muted);font-size:.95rem;pointer-events:none}
+.tm .rad button.stor{background:#0F172A;color:#fff;border-color:#0F172A;min-width:104px;font-size:.95rem;font-weight:600;box-shadow:0 2px 6px rgba(15,23,42,.18)}
+.tm .rad button.stor:hover{background:#1E293B}
+.tm .rad button.stor.paus{background:#EA580C;border-color:#EA580C}
 .w.slut{animation:blink .6s 6}
-@keyframes blink{50%{box-shadow:0 0 0 12px rgba(229,72,77,.5)}}
+@keyframes blink{50%{box-shadow:0 0 0 10px rgba(220,38,38,.4)}}
 /* hjul */
 .hj{text-align:center}
 .hj canvas{display:block;margin:0 auto;max-width:100%}
-.hj .res{min-height:2.6rem;font-size:2rem;font-weight:800;color:var(--accent);line-height:1.2;margin:4px 0}
+.hj .res{min-height:2.4rem;font-size:1.75rem;font-weight:700;color:var(--accent);line-height:1.25;margin:4px 0}
 .hj .rad{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:4px}
-.hj .snurra{background:var(--accent);color:#fff;border-radius:14px;padding:8px 22px;font-weight:800;font-size:1.2rem;box-shadow:0 4px 0 #2A3FB8}
-.hj .snurra:disabled{opacity:.5}
-.hj textarea{width:100%;height:110px;font:inherit;font-weight:700;border:2px solid var(--line);border-radius:12px;padding:8px;margin-top:8px;resize:vertical;color:var(--ink)}
-.hj label{font-weight:700;font-size:.9rem;color:var(--muted);display:flex;gap:6px;align-items:center}
-.hj .sm{background:#F1F6FF;border:2px solid var(--line);border-radius:10px;padding:4px 10px;font-weight:800;font-size:.9rem}
-.hj input[type=number]{width:60px;font:inherit;font-weight:800;border:2px solid var(--line);border-radius:8px;padding:2px 4px}
-.hj .not{font-size:.78rem;color:var(--muted);font-weight:700;margin-top:6px}
+.hj .snurra{background:var(--accent);color:#fff;border-radius:12px;padding:9px 22px;font-weight:600;font-size:1rem;box-shadow:0 2px 8px rgba(37,99,235,.28)}
+.hj .snurra:disabled{opacity:.45}
+.hj textarea{width:100%;height:106px;font:inherit;font-weight:500;font-size:.9rem;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;resize:vertical;color:var(--ink)}
+.hj label{font-weight:500;font-size:.86rem;color:var(--muted);display:flex;gap:6px;align-items:center;justify-content:center}
+.hj .sm{background:#F1F5F9;border:1px solid var(--line);border-radius:9px;padding:5px 12px;font-weight:600;font-size:.85rem}
+.hj input[type=number]{width:58px;font:inherit;font-weight:600;border:1.5px solid var(--line);border-radius:8px;padding:3px 6px}
+.hj .not{font-size:.76rem;color:var(--muted);font-weight:500;margin-top:6px}
 /* post-it */
-.w.lapp{--p:#FFF176;background:var(--p);border:0;border-radius:3px 3px 3px 3px;width:230px;min-width:210px;box-shadow:0 12px 20px rgba(0,0,0,.28),inset 0 -34px 40px -34px rgba(0,0,0,.18)}
-.w.lapp.c-rosa{--p:#FFB3D1}.w.lapp.c-bla{--p:#A7D8FF}.w.lapp.c-gron{--p:#B8F0B0}
-.w.lapp .wh{background:rgba(0,0,0,.07);border-radius:3px 3px 0 0;padding:2px 6px;min-height:28px;color:#5A4B00}
+.w.lapp{--p:#FEF08A;background:var(--p);border:0;border-radius:4px;width:236px;min-width:210px;box-shadow:0 10px 24px rgba(15,23,42,.18),inset 0 -30px 36px -32px rgba(0,0,0,.14)}
+.w.lapp.c-rosa{--p:#FBCFE8}.w.lapp.c-bla{--p:#BAE6FD}.w.lapp.c-gron{--p:#BBF7D0}
+.w.lapp .wh{background:rgba(0,0,0,.04);border-bottom:0;border-radius:4px 4px 0 0;padding:3px 6px;min-height:30px;color:#5A4B00}
 .w.lapp .wh b{flex:1}
-.w.lapp .wh button{width:26px;height:26px;background:rgba(0,0,0,.1);color:#4A3F00;opacity:.25;font-size:.9rem}
-.w.lapp:hover .wh button,.w.lapp:focus-within .wh button{opacity:1}
-.w.lapp .wb{padding:8px 12px 18px}
+.w.lapp .wh button{width:26px;height:26px;background:transparent;color:#4A3F00}
+.w.lapp .wh button:hover{background:rgba(0,0,0,.08);color:#1C1917}
+.w.lapp .wb{padding:8px 14px 18px}
 .w.dold .wb{display:none}
-.w.dold .wh{border-radius:12px}
+.w.dold .wh{border-bottom:0;border-radius:17px}
 .w.dold{min-width:0}
 .w.video{width:480px;max-width:none;min-width:300px}
-.w.video .wb{padding:8px}
-.vram{aspect-ratio:16/9;background:#111;border-radius:10px;overflow:hidden;display:grid;place-items:center;color:#cfd6ea;font-weight:700;text-align:center}
+.w.video .wb{padding:10px}
+.vram{aspect-ratio:16/9;background:#0F172A;border-radius:10px;overflow:hidden;display:grid;place-items:center;color:#CBD5E1;font-weight:500;font-size:.9rem;text-align:center}
 .vram iframe{width:100%;height:100%;border:0;display:block}
 .vrad{display:flex;gap:6px;margin-top:8px}
-.vrad input{flex:1;min-width:0;font:inherit;font-weight:700;border:2px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--ink);background:#fff}
-.vrad button{border-radius:10px;border:2px solid var(--line);background:#F1F6FF;font:inherit;font-weight:800;padding:4px 10px;cursor:pointer}
-.vrad .vgo{background:#D6336C;color:#fff;border-color:#D6336C}
+.vrad input{flex:1;min-width:0;font:inherit;font-weight:500;font-size:.88rem;border:1.5px solid var(--line);border-radius:9px;padding:6px 10px;color:var(--ink);background:#fff}
+.vrad button{border-radius:9px;border:1px solid var(--line);background:#F1F5F9;font:inherit;font-weight:600;font-size:.86rem;padding:5px 11px;cursor:pointer}
+.vrad .vgo{background:#E11D48;color:#fff;border-color:#E11D48}
 .vfav{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.vf{display:inline-flex;border-radius:999px;background:#FDE8F0;border:2px solid #F3B5CC;overflow:hidden}
-.vf button{border:0;background:transparent;font:inherit;font-weight:800;font-size:.85rem;padding:3px 10px;cursor:pointer;color:#8A1F47}
+.vf{display:inline-flex;border-radius:999px;background:#FFF1F2;border:1px solid #FECDD3;overflow:hidden}
+.vf button{border:0;background:transparent;font:inherit;font-weight:600;font-size:.82rem;padding:3px 10px;cursor:pointer;color:#9F1239}
 .vf .vx{padding:3px 8px 3px 2px;opacity:.55}
-.vsp{border:2px dashed #F3B5CC;border-radius:999px;background:#fff;font:inherit;font-weight:800;font-size:.85rem;padding:3px 10px;cursor:pointer;color:#8A1F47}
-.w.textruta{background:transparent;border:2px dashed transparent;box-shadow:none;border-radius:14px;width:560px;min-width:240px;transition:border-color .15s,background .15s}
-.w.textruta:hover,.w.textruta:focus-within{border-color:rgba(61,90,254,.55);background:rgba(255,255,255,.4)}
-.w.textruta .wh{background:rgba(31,58,53,.9);border-radius:10px 10px 0 0;padding:2px 6px;min-height:28px;opacity:0;transition:opacity .15s}
+.vsp{border:1px dashed #FDA4AF;border-radius:999px;background:#fff;font:inherit;font-weight:600;font-size:.82rem;padding:3px 10px;cursor:pointer;color:#9F1239}
+.w.textruta{background:transparent;border:1.5px dashed transparent;box-shadow:none;border-radius:14px;width:560px;min-width:240px;transition:border-color .15s,background .15s}
+.w.textruta:hover,.w.textruta:focus-within{border-color:rgba(37,99,235,.4);background:rgba(255,255,255,.38)}
+.w.textruta .wh{background:rgba(255,255,255,.92);border-bottom:1px solid rgba(15,23,42,.07);border-radius:12px 12px 0 0;padding:4px 8px 4px 12px;min-height:32px;opacity:0;transition:opacity .15s}
 .w.textruta:hover .wh,.w.textruta:focus-within .wh,.w.textruta.last .wh{opacity:1}
-.w.textruta .wb{padding:6px 12px 10px 34px}
-.w.textruta .grep{position:absolute;left:0;top:0;bottom:0;width:30px;cursor:grab;display:grid;place-items:center;color:#5A6AA8;font-size:1.3rem;font-weight:800;opacity:0;transition:opacity .15s;touch-action:none;user-select:none;-webkit-user-select:none}
+.w.textruta .wb{padding:6px 12px 10px 32px}
+.w.textruta .grep{position:absolute;left:0;top:0;bottom:0;width:28px;cursor:grab;display:grid;place-items:center;color:#64748B;font-size:1.1rem;font-weight:700;opacity:0;transition:opacity .15s;touch-action:none;user-select:none;-webkit-user-select:none}
 .w.textruta .grep:active{cursor:grabbing}
 .w.textruta .bredd{position:absolute;right:-9px;top:0;bottom:0;width:18px;cursor:ew-resize;touch-action:none}
-.w.textruta .bredd::after{content:"";position:absolute;right:7px;top:25%;bottom:25%;width:4px;border-radius:2px;background:rgba(61,90,254,.65);opacity:0;transition:opacity .15s}
+.w.textruta .bredd::after{content:"";position:absolute;right:7px;top:25%;bottom:25%;width:3px;border-radius:2px;background:rgba(37,99,235,.55);opacity:0;transition:opacity .15s}
 .w.textruta:hover .grep,.w.textruta:focus-within .grep,.w.textruta:hover .bredd::after,.w.textruta:focus-within .bredd::after{opacity:1}
 .w.textruta.last .grep,.w.textruta.last .bredd{display:none}
-@media(hover:none){.w.textruta .grep,.w.textruta .bredd::after{opacity:.9}}
-.tt{min-height:70px;outline:none;font-weight:700;font-size:44px;line-height:1.25;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text;color:#1D2B53}
+@media(hover:none){.w.textruta .grep,.w.textruta .bredd::after{opacity:.8}}
+.tt{min-height:68px;outline:none;font-weight:700;font-size:42px;line-height:1.25;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text;color:#0F172A}
 .tt:empty::before{content:"Skriv här …";opacity:.35}
 @media(hover:none){.w.textruta .wh{opacity:.9}}
 .w.skrivrad{background:transparent;box-shadow:none;border:0;border-radius:0;width:900px;max-width:none;min-width:0;pointer-events:none}
-.w.skrivrad .wh{pointer-events:auto;width:fit-content;min-width:230px;box-shadow:0 4px 12px rgba(20,30,70,.25)}
-.w.skrivrad .wh{background:#E8EEFB;color:#3B4F86;padding:2px 6px;min-height:28px;border-radius:10px}
-.w.skrivrad .wh b{flex:1;font-size:.9rem}
-.w.skrivrad .wh button{width:26px;height:26px;background:rgba(0,0,0,.08);color:#3B4F86;font-size:.9rem}
+.w.skrivrad .wh{pointer-events:auto;width:fit-content;min-width:210px;box-shadow:0 4px 14px rgba(15,23,42,.12);background:rgba(255,255,255,.94);color:var(--ink);padding:4px 8px 4px 12px;min-height:32px;border:1px solid rgba(15,23,42,.08);border-radius:10px}
+.w.skrivrad .wh b{flex:1;font-size:.86rem}
+.w.skrivrad .wh button{width:26px;height:26px}
 .w.skrivrad .wb{padding:0;user-select:none;-webkit-user-select:none;pointer-events:none}
-.an{min-height:170px;outline:none;font-weight:700;font-size:1.55rem;line-height:1.25;white-space:pre-wrap;user-select:text;color:#33290A}
+.an{min-height:164px;outline:none;font-weight:600;font-size:1.35rem;line-height:1.35;white-space:pre-wrap;user-select:text;color:#292524}
 .an:empty::before{content:"Skriv här …";color:rgba(51,41,10,.4)}
 /* ljudnivå */
 .lj{text-align:center;min-width:280px;border-radius:16px;padding:10px 12px 12px;background:transparent;transition:background .4s}
@@ -531,21 +574,11 @@ body.sq-fokus .sq-safari .sq-kont button{min-height:48px;height:auto}
 @media(max-width:600px){body.sq-fokus .sq-safari{padding:68px 8px 8px}body.sq-fokus .sq-safari .sq-saf-djur{height:auto;width:52%}body.sq-fokus .sq-safari .sq-miccol{left:8px;top:42px;padding:8px}body.sq-fokus .sq-safari .sq-vmat{height:80px}}
 @media(prefers-reduced-motion:reduce){.ny,.w.hogt,.sq-pasebtn svg,.sq-figbtn,.sq-kort svg{animation:none!important}}
 /* hjälp */
-#hjalp{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:150;background:rgba(31,58,53,.92);color:#fff;border-radius:16px;padding:10px 18px;font-weight:700;text-align:center;max-width:min(560px,90vw);box-shadow:0 6px 18px rgba(0,0,0,.3)}
-#hjalp button{margin-left:10px;background:#F4D35E;color:#1F3A35;border-radius:10px;padding:2px 12px;font-weight:800}
-@media(max-width:700px){#barGrepp{display:none}#bar{flex-direction:row;flex-wrap:wrap;left:6px;right:6px;top:6px}#bar button,#bar a{width:44px;height:44px;font-size:1.3rem}}
-/* Apple-känsla: frostat glas, mjuka hörn, diskreta skuggor och en liten inzoomning från knappen. Samma stil på alla paneler och på verktygsfältet. */
-.pop,.fly{background:rgba(255,255,255,.84);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid rgba(255,255,255,.7);border-radius:22px;padding:10px;box-shadow:0 24px 64px rgba(15,25,60,.3),0 0 0 1px rgba(20,30,70,.06);transform-origin:left center;animation:panelIn .17s cubic-bezier(.2,.9,.3,1.12)}
-@keyframes panelIn{from{opacity:0;transform:scale(.93) translateX(-8px)}}
-#bar{-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);background:rgba(31,58,53,.84);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 34px rgba(0,0,0,.32)}
-#bar button,#bar a,#zoomrad button{transition:background .15s,transform .12s}#bar button:active,#bar a:active,#zoomrad button:active{transform:scale(.93)}
-#zoomrad{-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);background:rgba(31,58,53,.84);border:1px solid rgba(255,255,255,.14)}
-.fly{min-width:300px;padding:8px}.fly button{background:transparent;border-radius:14px;height:50px;transition:background .12s}.fly button:hover:not(:disabled){background:rgba(61,90,254,.1)}.fly button:active:not(:disabled){background:rgba(61,90,254,.18)}
-.fly button i{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:rgba(61,90,254,.1);font-size:1.2rem}
-#flyBg button i{background:rgba(123,97,255,.14)}#flyMer button i{background:rgba(86,102,143,.14)}
-.fly kbd{margin-left:auto;font:inherit;font-size:.8rem;font-weight:800;color:var(--muted);background:rgba(86,102,143,.12);border-radius:7px;padding:1px 8px}
-.pop button:not(.fg):not(.tj){transition:background .12s}
-@media print{#bar,#zoomrad,.fly,#hjalp,.pop{display:none!important}}
+#hjalp{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:150;background:rgba(15,23,42,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#fff;border-radius:14px;padding:9px 16px;font-weight:500;font-size:.88rem;text-align:center;max-width:min(580px,92vw);box-shadow:0 8px 24px rgba(15,23,42,.24);border:1px solid rgba(255,255,255,.1)}
+#hjalp button{margin-left:10px;background:#fff;color:#0F172A;border-radius:8px;padding:3px 12px;font-weight:600;font-size:.84rem}
+@media(max-width:700px){#barGrepp{display:none}#bar{flex-direction:row;left:50%;top:auto;bottom:10px;transform:translateX(-50%);max-height:none}#ritbar{left:50%!important;top:auto!important;bottom:66px!important;transform:translateX(-50%);flex-wrap:wrap;max-width:calc(100vw - 16px)}#hjalp{bottom:70px}#bar button,#ritbar button{width:40px;height:40px}}
+@keyframes panelIn{from{opacity:0;transform:scale(.95) translateY(-4px)}}
+@media print{#bar,#ritbar,#zoomrad,.ctx,#hjalp,.pop{display:none!important}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -555,30 +588,26 @@ body.sq-fokus .sq-safari .sq-kont button{min-height:48px;height:auto}
   <div id="widgets"></div>
 </div>
 <div id="bar" role="toolbar" aria-label="Verktyg">
-  <div id="barGrepp" title="Dra för att flytta verktygen" aria-label="Flytta verktygen" role="img">⠿</div>
-  <button id="bMin" title="Visa eller dölj verktygen" aria-label="Visa eller dölj verktygen">🍎</button>
-  <a href="../" title="Tillbaka till Pluggparken" aria-label="Tillbaka till Pluggparken">←</a>
-  <hr>
-  <button id="bRitLas" title="Lås ritningen så att ingen kan rita eller sudda. Håll in en sekund för att låsa upp." aria-label="Lås ritningen" aria-pressed="false">🔓</button>
-  <button id="bPenna" class="v" title="Penna (P)" aria-label="Penna">✏️</button>
-  <button id="bSudd" title="Sudd (E)" aria-label="Sudd">🧽</button>
-  <button id="bHand" title="Flytta tavlan (H, eller håll ner mellanslag)" aria-label="Flytta tavlan">🖐️</button>
-  <button id="bFarg" title="Färg och tjocklek" aria-label="Färg och tjocklek"><span id="fargprick" style="width:26px;height:26px;border-radius:50%;background:#1D2B53;border:3px solid #fff;display:block"></span></button>
-  <button id="bLag" title="Lager" aria-label="Lager">📑</button>
-  <button id="bAngra" title="Ångra (Ctrl+Z)" aria-label="Ångra">↶</button>
-  <button id="bRensa" title="Sudda hela ritningen" aria-label="Sudda hela ritningen">🧹</button>
-  <hr>
-  <button id="bLagg" title="Lägg till en ruta eller en mall" aria-label="Lägg till en ruta eller en mall">+</button>
-  <button id="bTav" title="Mina tavlor: spara och byt mellan tavlor" aria-label="Mina tavlor">📚</button>
-  <button id="bGrRutor" class="grp" data-fly="flyRutor" aria-haspopup="menu" aria-expanded="false" title="Rutor: lägg till, ordna, fyll tavlan" aria-label="Rutor">🧩</button>
-  <button id="bGrBg" class="grp" data-fly="flyBg" aria-haspopup="menu" aria-expanded="false" title="Bakgrund: byt och storlek på rutor" aria-label="Bakgrund">🖼️</button>
-  <button id="bGrMer" class="grp" data-fly="flyMer" aria-haspopup="menu" aria-expanded="false" title="Mer: helskärm, fil, ljud, sudda allt" aria-label="Mer">⚙️</button>
+  <div id="barGrepp" title="Dra för att flytta verktygen (dubbelklick återställer)" aria-label="Flytta verktygen" role="img">⠿</div>
+  <button id="bRitToggle" title="Ritverktyg (P)" aria-label="Ritverktyg" aria-expanded="false"></button>
+  <button id="bLagg" title="Lägg till ruta eller mall" aria-label="Lägg till ruta eller mall"></button>
+  <button id="bRitLas" title="Lås ritningen. Håll in en sekund för att låsa upp." aria-label="Lås ritningen" aria-pressed="false"></button>
+  <button id="bMeny" title="Meny (eller högerklicka på tavlan)" aria-label="Meny" aria-haspopup="menu" aria-expanded="false"></button>
 </div>
-<div id="zoomrad" role="group" aria-label="Zoom"><button id="zMinus" title="Zooma ut (−)" aria-label="Zooma ut">−</button><button id="zProc" title="Tillbaka till början (0)" aria-label="Tillbaka till början">1 ×</button><button id="zPlus" title="Zooma in (+)" aria-label="Zooma in">+</button><button id="zAlla" title="Visa hela ritningen" aria-label="Visa hela ritningen">⤢</button></div>
-<div class="fly" id="flyRutor" hidden role="menu" aria-label="Rutor"><button id="bOrd" title="Ordna rutorna snyggt" aria-label="Ordna rutorna"><i>🗂️</i><span>Ordna rutorna snyggt</span></button><button id="bFyll" title="Fyll tavlan: rutorna bredvid varandra, så stora det går" aria-label="Fyll tavlan med rutorna, så stora det går"><i>↔️</i><span>Fyll tavlan, så stora det går</span></button></div>
-<div class="fly" id="flyBg" hidden role="menu" aria-label="Bakgrund"><button id="bBg" title="Byt bakgrund" aria-label="Byt bakgrund"><i>🖼️</i><span>Byt bakgrund</span></button><button id="bStl" title="Storlek på rutor och rader" aria-label="Storlek på rutor och rader"><i>📐</i><span>Storlek på rutor och rader</span></button></div>
-<div class="fly" id="flyMer" hidden role="menu" aria-label="Mer"><button id="bUtgang" title="Exit tickets: en fråga till varje elev som går ut" aria-label="Exit tickets" onclick="location.href='utgang.html'"><i>🚪</i><span>Exit tickets</span></button><button id="bUppdrag" title="Uppdrag till klassen: välj övningar och visa en QR-kod" aria-label="Uppdrag till klassen" onclick="location.href='../uppdrag/#skapa'"><i>📋</i><span>Uppdrag med QR-kod</span></button><button id="bFull" title="Helskärm (F)" aria-label="Helskärm"><i>⛶</i><span>Helskärm</span><kbd>F</kbd></button><button id="bFil" title="Spara eller ladda tavlan som fil" aria-label="Spara eller ladda tavlan som fil"><i>💾</i><span>Spara eller ladda som fil</span></button><button id="bSnd" title="Ljud av eller på (timer och lyckohjul)" aria-label="Ljud av eller på"><i>🔔</i><span>Ljud av eller på</span></button></div>
-<div id="hjalp" role="status">Tryck på + för att lägga till rutor och mallar, 🧩 ordnar dem. Dra i en rutas rubrik för att flytta den. ✏️ ritar (tryck igen för penslar), 📑 är lager. Zooma med scrollhjulet eller två fingrar, och håll ner mellanslag för att flytta tavlan.<button id="hjalpX">Ok</button></div>
+<div id="ritbar" hidden role="toolbar" aria-label="Ritverktyg">
+  <button id="bPenna" class="v" title="Penna (P)" aria-label="Penna"></button>
+  <button id="bSudd" title="Sudd (E)" aria-label="Sudd"></button>
+  <button id="bHand" title="Flytta tavlan (H, eller mellanslag)" aria-label="Flytta tavlan"></button>
+  <div class="sep" aria-hidden="true"></div>
+  <button id="bFarg" title="Färg och tjocklek" aria-label="Färg och tjocklek"><span id="fargprick" style="width:20px;height:20px;border-radius:50%;background:#1D2B53;border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(15,23,42,.2);display:block"></span></button>
+  <button id="bLag" title="Lager" aria-label="Lager"></button>
+  <div class="sep" aria-hidden="true"></div>
+  <button id="bAngra" title="Ångra (Ctrl+Z)" aria-label="Ångra"></button>
+  <button id="bRensa" title="Sudda hela ritningen" aria-label="Sudda hela ritningen"></button>
+  <button id="bRitStang" title="Stäng ritverktygen (Esc)" aria-label="Stäng ritverktygen"></button>
+</div>
+<div id="zoomrad" class="dolj" role="group" aria-label="Zoom"><button id="zMinus" title="Zooma ut (−)" aria-label="Zooma ut">−</button><button id="zProc" title="Tillbaka till 1 × (0)" aria-label="Tillbaka till början">1 ×</button><button id="zPlus" title="Zooma in (+)" aria-label="Zooma in">+</button><button id="zAlla" title="Visa hela ritningen" aria-label="Visa hela ritningen">⤢</button></div>
+<div id="hjalp" role="status">Högerklicka på tavlan (eller tryck ☰) för bakgrund, ordna och inställningar. Tryck på pennan för ritverktyg och + för rutor.<button id="hjalpX">Ok</button></div>
 <button id="sqFokusX" aria-label="Avsluta fokusläge">✕ Tillbaka till tavlan</button>
 <script src="../ljud.js"></script>
 <script>
@@ -586,6 +615,36 @@ const $=id=>document.getElementById(id);
 const KEY="pluggparken-larare-v1";   // sparas bara i den här webbläsaren, aldrig i molnet (innehåller bl.a. elevnamn till lyckohjulet)
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* tunna monokroma linjeikoner för gränssnittet (elevinnehållet behåller sina bilder/emojis) */
+const UI_IC={
+  pen:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>',
+  eraser:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>',
+  hand:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.3L3.3 16.9a2 2 0 0 1 2.8-2.8L8 16"/></svg>',
+  layers:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>',
+  undo:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  trash:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+  plus:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+  lock:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  unlock:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>',
+  menu:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>',
+  x:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+  eye:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.3"/><path d="M6.6 6.6A16.5 16.5 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg>',
+  settings:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
+  expand:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+  palette:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".8" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".8" fill="currentColor"/><path d="M12 2a10 10 0 1 0 0 20 2 2 0 0 0 2-2v-.5a1.5 1.5 0 0 1 1.5-1.5H18a4 4 0 0 0 4-4c0-5.5-4.5-10-10-10Z"/></svg>',
+  grid:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  fill:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>',
+  boards:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/></svg>',
+  file:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>',
+  volOn:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>',
+  volOff:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>',
+  door:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.56 5 3v17l8-1.56V4.56Z"/></svg>',
+  qr:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3Z"/><path d="M20 14v.01"/><path d="M14 20h.01"/><path d="M20 20h-3v-3"/></svg>',
+  back:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
+  ruler:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15 15 3l6 6L9 21Z"/><path d="m7.5 10.5 2 2"/><path d="m10.5 7.5 2 2"/><path d="m13.5 4.5 2 2"/></svg>',
+  sam:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>'
+};
 const SAKER=[["penna","✏️","Penna"],["sudd","SVG:sudd","Sudd"],["fargpennor","🖍️","Färgpennor"],["mattebok","📘","Mattebok",1],["lasbok","📖","Läsebok",1],["skrivbok","📓","Skrivbok",1],["linjal","📏","Linjal"],["sax","✂️","Sax"],["lim","SVG:lim","Limstift"],["dator","💻","Dator"],["platta","📱","Surfplatta"],["horlurar","🎧","Hörlurar"],["minir","🧮","Räknehjälp"],["anteckn","📝","Anteckningsbok"],["frukt","🍎","Frukt"],["gympa","👟","Gympakläder"],["bok","📚","Annan bok",1]];
 const SVG={sudd:'<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="4" y="8" width="56" height="26" rx="6" fill="#F4A6C0" stroke="#C0527A" stroke-width="3"/><rect x="4" y="8" width="26" height="26" rx="6" fill="#fff" stroke="#C0527A" stroke-width="3"/></svg>',lim:'<svg viewBox="0 0 40 64" aria-hidden="true" style="width:40px;height:56px"><rect x="8" y="24" width="24" height="34" rx="5" fill="#4C8DFF" stroke="#2A3FB8" stroke-width="3"/><rect x="12" y="6" width="16" height="20" rx="3" fill="#fff" stroke="#2A3FB8" stroke-width="3"/></svg>'};
 const ikon=k=>{const s=SAKER.find(x=>x[0]===k);if(!s)return"📌";return s[1].startsWith("SVG:")?SVG[s[1].slice(4)]:s[1];};
@@ -717,7 +776,9 @@ function vyBakgrund(){const l=STL[S.bg];if(!l)return;const i=Math.min(Math.max(S
   const k=kz(),mod=(a,m)=>((a%m)+m)%m,oy=mod(-V.y*k,gz),b=$("board").style;b.setProperty("--gz",gz+"px");b.setProperty("--bx",mod(-V.x*k,gz)+"px");b.setProperty("--by",oy+"px");b.setProperty("--byl",(oy+gz*(1-16/g))+"px");}
 let vyRaf=0;
 function vyUppd(){S.vy={x:Math.round(V.x*1000)/1000,y:Math.round(V.y*1000)/1000,z:V.z};spara();if(vyRaf)return;vyRaf=requestAnimationFrame(()=>{vyRaf=0;omrita();vyBakgrund();hudZoom();S.widgets.forEach(o=>{if(vär(o)){const e=elOf(o.id);if(e)plac(o,e);}});});}
-function hudZoom(){const e=$("zProc");if(e)e.textContent=((V.z!==1||V.x||V.y)?"🏠 ":"")+(V.z>=10?Math.round(V.z):V.z>=1?(Math.round(V.z*10)/10):Math.round(V.z*100)/100).toString().replace(".",",")+" ×";}
+function hudZoom(){const e=$("zProc"),r=$("zoomrad"),hem=Math.abs(V.z-1)<.001&&Math.abs(V.x)<.5&&Math.abs(V.y)<.5;
+  if(e)e.textContent=(V.z>=10?Math.round(V.z):V.z>=1?(Math.round(V.z*10)/10):Math.round(V.z*100)/100).toString().replace(".",",")+" ×";
+  if(r)r.classList.toggle("dolj",hem);}
 function zoomVid(sx,sy,f){const w=tillVarld(sx,sy);V.z=Math.max(ZMIN,Math.min(ZMAX,V.z*f));V.x=w[0]-sx/kz();V.y=w[1]-sy/kz();vyUppd();}
 function visaHem(){V.x=0;V.y=0;V.z=1;vyUppd();}
 function visaAllt(){if(!strokes.length){hjalpText("Det finns ingen ritning att visa");return;}let a=1e18,b=1e18,c=-1e18,d=-1e18;strokes.forEach(s=>{if(s.e||!lagerSyns(s))return;const q=bbox(s);a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[2]);d=Math.max(d,q[3]);});if(a>c){hjalpText("Det finns ingen ritning att visa");return;}
@@ -774,13 +835,24 @@ function angra(){if(ritLas)return;if(strokes.length){strokes.pop();omrita();spar
 function rensaRitning(){if(ritLas||!strokes.length)return;const rits=JSON.stringify(strokes),snap=JSON.stringify(S.widgets);strokes=[];omrita();sparaRitning();angraRuta("Ritningen är struken",snap,rits);}
 addEventListener("resize",storlek);
 
-/* ---------- verktygsfält ---------- */
+/* ---------- verktygsfält, ritremsa & högerklicksmeny ---------- */
+$("bRitToggle").innerHTML=UI_IC.pen+'<span class="pri" id="barPri"></span>';
+$("bLagg").innerHTML=UI_IC.plus;$("bMeny").innerHTML=UI_IC.menu;
+$("bPenna").innerHTML=UI_IC.pen;$("bSudd").innerHTML=UI_IC.eraser;$("bHand").innerHTML=UI_IC.hand;
+$("bAngra").innerHTML=UI_IC.undo;$("bRensa").innerHTML=UI_IC.trash;$("bRitStang").innerHTML=UI_IC.x;
+const ritBarEl=$("ritbar");
+function ritaBarPlats(){if(ritBarEl.hidden||innerWidth<=700)return;const r=$("bar").getBoundingClientRect();
+  let lx=r.right+8;if(lx+ritBarEl.offsetWidth>innerWidth-8)lx=Math.max(8,r.left-ritBarEl.offsetWidth-8);
+  ritBarEl.style.left=lx+"px";ritBarEl.style.top=Math.max(8,Math.min(innerHeight-ritBarEl.offsetHeight-8,r.top))+"px";}
+function visaRitBar(pa){const v=pa==null?ritBarEl.hidden:!!pa;ritBarEl.hidden=!v;$("bRitToggle").classList.toggle("v",v);$("bRitToggle").setAttribute("aria-expanded",String(v));if(v){stangCtx();ritaBarPlats();}else if(pop&&["pens","farg","lag"].includes(pop.dataset.t))stangPop();}
+$("bRitToggle").onclick=()=>{if(ritLas){hjalpText("Ritningen är låst. Håll in låsknappen en sekund för att låsa upp.");return;}if(ritBarEl.hidden&&S.pen.v==="hand")verktyg("penna");visaRitBar();};
+$("bRitStang").onclick=()=>visaRitBar(false);
 function verktyg(v){S.pen.v=v;$("bPenna").classList.toggle("v",v==="penna");$("bSudd").classList.toggle("v",v==="sudd");$("bHand").classList.toggle("v",v==="hand");cv.classList.toggle("sudd",v==="sudd");cv.classList.toggle("hand",v==="hand");ikonPenna();spara();}
-function ikonPenna(){const f=fNu(),b=PENSLAR.find(x=>x.id===bNu())||PENSLAR[0],e=f!=="fri"?FORMER.find(x=>x.id===f).e:b.e,t=$("bPenna");t.textContent=e;t.title="Penna (P): "+b.n+(f!=="fri"?", "+FORMER.find(x=>x.id===f).n.toLowerCase():"")+". Tryck igen eller håll nere för penslar och former";}
+function ikonPenna(){const f=fNu(),b=PENSLAR.find(x=>x.id===bNu())||PENSLAR[0],t=$("bPenna");t.innerHTML=UI_IC.pen;t.title="Penna (P): "+b.n+(f!=="fri"?", "+FORMER.find(x=>x.id===f).n.toLowerCase():"")+". Tryck igen eller håll nere för penslar och former";}
 function visaPensler(){stangPop();
   const rader=PENSLAR.map(b=>`<button data-pb="${b.id}" class="${bNu()===b.id?"v":""}" aria-label="${b.n}"><canvas width="300" height="68"></canvas><span>${b.e} ${b.n}</span></button>`).join(""),
-    former=FORMER.map(f=>`<button data-pf="${f.id}" class="${fNu()===f.id?"v":""}"><span style="font-size:1.4rem">${f.e}</span>${f.n}</button>`).join("");
-  const p=oppnaPop($("bPenna"),`<h4>Pensel</h4><div class="pens">${rader}</div><h4>Form</h4><div class="formrad">${former}</div><div class="tavinfo">Håll ner <b>Shift</b> för en rät linje och <b>Ctrl</b> för en cirkel. Färg och tjocklek: knappen med pricken.</div>`,"pensler");p.dataset.t="pens";
+    former=FORMER.map(f=>`<button data-pf="${f.id}" class="${fNu()===f.id?"v":""}"><span style="font-size:1.3rem">${f.e}</span>${f.n}</button>`).join("");
+  const p=oppnaPop($("bPenna"),`<h4>Pensel</h4><div class="pens">${rader}</div><h4>Form</h4><div class="formrad">${former}</div><div class="tavinfo">Håll ner <b>Shift</b> för rät linje och <b>Ctrl</b> för cirkel.</div>`,"pensler");p.dataset.t="pens";
   p.querySelectorAll("[data-pb]").forEach(bt=>{const c=bt.querySelector("canvas"),g=c.getContext("2d");g.scale(2,2);const col=S.pen.c==="#FFFFFF"?"#1D2B53":S.pen.c,pts=[];
     for(let i=0;i<=40;i++)pts.push([6+i*3.4,17+Math.sin(i/40*Math.PI*2.2)*8,.4+.9*Math.abs(Math.sin(i/40*Math.PI*1.1))]);
     g.save();ritaStreck(g,{b:bt.dataset.pb,c:col,w:Math.max(3,Math.min(8,S.pen.w)),p:pts,sd:7},1);g.restore();});
@@ -791,54 +863,130 @@ $("bPenna").addEventListener("pointerdown",()=>{langt=false;clearTimeout(langT);
 $("bPenna").onclick=()=>{if(langt){langt=false;return;}if(S.pen.v==="penna"){if(pop&&pop.dataset.t==="pens")stangPop();else visaPensler();}else verktyg("penna");};$("bSudd").onclick=()=>verktyg("sudd");$("bHand").onclick=()=>verktyg("hand");
 $("zMinus").onclick=()=>zoomVid(innerWidth/2,innerHeight/2,1/1.25);$("zPlus").onclick=()=>zoomVid(innerWidth/2,innerHeight/2,1.25);$("zProc").onclick=visaHem;$("zAlla").onclick=visaAllt;
 $("bAngra").onclick=angra;$("bRensa").onclick=rensaRitning;
-function visaRitLas(){const b=$("bRitLas");b.textContent=ritLas?"🔒":"🔓";b.classList.toggle("las",ritLas);b.setAttribute("aria-pressed",String(ritLas));b.setAttribute("aria-label",ritLas?"Ritningen är låst. Håll in för att låsa upp.":"Lås ritningen");$("bar").classList.toggle("ritlas",ritLas);}
-function sattRitLas(v){ritLas=v;try{localStorage.setItem(LKEY,v?"1":"0")}catch(e){}visaRitLas();if(v){if(cur){const i=strokes.indexOf(cur);if(i>=0&&cur.p.length<=2)strokes.splice(i,1);cur=null;omrita();}stangPop();}}
+function visaRitLas(){const b=$("bRitLas");b.innerHTML=ritLas?UI_IC.lock:UI_IC.unlock;b.classList.toggle("las",ritLas);b.setAttribute("aria-pressed",String(ritLas));b.setAttribute("aria-label",ritLas?"Ritningen är låst. Håll in för att låsa upp.":"Lås ritningen");$("bar").classList.toggle("ritlas",ritLas);ritBarEl.classList.toggle("ritlas",ritLas);}
+function sattRitLas(v){ritLas=v;try{localStorage.setItem(LKEY,v?"1":"0")}catch(e){}visaRitLas();if(v){if(cur){const i=strokes.indexOf(cur);if(i>=0&&cur.p.length<=2)strokes.splice(i,1);cur=null;omrita();}visaRitBar(false);stangPop();}}
 (()=>{const b=$("bRitLas");let t=0,klart=false;
   const stopp=()=>{clearTimeout(t);b.classList.remove("haller");};
   b.addEventListener("pointerdown",()=>{klart=false;if(!ritLas)return;b.classList.add("haller");t=setTimeout(()=>{klart=true;b.classList.remove("haller");sattRitLas(false);hjalpText("Ritningen är upplåst.");},1000);});
   ["pointerup","pointerleave","pointercancel"].forEach(n=>b.addEventListener(n,stopp));
-  b.addEventListener("click",()=>{if(klart){klart=false;return;}if(!ritLas){sattRitLas(true);hjalpText("Ritningen är låst. Håll in 🔒 en sekund för att låsa upp.");}else hjalpText("Håll in 🔒 en sekund för att låsa upp.");});
+  b.addEventListener("click",()=>{if(klart){klart=false;return;}if(!ritLas){sattRitLas(true);hjalpText("Ritningen är låst. Håll in låsknappen en sekund för att låsa upp.");}else hjalpText("Håll in låsknappen en sekund för att låsa upp.");});
   visaRitLas();})();
-$("bMin").onclick=()=>{$("bar").classList.toggle("mini");$("widgets").classList.toggle("pres",$("bar").classList.contains("mini"));stangPop();};
-$("bOrd").onclick=()=>{ordna(true);hjalpText("Rutorna är ordnade");};
-$("bFyll").onclick=fyllTavlan;
-function sndIkon(){$("bSnd").querySelector("i").textContent=window.Ljud&&Ljud.on===false?"🔕":"🔔";}
-$("bSnd").onclick=()=>{if(window.Ljud&&Ljud.set){Ljud.set(!Ljud.on);sndIkon();hjalpText(Ljud.on?"Ljud på":"Ljud av");}};
-document.addEventListener("mp-ljud",sndIkon);
-$("bFull").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});};
+function bytHelskarm(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}
+function bytLjud(){if(window.Ljud&&Ljud.set){Ljud.set(!Ljud.on);hjalpText(Ljud.on?"Ljud på":"Ljud av");}}
+function bytPres(){$("bar").classList.toggle("mini");const m=$("bar").classList.contains("mini");$("widgets").classList.toggle("pres",m);if(m)visaRitBar(false);stangPop();stangCtx();}
 function skrivBild(g){const H=Math.round(g*4.6),y0=Math.round(g*.8),c="#8FAAE0",d=[y0,y0+g,y0+2*g,y0+3*g];
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="${H}"><line x1="0" x2="24" y1="${d[0]}" y2="${d[0]}" stroke="${c}" stroke-width="1.5"/><line x1="0" x2="24" y1="${d[1]}" y2="${d[1]}" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 6"/><line x1="0" x2="24" y1="${d[2]}" y2="${d[2]}" stroke="#5B78D6" stroke-width="2.6"/><line x1="0" x2="24" y1="${d[3]}" y2="${d[3]}" stroke="${c}" stroke-width="1.5"/></svg>`;
   return{img:`url("data:image/svg+xml,${encodeURIComponent(svg)}")`,H};}
-function rutStorlek(){const l=STL[S.bg];$("bStl").disabled=!l;$("bStl").title=l?"Storlek på rutor och rader":"Rutstorlek finns bara på rutat och linjerat";if(l){const i=Math.min(Math.max(S.stl[S.bg]==null?1:+S.stl[S.bg],0),3);$("board").style.setProperty("--g",l[i][1]+"px");vyBakgrund();}}
-function bakgrund(bg){S.bg=bg;$("board").className=bg==="vit"?"":bg;rutStorlek();
+function rutStorlek(){const l=STL[S.bg];if(l){const i=Math.min(Math.max(S.stl[S.bg]==null?1:+S.stl[S.bg],0),3);$("board").style.setProperty("--g",l[i][1]+"px");vyBakgrund();}}
+function bakgrund(bg){S.bg=bg;$("board").className=bg==="vit"?"":bg;document.body.classList.toggle("mork-tavla",bg==="tavla");rutStorlek();
   if(bg==="tavla"&&S.pen.c==="#1D2B53")penFarg("#FFFFFF");else if(bg!=="tavla"&&S.pen.c==="#FFFFFF")penFarg("#1D2B53");spara();}
-function penFarg(c){S.pen.c=c;$("fargprick").style.background=c;spara();}
-$("bStl").onclick=()=>{const l=STL[S.bg];if(!l)return;const i=((S.stl[S.bg]==null?1:+S.stl[S.bg])+1)%4;S.stl[S.bg]=i;rutStorlek();spara();hjalpText(l[i][0]);};
-$("bBg").onclick=()=>{bakgrund(BG[(BG.indexOf(S.bg)+1)%BG.length]);hjalpText("Bakgrund: "+BGNAMN[S.bg]);};
-let pop=null;
+function penFarg(c){S.pen.c=c;$("fargprick").style.background=c;const p=$("barPri");if(p)p.style.background=c;spara();}
+let pop=null,ctx=null;
 function stangPop(){if(pop){pop.remove();pop=null;}}
-function oppnaPop(knapp,html,klass){stangPop();pop=document.createElement("div");pop.className="pop "+(klass||"");pop.innerHTML=html;document.body.appendChild(pop);
-  const r=knapp.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.right+8))+"px";pop.style.top=Math.max(8,Math.min(innerHeight-pop.offsetHeight-8,r.top))+"px";return pop;}
+function stangCtx(){if(ctx){ctx.remove();ctx=null;$("bMeny").classList.remove("v");$("bMeny").setAttribute("aria-expanded","false");}}
+function stangFly(){stangCtx();}
+function placPanel(el,anker){let x=12,y=12;
+  if(anker&&anker.getBoundingClientRect){const r=anker.getBoundingClientRect(),smal=innerWidth<=700;
+    x=smal?r.left:r.right+8;y=smal?r.bottom+8:r.top;
+    if(!smal&&x+el.offsetWidth>innerWidth-8)x=r.left-el.offsetWidth-8;}
+  else if(anker&&isFinite(anker.x)&&isFinite(anker.y)){x=anker.x+2;y=anker.y+2;}
+  el.style.left=Math.max(8,Math.min(innerWidth-el.offsetWidth-8,x))+"px";
+  el.style.top=Math.max(8,Math.min(innerHeight-el.offsetHeight-8,y))+"px";}
+function oppnaPop(anker,html,klass){stangPop();stangCtx();pop=document.createElement("div");pop.className="pop "+(klass||"");pop.innerHTML=html;document.body.appendChild(pop);placPanel(pop,anker);return pop;}
 $("bFarg").onclick=e=>{if(pop&&pop.dataset.t==="farg"){stangPop();return;}
   const p=oppnaPop($("bFarg"),`<h4>Färg</h4><div class="rad">${FARGER.map(c=>`<button class="fg ${c===S.pen.c?"v":""}" data-c="${c}" style="background:${c}" aria-label="Färg ${c}"></button>`).join("")}<label class="fg egen" title="Egen färg" aria-label="Välj egen färg"><input type="color" value="${S.pen.c}" data-egen></label></div><h4>Tjocklek</h4><div class="rad">${[3,6,12,22,40].map(w=>`<button class="tj ${w===S.pen.w?"v":""}" data-w="${w}" aria-label="Tjocklek ${w}"><i style="width:${Math.min(w,22)}px;height:${Math.min(w,22)}px"></i></button>`).join("")}</div>`);p.dataset.t="farg";
   p.addEventListener("input",ev=>{if(ev.target.matches("[data-egen]")){penFarg(ev.target.value);verktyg("penna");}});
   p.onclick=ev=>{const c=ev.target.closest("[data-c]"),w=ev.target.closest("[data-w]");if(c){penFarg(c.dataset.c);verktyg("penna");}if(w){S.pen.w=+w.dataset.w;spara();verktyg("penna");}
     p.querySelectorAll("[data-c]").forEach(b=>b.classList.toggle("v",b.dataset.c===S.pen.c));p.querySelectorAll("[data-w]").forEach(b=>b.classList.toggle("v",+b.dataset.w===S.pen.w));};};
-$("bLagg").onclick=()=>{if(pop&&pop.dataset.t==="lagg"){stangPop();return;}
-  const p=oppnaPop($("bLagg"),`<h4>Mallar &amp; tavlor</h4><div class="lagggrid mallar"><button data-n="mall:arbete"><i>🧩</i><span>Arbetspass</span></button>${S.tavlor.map(t=>`<button data-n="tav:${t.id}"><i>📚</i><span>${esc(t.n)}</span></button>`).join("")}</div>
+function oppnaLagg(anker){const p=oppnaPop(anker||$("bLagg"),`<h4>Mallar &amp; tavlor</h4><div class="lagggrid mallar"><button data-n="mall:arbete"><i>🧩</i><span>Arbetspass</span></button>${S.tavlor.map(t=>`<button data-n="tav:${t.id}"><i>📚</i><span>${esc(t.n)}</span></button>`).join("")}</div>
   <h4>Planering &amp; text</h4><div class="lagggrid"><button data-n="lista"><i>📋</i><span>Du behöver</span></button><button data-n="lista2"><i>✅</i><span>När du är klar</span></button><button data-n="textruta"><i>✍️</i><span>Textruta</span></button><button data-n="text"><i>📝</i><span>Post-it</span></button><button data-n="skrivrad"><i>📏</i><span>Skrivrad</span></button><button data-n="tom"><i>➕</i><span>Egen lista</span></button></div>
   <h4>Tid &amp; ljud</h4><div class="lagggrid tid"><button data-n="timer"><i>⏱️</i><span>Timer</span></button><button data-n="ljud"><i>🔊</i><span>Ljudnivå</span></button></div>
   <h4>Belöning &amp; klassrum</h4><div class="lagggrid bel"><button data-n="squishy"><i>🎁</i><span>Belöningslådan</span></button><button data-n="hjul"><i>🎡</i><span>Lyckohjul</span></button><button data-n="grupper"><i>👥</i><span>Par och grupper</span></button><button data-n="video"><i>▶️</i><span>Video (YouTube)</span></button></div>
-  <button class="laggny" data-n="ny">🆕 Ny lektion (töm tavlan)</button>`,"laggmeny");p.dataset.t="lagg";
+  <button class="laggny" data-n="ny">Ny lektion (töm tavlan)</button>`,"laggmeny");p.dataset.t="lagg";
   p.onclick=ev=>{const b=ev.target.closest("[data-n]");if(!b)return;stangPop();const n=b.dataset.n;
     if(n.startsWith("mall:")){anvandMall(n.slice(5));return;}
-    if(n.startsWith("tav:")){bytTavla(n.slice(4));return;}   /* en egen sparad tavla (📚) fungerar som en mall */
+    if(n.startsWith("tav:")){bytTavla(n.slice(4));return;}
     if(n==="ny"){{const snap=JSON.stringify(S.widgets),rits=JSON.stringify(strokes),vy0={x:V.x,y:V.y,z:V.z};S.widgets.filter(o=>!behall(o)).forEach(o=>{if(o.typ==="timer")delete CLOCK[o.id];if(o.typ==="ljud"||o.typ==="squishy")stoppaMatare(o.id);if(o.typ==="squishy")delete SQ_RUN[o.id];});S.widgets=S.widgets.filter(behall);strokes=[];omrita();sparaRitning();satt(null);ritaAlla();spara();angraRuta("Ny lektion (låsta rutor och post-it med text ligger kvar)",snap,rits,undefined,vy0);}return;}
-    laggTill(n);};};
-document.addEventListener("pointerdown",e=>{if(pop&&!pop.contains(e.target)&&!e.target.closest("#bar"))stangPop();});
+    laggTill(n);};}
+$("bLagg").onclick=()=>{if(pop&&pop.dataset.t==="lagg"){stangPop();return;}oppnaLagg($("bLagg"));};
+function oppnaMeny(anker){stangPop();stangCtx();
+  const l=STL[S.bg],stlTxt=l?l[Math.min(Math.max(S.stl[S.bg]==null?1:+S.stl[S.bg],0),3)][0]:"",
+    ljudPa=!(window.Ljud&&Ljud.on===false),pres=$("bar").classList.contains("mini"),
+    bgKn=BG.map(k=>`<button data-mbg="${k}" class="${S.bg===k?"v":""}">${k==="tavla"?"Griffel":BGNAMN[k]}</button>`).join("");
+  ctx=document.createElement("div");ctx.className="ctx";ctx.setAttribute("role","menu");ctx.setAttribute("aria-label","Meny");
+  ctx.innerHTML=`<button data-m="lagg">${UI_IC.plus}<span>Lägg till ruta eller mall …</span></button>
+    <button data-m="rit">${UI_IC.pen}<span>${ritBarEl.hidden?"Visa ritverktyg":"Dölj ritverktyg"}</span><kbd>P</kbd></button>
+    <button data-m="tavlor">${UI_IC.boards}<span>Mina tavlor …</span></button>
+    <div class="csep"></div>
+    <button data-m="ordna">${UI_IC.grid}<span>Ordna rutorna snyggt</span></button>
+    <button data-m="fyll">${UI_IC.fill}<span>Fyll tavlan med rutor</span></button>
+    <div class="csep"></div>
+    <h4>Bakgrund</h4>
+    <div class="bgbar">${bgKn}</div>
+    ${l?`<button data-m="stl">${UI_IC.ruler}<span>Rutstorlek: ${esc(stlTxt)}</span></button>`:""}
+    <div class="csep"></div>
+    <button data-m="rensa" ${ritLas||!strokes.length?"disabled":""}>${UI_IC.trash}<span>Sudda hela ritningen</span></button>
+    <button data-m="pres">${pres?UI_IC.eye:UI_IC.eyeOff}<span>${pres?"Visa verktygslisten":"Presentationsläge"}</span></button>
+    <button data-m="full">${UI_IC.expand}<span>Helskärm</span><kbd>F</kbd></button>
+    <button data-m="ljud">${ljudPa?UI_IC.volOn:UI_IC.volOff}<span>Ljud: ${ljudPa?"På":"Av"}</span></button>
+    <button data-m="fil">${UI_IC.file}<span>Spara / ladda som fil …</span></button>
+    <div class="csep"></div>
+    <button data-m="utgang">${UI_IC.door}<span>Exit tickets</span></button>
+    <button data-m="uppdrag">${UI_IC.qr}<span>Uppdrag med QR-kod</span></button>
+    <button data-m="hem">${UI_IC.back}<span>Tillbaka till Pluggparken</span></button>`;
+  document.body.appendChild(ctx);placPanel(ctx,anker);
+  if(anker===$("bMeny")){$("bMeny").classList.add("v");$("bMeny").setAttribute("aria-expanded","true");}
+  ctx.onclick=ev=>{const bgb=ev.target.closest("[data-mbg]"),mb=ev.target.closest("[data-m]");
+    if(bgb){bakgrund(bgb.dataset.mbg);oppnaMeny(anker);return;}
+    if(!mb||mb.disabled)return;const a=mb.dataset.m;stangCtx();
+    if(a==="lagg")oppnaLagg(anker);
+    else if(a==="rit"){if(ritLas)hjalpText("Ritningen är låst.");else visaRitBar();}
+    else if(a==="tavlor")visaTavlor(null,anker);
+    else if(a==="ordna"){ordna(true);hjalpText("Rutorna är ordnade");}
+    else if(a==="fyll")fyllTavlan();
+    else if(a==="stl"){const l2=STL[S.bg];if(l2){const i=((S.stl[S.bg]==null?1:+S.stl[S.bg])+1)%4;S.stl[S.bg]=i;rutStorlek();spara();hjalpText(l2[i][0]);}}
+    else if(a==="rensa")rensaRitning();
+    else if(a==="pres")bytPres();
+    else if(a==="full")bytHelskarm();
+    else if(a==="ljud")bytLjud();
+    else if(a==="fil")visaFil(anker);
+    else if(a==="utgang")location.href="utgang.html";
+    else if(a==="uppdrag")location.href="../uppdrag/#skapa";
+    else if(a==="hem")location.href="../";};}
+$("bMeny").onclick=()=>{if(ctx&&$("bMeny").classList.contains("v")){stangCtx();return;}oppnaMeny($("bMeny"));};
+function oppnaRutaMeny(o,x,y){stangPop();stangCtx();const w=elOf(o.id);if(!w)return;
+  const rader=[];
+  if(o.typ==="lista")rader.push(`<button data-rm="pal">${UI_IC.plus}<span>${o.d.pal?"Stäng saklistan":"Lägg till eller ta bort saker"}</span></button>`);
+  if(o.typ==="squishy"){rader.push(`<button data-rm="sqfull">${UI_IC.expand}<span>Fokusläge</span></button>`);rader.push(`<button data-rm="sqsam">${UI_IC.sam}<span>${o.d.lage==="safari"?"Fältboken":"Squishy-samlingen"}</span></button>`);rader.push(`<button data-rm="sqinst">${UI_IC.settings}<span>Inställningar</span></button>`);}
+  if(o.typ==="timer"||o.typ==="ljud"||o.typ==="burk")rader.push(`<button data-rm="${o.typ[0]}inst">${UI_IC.settings}<span>Inställningar</span></button>`);
+  if(o.typ==="text")rader.push(`<button data-rm="farg">${UI_IC.palette}<span>Byt färg på lappen</span></button>`);
+  if(o.typ==="textruta"){rader.push(`<button data-rm="tfarg">${UI_IC.palette}<span>Byt textfärg</span></button>`);rader.push(`<button data-rm="fet"><b>B</b><span>${o.d.fet===false?"Fetstil på":"Fetstil av"}</span></button>`);}
+  if(o.typ!=="text"&&o.typ!=="skrivrad"&&o.typ!=="textruta")rader.push(`<button data-rm="dolj">${o.min?UI_IC.eye:UI_IC.eyeOff}<span>${o.min?"Visa innehållet":"Dölj innehållet"}</span></button>`);
+  rader.push(`<button data-rm="las">${o.lock?UI_IC.unlock:UI_IC.lock}<span>${o.lock?"Lås upp rutan":"Lås rutan på plats"}</span></button>`);
+  rader.push('<div class="csep"></div>');
+  rader.push(`<button class="fara" data-rm="x">${UI_IC.trash}<span>Ta bort rutan</span></button>`);
+  ctx=document.createElement("div");ctx.className="ctx";ctx.setAttribute("role","menu");ctx.innerHTML=rader.join("");
+  document.body.appendChild(ctx);placPanel(ctx,{x,y});
+  ctx.onclick=ev=>{const b=ev.target.closest("[data-rm]");if(!b)return;const a=b.dataset.rm;stangCtx();
+    if(a==="pal"){o.d.pal=!o.d.pal;fyllLista(w.querySelector(".wb"),o);spara();return;}
+    const btn=w.querySelector(`.wh button[data-a="${a}"]`);if(btn)btn.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0}));};}
+document.addEventListener("contextmenu",e=>{
+  if(e.target.closest("input,textarea,[contenteditable]"))return;
+  if(e.target.closest("#bar,#ritbar,.pop,.ctx,#zoomrad"))return;
+  const w=e.target.closest(".w");
+  if(w){const o=S.widgets.find(x=>x.id===w.dataset.id);if(o){e.preventDefault();oppnaRutaMeny(o,e.clientX,e.clientY);return;}}
+  e.preventDefault();oppnaMeny({x:e.clientX,y:e.clientY});});
+document.addEventListener("pointerdown",e=>{
+  if(pop&&!pop.contains(e.target)&&!e.target.closest("#bar,#ritbar"))stangPop();
+  if(ctx&&!ctx.contains(e.target)&&!e.target.closest("#bMeny"))stangCtx();});
 addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea,[contenteditable]"))return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){angra();e.preventDefault();}
-  else if(e.key==="p"||e.key==="P")verktyg("penna");else if(e.key==="h"||e.key==="H")verktyg("hand");else if(e.key==="0")visaHem();else if(e.key==="+"||e.key==="=")$("zPlus").click();else if(e.key==="-"||e.key==="_")$("zMinus").click();else if(e.key==="e"||e.key==="E")verktyg("sudd");else if(e.key==="f"||e.key==="F")$("bFull").click();else if(e.key==="Escape"){if(sqFokusId)sqFokus(null);stangPop();stangFly();}});
+  else if(e.key==="p"||e.key==="P"){verktyg("penna");if(!ritLas)visaRitBar(true);}
+  else if(e.key==="h"||e.key==="H"){verktyg("hand");visaRitBar(true);}
+  else if(e.key==="0")visaHem();else if(e.key==="+"||e.key==="=")$("zPlus").click();else if(e.key==="-"||e.key==="_")$("zMinus").click();
+  else if(e.key==="e"||e.key==="E"){verktyg("sudd");if(!ritLas)visaRitBar(true);}
+  else if(e.key==="f"||e.key==="F")bytHelskarm();
+  else if(e.key==="Escape"){if(sqFokusId)sqFokus(null);stangPop();stangCtx();visaRitBar(false);}});
 function hjalpText(t){const h=$("hjalp");h.hidden=false;h.innerHTML=esc(t);clearTimeout(hjalpText.t);hjalpText.t=setTimeout(()=>{h.hidden=true;},2200);}
 function angraRuta(txt,snap,rits,bg,vy,fn){const h=$("hjalp");h.hidden=false;h.innerHTML=esc(txt)+'<button id="angB">↩ Ångra</button>';clearTimeout(hjalpText.t);hjalpText.t=setTimeout(()=>{h.hidden=true;},9000);
   $("angB").onclick=()=>{S.widgets=JSON.parse(snap);if(rits){strokes=JSON.parse(rits);omrita();sparaRitning();}if(fn)fn();if(bg&&BG.includes(bg))bakgrund(bg);if(vy)satt(vy);fixaLager();omrita();ritaAlla();spara();h.hidden=true;};}
@@ -924,8 +1072,8 @@ function farg(w){return w.typ==="lista"?TYPFARG[w.d.farg||"lista"]:TYPFARG[w.typ
 const titelHtml=t=>t?esc(t):'<i style="opacity:.6;font-weight:600">Egen lista</i>';
 function bygg(w){const e=document.createElement("div");e.className="w"+(w.typ==="text"?" lapp c-"+(w.d.c||"gul"):w.typ==="skrivrad"?" skrivrad":w.typ==="video"?" video":w.typ==="textruta"?" textruta":"")+(w.min?" dold":"")+(w.lock?" last":"");e.dataset.id=w.id;if(w.typ==="video")e.dataset.video="1";
   e.style.cssText=`left:${skX(w)}px;top:${skY(w)}px;transform:${tfEl(w)};z-index:${++z};--c:${farg(w)}${w.typ==="textruta"&&w.d.w?`;width:${w.d.w}px`:""}`;
-  const titel=w.typ==="lista"?`<b class="tit" title="Dubbelklicka för att byta rubrik">${titelHtml(w.d.titel)}</b>`:`<b>${{timer:"⏱️ Timer",hjul:"🎡 Lyckohjul",text:"",ljud:"🔊 Ljudnivå",burk:"🍯 Burk",squishy:"🎁 Belöningslådan",skrivrad:"✍️ Skrivrad",video:"▶️ Video",textruta:"✍️ Text",grupper:"👥 Par och grupper"}[w.typ]}</b>`;
-  e.innerHTML=`<div class="wh">${titel}${w.typ==="text"?`<button data-a="farg" title="Byt färg" aria-label="Byt färg">🎨</button>`:""}${w.typ==="textruta"?`<button data-a="tfarg" title="Textfärg" aria-label="Textfärg">🎨</button><button data-a="fet" title="Fetstil av eller på" aria-label="Fetstil" style="font-family:serif">B</button>`:""}${w.typ==="ljud"?`<button data-a="linst" title="Inställningar för ljudnivån" aria-label="Inställningar för ljudnivån">⚙️</button>`:""}${w.typ==="burk"?`<button data-a="binst" title="Inställningar för burken" aria-label="Inställningar för burken">⚙️</button>`:""}${w.typ==="squishy"?`<button data-a="sqfull" title="Fokusläge (bara belöningen och ljudmätaren)" aria-label="Fokusläge">⛶</button><button data-a="sqsam" title="Klassens Squishy-samling" aria-label="Klassens Squishy-samling">🧸</button><button data-a="sqinst" title="Inställningar för Belöningslådan" aria-label="Inställningar för Belöningslådan">⚙️</button>`:""}${w.typ==="timer"?`<button data-a="tinst" title="Ljud och byte av tavla" aria-label="Inställningar för timern">⚙️</button>`:""}${w.typ==="text"||w.typ==="skrivrad"||w.typ==="textruta"?"":`<button data-a="dolj" title="${w.min?"Visa innehållet igen":"Dölj innehållet (det finns kvar)"}" aria-label="${w.min?"Visa innehållet":"Dölj innehållet"}">${w.min?"👁️":"🙈"}</button>`}<button data-a="las" title="${w.lock?"Lås upp (så att rutan går att flytta)":"Lås rutan på plats"}" aria-label="${w.lock?"Lås upp rutan":"Lås rutan"}">${w.lock?"🔒":"🔓"}</button><button data-a="x" title="Ta bort" aria-label="Ta bort rutan">✕</button></div><div class="wb"></div>`;
+  const titel=w.typ==="lista"?`<b class="tit" title="Dubbelklicka för att byta rubrik">${titelHtml(w.d.titel)}</b>`:`<b>${{timer:"Timer",hjul:"Lyckohjul",text:"",ljud:"Ljudnivå",burk:"Burk",squishy:"Belöningslådan",skrivrad:"Skrivrad",video:"Video",textruta:"Text",grupper:"Par och grupper"}[w.typ]}</b>`;
+  e.innerHTML=`<div class="wh">${titel}${w.typ==="text"?`<button data-a="farg" title="Byt färg" aria-label="Byt färg">${UI_IC.palette}</button>`:""}${w.typ==="textruta"?`<button data-a="tfarg" title="Textfärg" aria-label="Textfärg">${UI_IC.palette}</button><button data-a="fet" title="Fetstil av eller på" aria-label="Fetstil" style="font-family:serif;font-weight:800">B</button>`:""}${w.typ==="ljud"?`<button data-a="linst" title="Inställningar för ljudnivån" aria-label="Inställningar för ljudnivån">${UI_IC.settings}</button>`:""}${w.typ==="burk"?`<button data-a="binst" title="Inställningar för burken" aria-label="Inställningar för burken">${UI_IC.settings}</button>`:""}${w.typ==="squishy"?`<button data-a="sqfull" title="Fokusläge (bara belöningen och ljudmätaren)" aria-label="Fokusläge">${UI_IC.expand}</button><button data-a="sqsam" title="Klassens Squishy-samling" aria-label="Klassens Squishy-samling">${UI_IC.sam}</button><button data-a="sqinst" title="Inställningar för Belöningslådan" aria-label="Inställningar för Belöningslådan">${UI_IC.settings}</button>`:""}${w.typ==="timer"?`<button data-a="tinst" title="Ljud och byte av tavla" aria-label="Inställningar för timern">${UI_IC.settings}</button>`:""}${w.typ==="text"||w.typ==="skrivrad"||w.typ==="textruta"?"":`<button data-a="dolj" title="${w.min?"Visa innehållet igen":"Dölj innehållet (det finns kvar)"}" aria-label="${w.min?"Visa innehållet":"Dölj innehållet"}">${w.min?UI_IC.eye:UI_IC.eyeOff}</button>`}<button data-a="las" title="${w.lock?"Lås upp (så att rutan går att flytta)":"Lås rutan på plats"}" aria-label="${w.lock?"Lås upp rutan":"Lås rutan"}">${w.lock?UI_IC.lock:UI_IC.unlock}</button><button data-a="x" title="Ta bort" aria-label="Ta bort rutan">${UI_IC.x}</button></div><div class="wb"></div>`;
   fyll(e,w);e.insertAdjacentHTML("beforeend",'<div class="hjorn" title="Dra i hörnet för att ändra storlek" aria-label="Ändra storlek"></div>');return e;}
 function fyllSkrivrad(b){const r=skrivBild(34);b.style.height=r.H+"px";b.style.backgroundImage=r.img;b.style.backgroundSize="24px "+r.H+"px";}
 /* video: inbäddad YouTube-spelare (youtube-nocookie), länk eller spellista, favoriter i S.fav */
@@ -959,8 +1107,8 @@ $("widgets").addEventListener("pointerdown",e=>{const w=e.target.closest(".w");i
   const br=e.target.closest(".bredd");if(br){const o=S.widgets.find(x=>x.id===w.dataset.id);if(o&&!o.lock){rs={o,w,x0:e.clientX,w0:w.offsetWidth,pid:e.pointerId};try{br.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();}return;}
   const a=e.target.closest("[data-a]");if(a){const o=S.widgets.find(x=>x.id===w.dataset.id);
     if(a.dataset.a==="x"){if(o.typ==="timer")delete CLOCK[o.id];if(o.typ==="ljud"||o.typ==="squishy")stoppaMatare(o.id);if(o.typ==="squishy")delete SQ_RUN[o.id];S.widgets=S.widgets.filter(x=>x!==o);w.remove();}
-    else if(a.dataset.a==="dolj"){o.min=!o.min;w.classList.toggle("dold",o.min);a.textContent=o.min?"👁️":"🙈";a.title=o.min?"Visa innehållet igen":"Dölj innehållet (det finns kvar)";a.setAttribute("aria-label",o.min?"Visa innehållet":"Dölj innehållet");}
-    else if(a.dataset.a==="las"){o.lock=!o.lock;w.classList.toggle("last",o.lock);a.textContent=o.lock?"🔒":"🔓";a.title=o.lock?"Lås upp (så att rutan går att flytta)":"Lås rutan på plats";}
+    else if(a.dataset.a==="dolj"){o.min=!o.min;w.classList.toggle("dold",o.min);a.innerHTML=o.min?UI_IC.eye:UI_IC.eyeOff;a.title=o.min?"Visa innehållet igen":"Dölj innehållet (det finns kvar)";a.setAttribute("aria-label",o.min?"Visa innehållet":"Dölj innehållet");}
+    else if(a.dataset.a==="las"){o.lock=!o.lock;w.classList.toggle("last",o.lock);a.innerHTML=o.lock?UI_IC.lock:UI_IC.unlock;a.title=o.lock?"Lås upp (så att rutan går att flytta)":"Lås rutan på plats";}
     else if(a.dataset.a==="tfarg"){const i=(TXTF.indexOf(o.d.c||TXTF[0])+1)%TXTF.length;o.d.c=TXTF[i];const t=w.querySelector(".tt");if(t)t.style.color=o.d.c;}
     else if(a.dataset.a==="fet"){o.d.fet=o.d.fet===false;const t=w.querySelector(".tt");if(t)t.style.fontWeight=o.d.fet===false?"500":"700";}
     else if(a.dataset.a==="tinst"){const c=CLOCK[o.id];if(c&&(c.igang||c.kvar<o.d.tot-.05)){hjalpText("Ställ in ljud och tavla innan du startar (tryck ↺ först).");return;}o.d.inst=!o.d.inst;fyll(w,o);}
@@ -1134,9 +1282,9 @@ function fyllHjul(b,w){const d=w.d;b.innerHTML=`<div class="hj"><canvas width="3
   <div class="rad"><span style="font-weight:700;font-size:.9rem">Eller siffror 1–</span><input type="number" min="2" max="60" value="${d.n||25}" data-n aria-label="Högsta siffran"><button class="sm" data-fyll>Fyll</button></div>
   <div class="not">Namnen sparas bara i den här webbläsaren.</div></div>`;ritaHjul(b.querySelector("canvas"),d);}
 function ritaHjul(c,d){const x=c.getContext("2d"),W=c.width,R=W/2-12,n=d.namn.length;x.clearRect(0,0,W,W);x.save();x.translate(W/2,W/2);
-  if(!n){x.fillStyle="#EEF2FB";x.beginPath();x.arc(0,0,R,0,Math.PI*2);x.fill();x.fillStyle="#56668F";x.font="800 22px Baloo 2, sans-serif";x.textAlign="center";x.fillText("Lägg in namn",0,-4);x.fillText("nedanför",0,24);}
+  if(!n){x.fillStyle="#F1F5F9";x.beginPath();x.arc(0,0,R,0,Math.PI*2);x.fill();x.fillStyle="#64748B";x.font="700 20px Inter, system-ui, sans-serif";x.textAlign="center";x.fillText("Lägg in namn",0,-4);x.fillText("nedanför",0,22);}
   else{const sg=Math.PI*2/n;x.rotate(d.rot||0);for(let i=0;i<n;i++){x.fillStyle=HJFARGER[i%HJFARGER.length];x.beginPath();x.moveTo(0,0);x.arc(0,0,R,i*sg,(i+1)*sg);x.closePath();x.fill();x.strokeStyle="#fff";x.lineWidth=3;x.stroke();
-    x.save();x.rotate(i*sg+sg/2);x.fillStyle="#1D2B53";x.textAlign="right";x.textBaseline="middle";const fs=Math.max(12,Math.min(26,Math.floor(R*sg*.5)));x.font=`800 ${fs}px Baloo 2, sans-serif`;let t=d.namn[i];while(x.measureText(t).width>R-30&&t.length>2)t=t.slice(0,-2);if(t!==d.namn[i])t+="…";x.fillText(t,R-14,0);x.restore();}}
+    x.save();x.rotate(i*sg+sg/2);x.fillStyle="#0F172A";x.textAlign="right";x.textBaseline="middle";const fs=Math.max(12,Math.min(24,Math.floor(R*sg*.46)));x.font=`700 ${fs}px Inter, system-ui, sans-serif`;let t=d.namn[i];while(x.measureText(t).width>R-30&&t.length>2)t=t.slice(0,-2);if(t!==d.namn[i])t+="…";x.fillText(t,R-14,0);x.restore();}}
   x.restore();x.fillStyle="#fff";x.beginPath();x.arc(W/2,W/2,24,0,Math.PI*2);x.fill();x.strokeStyle="#1D2B53";x.lineWidth=4;x.stroke();
   x.fillStyle="#1D2B53";x.beginPath();x.moveTo(W/2-16,6);x.lineTo(W/2+16,6);x.lineTo(W/2,38);x.closePath();x.fill();}
 const SNURRAR=new Set();
@@ -2015,9 +2163,9 @@ lasEl.addEventListener("change",()=>{const f=lasEl.files[0];lasEl.value="";if(!f
     Object.keys(CLOCK).forEach(k=>delete CLOCK[k]);Object.keys(MAT).forEach(stoppaMatare);Object.keys(SQ_RUN).forEach(k=>delete SQ_RUN[k]);
     S.widgets=o.widgets.slice(0,40).map(w=>renaWidget(w,true)).filter(Boolean);if(o.st!==2){const k=1920/Math.max(600,innerWidth);S.widgets.forEach(w=>{w.x=Math.round(w.x*k);w.y=Math.round(w.y*k)});}S.namn=renaMinne(o.namn);S.bank=renaBank(o.bank);S.fav=renaFav(o.fav);if(o.squishy)S.squishy=renaSquishy(o.squishy);if(o.safari)S.safari=renaSafari(o.safari);if(Array.isArray(o.tavlor))S.tavlor=renaTavlor(o.tavlor);if(o.stl&&typeof o.stl==="object")["rutat","linjerat"].forEach(k=>{const v=+o.stl[k];if(v>=0&&v<=3)S.stl[k]=v|0;});if(BG.includes(o.bg))bakgrund(o.bg);ritaAlla();spara();hjalpText("Tavlan är laddad från filen");};
   r.readAsText(f);});
-$("bFil").onclick=()=>{if(pop&&pop.dataset.t==="fil"){stangPop();return;}
-  const p=oppnaPop($("bFil"),`<h4>Tavlan som fil</h4><button data-f="spara">💾 Spara som fil</button><label style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:.85rem;color:#56668F;padding:0 4px"><input type="checkbox" id="medNamn"> Ta med namnen i lyckohjulet</label><button data-f="ladda">📂 Ladda från fil</button>`,"meny");p.dataset.t="fil";
-  p.onclick=ev=>{const b=ev.target.closest("[data-f]");if(!b)return;const med=p.querySelector("#medNamn").checked;stangPop();if(b.dataset.f==="spara")sparaFil(med);else lasEl.click();};};
+function visaFil(anker){
+  const p=oppnaPop(anker||$("bMeny"),`<h4>Tavlan som fil</h4><button data-f="spara">Spara som fil</button><label style="display:flex;gap:8px;align-items:center;font-weight:500;font-size:.84rem;color:var(--muted);padding:2px 4px"><input type="checkbox" id="medNamn"> Ta med namnen i lyckohjulet</label><button data-f="ladda">Ladda från fil</button>`,"meny");p.dataset.t="fil";
+  p.onclick=ev=>{const b=ev.target.closest("[data-f]");if(!b)return;const med=p.querySelector("#medNamn").checked;stangPop();if(b.dataset.f==="spara")sparaFil(med);else lasEl.click();};}
 
 /* par och grupper: namn (d.namn), frånvarande (d.franv), läge (par / grupper om n elever / n grupper) och senaste slumpen (d.res) */
 const GPF=["#FFE3E3","#FFE8CC","#FFF3BF","#D3F9D8","#D0EBFF","#E5DBFF","#FFDEEB","#C3FAE8"];
@@ -2072,27 +2220,18 @@ function bytTavla(id,orsak){const t=S.tavlor.find(x=>x.id===id);if(!t)return fal
   const nya=t.widgets.map(w=>{const c=JSON.parse(JSON.stringify(w));c.id=uid();return c;});
   S.widgets=S.widgets.filter(o=>o.lock).concat(nya);S.lager=t.lager?JSON.parse(JSON.stringify(t.lager)):renaLager(null);S.lagerAkt=S.lager.some(l=>l.id===t.lagerAkt)?t.lagerAkt:S.lager[S.lager.length-1].id;strokes=ritFran(t.rits);fixaLager();sparaRitning();if(BG.includes(t.bg))bakgrund(t.bg);satt(t.vy);omrita();ikonLager();
   ritaAlla();spara();angraRuta((orsak||"")+"Tavlan är nu: "+t.n,snap,rits,bg0,vy0,()=>{const o=JSON.parse(lag0);S.lager=o.l;S.lagerAkt=o.a;ikonLager();});return true;}
-function visaTavlor(msg){
-  const rader=S.tavlor.map(t=>`<div class="tavrad" data-id="${t.id}"><button class="tn" data-g="byt" title="Byt till ${esc(t.n)}">${esc(t.n)}</button><button data-g="namn" title="Döp om" aria-label="Döp om ${esc(t.n)}">✏️</button><button data-g="ers" title="Spara om med tavlan som den ser ut nu" aria-label="Spara om ${esc(t.n)} med tavlan som den ser ut nu">💾</button><button data-g="ta" title="Ta bort" aria-label="Ta bort ${esc(t.n)}">🗑️</button></div>`).join("");
-  const p=oppnaPop($("bTav"),`<h4>Mina tavlor</h4>${rader||'<div class="tomtav">Inga sparade tavlor än. Ställ in tavlan som du vill ha den och spara den här nedanför.</div>'}<h4>Spara tavlan som …</h4><div class="tavny"><input type="text" id="tavNamn" maxlength="30" placeholder="till exempel Matte" aria-label="Namn på tavlan"><button data-g="ny">💾 Spara</button></div><div class="tavinfo">${esc(msg||"Låsta rutor (🔒) följer med mellan tavlorna och sparas inte i dem.")}</div>`,"tavlor");p.dataset.t="tav";
+function visaTavlor(msg,anker){
+  const rader=S.tavlor.map(t=>`<div class="tavrad" data-id="${t.id}"><button class="tn" data-g="byt" title="Byt till ${esc(t.n)}">${esc(t.n)}</button><button data-g="namn" title="Döp om" aria-label="Döp om ${esc(t.n)}">${UI_IC.pen}</button><button data-g="ers" title="Spara om med tavlan som den ser ut nu" aria-label="Spara om ${esc(t.n)} med tavlan som den ser ut nu">${UI_IC.file}</button><button data-g="ta" title="Ta bort" aria-label="Ta bort ${esc(t.n)}">${UI_IC.trash}</button></div>`).join("");
+  const p=oppnaPop(anker||$("bMeny"),`<h4>Mina tavlor</h4>${rader||'<div class="tomtav">Inga sparade tavlor än. Ställ in tavlan som du vill ha den och spara den här nedanför.</div>'}<h4>Spara tavlan som …</h4><div class="tavny"><input type="text" id="tavNamn" maxlength="30" placeholder="till exempel Matte" aria-label="Namn på tavlan"><button data-g="ny">Spara</button></div><div class="tavinfo">${esc(msg||"Låsta rutor följer med mellan tavlorna och sparas inte i dem.")}</div>`,"tavlor");p.dataset.t="tav";
   p.onclick=ev=>{const b=ev.target.closest("[data-g]");if(!b)return;const g=b.dataset.g,rad=b.closest(".tavrad"),id=rad&&rad.dataset.id,t=id&&S.tavlor.find(x=>x.id===id);
     if(g==="byt"&&t){stangPop();bytTavla(t.id);}
-    else if(g==="namn"&&t){const n=prompt("Nytt namn på tavlan:",t.n);if(n===null)return;const nn=n.trim().slice(0,30);if(!nn)return visaTavlor("Namnet får inte vara tomt.");if(tavlaNamnFinns(nn,t.id))return visaTavlor("Det finns redan en tavla som heter så.");t.n=nn;sparaNu();uppdTimrar();visaTavlor();}
-    else if(g==="ers"&&t){if(!confirm("Spara om tavlan «"+t.n+"» med tavlan som den ser ut nu? Den gamla versionen försvinner."))return;const m=sparaTavla(t.n,t.id);if(m)return visaTavlor(m);stangPop();hjalpText("Tavlan sparades om: "+t.n);}
-    else if(g==="ta"&&t){if(!confirm("Ta bort tavlan «"+t.n+"»? Det går inte att ångra."))return;S.tavlor=S.tavlor.filter(x=>x.id!==t.id);rensaEfter(t.id);sparaNu();spara();uppdTimrar();visaTavlor();}
-    else if(g==="ny"){const n=p.querySelector("#tavNamn").value,m=sparaTavla(n);if(m)return visaTavlor(m);stangPop();hjalpText("Tavlan sparades: "+n.trim().slice(0,30));}};
+    else if(g==="namn"&&t){const n=prompt("Nytt namn på tavlan:",t.n);if(n===null)return;const nn=n.trim().slice(0,30);if(!nn)return visaTavlor("Namnet får inte vara tomt.",anker);if(tavlaNamnFinns(nn,t.id))return visaTavlor("Det finns redan en tavla som heter så.",anker);t.n=nn;sparaNu();uppdTimrar();visaTavlor(null,anker);}
+    else if(g==="ers"&&t){if(!confirm("Spara om tavlan «"+t.n+"» med tavlan som den ser ut nu? Den gamla versionen försvinner."))return;const m=sparaTavla(t.n,t.id);if(m)return visaTavlor(m,anker);stangPop();hjalpText("Tavlan sparades om: "+t.n);}
+    else if(g==="ta"&&t){if(!confirm("Ta bort tavlan «"+t.n+"»? Det går inte att ångra."))return;S.tavlor=S.tavlor.filter(x=>x.id!==t.id);rensaEfter(t.id);sparaNu();spara();uppdTimrar();visaTavlor(null,anker);}
+    else if(g==="ny"){const n=p.querySelector("#tavNamn").value,m=sparaTavla(n);if(m)return visaTavlor(m,anker);stangPop();hjalpText("Tavlan sparades: "+n.trim().slice(0,30));}};
   const inp=p.querySelector("#tavNamn");inp.addEventListener("keydown",e=>{if(e.key==="Enter")p.querySelector('[data-g="ny"]').click();});}
-$("bTav").onclick=()=>{if(pop&&pop.dataset.t==="tav"){stangPop();return;}visaTavlor();};
 $("widgets").addEventListener("change",e=>{const sel=e.target.closest("[data-efter]");if(!sel)return;const w=e.target.closest(".w"),o=S.widgets.find(x=>x.id===w.dataset.id);if(!o||o.typ!=="timer")return;o.d.efter=S.tavlor.some(t=>t.id===sel.value)?sel.value:"";spara();});
 
-/* grupperade verktyg: 🧩 Rutor, 🖼️ Bakgrund och ⚙️ Mer öppnar små paneler med textetiketter (knapparna ligger kvar på sina platser, så att inget hoppar när man byter bakgrund) */
-let fly=null;
-function stangFly(){if(!fly)return;fly.hidden=true;const b=document.querySelector(`.grp[data-fly="${fly.id}"]`);if(b){b.classList.remove("oppen");b.setAttribute("aria-expanded","false");}fly=null;}
-function oppnaFly(btn){const f=$(btn.dataset.fly);if(fly===f){stangFly();return;}stangFly();stangPop();f.hidden=false;const r=btn.getBoundingClientRect(),smal=innerWidth<=700;
-  f.style.left=(smal?Math.max(6,Math.min(innerWidth-f.offsetWidth-6,r.left)):r.right+8)+"px";f.style.top=Math.max(8,Math.min(innerHeight-f.offsetHeight-8,smal?r.bottom+8:r.top))+"px";btn.classList.add("oppen");btn.setAttribute("aria-expanded","true");fly=f;}
-document.querySelectorAll(".grp").forEach(b=>b.onclick=()=>oppnaFly(b));
-document.querySelectorAll(".fly").forEach(f=>f.addEventListener("click",e=>{if(e.target.closest("button:not(:disabled)"))stangFly();}));
-document.addEventListener("pointerdown",e=>{if(fly&&!fly.contains(e.target)&&!e.target.closest(".grp"))stangFly();});
 /* mellanslag hålls nere = flytta tavlan; verktygsfältet kan flyttas (⠿ överst, dubbelklick = tillbaka) */
 let kbNav=false;addEventListener("keydown",e=>{if(e.key==="Tab")kbNav=true;},true);addEventListener("pointerdown",()=>{kbNav=false;},true);
 addEventListener("keydown",e=>{if(e.code!=="Space"||e.repeat)return;const t=e.target;if(t.closest&&t.closest("input,textarea,select,[contenteditable]"))return;if(t.matches&&t.matches("button")&&kbNav)return;   /* bara en knapp man tabbat till med tangentbordet ska få mellanslag; en som man klickat på med musen ska inte stoppa flytten */
@@ -2100,22 +2239,22 @@ addEventListener("keydown",e=>{if(e.code!=="Space"||e.repeat)return;const t=e.ta
 addEventListener("keyup",e=>{if(e.code!=="Space")return;if(rymd)e.preventDefault();rymd=false;cv.classList.toggle("hand",S.pen.v==="hand");});
 addEventListener("blur",()=>{rymd=false;});
 /* efter ett musklick på en verktygsknapp släpps fokus, så att mellanslag kan flytta tavlan i stället för att trycka på knappen igen */
-["bar","zoomrad"].forEach(id=>$(id).addEventListener("click",e=>{if(e.detail>0){const b=e.target.closest("button");if(b)setTimeout(()=>b.blur(),0);}}));
+["bar","ritbar","zoomrad"].forEach(id=>$(id).addEventListener("click",e=>{if(e.detail>0){const b=e.target.closest("button");if(b)setTimeout(()=>b.blur(),0);}}));
 const barEl=$("bar");
-function barPlats(x,y){x=Math.max(0,Math.min(innerWidth-Math.min(barEl.offsetWidth,innerWidth),x));y=Math.max(0,Math.min(innerHeight-70,y));barEl.style.left=x+"px";barEl.style.top=y+"px";barEl.style.maxHeight=(innerHeight-y-10)+"px";return{x:Math.round(x),y:Math.round(y)};}
-function barBorja(){if(innerWidth<=700){barEl.style.left=barEl.style.top=barEl.style.maxHeight="";return;}if(S.bar&&isFinite(+S.bar.x)&&isFinite(+S.bar.y))S.bar=barPlats(+S.bar.x,+S.bar.y);}
+function barPlats(x,y){x=Math.max(0,Math.min(innerWidth-Math.min(barEl.offsetWidth,innerWidth),x));y=Math.max(0,Math.min(innerHeight-70,y));barEl.style.left=x+"px";barEl.style.top=y+"px";barEl.style.maxHeight=(innerHeight-y-10)+"px";ritaBarPlats();return{x:Math.round(x),y:Math.round(y)};}
+function barBorja(){if(innerWidth<=700){barEl.style.left=barEl.style.top=barEl.style.maxHeight="";ritaBarPlats();return;}if(S.bar&&isFinite(+S.bar.x)&&isFinite(+S.bar.y))S.bar=barPlats(+S.bar.x,+S.bar.y);ritaBarPlats();}
 $("barGrepp").addEventListener("pointerdown",e=>{if(innerWidth<=700)return;const r=barEl.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top,g=$("barGrepp");try{g.setPointerCapture(e.pointerId)}catch(_){}
   const mv=ev=>{S.bar=barPlats(ev.clientX-dx,ev.clientY-dy);},up=()=>{g.removeEventListener("pointermove",mv);g.removeEventListener("pointerup",up);g.removeEventListener("pointercancel",up);spara();};
   g.addEventListener("pointermove",mv);g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up);e.preventDefault();});
-$("barGrepp").addEventListener("dblclick",()=>{S.bar=null;barEl.style.left=barEl.style.top=barEl.style.maxHeight="";spara();});
+$("barGrepp").addEventListener("dblclick",()=>{S.bar=null;barEl.style.left=barEl.style.top=barEl.style.maxHeight="";ritaBarPlats();spara();});
 addEventListener("resize",barBorja);
 
-/* lagermenyn: 👁 visa/dölj, 🔒 lås, namnet väljer lagret man ritar på, ✏️ döp om, ▲▼ ordning, 🗑️ ta bort */
-function ikonLager(){const b=$("bLag"),i=S.lager.findIndex(l=>l.id===lagerVal().id);b.innerHTML="📑"+(S.lager.length>1?`<small>${i+1}/${S.lager.length}</small>`:"");b.title="Lager: "+lagerVal().n+(S.lager.length>1?` (${i+1} av ${S.lager.length})`:"");}
+/* lagermenyn: visa/dölj, lås, namnet väljer lagret man ritar på, döp om, ordning, ta bort */
+function ikonLager(){const b=$("bLag"),i=S.lager.findIndex(l=>l.id===lagerVal().id);b.innerHTML=UI_IC.layers+(S.lager.length>1?`<small>${i+1}/${S.lager.length}</small>`:"");b.title="Lager: "+lagerVal().n+(S.lager.length>1?` (${i+1} av ${S.lager.length})`:"");}
 function visaLager(msg){
   const rader=S.lager.slice().reverse().map(l=>{const n=strokes.filter(t=>t.ly===l.id&&!t.e).length,akt=l.id===lagerVal().id;
-    return`<div class="lagrad${l.v?"":" dold"}" data-id="${l.id}"><button data-lg="vis" title="${l.v?"Dölj lagret":"Visa lagret"}" aria-label="${l.v?"Dölj":"Visa"} ${esc(l.n)}">${l.v?"👁️":"🙈"}</button><button data-lg="las" title="${l.l?"Lås upp":"Lås lagret"}" aria-label="${l.l?"Lås upp":"Lås"} ${esc(l.n)}">${l.l?"🔒":"🔓"}</button><button class="ln ${akt?"v":""}" data-lg="val" title="Rita på det här lagret">${esc(l.n)} <small style="opacity:.6">${n}</small></button><button data-lg="namn" title="Döp om" aria-label="Döp om ${esc(l.n)}">✏️</button><button data-lg="upp" title="Flytta upp" aria-label="Flytta ${esc(l.n)} upp">▲</button><button data-lg="ner" title="Flytta ner" aria-label="Flytta ${esc(l.n)} ner">▼</button><button data-lg="ta" title="Ta bort" aria-label="Ta bort ${esc(l.n)}">🗑️</button></div>`;}).join("");
-  const p=oppnaPop($("bLag"),`<h4>Lager (överst först)</h4>${rader}<button data-lg="ny" ${S.lager.length>=LMAX?"disabled":""}>➕ Nytt lager</button><label class="lagop">Genomskinlighet för «${esc(lagerVal().n)}» <b id="lagopv">${lagerVal().o===0?"0 % (osynligt)":Math.round((lagerVal().o==null?1:lagerVal().o)*100)+" %"}</b><input type="range" id="lagop" min="0" max="100" step="5" value="${Math.round((lagerVal().o==null?1:lagerVal().o)*100)}" aria-label="Genomskinlighet för valt lager"></label><div class="tavinfo">${esc(msg||"Pennan och suddet ritar bara på det valda lagret. Dolda eller låsta lager går inte att rita på. Rutorna ligger alltid överst.")}</div>`,"lager");p.dataset.t="lag";
+    return`<div class="lagrad${l.v?"":" dold"}" data-id="${l.id}"><button data-lg="vis" title="${l.v?"Dölj lagret":"Visa lagret"}" aria-label="${l.v?"Dölj":"Visa"} ${esc(l.n)}">${l.v?UI_IC.eye:UI_IC.eyeOff}</button><button data-lg="las" title="${l.l?"Lås upp":"Lås lagret"}" aria-label="${l.l?"Lås upp":"Lås"} ${esc(l.n)}">${l.l?UI_IC.lock:UI_IC.unlock}</button><button class="ln ${akt?"v":""}" data-lg="val" title="Rita på det här lagret">${esc(l.n)} <small style="opacity:.6">${n}</small></button><button data-lg="namn" title="Döp om" aria-label="Döp om ${esc(l.n)}">${UI_IC.pen}</button><button data-lg="upp" title="Flytta upp" aria-label="Flytta ${esc(l.n)} upp">▲</button><button data-lg="ner" title="Flytta ner" aria-label="Flytta ${esc(l.n)} ner">▼</button><button data-lg="ta" title="Ta bort" aria-label="Ta bort ${esc(l.n)}">${UI_IC.trash}</button></div>`;}).join("");
+  const p=oppnaPop($("bLag"),`<h4>Lager (överst först)</h4>${rader}<button data-lg="ny" ${S.lager.length>=LMAX?"disabled":""}>+ Nytt lager</button><label class="lagop">Genomskinlighet för «${esc(lagerVal().n)}» <b id="lagopv">${lagerVal().o===0?"0 % (osynligt)":Math.round((lagerVal().o==null?1:lagerVal().o)*100)+" %"}</b><input type="range" id="lagop" min="0" max="100" step="5" value="${Math.round((lagerVal().o==null?1:lagerVal().o)*100)}" aria-label="Genomskinlighet för valt lager"></label><div class="tavinfo">${esc(msg||"Pennan och suddet ritar bara på det valda lagret. Dolda eller låsta lager går inte att rita på. Rutorna ligger alltid överst.")}</div>`,"lager");p.dataset.t="lag";
   p.addEventListener("input",ev=>{if(ev.target.id!=="lagop")return;const l=lagerVal();l.o=+ev.target.value/100;p.querySelector("#lagopv").textContent=+ev.target.value?ev.target.value+" %":"0 % (osynligt)";ritaNu();spara();});
   p.onclick=ev=>{const b=ev.target.closest("[data-lg]");if(!b||b.disabled)return;const g=b.dataset.lg,rad=b.closest(".lagrad"),id=rad&&rad.dataset.id,i=S.lager.findIndex(l=>l.id===id),l=S.lager[i];
     const klar=m=>{omrita();ikonLager();spara();sparaRitning();visaLager(m);};
@@ -2128,12 +2267,12 @@ function visaLager(msg){
     else if(g==="ta"){if(S.lager.length<2)return visaLager("Det måste finnas minst ett lager.");const n=strokes.filter(t=>t.ly===l.id).length;if(n&&!confirm("Ta bort lagret «"+l.n+"» och det som är ritat på det?"))return;
       const lag=JSON.stringify({l:S.lager,a:S.lagerAkt}),rits=JSON.stringify(strokes),snap=JSON.stringify(S.widgets);strokes=strokes.filter(t=>t.ly!==l.id);S.lager.splice(i,1);if(S.lagerAkt===l.id)S.lagerAkt=S.lager[Math.min(i,S.lager.length-1)].id;
       omrita();ikonLager();spara();sparaRitning();stangPop();angraRuta("Lagret «"+l.n+"» togs bort",snap,rits,undefined,undefined,()=>{const o=JSON.parse(lag);S.lager=o.l;S.lagerAkt=o.a;ikonLager();});}};}
-$("bLag").onclick=()=>{if(pop&&pop.dataset.t==="lag"){stangPop();return;}stangFly();visaLager();};
+$("bLag").onclick=()=>{if(pop&&pop.dataset.t==="lag"){stangPop();return;}stangCtx();visaLager();};
 
 /* ---------- start ---------- */
 S.tavlor=renaTavlor(S.tavlor);S.lager=renaLager(S.lager);if(!S.lager.some(l=>l.id===S.lagerAkt))S.lagerAkt=S.lager[S.lager.length-1].id;
-bakgrund(S.bg);$("fargprick").style.background=S.pen.c;verktyg(S.pen.v==="sudd"?"sudd":"penna");
-laddaRitning();storlek();satt(S.vy);barBorja();ritaAlla();sndIkon();ikonLager();if(S.ordnaNy){delete S.ordnaNy;ordna(false);}
+bakgrund(S.bg);penFarg(S.pen.c);verktyg(S.pen.v==="sudd"?"sudd":"penna");
+laddaRitning();storlek();satt(S.vy);barBorja();ritaAlla();ikonLager();if(S.ordnaNy){delete S.ordnaNy;ordna(false);}
 </script>
 </body>
 </html>
