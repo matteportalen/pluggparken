@@ -1627,12 +1627,16 @@ function bossKlotRita(q){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.rot||0);
     ctx.fillStyle="#2E7D32";ctx.fillRect(-3,-25,6,7);ctx.fillStyle="#FFF066";ctx.beginPath();ctx.arc(-7,-3,3.5,0,7);ctx.arc(7,-3,3.5,0,7);ctx.fill();}
   ctx.restore();}
 /* ---------- Rymdriket: ritning ---------- */
-function rymdBakgrund(W,H,s,oy){const tt=performance.now()/1000;
-  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#07091C");g.addColorStop(.55,"#15193D");g.addColorStop(1,"#251C4D");
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  // nebulosa-glöd
-  const nb=ctx.createRadialGradient(W*.32,H*.3,20,W*.32,H*.3,W*.45);nb.addColorStop(0,"rgba(76,201,240,.16)");nb.addColorStop(.6,"rgba(155,93,229,.1)");nb.addColorStop(1,"rgba(0,0,0,0)");
-  ctx.fillStyle=nb;ctx.fillRect(0,0,W,H);
+let RYMD_BG=null,RYMD_BG_K="";
+function rymdBakgrund(W,H,s,oy){const tt=performance.now()/1000,k=`${Math.round(W/4)}x${Math.round(H/4)}`;
+  if(RYMD_BG_K!==k){RYMD_BG_K=k;const cw=Math.min(512,Math.max(64,Math.round(W/3))),ch=Math.min(512,Math.max(64,Math.round(H/3)));
+    RYMD_BG=document.createElement("canvas");RYMD_BG.width=cw;RYMD_BG.height=ch;const rc=RYMD_BG.getContext("2d");
+    const g=rc.createLinearGradient(0,0,0,ch);g.addColorStop(0,"#07091C");g.addColorStop(.55,"#15193D");g.addColorStop(1,"#251C4D");
+    rc.fillStyle=g;rc.fillRect(0,0,cw,ch);
+    // nebulosa-glöd (cachad, stillastående)
+    const nb=rc.createRadialGradient(cw*.32,ch*.3,Math.max(2,cw*.01),cw*.32,ch*.3,cw*.45);nb.addColorStop(0,"rgba(76,201,240,.16)");nb.addColorStop(.6,"rgba(155,93,229,.1)");nb.addColorStop(1,"rgba(0,0,0,0)");
+    rc.fillStyle=nb;rc.fillRect(0,0,cw,ch);}
+  ctx.drawImage(RYMD_BG,0,0,W,H);
   // blinkande stjärnor i två lager
   ctx.fillStyle="#FFFFFF";for(let i=0;i<42;i++){const sx=((i*193+27)%1000)/1000*W,sy=((i*113+11)%750)/1000*H;ctx.globalAlpha=.3+.65*Math.sin(tt*2.5+i*1.3);ctx.beginPath();ctx.arc(sx,sy,(1.3+(i%3)*.6)*s,0,7);ctx.fill();}ctx.globalAlpha=1;
   // stor ringplanet i parallax
@@ -1753,15 +1757,25 @@ function tartmonsterRita(B,tt){const x=B.x,y=B.y,arg=B.arg>0,gung=B.vy?0:Math.si
   if(arg){ctx.fillStyle="#E5484D";ctx.font='800 36px "Baloo 2",sans-serif';ctx.textAlign="center";ctx.fillText("!",58,-112);}
   ctx.restore();}
 /* ---------- 🚀 Flipper-bonusrum & 🌈 Stjärndimensionen: ritning ---------- */
+let DIM_GLOD=null,DIM_BAS=null,DIM_BUF=null;
 function dimBakgrund(W,H,s,oy){const tt=performance.now()/1000;
-  const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#140836");g.addColorStop(.5,"#2A0F5C");g.addColorStop(1,"#0D284D");
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  // regnbågs-ljusstrålar & glittrande stjärnor
-  ctx.save();ctx.globalCompositeOperation="lighter";
-  ["rgba(255,77,148,.16)","rgba(76,201,240,.16)","rgba(199,125,255,.16)"].forEach((c,i)=>{
-    const cx=W*(.2+.3*i)+Math.sin(tt*.8+i*2)*60*s,cy=H*(.35+.12*i);
-    const rg=ctx.createRadialGradient(cx,cy,10,cx,cy,W*.35);rg.addColorStop(0,c);rg.addColorStop(1,"rgba(0,0,0,0)");
-    ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);});ctx.restore();
+  if(!DIM_BAS){DIM_BAS=document.createElement("canvas");DIM_BAS.width=128;DIM_BAS.height=128;const bc=DIM_BAS.getContext("2d");
+    const g=bc.createLinearGradient(0,0,128,128);g.addColorStop(0,"#140836");g.addColorStop(.5,"#2A0F5C");g.addColorStop(1,"#0D284D");
+    bc.fillStyle=g;bc.fillRect(0,0,128,128);}
+  if(!DIM_GLOD){DIM_GLOD=["rgba(255,77,148,.16)","rgba(76,201,240,.16)","rgba(199,125,255,.16)"].map(c=>{
+    const cv2=document.createElement("canvas");cv2.width=128;cv2.height=128;const gc=cv2.getContext("2d");
+    const rg=gc.createRadialGradient(64,64,2,64,64,64);rg.addColorStop(0,c);rg.addColorStop(1,"rgba(0,0,0,0)");
+    gc.fillStyle=rg;gc.fillRect(0,0,128,128);return cv2;});}
+  // kompositera mjuka bakgrundsglöden i liten buffert (1/8 skala) så lighter-blandningen slipper miljoner Retina-pixlar
+  const bw=Math.max(128,Math.min(360,Math.round(W/8))),bh=Math.max(96,Math.min(240,Math.round(H/8)));
+  if(!DIM_BUF||DIM_BUF.width!==bw||DIM_BUF.height!==bh){DIM_BUF=document.createElement("canvas");DIM_BUF.width=bw;DIM_BUF.height=bh;}
+  const dc=DIM_BUF.getContext("2d");
+  dc.globalCompositeOperation="source-over";dc.drawImage(DIM_BAS,0,0,bw,bh);
+  dc.globalCompositeOperation="lighter";const rad=bw*.35,sxB=bw/W;
+  DIM_GLOD.forEach((sp,i)=>{
+    const cx=bw*(.2+.3*i)+Math.sin(tt*.8+i*2)*60*s*sxB,cy=bh*(.35+.12*i);
+    dc.drawImage(sp,cx-rad,cy-rad,rad*2,rad*2);});
+  ctx.drawImage(DIM_BUF,0,0,W,H);
   for(let i=0;i<44;i++){const sx=((i*173+tt*30)%1000)/1000*W,sy=((i*97+23)%900)/1000*H;
     ctx.fillStyle=i%3===0?"#FFD84D":i%3===1?"#7DF9FF":"#FF94C8";ctx.globalAlpha=.4+.55*Math.sin(tt*4+i);
     stjarna(sx,sy,(3+(i%3)*1.8)*s,tt*2+i);}ctx.globalAlpha=1;}

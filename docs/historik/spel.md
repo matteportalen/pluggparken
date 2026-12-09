@@ -544,3 +544,9 @@ Slutförde Etapp 3 i `spel/sagoriket/index.html`:
 - Lade till en kompakt hopprad (`#hopprad`, `.hopp-btn`) överst under `🌍 Alla världar` som scrollar mjukt (`scrollIntoView`, respekterar `prefers-reduced-motion`) till `#v-<id>` (`scroll-margin-top: 12px`).
 - Allt annat (4 krafter, bonuskista, mattefördjupning, 3 märken per bana, Nyårsriket) lämnades orört.
 - Testat i Playwright (1280×800 och 390×844): alla 11 världar synliga direkt, alla 11 hoppknappar scrollar rätt, 0 konsolfel, skärmbilder granskade.
+
+### Sagoriket — prestandafix i bonusbanorna och Rymdriket (9 dec 2026)
+- Läraren rapporterade att bonusbanorna (Flipper-bonusrummet och Stjärndimensionen) laggade på M1-dator (Retina 2×, ~5,2 miljoner pixlar) men inte på Samsung S25 (~1,1 miljoner pixlar).
+- Orsak: `dimBakgrund()` ritade tre fullskärms-`createRadialGradient` med `globalCompositeOperation = "lighter"` varje bildruta (~75 ms/frame i headless Chromium 1440×900 2×). Samma mönster (1 stillastående fullskärms-radialgradient per frame) fanns i `rymdBakgrund()` (~46 ms/frame).
+- Åtgärd i `spel/sagoriket/index.html`: för-ritade glöd-sprites (`DIM_GLOD`) och basgradient (`DIM_BAS`) som kompositeras med `lighter` i en liten buffert (`DIM_BUF`, 1/8 skala) och ritas upp med ett enda `drawImage` per frame; samt cachad himmel + nebulosa (`RYMD_BG`) i `rymdBakgrund()`. Samma utseende och rörelse, verifierat med före/efter-skärmbilder.
+- Uppmätt i Playwright (1440×900, 2×): Flipper 76,1 → 22,7 ms, Stjärndimensionen 74,3 → 20,0 ms, Rymdriket 46,1 → 19,6 ms. Även testat i 844×390 och 390×844 (0 fel) och skriptsyntax kontrollerad.
