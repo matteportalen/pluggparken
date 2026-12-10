@@ -494,9 +494,10 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
 <!-- Zoom & djupmätare nere till höger -->
 <div id="zoomrad" class="kapsel">
   <button type="button" class="tbtn" id="zMinus" title="Zooma ut (-)" aria-label="Zooma ut">−</button>
-  <button type="button" class="tbtn" id="zDjup" title="Hoppa tillbaka till 1× (0)">1×</button>
+  <button type="button" class="tbtn" id="zDjup" title="Hoppa tillbaka till 1× och 0° (0)">1×</button>
   <button type="button" class="tbtn" id="zPlus" title="Zooma in (+)" aria-label="Zooma in">+</button>
   <div class="sep"></div>
+  <button type="button" class="tbtn" id="zRot" title="Vrid kameran +30° (Q/W, dubbelklick = 0°)" aria-label="Vrid kamera">↻</button>
   <button type="button" class="tbtn" id="zAllt" title="Visa hela ritningen" aria-label="Visa allt">
     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
   </button>
@@ -617,6 +618,11 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
   <div style="display:flex;gap:6px">
     <button type="button" class="tbtn" id="btnSparaVy" style="flex:1;border:1px solid var(--ui-border)">+ Spara nuvarande vy</button>
   </div>
+  <div class="frad">
+    <span style="font-size:.8rem;font-weight:600;white-space:nowrap">Kameravinkel</span>
+    <input type="range" id="regKamRot" min="-180" max="180" value="0" style="flex:1;accent-color:var(--ui-active)">
+    <button type="button" class="tbtn" id="btnKamRot0" title="Räta upp kameran till 0°" style="height:28px;min-width:44px;padding:0 6px;font-size:.76rem;border:1px solid var(--ui-border)">0°</button>
+  </div>
   <div class="vylist" id="vyLista"></div>
   <div class="frad" style="justify-content:space-between">
     <span style="font-size:.8rem;font-weight:600">Längd</span>
@@ -642,6 +648,15 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
       <option value="9:16">9:16 Stående</option>
       <option value="1:1">1:1 Kvadrat</option>
       <option value="skarm">Som skärmen</option>
+    </select>
+  </div>
+  <div class="frad" style="justify-content:space-between">
+    <span style="font-size:.8rem;font-weight:600">Kamerasnurr</span>
+    <select id="filmSnurr" style="flex:1;padding:5px 7px;border-radius:9px;border:1px solid var(--ui-border);background:var(--ui-bg-solid);font-size:.8rem;font-weight:600">
+      <option value="vyer">Följ vyernas vinkel</option>
+      <option value="svang">Mjuk sväng (±22°)</option>
+      <option value="spiral">Spiral (360°)</option>
+      <option value="spiral2">Dubbel spiral (720°)</option>
     </select>
   </div>
   <div class="filmkn">
@@ -737,7 +752,7 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
 
   let doc = nyttDokument("Oändliga duken");
   let projId = null;
-  const cam = { nodeId: 0, x: 0, y: 0, z: 1 };
+  const cam = { nodeId: 0, x: 0, y: 0, z: 1, rot: 0 };
 
   const tool = {
     v: "penselgrupp",  /* penselgrupp | fyll | form | sudd | lasso | pipett | hand */
@@ -887,7 +902,23 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
      ========================================================================= */
   function nodeById(id) { return doc.nodes.find(n => n.id === id) || doc.nodes[0]; }
   function totalLogZ(nodeId, z) { return nodeById(nodeId).depth * LOG_F + Math.log(Math.max(1e-9, z)); }
-  function skarmTillNod(sx, sy) { return [cam.x + (sx - W / 2) / cam.z, cam.y + (sy - H / 2) / cam.z]; }
+  function skarmTillNod(sx, sy) {
+    const dx = sx - W / 2, dy = sy - H / 2;
+    if (!cam.rot) return [cam.x + dx / cam.z, cam.y + dy / cam.z];
+    const co = Math.cos(-cam.rot), si = Math.sin(-cam.rot);
+    return [cam.x + (dx * co - dy * si) / cam.z, cam.y + (dx * si + dy * co) / cam.z];
+  }
+  function skarmDeltaTillNod(ddx, ddy) {
+    if (!cam.rot) return [ddx / cam.z, ddy / cam.z];
+    const co = Math.cos(-cam.rot), si = Math.sin(-cam.rot);
+    return [(ddx * co - ddy * si) / cam.z, (ddx * si + ddy * co) / cam.z];
+  }
+  function nodTillSkarm(nx, ny, cx0, cy0, k) {
+    const dx = (nx - cx0) * k, dy = (ny - cy0) * k;
+    if (!cam.rot) return [dx + W / 2, dy + H / 2];
+    const co = Math.cos(cam.rot), si = Math.sin(cam.rot);
+    return [dx * co - dy * si + W / 2, dx * si + dy * co + H / 2];
+  }
 
   function skapaBarnNod(parent, ox, oy) {
     const id = doc.nextNodeId++;
@@ -953,8 +984,9 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     if (n.parent === null && nextZ < MIN_ROOT_Z) faktor = MIN_ROOT_Z / cam.z;
     if (n.depth >= MAX_DEPTH && nextZ >= NODE_F) faktor = (NODE_F * 0.999) / cam.z;
     cam.z *= faktor;
-    cam.x = w[0] - (sx - W / 2) / cam.z;
-    cam.y = w[1] - (sy - H / 2) / cam.z;
+    const [ox, oy] = skarmDeltaTillNod(sx - W / 2, sy - H / 2);
+    cam.x = w[0] - ox;
+    cam.y = w[1] - oy;
     normaliseraKamera();
     if (sel) sel = null;
     uppdateraZoomHud();
@@ -973,7 +1005,15 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     return (Math.round(z * 100) / 100).toString().replace(".", ",") + "×";
   }
 
-  function uppdateraZoomHud() { $("zDjup").textContent = formateraDjup(totalLogZ(cam.nodeId, cam.z)); }
+  function uppdateraZoomHud() {
+    $("zDjup").textContent = formateraDjup(totalLogZ(cam.nodeId, cam.z));
+    const deg = Math.round(((cam.rot || 0) * 180 / Math.PI) % 360);
+    const norm = deg > 180 ? deg - 360 : deg < -180 ? deg + 360 : deg;
+    $("zRot").textContent = norm === 0 ? "↻" : norm + "°";
+    $("zRot").classList.toggle("on", norm !== 0);
+    if ($("regKamRot")) $("regKamRot").value = String(norm);
+    if ($("btnKamRot0")) $("btnKamRot0").textContent = norm + "°";
+  }
 
   function kedjaTillRot(nodeId) {
     const arr = [];
@@ -1104,10 +1144,11 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
   }
 
   function ritaStreckSkarm(g, s, cx0, cy0, k) {
+    const rotPad = cam.rot ? Math.ceil(Math.hypot(W, H) * 0.5) : 40;
     const bb = bboxAv(s);
     const sx0 = (bb[0] - cx0) * k + W / 2, sy0 = (bb[1] - cy0) * k + H / 2;
     const sx1 = (bb[2] - cx0) * k + W / 2, sy1 = (bb[3] - cy0) * k + H / 2;
-    if (sx1 < -40 || sx0 > W + 40 || sy1 < -40 || sy0 > H + 40) return;
+    if (sx1 < -rotPad || sx0 > W + rotPad || sy1 < -rotPad || sy0 > H + rotPad) return;
     if (s.b !== "bild" && Math.max(sx1 - sx0, sy1 - sy0) < (s.e ? 1.8 : 0.7) && s !== cur) return;
     if (s.b === "bild" && Math.max(sx1 - sx0, sy1 - sy0) < 0.25) return;
 
@@ -1147,7 +1188,8 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
       /* När fotot är stort (> 2400 px): rita bara synliga källrektangeln i skärmnära koordinater så mobilens GPU aldrig overflowar */
       if (hw > 2400 || hh > 2400) {
         const co = Math.cos(ang), si = Math.sin(ang);
-        const h4 = [[0, 0], [W, 0], [W, H], [0, H]];
+        const rp = cam.rot ? Math.ceil(Math.hypot(W, H) * 0.5) : 0;
+        const h4 = [[-rp, -rp], [W + rp, -rp], [W + rp, H + rp], [-rp, H + rp]];
         let lminX = 1e30, lmaxX = -1e30, lminY = 1e30, lmaxY = -1e30;
         for (const [px, py] of h4) {
           const dx = px - scx, dy = py - scy;
@@ -1670,6 +1712,7 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     tmpG.setTransform(1, 0, 0, 1, 0, 0);
     tmpG.clearRect(0, 0, pw, ph);
     tmpG.setTransform(tdpr, 0, 0, tdpr, 0, 0);
+    if (cam.rot) { tmpG.translate(tw * 0.5, th * 0.5); tmpG.rotate(cam.rot); tmpG.translate(-tw * 0.5, -th * 0.5); }
     let ritat = false;
     for (const e of synNoder) {
       for (const s of e.node.strokes) {
@@ -1694,7 +1737,12 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     targetCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
     targetCtx.fillStyle = doc.bg;
     targetCtx.fillRect(0, 0, tw, th);
-    if (inklUI) ritaRutnat(targetCtx);
+    if (inklUI) {
+      targetCtx.save();
+      if (cam.rot) { targetCtx.translate(tw * 0.5, th * 0.5); targetCtx.rotate(cam.rot); targetCtx.translate(-tw * 0.5, -th * 0.5); }
+      ritaRutnat(targetCtx);
+      targetCtx.restore();
+    }
 
     const synNoder = samlaSynligaNoder();
     const synLager = doc.lager.filter(l => l.v && l.o > 0);
@@ -1704,11 +1752,14 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
       const lid = synLager[0].id;
       const behovOff = synNoder.some(e => e.node.strokes.some(s => s.ly === lid && (s.e || s.clip)));
       if (!behovOff) {
+        targetCtx.save();
+        if (cam.rot) { targetCtx.translate(tw * 0.5, th * 0.5); targetCtx.rotate(cam.rot); targetCtx.translate(-tw * 0.5, -th * 0.5); }
         for (const e of synNoder) {
           for (const s of e.node.strokes) {
             if (s.ly === lid) ritaStreckSkarm(targetCtx, s, e.cx, e.cy, e.k);
           }
         }
+        targetCtx.restore();
       } else {
         ritaLagerOffscreen(targetCtx, synLager[0], synNoder, tw, th, tdpr);
       }
@@ -1717,7 +1768,10 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     }
 
     if (inklUI) {
+      targetCtx.save();
+      if (cam.rot) { targetCtx.translate(tw * 0.5, th * 0.5); targetCtx.rotate(cam.rot); targetCtx.translate(-tw * 0.5, -th * 0.5); }
       ritaSymLinjer(targetCtx);
+      targetCtx.restore();
       if (lassoPath && lassoPath.length > 1) {
         targetCtx.save();
         targetCtx.strokeStyle = "#3D5AFE";
@@ -2042,7 +2096,8 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
   function uppdGest() {
     const [a, b] = [...ptrs.values()], c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const d = Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1])), f = d / gest.lastD;
-    cam.x -= (c[0] - gest.lastC[0]) / cam.z; cam.y -= (c[1] - gest.lastC[1]) / cam.z;
+    const [dx, dy] = skarmDeltaTillNod(c[0] - gest.lastC[0], c[1] - gest.lastC[1]);
+    cam.x -= dx; cam.y -= dy;
     gest.lastD = d; gest.lastC = c;
     zoomVid(c[0], c[1], f);
   }
@@ -2160,7 +2215,8 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     if (gest && ptrs.size >= 2) { uppdGest(); e.preventDefault(); return; }
     if (pan) {
-      cam.x -= (e.clientX - pan.x) / cam.z; cam.y -= (e.clientY - pan.y) / cam.z;
+      const [dx, dy] = skarmDeltaTillNod(e.clientX - pan.x, e.clientY - pan.y);
+      cam.x -= dx; cam.y -= dy;
       pan.x = e.clientX; pan.y = e.clientY;
       normaliseraKamera(); begarOmritning(); e.preventDefault(); return;
     }
@@ -2243,14 +2299,14 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     e.preventDefault();
     const arPad = e.deltaMode === 0 && !e.ctrlKey && (e.deltaX !== 0 || Math.abs(e.deltaY) < 40);
     if (e.ctrlKey) zoomVid(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.012));
-    else if (arPad) { cam.x += e.deltaX / cam.z; cam.y += e.deltaY / cam.z; normaliseraKamera(); begarOmritning(); }
+    else if (arPad) { const [dx, dy] = skarmDeltaTillNod(e.deltaX, e.deltaY); cam.x += dx; cam.y += dy; normaliseraKamera(); begarOmritning(); }
     else zoomVid(e.clientX, e.clientY, e.deltaY < 0 ? 1.24 : 1 / 1.24);
   }, { passive: false });
 
   /* =========================================================================
      7. VISA HEM / ALLT & ZOOM-RESA / FILM
      ========================================================================= */
-  function visaHem() { cam.nodeId = 0; cam.x = 0; cam.y = 0; cam.z = 1; uppdateraZoomHud(); begarOmritning(); }
+  function visaHem() { cam.nodeId = 0; cam.x = 0; cam.y = 0; cam.z = 1; cam.rot = 0; uppdateraZoomHud(); begarOmritning(); }
 
   function visaAllt() {
     const noderMed = doc.nodes.filter(n => n.strokes.some(s => !s.e));
@@ -2289,7 +2345,7 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     return [v0, v1];
   }
 
-  function sattKameraMellan(A, B, t) {
+  function sattKameraMellan(A, B, t, extraRot) {
     const la = totalLogZ(A.nodeId, A.z), lb = totalLogZ(B.nodeId, B.z), lNu = la + (lb - la) * t;
     const djupNu = Math.max(0, Math.min(MAX_DEPTH, Math.floor(lNu / LOG_F)));
     const kedja = kedjaTillRot((lb >= la ? B : A).nodeId);
@@ -2302,6 +2358,8 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     cam.nodeId = refNod.id;
     cam.x = pA[0] + (pB[0] - pA[0]) * w; cam.y = pA[1] + (pB[1] - pA[1]) * w;
     cam.z = Math.exp(lNu - refNod.depth * LOG_F);
+    const rA = A.rot || 0, rB = B.rot || 0;
+    cam.rot = rA + (rB - rA) * t + (extraRot || 0);
     normaliseraKamera();
   }
 
@@ -2365,6 +2423,7 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     }
 
     const stil = $("filmStil").value;
+    const snurr = $("filmSnurr").value;
     const t0 = performance.now();
     const steg = now => {
       if (!playing) return;
@@ -2392,7 +2451,11 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
         idx = Math.min(segAnt - 1, Math.floor(pos));
         locT = pos - idx;
       }
-      sattKameraMellan(vyer[idx], vyer[idx + 1], locT);
+      let extraRot = 0;
+      if (snurr === "svang") extraRot = Math.sin(p * Math.PI * 2) * (22 * Math.PI / 180);
+      else if (snurr === "spiral") extraRot = p * Math.PI * 2;
+      else if (snurr === "spiral2") extraRot = p * Math.PI * 4;
+      sattKameraMellan(vyer[idx], vyer[idx + 1], locT, extraRot);
       if (recCtx) {
         ritaScen(recCtx, recCv.width, recCv.height, 1, false);
         /* Spegla inspelningsrutan till skärmen (halverar GPU-arbetet under inspelning) */
@@ -2478,7 +2541,7 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
       if (!projId) projId = uid("p");
       const data = JSON.parse(klonaDoc());
       data.bilder = anvandaBilder();
-      const post = { id: projId, namn: doc.namn || "Oändliga duken", uppdaterad: Date.now(), thumb: gorTumnagel(), data, cam: { nodeId: cam.nodeId, x: cam.x, y: cam.y, z: cam.z } };
+      const post = { id: projId, namn: doc.namn || "Oändliga duken", uppdaterad: Date.now(), thumb: gorTumnagel(), data, cam: { nodeId: cam.nodeId, x: cam.x, y: cam.y, z: cam.z, rot: cam.rot || 0 } };
       await new Promise((res, rej) => { const tx = db.transaction(DB_STORE, "readwrite"); tx.objectStore(DB_STORE).put(post); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
       try { localStorage.setItem("pluggparken-oandliga-senast", projId); } catch (_) {}
     } catch (_) {}
@@ -2501,8 +2564,8 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     if (!doc.bilder || typeof doc.bilder !== "object") doc.bilder = {};
     imgCache.clear(); mjukCache.clear();
     doc.lager.forEach(l => { if (!l.m) l.m = "source-over"; if (l.a == null) l.a = false; });
-    if (post.cam && doc.nodes.some(n => n.id === post.cam.nodeId)) Object.assign(cam, post.cam);
-    else { cam.nodeId = 0; cam.x = 0; cam.y = 0; cam.z = 1; }
+    if (post.cam && doc.nodes.some(n => n.id === post.cam.nodeId)) { Object.assign(cam, post.cam); if (!isFinite(cam.rot)) cam.rot = 0; }
+    else { cam.nodeId = 0; cam.x = 0; cam.y = 0; cam.z = 1; cam.rot = 0; }
     undoStack = []; redoStack = []; uppdUndoKnappar();
     $("projNamn").textContent = doc.namn; $("projInput").value = doc.namn;
     uppdateraBakgrundUI(); uppdateraZoomHud(); ritaLagerLista(); ritaVyLista(); omrita();
@@ -2883,8 +2946,10 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     doc.vyer.slice().sort((a, b) => totalLogZ(a.nodeId, a.z) - totalLogZ(b.nodeId, b.z)).forEach(vy => {
       const rad = document.createElement("div"); rad.className = "vyrad";
       const b = document.createElement("button"); b.type = "button"; b.className = "vyn"; b.textContent = vy.n;
-      b.onclick = () => { cam.nodeId = vy.nodeId; cam.x = vy.x; cam.y = vy.y; cam.z = vy.z; uppdateraZoomHud(); omrita(); };
-      const z = document.createElement("span"); z.className = "vyz"; z.textContent = formateraDjup(totalLogZ(vy.nodeId, vy.z));
+      b.onclick = () => { cam.nodeId = vy.nodeId; cam.x = vy.x; cam.y = vy.y; cam.z = vy.z; cam.rot = vy.rot || 0; uppdateraZoomHud(); omrita(); };
+      const deg = Math.round(((vy.rot || 0) * 180 / Math.PI) % 360);
+      const z = document.createElement("span"); z.className = "vyz";
+      z.textContent = formateraDjup(totalLogZ(vy.nodeId, vy.z)) + (deg ? " · " + deg + "°" : "");
       const del = document.createElement("button"); del.type = "button"; del.className = "lrad-kn"; del.textContent = "✕";
       del.onclick = () => { doc.vyer = doc.vyer.filter(x => x.id !== vy.id); ritaVyLista(); schemalaggSpara(); };
       rad.append(b, z, del); box.appendChild(rad);
@@ -3045,10 +3110,15 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
   $("chkRut").onchange = e => { doc.rut = e.target.checked; omrita(); schemalaggSpara(); };
 
   $("btnSparaVy").onclick = () => {
-    const n = "Vy " + (doc.vyer.length + 1) + " (" + formateraDjup(totalLogZ(cam.nodeId, cam.z)) + ")";
-    doc.vyer.push({ id: uid("v"), n, nodeId: cam.nodeId, x: cam.x, y: cam.y, z: cam.z });
+    const deg = Math.round(((cam.rot || 0) * 180 / Math.PI) % 360);
+    const n = "Vy " + (doc.vyer.length + 1) + " (" + formateraDjup(totalLogZ(cam.nodeId, cam.z)) + (deg ? " · " + deg + "°" : "") + ")";
+    doc.vyer.push({ id: uid("v"), n, nodeId: cam.nodeId, x: cam.x, y: cam.y, z: cam.z, rot: cam.rot || 0 });
     ritaVyLista(); schemalaggSpara(); visaToast("Sparade " + n);
   };
+  $("regKamRot").oninput = e => { cam.rot = Number(e.target.value) * Math.PI / 180; uppdateraZoomHud(); begarOmritning(); };
+  $("btnKamRot0").onclick = () => { cam.rot = 0; uppdateraZoomHud(); omrita(); };
+  $("zRot").onclick = () => { cam.rot = ((cam.rot || 0) + Math.PI / 6); if (Math.abs(cam.rot) >= Math.PI * 2 - 1e-3) cam.rot = 0; uppdateraZoomHud(); omrita(); };
+  $("zRot").ondblclick = () => { cam.rot = 0; uppdateraZoomHud(); omrita(); };
   $("btnSpela").onclick = () => startaResa(false);
   $("btnSparaFilm").onclick = () => startaResa(true);
   $("btnStoppSpel").onclick = stoppaUppspelning;
@@ -3159,6 +3229,8 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     else if (k === "i") valjVerktyg("pipett");
     else if (k === "c") vaxlaPop("fargPop");
     else if (k === "s") vaxlaPop("symPop");
+    else if (k === "q") { cam.rot -= Math.PI / 12; uppdateraZoomHud(); omrita(); }
+    else if (k === "w") { cam.rot += Math.PI / 12; uppdateraZoomHud(); omrita(); }
     else if (e.key === "+" || e.key === "=") zoomVid(W / 2, H / 2, 1.35);
     else if (e.key === "-") zoomVid(W / 2, H / 2, 1 / 1.35);
     else if (e.key === "0") visaHem();
