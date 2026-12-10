@@ -792,9 +792,35 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     };
   }
 
-  /* Bildcache (dekodade Image-objekt per imgId, så Ångra-historiken aldrig kopierar bilddata) */
+  /* Bildcache (dekodade Image-objekt + cachad mjuk-kant-version per imgId) */
   const imgCache = new Map();
-  const mjukCv = document.createElement("canvas"), mjukG = mjukCv.getContext("2d");
+  const mjukCache = new Map();
+
+  function hamtaMjukBild(imgId, im) {
+    let mc = mjukCache.get(imgId);
+    if (mc) return mc;
+    const maxS = 1024;
+    const f = Math.min(1, maxS / Math.max(im.naturalWidth, im.naturalHeight, 1));
+    const mw = Math.max(2, Math.round(im.naturalWidth * f));
+    const mh = Math.max(2, Math.round(im.naturalHeight * f));
+    mc = document.createElement("canvas");
+    mc.width = mw; mc.height = mh;
+    const mg = mc.getContext("2d");
+    mg.drawImage(im, 0, 0, mw, mh);
+    mg.globalCompositeOperation = "destination-in";
+    mg.save();
+    mg.translate(mw / 2, mh / 2);
+    mg.scale(mw / 2, mh / 2);
+    const gr = mg.createRadialGradient(0, 0, 0.58, 0, 0, 1);
+    gr.addColorStop(0, "rgba(0,0,0,1)");
+    gr.addColorStop(0.82, "rgba(0,0,0,0.65)");
+    gr.addColorStop(1, "rgba(0,0,0,0)");
+    mg.fillStyle = gr;
+    mg.fillRect(-1, -1, 2, 2);
+    mg.restore();
+    mjukCache.set(imgId, mc);
+    return mc;
+  }
 
   function hamtaBild(imgId) {
     if (!imgId || !doc.bilder || !doc.bilder[imgId]) return null;
@@ -1180,24 +1206,8 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
       g.translate(scx, scy);
       g.rotate(ang);
       if (s.kant === "mjuk" && hw <= 2600 && hh <= 2600) {
-        const mw = Math.max(2, Math.min(1024, Math.round(hw * 2)));
-        const mh = Math.max(2, Math.min(1024, Math.round(hh * 2)));
-        if (mjukCv.width !== mw || mjukCv.height !== mh) { mjukCv.width = mw; mjukCv.height = mh; }
-        mjukG.globalCompositeOperation = "source-over";
-        mjukG.clearRect(0, 0, mw, mh);
-        mjukG.drawImage(im, 0, 0, mw, mh);
-        mjukG.globalCompositeOperation = "destination-in";
-        mjukG.save();
-        mjukG.translate(mw / 2, mh / 2);
-        mjukG.scale(mw / 2, mh / 2);
-        const gr = mjukG.createRadialGradient(0, 0, 0.58, 0, 0, 1);
-        gr.addColorStop(0, "rgba(0,0,0,1)");
-        gr.addColorStop(0.82, "rgba(0,0,0,0.65)");
-        gr.addColorStop(1, "rgba(0,0,0,0)");
-        mjukG.fillStyle = gr;
-        mjukG.fillRect(-1, -1, 2, 2);
-        mjukG.restore();
-        g.drawImage(mjukCv, -hw, -hh, hw * 2, hh * 2);
+        const mc = hamtaMjukBild(s.imgId, im);
+        g.drawImage(mc, -hw, -hh, hw * 2, hh * 2);
       } else {
         if (s.kant === "cirkel") {
           g.beginPath(); g.ellipse(0, 0, hw, hh, 0, 0, Math.PI * 2); g.clip();
@@ -2371,15 +2381,30 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
         const u = Math.max(0, Math.min(1, (raw - pauseFrac * 0.5) / (1 - pauseFrac)));
         locT = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       } else {
-        /* Konstant jämn log-zoom genom hela resan (liten mjuk start/stopp bara i ändarna) */
-        const ease = p < 0.08 ? (p * p) / 0.08 * 0.5 : p > 0.92 ? 1 - ((1 - p) * (1 - p)) / 0.08 * 0.5 : p;
+        /* C1-kontinuerlig konstant jämn log-zoom (mjuk acceleration/inbromsning i ändarna, noll ryck!) */
+        const a = 0.08;
+        const ease = p < a
+          ? (p * p) / (2 * a * (1 - a))
+          : p > 1 - a
+            ? 1 - ((1 - p) * (1 - p)) / (2 * a * (1 - a))
+            : (p - a * 0.5) / (1 - a);
         const pos = ease * segAnt;
         idx = Math.min(segAnt - 1, Math.floor(pos));
         locT = pos - idx;
       }
       sattKameraMellan(vyer[idx], vyer[idx + 1], locT);
-      omrita();
-      if (recCtx) ritaScen(recCtx, recCv.width, recCv.height, 1, false);
+      if (recCtx) {
+        ritaScen(recCtx, recCv.width, recCv.height, 1, false);
+        /* Spegla inspelningsrutan till skärmen (halverar GPU-arbetet under inspelning) */
+        cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        cx.fillStyle = doc.bg;
+        cx.fillRect(0, 0, W, H);
+        const sc = Math.min(W / recCv.width, H / recCv.height);
+        const dw = recCv.width * sc, dh = recCv.height * sc;
+        cx.drawImage(recCv, (W - dw) * 0.5, (H - dh) * 0.5, dw, dh);
+      } else {
+        omrita();
+      }
       $("spelProg").style.width = Math.round(p * 100) + "%";
       if (p < 1) playRaf = requestAnimationFrame(steg);
       else setTimeout(() => {
@@ -2474,7 +2499,7 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
   function laddaProjektPost(post) {
     projId = post.id; doc = nyttDokument(post.namn); Object.assign(doc, post.data); doc.namn = post.namn || "Oändliga duken";
     if (!doc.bilder || typeof doc.bilder !== "object") doc.bilder = {};
-    imgCache.clear();
+    imgCache.clear(); mjukCache.clear();
     doc.lager.forEach(l => { if (!l.m) l.m = "source-over"; if (l.a == null) l.a = false; });
     if (post.cam && doc.nodes.some(n => n.id === post.cam.nodeId)) Object.assign(cam, post.cam);
     else { cam.nodeId = 0; cam.x = 0; cam.y = 0; cam.z = 1; }
