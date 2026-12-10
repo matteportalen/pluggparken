@@ -50,8 +50,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .cta-ch{font-size:1.5rem;font-weight:800;opacity:.85;flex:none}
 .sec-lbl{display:flex;align-items:center;justify-content:space-between;margin:0 0 9px;font-size:.86rem;font-weight:800;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
 .sec-pr{font-size:.84rem;font-weight:800;color:var(--ink);background:var(--card,#fff);border:1.5px solid var(--line);padding:2px 10px;border-radius:999px;text-transform:none;letter-spacing:0}
-.niv{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
-@media (max-width:520px){.niv{grid-template-columns:1fr 1fr;gap:10px}}
+.niv{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:600px){.niv{grid-template-columns:1fr 1fr;gap:10px}}
 .niv button{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;background:var(--card,#fff);border:2px solid var(--line);border-radius:18px;padding:28px 10px 11px;box-shadow:0 4px 0 var(--line);text-align:center;width:100%;min-height:122px;transition:transform .1s,box-shadow .1s,border-color .15s}
 .niv button:hover{border-color:var(--accent)}
 .niv button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
@@ -87,7 +87,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .ny{animation:in .35s ease both}
 @keyframes in{from{opacity:0;transform:translateY(5px)}}
 /* djuret som man ställer på linjen */
-.mark{position:absolute;left:50%;bottom:44.5%;width:clamp(46px,13vw,64px);transform:translateX(-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;transition:left .12s ease-out,opacity .2s,filter .2s}
+.mark{position:absolute;left:50%;bottom:49.5%;width:clamp(44px,12.5vw,60px);transform:translateX(-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;transition:left .12s ease-out,opacity .2s,filter .2s}
 .mark svg{width:100%;height:auto;display:block;filter:drop-shadow(0 2px 0 rgba(29,43,83,.18))}
 .mark i{display:block;width:0;height:0;border:8px solid transparent;border-top:11px solid var(--accent);border-bottom:0;margin-top:1px}
 .mark.vila{opacity:.4;filter:grayscale(.5)}
@@ -107,6 +107,14 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .klar:disabled{opacity:.4;pointer-events:none}
 .nasta{background:var(--accent);box-shadow:0 5px 0 #2A3FB8}
 .nasta:active{box-shadow:0 1px 0 #2A3FB8}
+/* ringen på tallinjen (Vilket tal?) */
+.ring-c{fill:#fff;stroke:var(--accent);stroke-width:2.8;stroke-dasharray:5 3.5}
+.ring-c.fylld{stroke-dasharray:none}
+.ring-c.ratt{stroke:var(--good);stroke-dasharray:none;fill:#EAF8F0}
+.ring-c.fel{stroke:var(--bad);stroke-dasharray:none;fill:#FFF0F1}
+.ring-t{font-family:var(--font);font-weight:800;font-size:16.5px;fill:var(--accent);text-anchor:middle;dominant-baseline:central}
+.ring-t.ratt{fill:var(--good-dark)}
+.ring-t.fel{fill:#B4232A}
 /* knappsatsen (Vilket tal?) */
 .svarsrad{display:flex;justify-content:center;margin:8px 0}
 .ruta{min-width:120px;height:58px;border-radius:16px;border:3px dashed #AFC0E8;background:var(--card,#fff);display:grid;place-items:center;font-weight:800;font-size:2rem;color:var(--accent);padding:0 16px}
@@ -194,42 +202,66 @@ const L20={min:0,max:20,tick:1,mid:5,big:10,lab:[0,10,20],steg:1,tol:0,hj:range(
 const L100={min:0,max:100,tick:10,big:50,lab:[0,50,100],steg:1,tol:3,hj:range(0,100,10)};
 const LTOM={min:0,max:100,tick:0,lab:[0,100],steg:1,tol:6,hj:range(0,100,10),mitt:50};
 const L1000={min:0,max:1000,tick:100,big:500,lab:[0,500,1000],steg:5,tol:30,hj:range(0,1000,100)};
-const NIV=[null,
-  {namn:"0 till 10",txt:"Alla streck finns. Räkna dig fram.",col:"#2BB673",mal:()=>shuffle([1,2,3,4,6,7,8,9]).map(t=>({t,c:L10}))},
-  {namn:"0 till 20",txt:"Hitta talet med hjälp av 10 i mitten.",col:"#17AFC4",mal:()=>spridda(range(1,19,1).filter(v=>v!==10),4).map(t=>({t,c:L20}))},
-  {namn:"0 till 100",txt:"Bara tiotalen har streck. Ungefär var?",col:"#3D8BFD",mal:()=>spridda(range(3,97,1).filter(v=>v!==50),4).map(t=>({t,c:L100}))},
-  {namn:"Vilket tal?",txt:"Tvärtom: läs av var djuret står.",col:"#FF9F43",mal:lasMal},
-  {namn:"Tom tallinje",txt:"Bara 0 och 100. Uppskatta!",col:"#7B61FF",mal:()=>spridda(range(5,95,1),4).map(t=>({t,c:LTOM}))},
-  {namn:"0 till 1000",txt:"Hundratalen har streck.",col:"#E5484D",mal:()=>spridda(range(20,980,10).filter(v=>v!==500),4).map(t=>({t,c:L1000}))}];
+/* Fasta id:n så gamla stjärnor (1–6) alltid ligger kvar även när nya nivåer (7–8) skjuts in i ordningen. */
+const NIV=[
+  {id:1,namn:"0 till 10",txt:"Alla streck finns. Räkna dig fram.",col:"#2BB673",mal:()=>shuffle([1,2,3,4,6,7,8,9]).map(t=>({t,c:L10}))},
+  {id:2,namn:"0 till 20",txt:"Hitta talet med hjälp av 10 i mitten.",col:"#17AFC4",mal:()=>spridda(range(1,19,1).filter(v=>v!==10),4).map(t=>({t,c:L20}))},
+  {id:7,namn:"Vilket tal? 0–20",txt:"Läs av vilket tal som ska stå i ringen.",col:"#F2994A",mal:las20Mal},
+  {id:8,namn:"Två per streck",txt:"Varje streck är två steg! Läs av talet i ringen.",col:"#E67E22",mal:tvaMal},
+  {id:3,namn:"0 till 100",txt:"Bara tiotalen har streck. Ungefär var?",col:"#3D8BFD",mal:()=>spridda(range(3,97,1).filter(v=>v!==50),4).map(t=>({t,c:L100}))},
+  {id:4,namn:"Vilket tal? 0–100",txt:"Tvärtom: läs av talet i ringen.",col:"#FF9F43",mal:lasMal},
+  {id:5,namn:"Tom tallinje",txt:"Bara 0 och 100. Uppskatta!",col:"#7B61FF",mal:()=>spridda(range(5,95,1),4).map(t=>({t,c:LTOM}))},
+  {id:6,namn:"0 till 1000",txt:"Hundratalen har streck.",col:"#E5484D",mal:()=>spridda(range(20,980,10).filter(v=>v!==500),4).map(t=>({t,c:L1000}))}];
+const nivById=id=>NIV.find(n=>n.id===id);
 /* Åtta tal som sprids över hela linjen: listan delas i fyra delar och två tal tas ur varje. */
 function spridda(lista,delar){const n=lista.length,o=[];for(let d=0;d<delar;d++){const del=lista.slice(Math.floor(d*n/delar),Math.floor((d+1)*n/delar));o.push(...shuffle(del).slice(0,ROUND/delar));}return shuffle(o);}
-/* Vilket tal? Hälften är en inzoomad bit av linjen (20 tal, ett streck per tal), hälften hela 0–100 med ett streck var femte. */
+/* Vilket tal? 0–20: ett streck per tal, längre streck vid 5 och 15, siffror vid 0, 10 och 20. */
+function las20Mal(){return spridda(range(1,19,1).filter(v=>v!==10),4).map(t=>({t,las:true,c:L20}));}
+/* Två per streck: varje streck är 2 steg (5 streck per tiotal). Första 4 på 0–20, sedan 4 på högre 20-intervall. */
+function tvaMal(){const o=[];
+  const c0={min:0,max:20,tick:2,big:10,lab:[0,10,20],steg:2,tol:0,hj:range(0,20,2)};
+  spridda([2,4,6,8,12,14,16,18],2).slice(0,4).forEach(t=>o.push({t,las:true,c:c0}));
+  const starter=shuffle([20,40,60,80]);
+  for(let i=0;i<4;i++){const a=starter[i];const t=a+pick([2,4,6,8,12,14,16,18]);
+    o.push({t,las:true,c:{min:a,max:a+20,tick:2,big:10,lab:[a,a+10,a+20],steg:2,tol:0,hj:range(a,a+20,2)}});}
+  return o;}
+/* Vilket tal? 0–100: hälften inzoomad bit (20 tal, ett streck per tal), hälften 0–100 med ett streck var femte. */
 function lasMal(){const o=[];const starter=shuffle(range(0,80,10));
   for(let i=0;i<4;i++){const a=starter[i];let t;do{t=a+pick([1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19]);}while(o.some(x=>x.t===t));
     o.push({t,las:true,c:{min:a,max:a+20,tick:1,mid:5,big:10,lab:[a,a+10,a+20],steg:1,tol:0,hj:range(a,a+20,1)}});}
   shuffle(range(5,95,5).filter(v=>v!==50)).slice(0,4).forEach(t=>o.push({t,las:true,c:{min:0,max:100,tick:5,mid:10,big:50,lab:[0,50,100],steg:5,tol:0,hj:range(0,100,10)}}));
   return shuffle(o);}
 
-/* ---------- Tallinjen (SVG 360 × 160) ---------- */
-const X0=28,X1=332,LY=92,VW=360,VH=160;
+/* ---------- Tallinjen (SVG 360 × 174) ---------- */
+const X0=28,X1=332,LY=88,VW=360,VH=174;
 const xv=(v,c)=>X0+(v-c.min)/(c.max-c.min)*(X1-X0);
-function ritaLinje(c,extra){
+function ritaLinje(c,extra,ring){
   let g=`<line class="ax" x1="${X0}" y1="${LY}" x2="${X1}" y2="${LY}"/>`;
   const streck=(v,h,b)=>`<line class="tk${b?" b":""}" x1="${xv(v,c)}" y1="${LY-h}" x2="${xv(v,c)}" y2="${LY+h}"/>`;
   if(c.tick)for(let v=c.min+c.tick;v<c.max;v+=c.tick){const big=c.big&&v%c.big===0,mid=c.mid&&v%c.mid===0;g+=streck(v,big?14:mid?10:6.5,big);}
   g+=streck(c.min,16,true)+streck(c.max,16,true);
-  c.lab.forEach(v=>g+=`<text class="lb${c.max>=1000?" s":""}" x="${xv(v,c)}" y="${LY+(c.max>=1000?35:37)}">${v}</text>`);
+  c.lab.forEach(v=>g+=`<text class="lb${c.max>=1000?" s":""}" x="${xv(v,c)}" y="${LY+(c.max>=1000?31:32)}">${v}</text>`);
   (extra||[]).forEach(e=>{const x=xv(e.v,c);
-    if(e.typ==="hj"){if(!c.lab.includes(e.v))g+=`<g class="ny">${c.tick&&(e.v-c.min)%c.tick===0?"":`<line class="tk" x1="${x}" y1="${LY-6.5}" x2="${x}" y2="${LY+6.5}"/>`}<text class="hj${e.liten?" s":""}" x="${x}" y="${LY+(e.liten?27:30)}">${e.v}</text></g>`;return;}
+    if(e.typ==="hj"){if(!c.lab.includes(e.v)&&!(ring&&e.v===ring.v))g+=`<g class="ny">${c.tick&&(e.v-c.min)%c.tick===0?"":`<line class="tk" x1="${x}" y1="${LY-6.5}" x2="${x}" y2="${LY+6.5}"/>`}<text class="hj${e.liten?" s":""}" x="${x}" y="${LY+(e.liten?25:27)}">${e.v}</text></g>`;return;}
     const col=e.typ==="ok"?"#1E9E5E":"#E8747A",t=String(e.v),w=Math.max(26,t.length*8.5+12),bx=Math.min(VW-w-3,Math.max(3,x-w/2));
     g+=`<g class="ny"><line x1="${x}" y1="${LY-17}" x2="${x}" y2="${LY+17}" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/><path d="M${x} ${LY+37}l5 6h-10z" fill="${col}"/><rect x="${bx}" y="${LY+42}" width="${w}" height="21" rx="10.5" fill="${col}"/><text class="bt" x="${bx+w/2}" y="${LY+57}">${t}</text></g>`;});
+  if(ring){
+    const x=xv(ring.v,c),rx=Math.min(VW-22,Math.max(22,x)),cy=LY+64,col=ring.cls==="ratt"?"#1E9E5E":ring.cls==="fel"?"#E5484D":"#3D5AFE";
+    g+=`<g class="ring-g"><line x1="${x}" y1="${LY}" x2="${x}" y2="${LY+40}" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/><path d="M${x} ${LY+44}l-4.5-7.5h9z" fill="${col}"/>`;
+    g+=`<circle id="ringC" class="ring-c${ring.cls?" "+ring.cls:ring.txt&&ring.txt!=="?"?" fylld":""}" cx="${rx}" cy="${cy}" r="18"/><text id="ringT" class="ring-t${ring.cls?" "+ring.cls:""}" x="${rx}" y="${cy}">${ring.txt||"?"}</text></g>`;
+  }
   $("linje").innerHTML=`<svg class="linje" viewBox="0 0 ${VW} ${VH}" aria-hidden="true">${g}</svg>`;}
+function uppdRing(txt,cls){const c=$("ringC"),t=$("ringT");if(!c||!t)return;
+  c.setAttribute("class","ring-c"+(cls?" "+cls:txt&&txt!=="?"?" fylld":""));
+  t.setAttribute("class","ring-t"+(cls?" "+cls:""));
+  t.textContent=txt||"?";}
 function stallMark(v,c){$("mark").style.left=(xv(v,c)/VW*100)+"%";}
 const hjalp=c=>c.hj.map(v=>({v,typ:"hj",liten:c.hj.length>12||c.max>=1000}));
 
 /* ---------- Förklaringar ---------- */
 function forklara(T){const {t,c}=T;
   if(T.las&&c.tick===1){const ref=c.lab.filter(v=>v<=t).pop(),k=t-ref;return `${k} streck efter ${ref} är ${t}.`;}
+  if(T.las&&c.tick===2){const ref=c.lab.filter(v=>v<=t).pop(),k=(t-ref)/2;return `Varje streck är 2 steg. ${k} streck efter ${ref} är ${t}.`;}
   if(T.las){const lo=Math.floor(t/10)*10;return t%10===0?`Varje långt streck är ett tiotal. Det här är ${t}.`:`Mitt emellan ${lo} och ${lo+10} ligger ${t}.`;}
   if(c.steg===1&&c.tol===0){const ref=c.lab.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a),k=Math.abs(t-ref);return `${t} ligger ${k} steg ${t>ref?"efter":"före"} ${ref}.`;}
   const s=c.max===1000?100:10,lo=Math.floor(t/s)*s,hi=lo+s,ord=s===100?"hundratalen":"tiotalen";
@@ -240,32 +272,43 @@ function forklara(T){const {t,c}=T;
 /* ---------- Skärmar ---------- */
 const stjHtml=n=>[1,2,3].map(i=>i<=n?"★":'<span class="off">★</span>').join("");
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0);if(window.MPS)MPS.visa(id);}
-const miniLine=(a,b,ticks,m,q)=>{let ms="";for(let i=0;i<=ticks;i++){const x=14+132*i/ticks,tall=i===0||i===ticks||(ticks===10&&i===5);ms+=`<line x1="${x}" y1="${tall?13:16}" x2="${x}" y2="${tall?25:22}" stroke="currentColor" stroke-width="${tall?2:1.3}" opacity="${tall?.85:.45}"/>`;}const mx=14+132*m;return`<svg viewBox="0 0 160 38" aria-hidden="true"><line x1="14" y1="19" x2="146" y2="19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>${ms}<circle cx="${mx}" cy="19" r="4.8" fill="${q?"#FF9F43":"#E5484D"}"/>${q?`<text x="${mx}" y="11" font-size="11" font-weight="800" text-anchor="middle" fill="#FF9F43">?</text>`:`<path d="M${mx} 4V11" stroke="#E5484D" stroke-width="2.2" stroke-linecap="round"/>`}<text x="14" y="36" font-size="10" font-weight="800" text-anchor="middle" fill="currentColor">${a}</text><text x="146" y="36" font-size="10" font-weight="800" text-anchor="middle" fill="currentColor">${b}</text></svg>`;};
-const DEMOS=[null,()=>miniLine(0,10,10,.7),()=>miniLine(0,20,10,.65),()=>miniLine(0,100,10,.42),()=>miniLine(0,100,10,.72,1),()=>miniLine(0,100,1,.58),()=>miniLine(0,1000,10,.34)];
+const miniLine=(a,b,ticks,m,q,ring)=>{let ms="";for(let i=0;i<=ticks;i++){const x=14+132*i/ticks,tall=i===0||i===ticks||(ticks===10&&i===5)||(ticks===20&&i%5===0);ms+=`<line x1="${x}" y1="${tall?12:15}" x2="${x}" y2="${tall?22:20}" stroke="currentColor" stroke-width="${tall?1.8:1.1}" opacity="${tall?.85:.45}"/>`;}const mx=14+132*m;
+  if(ring)return`<svg viewBox="0 0 160 38" aria-hidden="true"><line x1="14" y1="16" x2="146" y2="16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>${ms}<line x1="${mx}" y1="16" x2="${mx}" y2="23" stroke="#3D5AFE" stroke-width="2"/><circle cx="${mx}" cy="30" r="6.5" fill="#fff" stroke="#3D5AFE" stroke-width="1.8"/><text x="${mx}" y="33" font-size="8.5" font-weight="800" text-anchor="middle" fill="#3D5AFE">?</text><text x="14" y="34" font-size="9.5" font-weight="800" text-anchor="middle" fill="currentColor">${a}</text><text x="146" y="34" font-size="9.5" font-weight="800" text-anchor="middle" fill="currentColor">${b}</text></svg>`;
+  return`<svg viewBox="0 0 160 38" aria-hidden="true"><line x1="14" y1="19" x2="146" y2="19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>${ms}<circle cx="${mx}" cy="19" r="4.8" fill="${q?"#FF9F43":"#E5484D"}"/>${q?`<text x="${mx}" y="11" font-size="11" font-weight="800" text-anchor="middle" fill="#FF9F43">?</text>`:`<path d="M${mx} 4V11" stroke="#E5484D" stroke-width="2.2" stroke-linecap="round"/>`}<text x="14" y="36" font-size="10" font-weight="800" text-anchor="middle" fill="currentColor">${a}</text><text x="146" y="36" font-size="10" font-weight="800" text-anchor="middle" fill="currentColor">${b}</text></svg>`;};
+const DEMOS={
+  1:()=>miniLine(0,10,10,.7),
+  2:()=>miniLine(0,20,10,.65),
+  7:()=>miniLine(0,20,20,.3,0,1),
+  8:()=>miniLine(0,20,10,.4,0,1),
+  3:()=>miniLine(0,100,10,.42),
+  4:()=>miniLine(0,100,10,.72,0,1),
+  5:()=>miniLine(0,100,1,.58),
+  6:()=>miniLine(0,1000,10,.34)
+};
 function hem(){rensa();
-  const list=NIV.slice(1);const stTot=list.reduce((s,_,i)=>s+(data.stars[i+1]||0),0);
-  const nxt=Math.max(0,list.findIndex((_,i)=>(data.stars[i+1]||0)<3))+1;
-  $("nivProg").textContent=`⭐ ${stTot} / ${list.length*3}`;
-  $("ctaWrap").innerHTML=`<button class="cta" type="button" onclick="starta(${nxt})"><span class="cta-pl" aria-hidden="true">▶</span><span class="cta-tx"><span class="cta-k">${stTot>0?"Fortsätt":"Börja här"} · Nivå ${nxt}</span><span class="cta-m">${NIV[nxt].namn}</span></span><span class="cta-pr" aria-hidden="true">${NIV[nxt].namn}</span><span class="cta-ch" aria-hidden="true">›</span></button>`;
-  $("niv").innerHTML=list.map((n,i)=>{const lv=i+1,st=data.stars[lv]||0,cls=st===3?"done":lv===nxt?"next":"";return`<button class="${cls}" data-l="${lv}"><span class="nr" style="background:${n.col}">${lv}</span><span class="st">${stjHtml(st)}</span><span class="demo">${DEMOS[lv]()}</span><b>${n.namn}</b></button>`;}).join("");
+  const stTot=NIV.reduce((s,n)=>s+(data.stars[n.id]||0),0);
+  const nxtIdx=Math.max(0,NIV.findIndex(n=>(data.stars[n.id]||0)<3));
+  const nxtN=NIV[nxtIdx];
+  $("nivProg").textContent=`⭐ ${stTot} / ${NIV.length*3}`;
+  $("ctaWrap").innerHTML=`<button class="cta" type="button" onclick="starta(${nxtN.id})"><span class="cta-pl" aria-hidden="true">▶</span><span class="cta-tx"><span class="cta-k">${stTot>0?"Fortsätt":"Börja här"} · Nivå ${nxtIdx+1}</span><span class="cta-m">${nxtN.namn}</span></span><span class="cta-pr" aria-hidden="true">${nxtN.namn}</span><span class="cta-ch" aria-hidden="true">›</span></button>`;
+  $("niv").innerHTML=NIV.map((n,i)=>{const st=data.stars[n.id]||0,cls=st===3?"done":i===nxtIdx?"next":"";return`<button class="${cls}" data-l="${n.id}"><span class="nr" style="background:${n.col}">${i+1}</span><span class="st">${stjHtml(st)}</span><span class="demo">${DEMOS[n.id]()}</span><b>${n.namn}</b></button>`;}).join("");
   show("home");}
 $("niv").onclick=e=>{const b=e.target.closest("[data-l]");if(b)starta(+b.dataset.l);};
 
 /* ---------- Spelet ---------- */
 let G=null,tim=[];
 const rensa=()=>{tim.forEach(clearTimeout);tim=[];};
-const djurNamn=()=>((typeof PETNAME!=="undefined"&&PETNAME[lasDjur().animal])||"Djuret").toLowerCase();
-function starta(lvl){G={lvl,i:0,fel:0,res:[],kv:NIV[lvl].mal().map(x=>Object.assign({},x)),retries:0};
-  $("nivT").textContent=NIV[lvl].namn;$("markDjur").innerHTML=owlSVG(lasDjur());show("game");nasta();}
+function starta(lvl){const n=nivById(lvl)||NIV[0];G={lvl:n.id,i:0,fel:0,res:[],kv:n.mal().map(x=>Object.assign({},x)),retries:0};
+  $("nivT").textContent=n.namn;$("markDjur").innerHTML=owlSVG(lasDjur());show("game");nasta();}
 function prickar(){$("dots").innerHTML=G.kv.map((_,j)=>`<i class="${j<G.i?(G.res[j]?"ok":"f"):j===G.i?"nu":""}"></i>`).join("");}
 function nasta(){rensa();if(G.i>=G.kv.length){slut();return;}
   const T=G.T=G.kv[G.i];G.v=null;G.forsok=0;G.felNu=false;G.last=false;G.extra=[];G.inp="";prickar();
   const m=$("mark");m.className="mark"+(T.las?"":" vila");$("scen").className="scen"+(T.las?" las":"");
   $("forkl").textContent="";$("forkl").className="forkl";$("nasta").hidden=true;
-  $("klar").hidden=!!T.las;$("klar").disabled=true;$("pad").hidden=!T.las;$("svarsrad").hidden=!T.las;$("ruta").className="ruta";$("ruta").textContent="?";
+  $("klar").hidden=!!T.las;$("klar").disabled=true;$("pad").hidden=!T.las;$("svarsrad").hidden=true;
   $("tips").hidden=!!T.las||G.i>0||data.sett;
-  $("fraga").innerHTML=T.las?`Vilket tal står ${djurNamn()} på?`:`Var ligger <b>${T.t}</b>?`;
-  ritaLinje(T.c);stallMark(T.las?T.t:(T.c.min+T.c.max)/2,T.c);
+  $("fraga").innerHTML=T.las?"Vilket tal ska stå i ringen?":`Var ligger <b>${T.t}</b>?`;
+  ritaLinje(T.c,[],T.las?{v:T.t,txt:"?"}:null);stallMark(T.las?T.t:(T.c.min+T.c.max)/2,T.c);
   $("scen").setAttribute("aria-valuemin",T.c.min);$("scen").setAttribute("aria-valuemax",T.c.max);$("scen").removeAttribute("aria-valuenow");}
 function satt(v,dra){const T=G.T,c=T.c;if(G.last||T.las)return;v=Math.round(v/c.steg)*c.steg;v=Math.min(c.max,Math.max(c.min,v));
   G.v=v;const m=$("mark");m.classList.remove("vila","skaka");m.classList.toggle("drar",!!dra);stallMark(v,c);
@@ -277,7 +320,8 @@ function ratt(text){const T=G.T;G.last=true;$("scen").classList.remove("fel");$(
   const m=$("mark");m.classList.remove("drar");m.classList.add("glid","ok");stallMark(T.t,T.c);hopp();
   window.Ljud&&Ljud.ok&&Ljud.ok();$("forkl").className="forkl ratt";$("forkl").textContent=text;avsluta();}
 function visaSvar(text){const T=G.T;G.last=true;$("scen").classList.add("fel");
-  G.extra=hjalp(T.c).concat(G.extra.filter(e=>e.typ==="fel"&&Math.abs(e.v-T.t)>(T.c.max-T.c.min)*.09).slice(-1),[{v:T.t,typ:"ok"}]);ritaLinje(T.c,G.extra);
+  G.extra=hjalp(T.c).concat(G.extra.filter(e=>e.typ==="fel"&&Math.abs(e.v-T.t)>(T.c.max-T.c.min)*.09).slice(-1),T.las?[]:[{v:T.t,typ:"ok"}]);
+  ritaLinje(T.c,G.extra,T.las?{v:T.t,txt:String(T.t),cls:"ratt"}:null);
   const m=$("mark");m.classList.remove("drar","vila");m.classList.add("glid","ok");stallMark(T.t,T.c);
   window.Ljud&&Ljud.bad&&Ljud.bad();$("forkl").className="forkl fel";$("forkl").textContent=text;
   // uppgiften kommer tillbaka sist i rundan (högst tre gånger per runda)
@@ -296,19 +340,25 @@ function klar(){const T=G.T,c=T.c;if(G.last||T.las||G.v==null)return;const diff=
     $("forkl").className="forkl fel";$("forkl").textContent=`Där är ${G.v}. ${T.t} ligger längre åt ${T.t>G.v?"höger":"vänster"}. Prova igen!`;
     $("klar").disabled=true;return;}
   G.extra.push({v:G.v,typ:"fel"});visaSvar(`Titta: här ligger ${T.t}. ${forklara(T)}`);}
-/* Vilket tal? Svar med knappsatsen */
-function tangent(k){const T=G.T;if(G.last||!T.las)return;const r=$("ruta");
+/* Vilket tal? Svar med knappsatsen direkt i ringen */
+function tangent(k){const T=G.T;if(G.last||!T.las)return;
   if(k==="del")G.inp=G.inp.slice(0,-1);else if(k==="ok"){if(G.inp)svaraTal(+G.inp);return;}else if(G.inp.length<4)G.inp=(G.inp==="0"?"":G.inp)+k;
-  r.className="ruta";r.textContent=G.inp||"?";}
-function svaraTal(n){const T=G.T,c=T.c,r=$("ruta");
-  if(n===T.t){r.className="ruta ratt";G.last=true;$("scen").classList.remove("fel");$("scen").classList.add("ratt");G.extra=hjalp(c).concat([{v:T.t,typ:"ok"}]);ritaLinje(c,G.extra);$("mark").classList.add("ok");hopp();
+  uppdRing(G.inp||"?","");}
+function svaraTal(n){const T=G.T,c=T.c;
+  if(n===T.t){G.last=true;$("scen").classList.remove("fel");$("scen").classList.add("ratt");
+    G.extra=hjalp(c);ritaLinje(c,G.extra,{v:T.t,txt:String(T.t),cls:"ratt"});$("mark").classList.add("ok");hopp();
     window.Ljud&&Ljud.ok&&Ljud.ok();$("forkl").className="forkl ratt";$("forkl").textContent="Rätt! ✓ "+forklara(T);avsluta();return;}
-  G.felNu=true;r.className="ruta fel";
+  G.felNu=true;
   if(G.forsok===0){G.forsok=1;miss();G.inp="";
-    const utanfor=n<c.min||n>c.max;if(!utanfor&&n%c.steg===0){G.extra=[{v:n,typ:"fel"}];ritaLinje(c,G.extra);}
+    const utanfor=n<c.min||n>c.max;
+    if(!utanfor&&n%c.steg===0){G.extra=[{v:n,typ:"fel"}];}
+    ritaLinje(c,G.extra,{v:T.t,txt:String(n),cls:"fel"});
     $("forkl").className="forkl fel";
-    $("forkl").textContent=utanfor?`Linjen går från ${c.min} till ${c.max}. Prova igen!`:`${n} ligger ${n>T.t?"längre åt höger":"längre åt vänster"}. ${c.tick===1?"Varje streck är ett steg.":"Varje streck är fem steg."} Prova igen!`;return;}
-  r.textContent=T.t;r.className="ruta ratt";visaSvar(`Det är ${T.t}. ${forklara(T)}`);}
+    if(utanfor)$("forkl").textContent=`Linjen går från ${c.min} till ${c.max}. Prova igen!`;
+    else if(c.tick===2)$("forkl").textContent=`Titta mellan ${c.min} och ${c.min+10} – det är 5 steg. Varje streck är 2! Prova igen!`;
+    else $("forkl").textContent=`${n} ligger ${n>T.t?"längre åt höger":"längre åt vänster"}. ${c.tick===1?"Varje streck är ett steg.":"Varje streck är fem steg."} Prova igen!`;
+    return;}
+  visaSvar(`Det är ${T.t}. ${forklara(T)}`);}
 $("pad").onclick=e=>{const b=e.target.closest("[data-k]");if(b)tangent(b.dataset.k);};
 $("klar").onclick=klar;$("nasta").onclick=nasta;
 
@@ -328,7 +378,7 @@ document.addEventListener("keydown",e=>{if(!G||$("game").hidden)return;const T=G
 
 function slut(){rensa();const st=G.fel===0?3:G.fel<=2?2:1,old=data.stars[G.lvl]||0;data.stars[G.lvl]=Math.max(old,st);save();
   $("rStj").innerHTML=stjHtml(st);$("rRub").textContent=st===3?"Perfekt! 🎉":st===2?"Bra jobbat!":"Bra kämpat!";
-  $("rTxt").textContent=`${ROUND-G.fel} av ${ROUND} rätt på ${NIV[G.lvl].namn}.${st<3?" Spela igen och se om du kan pricka alla!":""}`;
+  $("rTxt").textContent=`${ROUND-G.fel} av ${ROUND} rätt på ${(nivById(G.lvl)||NIV[0]).namn}.${st<3?" Spela igen och se om du kan pricka alla!":""}`;
   show("result");if(st===3){window.Ljud&&Ljud.fanfare&&Ljud.fanfare();confetti();}}
 $("rIgen").onclick=()=>starta(G.lvl);$("rHome").onclick=hem;
 
