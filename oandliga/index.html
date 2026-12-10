@@ -619,17 +619,29 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
   </div>
   <div class="vylist" id="vyLista"></div>
   <div class="frad" style="justify-content:space-between">
-    <span style="font-size:.82rem;font-weight:600">Längd</span>
-    <select id="filmTid" style="padding:5px 8px;border-radius:9px;border:1px solid var(--ui-border);background:var(--ui-bg-solid);font-size:.82rem;font-weight:600">
+    <span style="font-size:.8rem;font-weight:600">Längd</span>
+    <select id="filmTid" style="padding:5px 7px;border-radius:9px;border:1px solid var(--ui-border);background:var(--ui-bg-solid);font-size:.8rem;font-weight:600">
       <option value="6">Snabb (6 s)</option>
       <option value="12" selected>Lagom (12 s)</option>
       <option value="20">Långsam (20 s)</option>
       <option value="32">Bio (32 s)</option>
     </select>
-    <select id="filmRikt" style="padding:5px 8px;border-radius:9px;border:1px solid var(--ui-border);background:var(--ui-bg-solid);font-size:.82rem;font-weight:600">
+    <select id="filmRikt" style="padding:5px 7px;border-radius:9px;border:1px solid var(--ui-border);background:var(--ui-bg-solid);font-size:.8rem;font-weight:600">
       <option value="in">Zooma in</option>
       <option value="ut">Zooma ut</option>
       <option value="tur">In &amp; ut</option>
+    </select>
+  </div>
+  <div class="frad" style="justify-content:space-between">
+    <select id="filmStil" style="flex:1;padding:5px 7px;border-radius:9px;border:1px solid var(--ui-border);background:var(--ui-bg-solid);font-size:.8rem;font-weight:600">
+      <option value="jamn">Konstant jämn zoom</option>
+      <option value="paus">Stanna till vid varje vy</option>
+    </select>
+    <select id="filmFormat" style="padding:5px 7px;border-radius:9px;border:1px solid var(--ui-border);background:var(--ui-bg-solid);font-size:.8rem;font-weight:600" title="Format vid filmexport">
+      <option value="16:9">16:9 Liggande</option>
+      <option value="9:16">9:16 Stående</option>
+      <option value="1:1">1:1 Kvadrat</option>
+      <option value="skarm">Som skärmen</option>
     </select>
   </div>
   <div class="filmkn">
@@ -683,14 +695,20 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
   const LMAX = 12;
 
   const PENSLAR = [
-    { id: "pensel",   n: "Bläckpensel", d: "Fart- och tryckkänslig med spets" },
-    { id: "penna",    n: "Fineliner",   d: "Knivskarp, jämn linje" },
-    { id: "blyerts",  n: "Blyerts",     d: "Lätt grafittextur för skiss" },
-    { id: "airbrush", n: "Airbrush",    d: "Mjuk kant för skuggor och ljus" },
-    { id: "akvarell", n: "Akvarell",    d: "Halvgenomskinlig vattenfärg" },
-    { id: "tusch",    n: "Kalligrafi",  d: "Platt 45°-spets" },
-    { id: "neon",     n: "Glöd / Neon", d: "Lysande kärna med färgad aura" },
-    { id: "krita",    n: "Krita",       d: "Kornig pastelltextur" }
+    { id: "pensel",       n: "Bläckpensel", d: "Fart- och tryckkänslig med spets" },
+    { id: "penna",        n: "Fineliner",   d: "Knivskarp, jämn linje" },
+    { id: "blyerts",      n: "Blyerts",     d: "Lätt grafittextur för skiss" },
+    { id: "airbrush",     n: "Airbrush",    d: "Mjuk kant för skuggor och ljus" },
+    { id: "akvarell",     n: "Akvarell",    d: "Halvgenomskinlig vattenfärg" },
+    { id: "tusch",        n: "Kalligrafi",  d: "Platt 45°-spets" },
+    { id: "neon",         n: "Glöd / Neon", d: "Lysande kärna med färgad aura" },
+    { id: "krita",        n: "Krita",       d: "Kornig pastelltextur" },
+    { id: "anim_skiss",   n: "Skiss-animation", d: "Levande handritade skisslinjer", anim: true },
+    { id: "anim_glitter", n: "Glitter / Stjärnor", d: "Tindrande stjärnstoft längs strecket", anim: true },
+    { id: "anim_blixt",   n: "Blixt / Energi", d: "Sprakande elektrisk linje", anim: true },
+    { id: "anim_eld",     n: "Eld / Glöd", d: "Flimrande lågor och gnistor", anim: true },
+    { id: "anim_bubblor", n: "Bubblor / Snö", d: "Svävande skimrande bubblor", anim: true },
+    { id: "anim_ljus",    n: "Flödande ljus", d: "Ljusvåg som rinner framåt", anim: true }
   ];
 
   const PALETTER = {
@@ -754,7 +772,7 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
   let lassoPath = null, sel = null;
   const ptrs = new Map();
   let pan = null, gest = null, spaceDown = false;
-  let rafId = 0;
+  let rafId = 0, animRaf = 0, animT = 0, harAnim = false;
   let quickTimer = 0, longPressTimer = 0, longPressStart = null;
   let playing = false, playRaf = 0, recorder = null, recChunks = [], recCancelled = false;
 
@@ -1325,6 +1343,157 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
       return;
     }
 
+    /* Levande / animerade penslar */
+    if (s.b && s.b.startsWith("anim_") && !s.e) {
+      harAnim = true;
+      const t = animT;
+      if (s.b === "anim_skiss") {
+        /* Handritad "line boil": 3 lätta skisslinjer som växlar i ~7 fps längs det ritade strecket */
+        const f = Math.floor(t * 7);
+        const jit = Math.max(0.9, lw * 0.34);
+        for (let pass = 0; pass < 3; pass++) {
+          const r = rng((s.sd || 1) + f * 313 + pass * 997);
+          g.globalAlpha = op * (pass === 0 ? 0.85 : 0.42);
+          g.lineWidth = Math.max(0.7, lw * (pass === 0 ? 0.68 : 0.42));
+          g.beginPath();
+          for (let i = 0; i < n; i++) {
+            const ox = (r() - 0.5) * jit * 2, oy = (r() - 0.5) * jit * 2;
+            const px = sp[i][0] + ox, py = sp[i][1] + oy;
+            if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+          }
+          g.stroke();
+        }
+        g.restore(); return;
+      }
+      if (s.b === "anim_glitter") {
+        const r = rng(s.sd || 7);
+        const steg = Math.max(10, lw * 1.6);
+        let rest = 0, idx = 0;
+        for (let i = 1; i < n; i++) {
+          const a = sp[i - 1], b = sp[i], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+          if (!len) continue;
+          let d = rest;
+          while (d <= len) {
+            const bx = a[0] + dx * d / len, by = a[1] + dy * d / len;
+            const ph = r() * 6.2832, spd = 2.2 + r() * 3.5;
+            const ox = (r() - 0.5) * lw * 2.2 + Math.cos(t * 1.4 + ph) * lw * 0.4;
+            const oy = (r() - 0.5) * lw * 2.2 + Math.sin(t * 1.6 + ph) * lw * 0.4;
+            const puls = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * spd + ph), 2);
+            const sz = Math.max(1.5, lw * (0.45 + r() * 0.7) * puls);
+            const px = bx + ox, py = by + oy;
+            g.save();
+            g.translate(px, py);
+            g.rotate(t * 0.7 + ph);
+            g.globalAlpha = op * puls;
+            g.fillStyle = (idx++ % 3 === 0) ? "#FFFFFF" : s.c;
+            g.shadowColor = s.c; g.shadowBlur = Math.min(18, sz * 1.4);
+            g.beginPath();
+            g.moveTo(0, -sz); g.quadraticCurveTo(0, 0, sz, 0);
+            g.quadraticCurveTo(0, 0, 0, sz); g.quadraticCurveTo(0, 0, -sz, 0);
+            g.quadraticCurveTo(0, 0, 0, -sz); g.fill();
+            g.restore();
+            d += steg;
+          }
+          rest = d - len;
+        }
+        g.restore(); return;
+      }
+      if (s.b === "anim_blixt") {
+        const f = Math.floor(t * 14);
+        const r = rng((s.sd || 5) + f * 733);
+        const amp = Math.max(2.5, lw * 1.2);
+        const zp = sp.map((q, i) => {
+          if (i === 0 || i === n - 1) return [q[0], q[1]];
+          return [q[0] + (r() - 0.5) * amp * 2, q[1] + (r() - 0.5) * amp * 2];
+        });
+        g.shadowColor = s.c; g.shadowBlur = Math.min(36, Math.max(8, lw * 1.8));
+        g.lineWidth = Math.max(1.2, lw * 0.85); g.globalAlpha = op * 0.9;
+        g.beginPath(); g.moveTo(zp[0][0], zp[0][1]);
+        for (let i = 1; i < zp.length; i++) g.lineTo(zp[i][0], zp[i][1]);
+        g.stroke();
+        g.strokeStyle = "#FFFFFF"; g.shadowBlur = Math.min(12, lw * 0.5);
+        g.lineWidth = Math.max(0.8, lw * 0.34);
+        g.stroke();
+        g.restore(); return;
+      }
+      if (s.b === "anim_eld") {
+        const r = rng(s.sd || 11);
+        const steg = Math.max(8, lw * 1.1);
+        let rest = 0;
+        for (let i = 1; i < n; i++) {
+          const a = sp[i - 1], b = sp[i], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+          if (!len) continue;
+          let d = rest;
+          while (d <= len) {
+            const bx = a[0] + dx * d / len, by = a[1] + dy * d / len;
+            const ph = r() * 10, cycle = ((t * (1.2 + r() * 0.9) + ph) % 1);
+            const rise = cycle * lw * 3.2;
+            const sway = Math.sin(t * 6 + ph * 3) * lw * 0.45 * cycle;
+            const rad = Math.max(1.2, lw * (0.95 - cycle * 0.72));
+            g.globalAlpha = op * (1 - cycle) * 0.82;
+            g.fillStyle = cycle < 0.28 ? "#FFF7AE" : cycle < 0.62 ? "#FF8C1A" : s.c;
+            g.shadowColor = "#FF5500"; g.shadowBlur = Math.min(20, rad * 1.2);
+            g.beginPath(); g.arc(bx + sway, by - rise, rad, 0, Math.PI * 2); g.fill();
+            d += steg;
+          }
+          rest = d - len;
+        }
+        g.restore(); return;
+      }
+      if (s.b === "anim_bubblor") {
+        const r = rng(s.sd || 13);
+        const steg = Math.max(14, lw * 2.1);
+        let rest = 0;
+        for (let i = 1; i < n; i++) {
+          const a = sp[i - 1], b = sp[i], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+          if (!len) continue;
+          let d = rest;
+          while (d <= len) {
+            const bx = a[0] + dx * d / len, by = a[1] + dy * d / len;
+            const ph = r() * 10, cycle = ((t * (0.35 + r() * 0.35) + ph) % 1);
+            const rad = Math.max(2, lw * (0.35 + r() * 0.65));
+            const px = bx + Math.sin(t * 2.2 + ph * 4) * lw * 0.85;
+            const py = by - cycle * lw * 3.8;
+            const fade = Math.sin(cycle * Math.PI);
+            g.globalAlpha = op * fade * 0.65;
+            g.strokeStyle = s.c; g.lineWidth = Math.max(1, rad * 0.16);
+            g.beginPath(); g.arc(px, py, rad, 0, Math.PI * 2); g.stroke();
+            g.globalAlpha = op * fade * 0.22; g.fillStyle = s.c; g.fill();
+            g.globalAlpha = op * fade * 0.85; g.fillStyle = "#FFFFFF";
+            g.beginPath(); g.arc(px - rad * 0.32, py - rad * 0.32, Math.max(0.8, rad * 0.22), 0, Math.PI * 2); g.fill();
+            d += steg;
+          }
+          rest = d - len;
+        }
+        g.restore(); return;
+      }
+      if (s.b === "anim_ljus") {
+        g.lineWidth = lw * 0.9; g.globalAlpha = op * 0.35;
+        ritaKurva(g, sp); g.stroke();
+        const dash = Math.max(16, lw * 4.5), gap = Math.max(22, lw * 6.5);
+        g.setLineDash([dash, gap]);
+        g.lineDashOffset = -t * Math.max(60, lw * 14);
+        g.shadowColor = s.c; g.shadowBlur = Math.min(34, lw * 1.8);
+        g.globalAlpha = op * 0.95; g.lineWidth = lw * 1.1;
+        ritaKurva(g, sp); g.stroke();
+        g.strokeStyle = "#FFFFFF"; g.lineWidth = Math.max(1, lw * 0.42);
+        ritaKurva(g, sp); g.stroke();
+        g.setLineDash([]);
+        g.restore(); return;
+      }
+    }
+
+    /* Mjukt (fjädrat) suddgummi */
+    if (s.e && s.b === "mjuk_sudd") {
+      g.shadowColor = "#000";
+      g.shadowBlur = Math.min(54, Math.max(6, lw * 0.95));
+      g.lineWidth = Math.max(2, lw * 0.9);
+      ritaKurva(g, sp);
+      g.stroke();
+      g.restore();
+      return;
+    }
+
     /* Fineliner / Mask-sudd / äldre "mjuk" */
     g.lineWidth = s.b === "mjuk" ? lw * 3 : lw;
     if (s.b === "mjuk") g.globalAlpha = op * 0.38;
@@ -1448,7 +1617,14 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     W = oldW; H = oldH;
   }
 
-  function omrita() { ritaScen(cx, W, H, DPR, !playing); }
+  function omrita() {
+    harAnim = false;
+    if (!playing) animT = performance.now() / 1000;
+    ritaScen(cx, W, H, DPR, !playing);
+    if (harAnim && !playing && !animRaf) {
+      animRaf = requestAnimationFrame(() => { animRaf = 0; if (!playing) omrita(); });
+    }
+  }
   function begarOmritning() { if (rafId) return; rafId = requestAnimationFrame(() => { rafId = 0; omrita(); }); }
   function storlek() {
     DPR = Math.min(2, devicePixelRatio || 1);
@@ -1823,7 +1999,7 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     const w0 = skarmTillNod(e.clientX, e.clientY);
     const tryck = (e.pointerType === "pen" && e.pressure > 0) ? (0.4 + e.pressure * 1.2) : 1;
     const bredd = (arSudd ? Math.max(18, tool.w * 2.2) : tool.w) * (tool.pensel === "penna" ? tryck : 1) / cam.z;
-    const penselId = arSudd ? "penna" : (tool.v === "form" ? "penna" : (tool.v === "fyll" ? "fyll" : tool.pensel));
+    const penselId = arSudd ? (tool.suddTyp === "mjuk" ? "mjuk_sudd" : "penna") : (tool.v === "form" ? "penna" : (tool.v === "fyll" ? "fyll" : tool.pensel));
 
     cur = {
       b: penselId,
@@ -2043,9 +2219,15 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
         if (MediaRecorder.isTypeSupported(m)) { mime = m; ext = ex; break; }
       }
       recCv = document.createElement("canvas");
-      const maxS = 1280, asp = W / Math.max(1, H);
-      recCv.width = (asp >= 1 ? maxS : Math.round(maxS * asp)) & ~1;
-      recCv.height = (asp >= 1 ? Math.round(maxS / asp) : maxS) & ~1;
+      const fmt = $("filmFormat").value;
+      if (fmt === "16:9") { recCv.width = 1280; recCv.height = 720; }
+      else if (fmt === "9:16") { recCv.width = 720; recCv.height = 1280; }
+      else if (fmt === "1:1") { recCv.width = 1080; recCv.height = 1080; }
+      else {
+        const maxS = 1280, asp = W / Math.max(1, H);
+        recCv.width = (asp >= 1 ? maxS : Math.round(maxS * asp)) & ~1;
+        recCv.height = (asp >= 1 ? Math.round(maxS / asp) : maxS) & ~1;
+      }
       recCtx = recCv.getContext("2d");
       recChunks = [];
       recorder = new MediaRecorder(recCv.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 5000000 } : undefined);
@@ -2062,13 +2244,30 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
       recorder.start();
     }
 
+    const stil = $("filmStil").value;
     const t0 = performance.now();
     const steg = now => {
       if (!playing) return;
-      const p = Math.min(1, (now - t0) / totalMs);
-      const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      const pos = ease * segAnt, idx = Math.min(segAnt - 1, Math.floor(pos));
-      sattKameraMellan(vyer[idx], vyer[idx + 1], pos - idx);
+      const elapsed = now - t0;
+      const p = Math.min(1, elapsed / totalMs);
+      animT = elapsed / 1000;
+      let idx = 0, locT = 0;
+      if (stil === "paus") {
+        /* Stanna kort vid varje vy + mjuk in/ut mellan vyerna */
+        const pos = p * segAnt;
+        idx = Math.min(segAnt - 1, Math.floor(pos));
+        const raw = pos - idx;
+        const pauseFrac = 0.22;
+        const u = Math.max(0, Math.min(1, (raw - pauseFrac * 0.5) / (1 - pauseFrac)));
+        locT = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      } else {
+        /* Konstant jämn log-zoom genom hela resan (liten mjuk start/stopp bara i ändarna) */
+        const ease = p < 0.08 ? (p * p) / 0.08 * 0.5 : p > 0.92 ? 1 - ((1 - p) * (1 - p)) / 0.08 * 0.5 : p;
+        const pos = ease * segAnt;
+        idx = Math.min(segAnt - 1, Math.floor(pos));
+        locT = pos - idx;
+      }
+      sattKameraMellan(vyer[idx], vyer[idx + 1], locT);
       omrita();
       if (recCtx) ritaScen(recCtx, recCv.width, recCv.height, 1, false);
       $("spelProg").style.width = Math.round(p * 100) + "%";
@@ -2334,26 +2533,37 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     });
   }
 
-  /* Penselmeny med live-streck */
+  /* Penselmeny med live-streck (vanliga + levande animerade) */
   function ritaPenselLista() {
     const box = $("penselLista"); box.innerHTML = "";
     const col = tool.c.toLowerCase() === "#ffffff" && !arMork(doc.bg) ? "#1D2B53" : tool.c;
+    let visatAnimRub = false;
     PENSLAR.forEach(p => {
+      if (p.anim && !visatAnimRub) {
+        visatAnimRub = true;
+        const rub = document.createElement("div");
+        rub.className = "flbl";
+        rub.style.margin = "8px 0 3px";
+        rub.textContent = "✨ Levande penslar (animerade)";
+        box.appendChild(rub);
+      }
       const b = document.createElement("button");
       b.type = "button"; b.className = "pbtn" + (tool.pensel === p.id ? " on" : "");
       const t = document.createElement("div"); t.className = "pbtn-t";
       t.innerHTML = `<b>${p.n}</b><small>${p.d}</small>`;
       const pc = document.createElement("canvas"); pc.width = 232; pc.height = 56;
       const pg = pc.getContext("2d");
-      if (p.id === "neon") { pg.fillStyle = "#0B0E17"; pg.fillRect(0, 0, 232, 56); }
+      const morkForh = p.id === "neon" || p.id === "anim_blixt" || p.id === "anim_glitter" || p.id === "anim_eld" || p.id === "anim_ljus";
+      if (morkForh) { pg.fillStyle = "#0B0E17"; pg.fillRect(0, 0, 232, 56); }
       const pts = [];
       for (let i = 0; i <= 24; i++) {
         const u = i / 24;
         pts.push([18 + u * 196, 28 + Math.sin(u * Math.PI * 2) * 12, 0.55 + 0.65 * Math.sin(u * Math.PI)]);
       }
-      const oldW = W, oldH = H; W = 232; H = 56;
-      ritaStreckSkarm(pg, { b: p.id, c: p.id === "neon" ? (col === "#1D2B53" ? "#00F5D4" : col) : col, w: 9, o: 1, sd: 7, p: pts }, 116, 28, 1);
-      W = oldW; H = oldH;
+      const oldW = W, oldH = H, oldHar = harAnim; W = 232; H = 56; animT = 1.4;
+      const pCol = morkForh && col === "#1D2B53" ? "#00F5D4" : col;
+      ritaStreckSkarm(pg, { b: p.id, c: pCol, w: 9, o: 1, sd: 7, p: pts }, 116, 28, 1);
+      W = oldW; H = oldH; harAnim = oldHar;
       b.append(t, pc);
       b.onclick = () => {
         tool.pensel = p.id;
@@ -2412,7 +2622,7 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
       fb.onclick = () => { tool.formFyll = !tool.formFyll; uppdateraUnderbar(); }; u.appendChild(fb);
       u.classList.add("syn");
     } else if (tool.v === "sudd") {
-      [["mask","Suddgummi"],["streck","Radera hela streck"]].forEach(([id, n]) => {
+      [["mask","Suddgummi"],["mjuk","Mjukt sudd"],["streck","Radera hela streck"]].forEach(([id, n]) => {
         const b = document.createElement("button"); b.type = "button";
         b.className = "tbtn" + (tool.suddTyp === id ? " on" : ""); b.textContent = n;
         b.onclick = () => { tool.suddTyp = id; uppdateraUnderbar(); }; u.appendChild(b);
@@ -2432,6 +2642,23 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
           };
           u.appendChild(b);
         });
+        const sepOp = document.createElement("div"); sepOp.className = "sep"; u.appendChild(sepOp);
+        const opWrap = document.createElement("label");
+        opWrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:0 6px;font-size:.78rem;font-weight:600;color:var(--ui-muted);white-space:nowrap";
+        const opVal = Math.round((bilderValda[0].stroke.o == null ? 1 : bilderValda[0].stroke.o) * 100);
+        const opTxt = document.createElement("span"); opTxt.textContent = opVal + "%"; opTxt.style.minWidth = "34px";
+        const opRange = document.createElement("input");
+        opRange.type = "range"; opRange.min = "10"; opRange.max = "100"; opRange.value = String(opVal);
+        opRange.style.cssText = "width:74px;accent-color:var(--ui-active)";
+        opRange.title = "Fotots genomskinlighet (spökbild vid inpassning)";
+        opRange.oninput = () => {
+          const o = Number(opRange.value) / 100;
+          bilderValda.forEach(it => { it.stroke.o = o; });
+          opTxt.textContent = opRange.value + "%";
+          begarOmritning(); schemalaggSpara();
+        };
+        opWrap.append(opRange, opTxt);
+        u.appendChild(opWrap);
         const sep = document.createElement("div"); sep.className = "sep"; u.appendChild(sep);
       }
       const baraBilder = bilderValda.length === sel.items.length;
