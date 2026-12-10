@@ -22,7 +22,12 @@ Inga stjärnor, inget sparas (utom `pluggparken-anatomi-open` för mobilmenyn oc
 - **Starkt förenklad för skolan** (lärarens beslut): ca 60 grupper i stället för tusentals delar.
 - **Utelämnat med flit:** könsorgan och könsområdet (därför ett litet hål i ljumsken; ett hål är bättre än en klump), stora nätet, små ansiktsmuskler, inre örat.
 - **Texterna är skrivna av mig och inte granskade av någon med medicinsk kunskap.** Säg det när texter läggs till eller ändras.
-- **Mörk, medicinsk-futuristisk stil:** nattblå bakgrund, cyan glöd, glasknappar i versaler. Sidan laddar inte `tema.js`.
+- **Mörk, modern medicinsk glas-stil (uppgraderad 10 dec 2026):** mörk nattblå bakgrund, frostade glaskapslar (`Inter`), egen PMREM studio-IBL med vävnadsanpassade PBR-material (`ACESFilmicToneMapping`). Sidan laddar inte `tema.js`.
+- **Levande kropp:** mjukt bultande hjärta (dubbel-puls) och lugn andning i lungorna (pausas vid `prefers-reduced-motion` eller med reglaget). Pulsreglage **Vila ↔ Springa (55–165 bpm)** med snabbval (Sova, Vila, Springa) och live-visning av slag/min och andetag/min.
+- **Sök & hoppa direkt (`/`):** sök bland alla ca 60 kroppsdelar; klick tänder lagret automatiskt, flyger kameran dit och öppnar infokortet.
+- **Infokortet** hamnar bredvid kroppen med ledlinje och har **🔊 Läs upp** (svensk röst, bara vid tryck), **🩻 Isolera** (röntgen-läge som tonar ner resten av kroppen till svag genomskinlig skugga) och **🔍 Gå nära**.
+- **Genomskärning (skiktröntgen):** realtidsskärning med `THREE.Plane` (Uppifrån eller Framifrån) + skjutreglage.
+- **🎯 Hitta i kroppen:** interaktiv 3D-utmaning (Lätt 12 delar eller Alla 24 delar, 8 uppdrag per runda) med 🔊-uppläsning, grön bekräftelse, mjukt pling och smarta 3D-riktningsledtrådar beräknade ur modellens verkliga koordinater.
 - **Startbilden:** allt på utom Huden och Musklerna. Musklerna är alltid täta (man stänger av det som är i vägen). Huden blir nästan genomskinlig när ett inre lager är på och markeras inte vid tryck.
 - **Blodkärl som i läroböcker:** pulsådror röda och vener blå, men lungartärerna blå och lungvenerna röda.
 - **Infokortet** hamnar bredvid kroppen på den sida delen ligger, 40 px utanför kroppens kant, med en lysande ledlinje från punkten man tryckte på.
