@@ -1224,24 +1224,88 @@ body.ren-duk:not(.spelar) #renUt{display:flex}
     }
 
     if (n === 1) {
-      if (sp[0][0] >= -lw * 2 && sp[0][0] <= W + lw * 2 && sp[0][1] >= -lw * 2 && sp[0][1] <= H + lw * 2) {
+      const r = lw * (s.b === "mjuk" ? 1.6 : 0.5);
+      const px = sp[0][0], py = sp[0][1];
+      const maxD = Math.max(Math.hypot(px, py), Math.hypot(px - W, py), Math.hypot(px, py - H), Math.hypot(px - W, py - H));
+      if (maxD <= r) { g.fillRect(0, 0, W, H); g.restore(); return; }
+      if (px >= -r && px <= W + r && py >= -r && py <= H + r) {
         if (s.b === "airbrush") { g.shadowColor = s.c; g.shadowBlur = Math.min(48, lw * 0.9); g.globalAlpha = op * 0.55; }
-        g.beginPath(); g.arc(sp[0][0], sp[0][1], Math.min(lw * 0.5, 4000), 0, Math.PI * 2); g.fill();
+        if (r <= 4000) {
+          g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+        } else {
+          /* Skärmnära båge för gigantisk cirkel */
+          const a0 = Math.atan2(H / 2 - py, W / 2 - px);
+          const da = Math.min(Math.PI, (Math.max(W, H) / r) * 1.5);
+          const inR = Math.max(W, H) * 2.5;
+          g.beginPath();
+          for (let i = -10; i <= 10; i++) {
+            const a = a0 + (i / 10) * da;
+            const qx = px + Math.cos(a) * r, qy = py + Math.sin(a) * r;
+            if (i === -10) g.moveTo(qx, qy); else g.lineTo(qx, qy);
+          }
+          g.lineTo(W / 2 - Math.cos(a0) * inR, H / 2 - Math.sin(a0) * inR);
+          g.closePath(); g.fill();
+        }
       }
       g.restore();
       return;
     }
 
-    /* Enorma ytterstreck klipps segmentvis */
+    /* Enorma ytterstreck & suddhål: exakt geometri klippt till skärmen (så suddade hål aldrig krymper ihop vid djup zoom!) */
     if (stor || lw > 2500) {
-      const pad = Math.min(1800, lw * 0.7 + 40);
-      g.lineWidth = Math.min(lw, 3600);
-      g.beginPath();
+      const r = lw * (s.b === "mjuk" ? 1.5 : 0.5);
+      const distSeg = (px, py, ax, ay, bx, by) => {
+        const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+        let t = l2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      };
+      const horn4 = [[0, 0], [W, 0], [W, H], [0, H]];
       for (let i = 0; i < n - 1; i++) {
-        const seg = klippSeg(sp[i][0], sp[i][1], sp[i + 1][0], sp[i + 1][1], -pad, -pad, W + pad, H + pad);
-        if (seg) { g.moveTo(seg[0], seg[1]); g.lineTo(seg[2], seg[3]); }
+        const ax = sp[i][0], ay = sp[i][1], bx = sp[i + 1][0], by = sp[i + 1][1];
+        let maxD = 0, minD = 1e30;
+        for (const [hx, hy] of horn4) {
+          const d = distSeg(hx, hy, ax, ay, bx, by);
+          if (d > maxD) maxD = d;
+          if (d < minD) minD = d;
+        }
+        /* Hela skärmen ligger inuti strecket/hålet -> fyll/sudda hela skärmen direkt! */
+        if (maxD <= r) { g.fillRect(0, 0, W, H); g.restore(); return; }
+        if (minD > r + Math.hypot(W, H)) continue;
+        const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+        if (len > 1e-6) {
+          const nx = (-dy / len) * r, ny = (dx / len) * r;
+          const poly = klippPoly([[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]], -20, -20, W + 20, H + 20);
+          if (poly.length >= 3) {
+            g.beginPath(); g.moveTo(poly[0][0], poly[0][1]);
+            for (let j = 1; j < poly.length; j++) g.lineTo(poly[j][0], poly[j][1]);
+            g.closePath(); g.fill();
+          }
+        }
       }
-      g.stroke();
+      /* Runda ändpunkter/leder som nuddar skärmen */
+      for (let i = 0; i < n; i++) {
+        const px = sp[i][0], py = sp[i][1];
+        const maxD = Math.max(Math.hypot(px, py), Math.hypot(px - W, py), Math.hypot(px, py - H), Math.hypot(px - W, py - H));
+        if (maxD <= r) { g.fillRect(0, 0, W, H); g.restore(); return; }
+        if (px >= -r && px <= W + r && py >= -r && py <= H + r) {
+          if (r <= 4000) {
+            g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+          } else {
+            const a0 = Math.atan2(H / 2 - py, W / 2 - px);
+            const da = Math.min(Math.PI, (Math.max(W, H) / r) * 1.5);
+            const inR = Math.max(W, H) * 2.5;
+            g.beginPath();
+            for (let j = -8; j <= 8; j++) {
+              const a = a0 + (j / 8) * da;
+              const qx = px + Math.cos(a) * r, qy = py + Math.sin(a) * r;
+              if (j === -8) g.moveTo(qx, qy); else g.lineTo(qx, qy);
+            }
+            g.lineTo(W / 2 - Math.cos(a0) * inR, H / 2 - Math.sin(a0) * inR);
+            g.closePath(); g.fill();
+          }
+        }
+      }
       g.restore();
       return;
     }
