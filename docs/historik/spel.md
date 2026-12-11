@@ -578,3 +578,9 @@ Slutförde Etapp 3 i `spel/sagoriket/index.html`:
 - **Pratande småfigurer (`LV.pratar`)**: världsanpassad blomma (Sagoskogen), minikaktus (Ökenriket) eller snögubbe (Isriket) före hemliga fickor och strax före målet, med mjukt intonande svensk pratbubbla när spelaren kommer nära.
 - **Fiendereaktioner:** vanliga gående fiender reagerar med ett litet skutt och `!` när spelaren hoppar rakt över dem, och dansar i takt under Takthopp.
 - Testat med `skript/test-sagoriket-etapp3.cjs`; skärmbilder granskade i 1280 × 760 och liggande mobil 844 × 390.
+
+### Sagoriket – lyft av Havsriket, Molnriket & Vulkanriket (Omgång A, dec 2026)
+- **Havsriket:** nya flervånings-korallbitar (`hmanet`, `hkorall`) med hemliga korallfickor (`h`), **Studs-maneten** (`j`, snäll vattenkatapult `vy = -560`), pratande sjöhäst (`sjohast`), Stjärnring vid målet och **🐬 Delfin-följe** (`delfin`, bana 3 & 6).
+- **Molnriket:** nya flervåningsbitar (`mfar`, `mmolntopp`), ridbart **Moln-får** (`z` i `LV.plankor`, fartboost vid trollstavsträff), pratande solmoln (`solmoln`), Stjärnring vid målet och **🌈 Regnbågssurf** (`surf`, bana 2 & 6).
+- **Vulkanriket:** ny våning `vbagge` (följer alla 2-rutorsregler) med **Glöd-baggen** (`b`, superstuds `vy = -1280` rakt upp 2 våningar), pratande glöd-ödla (`odla`) vid start och mål, Stjärnring i målrummet och **🔥 Eld-uppvind** (`uppvind`, bana 2 & 5, pausar lavan i 12 s och ger lättare klättring).
+- Testat med `skript/test-sagoriket-omgangA.cjs` och `skript/test-sagoriket-moln.cjs` (alla 8 Moln-banor + Åskmolnet OK); skärmbilder granskade i 1280 × 760 och liggande mobil 844 × 390.
