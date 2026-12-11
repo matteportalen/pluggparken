@@ -572,3 +572,9 @@ Slutförde Etapp 3 i `spel/sagoriket/index.html`:
   - **🐪 Ökenhjord (`hjord`, Ökenriket bana 2 & 6):** 4 snälla öken-djur som travar framåt över banan och kastar spelaren uppåt (`vy = -860`, +25 p) när man studsar på ryggen.
   - **🎈 Ballong-sväv (`svav`, Isriket bana 2 & 7):** böljande norrsken över himlen, frostballong över djuret, låg tyngdkraft (`gravMult = 0.44`) och mjukt bromsat fall när hopp hålls inne.
 - Testat med `skript/test-sagoriket-etapp2.cjs` och `skript/test-sagoriket-etapp1.cjs`; skärmbilder granskade i 1280 × 760 och liggande mobil 844 × 390.
+
+### Sagoriket – Stjärnring vid mål, pratande figurer & fiendereaktioner (Etapp 3, dec 2026)
+- **Svävande Stjärnring (`LV.malRing`)** snett ovanför måldörren i Sagoskogen, Ökenriket och Isriket (hoppa igenom för +100 p Stjärn-avslutning, fanfar och regnbågsgnistor; dörren funkar som vanligt även utan ringen).
+- **Pratande småfigurer (`LV.pratar`)**: världsanpassad blomma (Sagoskogen), minikaktus (Ökenriket) eller snögubbe (Isriket) före hemliga fickor och strax före målet, med mjukt intonande svensk pratbubbla när spelaren kommer nära.
+- **Fiendereaktioner:** vanliga gående fiender reagerar med ett litet skutt och `!` när spelaren hoppar rakt över dem, och dansar i takt under Takthopp.
+- Testat med `skript/test-sagoriket-etapp3.cjs`; skärmbilder granskade i 1280 × 760 och liggande mobil 844 × 390.
