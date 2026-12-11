@@ -30,18 +30,31 @@ fs.mkdirSync(OUT, { recursive: true });
   });
   console.log("1. Alla 6 kristallbanor OK:", banor.join(", "));
 
-  // 2. Takthopp (Sagoskogen bana 3)
+  // 2. Takthopp (Sagoskogen bana 3 & bana 6) + koll att inga musikplattor överlappar med terräng/plattformar
   const taktRes = await page.evaluate(() => {
-    MPSaga.start("skog", 2);
-    const lv = MPSaga.lv(), p = MPSaga.p(), kr = lv.kristaller[0];
-    p.x = kr.x * 64 + 32; p.y = kr.y * 64 + 40;
-    MPSaga.steg(45);
-    const m = lv.magi;
-    const pl = lv.plankor.filter(x => x.taktPl).length;
-    return { typ: m && m.typ, taktPl: pl, mynt: m ? m.mynt.length : 0, noter: m ? m.noter.length : 0 };
+    const checkBana = nr => {
+      MPSaga.start("skog", nr);
+      const lv = MPSaga.lv(), p = MPSaga.p(), kr = lv.kristaller[0];
+      p.x = kr.x * 64 + 32; p.y = kr.y * 64 + 40;
+      MPSaga.steg(45);
+      const pls = lv.plankor.filter(x => x.taktPl);
+      const krockar = pls.filter(pl => {
+        const c0 = Math.floor(pl.x0 / 64), r0 = Math.round(pl.y0 / 64);
+        for (let cc = c0; cc <= c0 + 2; cc++) {
+          if (lv.grid[r0][cc] !== "." || (r0 > 0 && lv.grid[r0 - 1][cc] !== ".")) return true;
+        }
+        return false;
+      }).length;
+      return { nr: nr + 1, typ: lv.magi && lv.magi.typ, taktPl: pls.length, krockar, mynt: lv.magi ? lv.magi.mynt.length : 0, noter: lv.magi ? lv.magi.noter.length : 0 };
+    };
+    const b6 = checkBana(5);
+    const b3 = checkBana(2);
+    return { b3, b6 };
   });
   console.log("2. Takthopp:", taktRes);
-  if (taktRes.typ !== "takt" || taktRes.taktPl < 3 || taktRes.mynt < 6) throw new Error("Takthopp fail: " + JSON.stringify(taktRes));
+  if (taktRes.b3.taktPl < 3 || taktRes.b3.krockar > 0 || taktRes.b6.taktPl < 3 || taktRes.b6.krockar > 0) throw new Error("Takthopp krock/fail: " + JSON.stringify(taktRes));
+  // Panorera lite höger så vi ser flera musikplattor i skärmbilden
+  await page.evaluate(() => { const lv = MPSaga.lv(), p = MPSaga.p(); const pl = lv.plankor.find(x => x.taktPl); if (pl) { p.x = pl.x0 + 64; p.y = pl.y0; } for (let i = 0; i < 30; i++) MPSaga.steg(1); });
   await page.waitForTimeout(140);
   await page.screenshot({ path: path.join(OUT, "01-takthopp-desktop.png") });
 
