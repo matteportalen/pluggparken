@@ -557,3 +557,11 @@ Slutförde Etapp 3 i `spel/sagoriket/index.html`:
 - Lade till **🎨 Målarriket** (`malar`, 8 banor + Boss #14 **Kladdmonstret** som färgas fram per rätt svar och blir en regnbågsfjäril): cachad skissboksbakgrund, färgburkar (`F`) som gör streckade blyertsbroar (`E`) solida, suddgummistuds (`S`), egen musik (`MUSIK.malar`) och nytt svarssätt `typ: "portal"` (`3` — hoppa in i rätt svävande färgportal, teleporterar förbi muren med +20 bonuspoäng).
 - Refaktorerade svarslogiken i `huvud()` till gemensam `svaraBlock(p, bl)`, lade till bonusrum även i de 3 nya världarna, och uppdaterade sökorden i `sok.js`.
 - Testat i Playwright (1440×900 2×): 14 världar + 14 hoppknappar, alla 24 nya banor + 3 bossar laddar/stegar med 0 fel, alla 3 nya svarssätt + färgburk→blyertsbro verifierade, 6 skärmbilder granskade (putsade Kladdmonstrets kontur), bildtid ~19,5–20,3 ms (~50 fps).
+
+### Sagoriket – lyft av Sagoskogen, Ökenriket och Isriket (Etapp 1, dec 2026)
+- **Nya flervånings-banbitar** i `BITAR` (`kronvag`, `terrass`, `baggehopp`, `baggedal`, `rusvagg`, `okentempel`, `grodhopp`, `isravin`): två vägar samtidigt (hög + låg), platåer som stannar på höjd, hemliga fickor (`h`, `LV.falska`) som tonar bort vid inträde med +40 p och gnistor, samt krossbara spruckna stenblock (`c`).
+- **En ny interaktiv fiende per värld:**
+  - `u` **Studs-baggen** (Sagoskogen från bana 4): skadar inte, skjuter spelaren högt upp (`vy = -1260`) vid hopp ovanifrån och kan knuffas sidledes med trollstaven (`knuffVx`).
+  - `a` **Rusaren** (Ökenriket från bana 3): spanar, stampar med `!` i 0,72 s, rusar i 360 px/s och krossar spruckna block (`c`) med skärmskak och +50 p, blir sedan yr i 1,25 s.
+  - `g` **Härm-grodan** (Isriket från bana 3): hoppar i samma bildruta som spelaren (`ev.includes("hopp") || ev.includes("dubbel")`).
+- Testat med `skript/test-sagoriket-etapp1.cjs` (alla 24 banor byggda utan konsolfel, alla 4 nya mekaniker verifierade i fysiken, skärmbilder granskade i 1280 × 760 och 844 × 390) samt `skript/test-sagoriket-moln.cjs`.
