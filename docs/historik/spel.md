@@ -565,3 +565,10 @@ Slutförde Etapp 3 i `spel/sagoriket/index.html`:
   - `a` **Rusaren** (Ökenriket från bana 3): spanar, stampar med `!` i 0,72 s, rusar i 360 px/s och krossar spruckna block (`c`) med skärmskak och +50 p, blir sedan yr i 1,25 s.
   - `g` **Härm-grodan** (Isriket från bana 3): hoppar i samma bildruta som spelaren (`ev.includes("hopp") || ev.includes("dubbel")`).
 - Testat med `skript/test-sagoriket-etapp1.cjs` (alla 24 banor byggda utan konsolfel, alla 4 nya mekaniker verifierade i fysiken, skärmbilder granskade i 1280 × 760 och 844 × 390) samt `skript/test-sagoriket-moln.cjs`.
+
+### Sagoriket – Önskekristaller / Sagomagi (Etapp 2, dec 2026)
+- **✨ Önskekristall (`LV.kristaller`)** placerad på två banor per värld (utan krock med kistor/kanoner/källare) och ger 14 s magi (pausas vid stängda svarsportar) med tidsmätare högst upp i mitten (`magiHudRita`) och magiska bonusmynt (+20 p):
+  - **🎵 Takthopp (`takt`, Sagoskogen bana 3 & 6):** 5 gyllene takt-plattformar (`taktPl`) som pulserar i 0,55 s-takt, stigande musiknoter (`♪ ♫`), varm regnbågston och +12 % hopphöjd.
+  - **🐪 Ökenhjord (`hjord`, Ökenriket bana 2 & 6):** 4 snälla öken-djur som travar framåt över banan och kastar spelaren uppåt (`vy = -860`, +25 p) när man studsar på ryggen.
+  - **🎈 Ballong-sväv (`svav`, Isriket bana 2 & 7):** böljande norrsken över himlen, frostballong över djuret, låg tyngdkraft (`gravMult = 0.44`) och mjukt bromsat fall när hopp hålls inne.
+- Testat med `skript/test-sagoriket-etapp2.cjs` och `skript/test-sagoriket-etapp1.cjs`; skärmbilder granskade i 1280 × 760 och liggande mobil 844 × 390.
