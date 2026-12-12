@@ -858,14 +858,20 @@ function startaFlipper(returX,returY){
     [[5,7.5],[8.5,4.2],[12,7.8],[15.5,4.2],[19,7.5],[10,9.4],[17,9.4],[13.5,3.2]].forEach(([x,y],i)=>bumpers.push({x:x*T,y:y*T,r:34,c:C[i%3],hit:0}));
     fjadrar.push({x:2,y:10,ut:0},{x:9,y:10,ut:0},{x:15,y:10,ut:0},{x:21,y:10,ut:0});
   }
-  const mynt=[];for(let c=3;c<=cols-4;c++)for(let r=2;r<=9;r+=3){if(grid[r][c]==="."&&!bumpers.some(b=>Math.hypot(b.x-(c*T+T/2),b.y-(r*T+T/2))<b.r+26))mynt.push({x:c,y:r,tagen:false});}
+  const mid=cols/2;
+  const armar=[
+    {side:-1,px:(mid-4.2)*T,py:10.1*T,len:3.1*T,ang:.36,mal:.36,vy:0},
+    {side: 1,px:(mid+4.2)*T,py:10.1*T,len:3.1*T,ang:Math.PI-.36,mal:Math.PI-.36,vy:0}];
+  // två små slingshot-bumpers precis ovanför flipper-armarna!
+  bumpers.push({x:(mid-5.2)*T,y:8.4*T,r:24,c:C[0],hit:0},{x:(mid+5.2)*T,y:8.4*T,r:24,c:C[1],hit:0});
+  const mynt=[];for(let c=3;c<=cols-4;c++)for(let r=2;r<=8;r+=3){if(grid[r][c]==="."&&!bumpers.some(b=>Math.hypot(b.x-(c*T+T/2),b.y-(r*T+T/2))<b.r+26))mynt.push({x:c,y:r,tagen:false});}
   LV={V:{id:"flipper",namn:`${bt.namn}-flipper!`,ikon:bt.ikon,mark:"sand",flipper:true,gravMult:grav,tema:bt.tema,temaKey:"f_"+sp.vid,bg:[],himmel:bt.tema[0],gaende:[],flyg:"fly",dekor:[],fart:1},
-    vid:sp.vid,nr:sp.nr,grid,cols,w:cols*T,h:ROWS*T,flipper:true,sparad:sp,returX,returY,tidKvar:12,blixtVit:.4,skak:.35,
-    bumpers,mynt,stjarnor:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,returPortal:{x:(cols-2.5)*T,y:8.5*T},
-    fjadrar,plankor:[],minor:[],strommar:[],vindar:[],blixtar:[],nat:[],boost:[],snobollar:[],lasrar:[],portaler:[],gele:[],kola:[],kanoner:[],superStuds:[],pumpor:[],felKo:[]};
-  P.x=2.5*T;P.y=8*T;P.vx=360;P.vy=-720;P.studsFri=true;P.glitter=2.8;cam=0;
+    vid:sp.vid,nr:sp.nr,grid,cols,w:cols*T,h:ROWS*T,flipper:true,sparad:sp,returX,returY,tidKvar:14,blixtVit:.4,skak:.35,
+    bumpers,armar,mynt,stjarnor:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,returPortal:{x:(cols-2.2)*T,y:3.2*T},
+    fjadrar:[{x:Math.floor(mid),y:10,ut:0}],plankor:[],minor:[],strommar:[],vindar:[],blixtar:[],nat:[],boost:[],snobollar:[],lasrar:[],portaler:[],gele:[],kola:[],kanoner:[],superStuds:[],pumpor:[],felKo:[]};
+  P.x=2.5*T;P.y=8*T;P.vx=420;P.vy=-860;P.studsFri=true;P.glitter=3.2;P.rot=0;cam=0;
   glitterSkur(P.x,P.y-30,36);L().fanfare&&L().fanfare();
-  tips(`${bt.ikon} ZAZAAAAM! ${bt.namn}-flipper! Studsa på bumpers och samla mynt!`,3400);}
+  tips(pek?`${bt.ikon} ${bt.namn}-flipper! Tryck ◀ ▶ eller ⤒ för att skjuta med flipper-armarna!`:`${bt.ikon} ${bt.namn}-flipper! Tryck ← → eller ↑ för att skjuta upp bollen med flipper-armarna!`,4200);}
 function startaDimension(returX,returY){
   const sp=LV,bt=bonusTema(sp.vid),C=bt.c,cols=36,grid=[],plankor=[],fjadrar=[],bumpers=[],mynt=[];
   for(let r=0;r<ROWS;r++)grid.push(Array(cols).fill("."));
@@ -1267,8 +1273,37 @@ function uppdatera(dt){if(!igang)return;const tnu=performance.now()/1000;
     for(let k=0;k<2;k++)PAR.push({x:P.x-P.riktning*18+(Math.random()-.5)*14,y:P.y-28+(Math.random()-.5)*22,vx:-P.vx*.25+(Math.random()-.5)*60,vy:-30+(Math.random()-.5)*60,t:0,liv:.48,f:cf[Math.floor(Math.random()*cf.length)],stj:true});}
   if(LV.blixtVit>0)LV.blixtVit=Math.max(0,LV.blixtVit-dt);
   if(LV.skak>0)LV.skak=Math.max(0,LV.skak-dt);
-  // Flipper-bonusrum & Studs-slalom i dimensionen: bumpers + nedräkning
-  if(LV.flipper){LV.tidKvar-=dt;if(LV.tidKvar<=0){lamnaBonus();return;}}
+  // Flipper-bonusrum & Studs-slalom i dimensionen: riktiga flipper-armar + bumpers + nedräkning
+  if(LV.flipper){LV.tidKvar-=dt;if(LV.tidKvar<=0){lamnaBonus();return;}
+    P.rot=(P.rot||0)+P.vx*dt*.012;
+    // sidramper som styr bollen mjukt in mot flipper-armarna
+    const mid=LV.w/2;
+    if(P.y>9.2*T&&P.x<mid-4.2*T){P.vx=Math.max(P.vx,240);P.vy=Math.min(P.vy,-120);}
+    if(P.y>9.2*T&&P.x>mid+4.2*T){P.vx=Math.min(P.vx,-240);P.vy=Math.min(P.vy,-120);}
+    // två riktiga flipper-armar längst ner (← vänster, → höger, ↑ eller mellanslag = båda!)
+    (LV.armar||[]).forEach(a=>{
+      const aktiv=(a.side<0&&(IN.v||IN.u||IN.m))||(a.side>0&&(IN.h||IN.u||IN.m));
+      const mal=a.side<0?(aktiv?-.48:.36):(aktiv?Math.PI+.48:Math.PI-.36);
+      const forr=a.ang;
+      a.ang+=(mal-a.ang)*Math.min(1,dt*(aktiv?26:12));
+      const snarter=Math.abs(a.ang-forr)>0.02&&aktiv;
+      // kolla avstånd från bollen (P.x, P.y-28) till flipper-armens linjesegment
+      const ex=a.px+Math.cos(a.ang)*a.len,ey=a.py+Math.sin(a.ang)*a.len;
+      const vx=ex-a.px,vy=ey-a.py,l2=vx*vx+vy*vy||1;
+      const t=Math.max(0,Math.min(1,((P.x-a.px)*vx+((P.y-28)-a.py)*vy)/l2));
+      const cx=a.px+vx*t,cy=a.py+vy*t,d=Math.hypot(P.x-cx,(P.y-28)-cy);
+      if(d<36&&P.y-28<=cy+18){
+        P.y=cy-10;P.mark=false;P.hopp=1;P.studsFri=true;
+        if(snarter||aktiv){
+          const kraft=980+t*260;
+          P.vy=-kraft;P.vx=(a.side<0?1:-1)*(160+t*320)+(Math.random()-.5)*80;
+          P.glitter=1.4;P.poang+=20;LV.skak=.14;L().hop&&L().hop();gnistor(cx,cy,"#FFD84D",12);
+        }else if(P.vy>0){
+          P.vy=-Math.max(260,P.vy*.55);P.vx+=(a.side<0?1:-1)*140;
+        }
+      }
+    });
+  }
   if(LV.bumpers&&LV.bumpers.length){
     LV.bumpers.forEach(b=>{b.hit=Math.max(0,b.hit-dt);const dx=P.x-b.x,dy=(P.y-30)-b.y,d=Math.hypot(dx,dy)||1;
       if(d<b.r+24&&b.hit<.12){b.hit=.3;const nx=dx/d,ny=dy/d;P.vx=nx*560;P.vy=Math.min(-520,ny*860);P.studsFri=true;P.hopp=1;P.glitter=1.1;P.poang+=30;LV.skak=.16;
@@ -1651,6 +1686,7 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
   (LV.nivaByten||[]).forEach(nb=>nivaByteRita(nb,tt0));
   (LV.kallareLuckor||[]).forEach(kl=>nivaByteRita({x:kl.x*T+T/2,y:kl.y*T+T/2,typ:"ner",zon:"kallare"},tt0));
   (LV.bumpers||[]).forEach(b=>bumperRita(b,tt0));
+  if(LV.armar)flipperArmarRita(LV.armar,tt0);
   if(LV.returPortal)returPortalRita(LV.returPortal,tt0);
   // spikar, mynt, stjärnor
   if(LV.V.vatten)LV.spikar.forEach(k=>sjoborre(k.x*T+T/2,(k.y+1)*T-18,performance.now()/1000+k.x));else LV.spikar.forEach(s=>spr("spikes",s.x*T,s.y*T));
@@ -1728,8 +1764,9 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
     if(P.kraft==="vingar"){ctx.globalAlpha=.95;ctx.fillStyle="#fff";ctx.strokeStyle="#9FD3FF";ctx.lineWidth=3;const fl=Math.sin(tt*18)*.35;[-1,1].forEach(sd=>{ctx.save();ctx.translate(P.x-sd*14*P.riktning,P.y-42);ctx.rotate(sd*(.5+fl));ctx.beginPath();ctx.ellipse(-sd*16,-6,20,9,0,0,7);ctx.fill();ctx.stroke();ctx.restore();});}ctx.restore();}
   // djuret
   if(djurBild&&djurBild.complete&&!(P.skada>0&&Math.floor(tt*12)%2)){const w=78,h=w*140/120,sq=P.mark?1+Math.sin(P.bob)*.03:1;
-    const lut=LV.V.vatten&&!P.mark?Math.max(-.22,Math.min(.22,P.vy/1600))*P.riktning+Math.sin(tt*2.2)*.03:0;
+    const lut=LV.flipper?(P.rot||0):(LV.V.vatten&&!P.mark?Math.max(-.22,Math.min(.22,P.vy/1600))*P.riktning+Math.sin(tt*2.2)*.03:0);
     ctx.save();ctx.translate(P.x,P.y+4);if(lut){ctx.translate(0,-h*.45);ctx.rotate(lut);ctx.translate(0,h*.45);}ctx.scale(P.riktning<0?-sq:sq,1/sq);ctx.drawImage(djurBild,-w/2,-h*0.98,w,h);ctx.restore();
+    if(LV.flipper){ctx.save();ctx.strokeStyle="rgba(255,255,255,.85)";ctx.fillStyle="rgba(125,249,255,.14)";ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(P.x,P.y-34,42,0,7);ctx.fill();ctx.stroke();ctx.fillStyle="rgba(255,255,255,.55)";ctx.beginPath();ctx.ellipse(P.x-13,P.y-50,10,5,-.5,0,7);ctx.fill();ctx.restore();}
     if(LV.V.vatten||LV.V.rymd)dykarbubbla(P.x,P.y-44,tt);
     if(LV.magi&&LV.magi.typ==="svav")frostBallongRita(P.x,P.y-72,tt);
     if(P.skold){ctx.save();ctx.strokeStyle="#7DF9FF";ctx.fillStyle="rgba(125,249,255,.16)";ctx.lineWidth=4;ctx.beginPath();ctx.arc(P.x,P.y-36,44+Math.sin(tt*6)*2,0,7);ctx.fill();ctx.stroke();ctx.restore();}}
@@ -2759,6 +2796,26 @@ function bumperRita(b,tt){const sc=b.hit>0?1+b.hit*1.1:1+Math.sin(tt*5+b.x)*.04;
   ctx.fillStyle=b.hit>0?"rgba(255,255,255,.55)":`${b.c}44`;ctx.beginPath();ctx.arc(0,0,b.r+12,0,7);ctx.fill();
   ctx.fillStyle=b.hit>0?"#FFFFFF":b.c;ctx.strokeStyle="#FFFFFF";ctx.lineWidth=4.5;ctx.beginPath();ctx.arc(0,0,b.r,0,7);ctx.fill();ctx.stroke();
   ctx.fillStyle="#FFF";stjarna(0,0,b.r*.52,tt*3+b.x);ctx.restore();}
+function flipperArmarRita(armar,tt){
+  const mid=LV.w/2;
+  // sluttande neon-sidramper ner mot flipper-armarna
+  ctx.save();ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=10;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(T,8.7*T);ctx.lineTo(mid-4.2*T,10.1*T);ctx.moveTo(LV.w-T,8.7*T);ctx.lineTo(mid+4.2*T,10.1*T);ctx.stroke();
+  ctx.strokeStyle="#4CC9F0";ctx.lineWidth=5;ctx.stroke();
+  // de två flipper-armarna!
+  armar.forEach(a=>{
+    const ex=a.px+Math.cos(a.ang)*a.len,ey=a.py+Math.sin(a.ang)*a.len;
+    ctx.strokeStyle="#1D2B53";ctx.lineWidth=26;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(a.px,a.py);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.strokeStyle=a.side<0?"#FF5E9C":"#FFD84D";ctx.lineWidth=18;
+    ctx.beginPath();ctx.moveTo(a.px,a.py);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(a.px,a.py-3);ctx.lineTo(ex,ey-3);ctx.stroke();
+    // blank bult/led vid fästet
+    ctx.fillStyle="#FFFFFF";ctx.strokeStyle="#1D2B53";ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.arc(a.px,a.py,13,0,7);ctx.fill();ctx.stroke();
+  });
+  ctx.restore();}
 function returPortalRita(pt,tt){ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(tt*4);
   ctx.strokeStyle="#7CF0B1";ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(0,0,28,36,0,0,7);ctx.stroke();
   ctx.fillStyle="rgba(124,240,177,.35)";ctx.beginPath();ctx.ellipse(0,0,20,26,0,0,7);ctx.fill();
