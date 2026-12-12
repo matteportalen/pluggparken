@@ -832,22 +832,52 @@ function glitterSkur(x,y,n=28){const f=["#FF5E9C","#FFD84D","#4CC9F0","#7CF0B1",
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=120+Math.random()*340;PAR.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,t:0,liv:.7+Math.random()*.5,f:f[i%f.length],stj:true});}}
 function startaFlipper(returX,returY){
   const sp=LV,bt=bonusTema(sp.vid),C=bt.c;
-  // Klassiskt stående flipperbord (520×780, 2:3) ovanpå flipper-bord.webp med 3 luftiga pop-bumpers, kompasslampor, smala slingshots, öppet gap mellan spakarna & 3 kulor!
+  // Variation mellan världarna: hälften får klassiska sago-flipperbordet (Öken, Is, Spök, Rymd, Nyår, Uppfinn), hälften får stora öppna flyg-flipper-arenan där man styr och hoppar fritt!
+  const klassisk=["oken","is","spok","rymd","nyar","uppfinn"].includes(sp.vid);
+  if(!klassisk){
+    const cols=bt.typ===4?26:22,grid=[],fjadrar=[],bumpers=[];
+    for(let r=0;r<ROWS;r++)grid.push(Array(cols).fill(r>=11?"#":"."));
+    for(let r=0;r<ROWS;r++){grid[r][0]="W";grid[r][cols-1]="W";}
+    let grav=.72;const sprs=["bumper-rosa","bumper-bla","bumper-guld"];
+    if(bt.typ===0){
+      for(let c=9;c<=12;c++)grid[7][c]="=";
+      [[5,8],[8,5],[11,3.5],[14,5],[17,8],[11,9.3]].forEach(([x,y],i)=>bumpers.push({x:x*T,y:y*T,r:32,c:C[i%3],spr:sprs[i%3],hit:0}));
+      fjadrar.push({x:2,y:10,ut:0},{x:10,y:10,ut:0},{x:18,y:10,ut:0});
+    }else if(bt.typ===3){
+      grav=.56;
+      [[5,6.5],[8.5,4],[12,6.8],[15.5,4],[18,6.5]].forEach(([x,y],i)=>bumpers.push({x:x*T,y:y*T,r:34,c:C[i%3],spr:sprs[i%3],hit:0}));
+      fjadrar.push({x:3,y:10,ut:0},{x:11,y:10,ut:0},{x:17,y:10,ut:0});
+    }else{
+      [[5,7.5],[9,4.2],[13,7.6],[17,4.2],[21,7.5]].forEach(([x,y],i)=>bumpers.push({x:x*T,y:y*T,r:32,c:C[i%3],spr:sprs[i%3],hit:0}));
+      fjadrar.push({x:2,y:10,ut:0},{x:10,y:10,ut:0},{x:18,y:10,ut:0});
+    }
+    const mynt=[];for(let c=3;c<=cols-4;c++)for(let r=2;r<=9;r+=3){if(grid[r][c]==="."&&!bumpers.some(b=>Math.hypot(b.x-(c*T+T/2),b.y-(r*T+T/2))<b.r+26))mynt.push({x:c,y:r,tagen:false});}
+    LV={V:{id:"flipper",namn:`${bt.namn}-studsarena!`,ikon:bt.ikon,mark:"sand",flipper:true,gravMult:grav,tema:bt.tema,temaKey:"f_"+sp.vid,bg:[],himmel:bt.tema[0],gaende:[],flyg:"fly",dekor:[],fart:1},
+      vid:sp.vid,nr:sp.nr,grid,cols,w:cols*T,h:ROWS*T,flipper:true,sparad:sp,returX,returY,tidKvar:14,blixtVit:.4,skak:.35,
+      bumpers,mynt,stjarnor:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,returPortal:{x:(cols-2.5)*T,y:8.5*T},
+      fjadrar,plankor:[],minor:[],strommar:[],vindar:[],blixtar:[],nat:[],boost:[],snobollar:[],lasrar:[],portaler:[],gele:[],kola:[],kanoner:[],superStuds:[],pumpor:[],felKo:[]};
+    P.x=2.5*T;P.y=8*T;P.vx=360;P.vy=-720;P.studsFri=true;P.glitter=2.8;cam=0;
+    glitterSkur(P.x,P.y-30,36);L().fanfare&&L().fanfare();
+    tips(`${bt.ikon} ZAZAAAAM! ${bt.namn}-studsarena! Flyg, hoppa och studsa på bumpers!`,3600);
+    return;
+  }
+  // Klassiskt stående flipperbord (520×780, 2:3) med breda fria sidorännor (fastnar aldrig!), snällare bumpers (390 px/s) & 3 kulor!
   const bumpers=[
-    {x:184,y:185,r:27,c:C[0],spr:"bumper-rosa",hit:0},
-    {x:306,y:185,r:27,c:C[1],spr:"bumper-bla",hit:0},
-    {x:245,y:278,r:28,c:C[2],spr:"bumper-guld",hit:0}];
+    {x:184,y:180,r:25,c:C[0],spr:"bumper-rosa",hit:0},
+    {x:306,y:180,r:25,c:C[1],spr:"bumper-bla",hit:0},
+    {x:245,y:268,r:26,c:C[2],spr:"bumper-guld",hit:0}];
   const lampor=[];for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/2;lampor.push({x:244+Math.cos(a)*56,y:390+Math.sin(a)*56,pa:false});}
+  // Slingshots längre in (x=78 och x=404 -> 56 px fri gång bredvid väggen så kulan aldrig kan kilas fast!)
   const sling=[
-    {x1:58,y1:520,x2:108,y2:600,x3:58,y3:612,hit:0,c:C[0]},
-    {x1:424,y1:520,x2:374,y2:600,x3:424,y3:612,hit:0,c:C[1]}];
+    {x1:78,y1:515,x2:126,y2:592,x3:78,y3:602,hit:0,c:C[0]},
+    {x1:404,y1:515,x2:356,y2:592,x3:404,y3:602,hit:0,c:C[1]}];
   const vagg=[
     {x1:22,y1:622,x2:140,y2:688},{x1:458,y1:622,x2:346,y2:688},
-    {x1:58,y1:520,x2:58,y2:612},{x1:424,y1:520,x2:424,y2:612}];
+    {x1:78,y1:515,x2:78,y2:602},{x1:404,y1:515,x2:404,y2:602}];
   const armar=[
     {side:-1,px:140,py:688,len:70,ang:.38,forr:.38},
     {side: 1,px:346,py:688,len:70,ang:Math.PI-.38,forr:Math.PI-.38}];
-  const boll={x:485,y:605,vx:0,vy:-1380,r:14,rot:0,iRanna:true};
+  const boll={x:485,y:605,vx:0,vy:-1380,r:14,rot:0,iRanna:true,stillT:0};
   LV={V:{id:"flipper",namn:`${bt.namn}-flipper!`,ikon:bt.ikon,mark:"sand",flipper:true,tema:bt.tema,temaKey:"f_"+sp.vid,c:C,bg:[],himmel:bt.tema[0],gaende:[],flyg:"fly",dekor:[],fart:1},
     vid:sp.vid,nr:sp.nr,grid:[[]],cols:1,w:520,h:780,flipper:true,sparad:sp,returX,returY,tidKvar:45,blixtVit:.4,skak:.3,
     fb:{w:520,h:780,boll,bumpers,lampor,sling,vagg,armar,c:C,kulor:3},
@@ -2777,8 +2807,11 @@ function superStudsRita(sp,tt){const x=sp.x*T,y=sp.y*T,w=sp.w,p=.6+.4*Math.sin(t
   ctx.fillStyle=g;ctx.strokeStyle="#FFF";ctx.lineWidth=3.5;
   ctx.beginPath();ctx.roundRect?ctx.roundRect(x+2,y-18,w-4,18,9):ctx.rect(x+2,y-18,w-4,18);ctx.fill();ctx.stroke();
   ctx.fillStyle="#FFF";ctx.font='800 18px "Baloo 2",sans-serif';ctx.textAlign="center";ctx.fillText("✨ ▲ ✨",x+w/2,y-24-p*5);}
-function bumperRita(b,tt){const sc=b.hit>0?1+b.hit*1.1:1+Math.sin(tt*5+b.x)*.04;
+function bumperRita(b,tt){const sc=b.hit>0?1+b.hit*.9:1+Math.sin(tt*5+b.x)*.04,im=b.spr&&FLIP[b.spr];
   ctx.save();ctx.translate(b.x,b.y);ctx.scale(sc,sc);
+  if(im&&im.complete&&im.naturalWidth){
+    if(b.hit>0){ctx.fillStyle="rgba(255,245,170,.55)";ctx.beginPath();ctx.arc(0,0,b.r+12,0,7);ctx.fill();}
+    ctx.drawImage(im,-b.r-4,-b.r-4,(b.r+4)*2,(b.r+4)*2);ctx.restore();return;}
   ctx.fillStyle=b.hit>0?"rgba(255,255,255,.55)":`${b.c}44`;ctx.beginPath();ctx.arc(0,0,b.r+12,0,7);ctx.fill();
   ctx.fillStyle=b.hit>0?"#FFFFFF":b.c;ctx.strokeStyle="#FFFFFF";ctx.lineWidth=4.5;ctx.beginPath();ctx.arc(0,0,b.r,0,7);ctx.fill();ctx.stroke();
   ctx.fillStyle="#FFF";stjarna(0,0,b.r*.52,tt*3+b.x);ctx.restore();}
@@ -2821,18 +2854,18 @@ function flipperSteg(dt){
     else if(b.y>255&&b.x>460-b.r){b.x=460-b.r;b.vx=-Math.abs(b.vx)*.8;}
     // väggar & inlanes
     fb.vagg.forEach(w=>segStuds(w.x1,w.y1,w.x2,w.y2,.72));
-    // triangulära slingshots
+    // triangulära slingshots (lagom sidoknuff)
     fb.sling.forEach(s=>{
-      const r1=segStuds(s.x1,s.y1,s.x2,s.y2,.9,640);
-      if(r1.hit&&s.hit<.08){s.hit=.3;P.poang+=25;LV.skak=.1;L().pop&&L().pop();glitterSkur(r1.cx,r1.cy,10);}
-      segStuds(s.x2,s.y2,s.x3,s.y3,.7);
+      const r1=segStuds(s.x1,s.y1,s.x2,s.y2,.82,420);
+      if(r1.hit&&s.hit<.08){s.hit=.3;P.poang+=25;LV.skak=.08;L().pop&&L().pop();glitterSkur(r1.cx,r1.cy,10);}
+      segStuds(s.x2,s.y2,s.x3,s.y3,.65);
     });
-    // 3 luftiga pop-bumpers
+    // 3 mjuka pop-bumpers (lagom knuff 410 px/s så bollen snabbt rullar ner till spakarna!)
     fb.bumpers.forEach(bm=>{
       const dx=b.x-bm.x,dy=b.y-bm.y,d=Math.hypot(dx,dy)||1;
       if(d<bm.r+b.r){const nx=dx/d,ny=dy/d;b.x=bm.x+nx*(bm.r+b.r+1);b.y=bm.y+ny*(bm.r+b.r+1);
-        b.vx=nx*720;b.vy=ny*720;
-        if(bm.hit<.08){bm.hit=.32;P.poang+=30;LV.skak=.14;L().chime&&L().chime();glitterSkur(bm.x+nx*bm.r,bm.y+ny*bm.r,14);}}
+        b.vx=nx*390;b.vy=ny*390+90;
+        if(bm.hit<.08){bm.hit=.32;P.poang+=30;LV.skak=.1;L().chime&&L().chime();glitterSkur(bm.x+nx*bm.r,bm.y+ny*bm.r,12);}}
     });
     // de två flipper-armarna med öppet gap i mitten (← vänster, → höger, ↑ eller mellanslag = båda!)
     fb.armar.forEach(a=>{
@@ -2853,6 +2886,8 @@ function flipperSteg(dt){
     // 6 bonuslampor på stjärnkompassen i mitten
     fb.lampor.forEach(lp=>{if(!lp.pa&&Math.hypot(b.x-lp.x,b.y-lp.y)<b.r+16){lp.pa=true;P.poang+=15;L().pop&&L().pop();glitterSkur(lp.x,lp.y,8);
       if(fb.lampor.every(x=>x.pa)){P.poang+=200;LV.skak=.22;L().fanfare&&L().fanfare();glitterSkur(244,390,30);tips("🌟 FULL KOMPASS! +200 POÄNG!",2000);setTimeout(()=>{if(LV&&LV.fb)LV.fb.lampor.forEach(x=>x.pa=false);},900);}}});
+    // anti-fastning: om kulan någonsin blir nästan stilla på bordet i 0,5 s, ge en mjuk knuff in mot mitten!
+    if(Math.hypot(b.vx,b.vy)<35){b.stillT=(b.stillT||0)+h;if(b.stillT>.5){b.vx=(b.x<244?260:-260);b.vy=-380;b.stillT=0;}}else b.stillT=0;
     // bollen trillar ner mellan spakarna -> nästa kula (3 kulor totalt!)
     if(b.y>772){
       fb.kulor--;
@@ -3308,7 +3343,7 @@ function blomma(x,y){ctx.strokeStyle="#2BB673";ctx.lineWidth=5;ctx.beginPath();c
   ["#FF7EB6","#FF7EB6","#FF7EB6","#FF7EB6","#FF7EB6"].forEach((f,i)=>{const a=i*Math.PI*2/5;ctx.fillStyle=f;ctx.beginPath();ctx.arc(x+Math.cos(a)*10,y-36+Math.sin(a)*10,8,0,7);ctx.fill();});
   ctx.fillStyle="#FFD84D";ctx.beginPath();ctx.arc(x,y-36,7,0,7);ctx.fill();}
 let hudS="";function hud(){const mh=P.maxHj||3;const z=LV.V.nyar&&!LV.boss&&!LV.kallareRum?aktivZon():"";const zTxt=z==="himmel"?"🎇 Himlen":z==="kallare"?"🚇 Källaren":z==="gata"?"🌆 Gatan":"";
-  const h=`${"❤️".repeat(Math.max(0,P.hjartan))}${"🤍".repeat(Math.max(0,mh-P.hjartan))}${P.skold?" 🛡️":""} ${LV.flipper?`<span>🔮 ${LV.fb?LV.fb.kulor:3} kulor</span>`:LV.kallareRum?"<span>🕳️ Hemliga källaren</span>":LV.dim?"<span>🌈 Stjärndimensionen</span>":LV.boss?"":`<span>⭐ ${P.stj}/3</span>`}${zTxt?` <span>${zTxt}</span>`:""} <span>${P.poang} p</span>${P.kombo>=2?` <span>🔥×${P.kombo}</span>`:""}${LV.nycklarMax?` <span>🔑 ${P.nycklar}/${LV.nycklarMax}</span>`:""}${P.kraft?` <span>${P.kraft==="vingar"?"🦋 vingar":"🥾 högt hopp"} ${Math.ceil(P.kraftT)} s</span>`:""}`;if(h!==hudS){hudS=h;$("hudV").innerHTML=h;}}
+  const h=`${"❤️".repeat(Math.max(0,P.hjartan))}${"🤍".repeat(Math.max(0,mh-P.hjartan))}${P.skold?" 🛡️":""} ${LV.flipper?(LV.fb?`<span>🔮 ${LV.fb.kulor} kulor</span>`:`<span>🚀 ${Math.ceil(LV.tidKvar)} s</span>`):LV.kallareRum?"<span>🕳️ Hemliga källaren</span>":LV.dim?"<span>🌈 Stjärndimensionen</span>":LV.boss?"":`<span>⭐ ${P.stj}/3</span>`}${zTxt?` <span>${zTxt}</span>`:""} <span>${P.poang} p</span>${P.kombo>=2?` <span>🔥×${P.kombo}</span>`:""}${LV.nycklarMax?` <span>🔑 ${P.nycklar}/${LV.nycklarMax}</span>`:""}${P.kraft?` <span>${P.kraft==="vingar"?"🦋 vingar":"🥾 högt hopp"} ${Math.ceil(P.kraftT)} s</span>`:""}`;if(h!==hudS){hudS=h;$("hudV").innerHTML=h;}}
 
 /* ---------- Styrning ---------- */
 MPPlatt.styrning(IN,{aktiv:()=>!$("game").hidden,tangent:e=>{if(e.code==="Escape"){togglePaus();return true;}return false;}});
