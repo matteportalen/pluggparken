@@ -573,6 +573,7 @@ const pek=MPPlatt.pek;
 const ATL={"terrain_grass_block_top":[0,0],"terrain_grass_block_center":[128,0],"terrain_grass_block_top_left":[256,0],"terrain_grass_block_top_right":[384,0],"terrain_grass_block_left":[512,0],"terrain_grass_block_right":[640,0],"terrain_grass_horizontal_left":[768,0],"terrain_grass_horizontal_middle":[896,0],"terrain_grass_horizontal_right":[1024,0],"terrain_sand_block_top":[1152,0],"terrain_sand_block_center":[1280,0],"terrain_sand_block_top_left":[1408,0],"terrain_sand_block_top_right":[0,128],"terrain_sand_block_left":[128,128],"terrain_sand_block_right":[256,128],"terrain_sand_horizontal_left":[384,128],"terrain_sand_horizontal_middle":[512,128],"terrain_sand_horizontal_right":[640,128],"terrain_snow_block_top":[768,128],"terrain_snow_block_center":[896,128],"terrain_snow_block_top_left":[1024,128],"terrain_snow_block_top_right":[1152,128],"terrain_snow_block_left":[1280,128],"terrain_snow_block_right":[1408,128],"terrain_snow_horizontal_left":[0,256],"terrain_snow_horizontal_middle":[128,256],"terrain_snow_horizontal_right":[256,256],"block_empty":[384,256],"block_exclamation":[512,256],"block_strong_empty":[640,256],"coin_gold":[768,256],"star":[896,256],"door_closed":[1024,256],"door_closed_top":[1152,256],"door_open":[1280,256],"door_open_top":[1408,256],"bricks_grey":[0,384],"brick_grey":[128,384],"spikes":[256,384],"bush":[384,384],"mushroom_red":[512,384],"mushroom_brown":[640,384],"cactus":[768,384],"rock":[896,384],"sign":[1024,384],"sign_exit":[1152,384],"flag_green_a":[1280,384],"flag_green_b":[1408,384],"hud_heart":[0,512],"hud_heart_empty":[128,512],"hud_coin":[256,512],"grass":[384,512],"fence":[512,512],"gem_blue":[640,512],"hill":[768,512],"hill_top":[896,512],"spring":[1024,512],"spring_out":[1152,512],"block_planks":[1280,512],"snow":[1408,512],"snail_walk_a":[0,640],"snail_walk_b":[128,640],"slime_normal_walk_a":[256,640],"slime_normal_walk_b":[384,640],"ladybug_walk_a":[512,640],"ladybug_walk_b":[640,640],"bee_a":[768,640],"bee_b":[896,640],"mouse_walk_a":[1024,640],"mouse_walk_b":[1152,640],"worm_normal_move_a":[1280,640],"worm_normal_move_b":[1408,640],"slime_fire_walk_a":[0,768],"slime_fire_walk_b":[128,768],"fly_a":[256,768],"fly_b":[384,768],"frog_idle":[512,768],"frog_jump":[640,768],"slime_block_walk_a":[768,768],"slime_block_walk_b":[896,768],"worm_ring_move_a":[1024,768],"worm_ring_move_b":[1152,768]};
 const atlas=new Image();atlas.src="bilder/atlas.png";
 const BG={};["bg_trees","bg_hills","bg_mushrooms","bg_desert","bg_snow"].forEach(n=>{const i=new Image();i.src=`bilder/${n}.jpg`;BG[n]=i;});
+const FLIP={};["bord","bumper-rosa","bumper-bla","bumper-guld","arm"].forEach(n=>{const i=new Image();i.src=`bilder/flipper-${n}.webp`;FLIP[n]=i;});
 // Havsriket: Kenney Fish Pack (CC0), samma bildark som Bubbelskjutarens hav (../bilder/varldar/hav.png)
 const HAV=new Image();HAV.src="../bilder/varldar/hav.png";
 const HR={terrain_sand_top_a:[0,0,128,128],terrain_sand_top_b:[130,0,128,128],terrain_sand_top_c:[260,0,128,128],terrain_sand_a:[390,0,128,128],terrain_sand_b:[520,0,128,128],terrain_sand_c:[650,0,128,128],terrain_sand_d:[780,0,128,128],
@@ -831,29 +832,30 @@ function glitterSkur(x,y,n=28){const f=["#FF5E9C","#FFD84D","#4CC9F0","#7CF0B1",
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=120+Math.random()*340;PAR.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,t:0,liv:.7+Math.random()*.5,f:f[i%f.length],stj:true});}}
 function startaFlipper(returX,returY){
   const sp=LV,bt=bonusTema(sp.vid),C=bt.c;
-  // Klassiskt stående flipperbord (520×760) med skjutränna till höger, rundad toppbåge, pop-bumpers, triangulära slingshots, mittlampor och två riktiga flipper-armar!
+  // Klassiskt stående flipperbord (520×780, 2:3) ovanpå flipper-bord.webp med 3 luftiga pop-bumpers, kompasslampor, smala slingshots, öppet gap mellan spakarna & 3 kulor!
   const bumpers=[
-    {x:182,y:215,r:32,c:C[0],hit:0},{x:302,y:215,r:32,c:C[1],hit:0},{x:242,y:310,r:35,c:C[2],hit:0},
-    {x:108,y:325,r:24,c:C[1],hit:0},{x:376,y:325,r:24,c:C[0],hit:0}];
-  const lampor=[];for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/2;lampor.push({x:242+Math.cos(a)*56,y:445+Math.sin(a)*56,pa:false});}
+    {x:184,y:185,r:27,c:C[0],spr:"bumper-rosa",hit:0},
+    {x:306,y:185,r:27,c:C[1],spr:"bumper-bla",hit:0},
+    {x:245,y:278,r:28,c:C[2],spr:"bumper-guld",hit:0}];
+  const lampor=[];for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/2;lampor.push({x:244+Math.cos(a)*56,y:390+Math.sin(a)*56,pa:false});}
   const sling=[
-    {x1:76,y1:495,x2:142,y2:575,x3:76,y3:595,hit:0,c:C[0]},
-    {x1:408,y1:495,x2:342,y2:575,x3:408,y3:595,hit:0,c:C[1]}];
+    {x1:58,y1:520,x2:108,y2:600,x3:58,y3:612,hit:0,c:C[0]},
+    {x1:424,y1:520,x2:374,y2:600,x3:424,y3:612,hit:0,c:C[1]}];
   const vagg=[
-    {x1:22,y1:598,x2:145,y2:652},{x1:460,y1:598,x2:339,y2:652},
-    {x1:76,y1:495,x2:76,y2:595},{x1:408,y1:495,x2:408,y2:595}];
+    {x1:22,y1:622,x2:140,y2:688},{x1:458,y1:622,x2:346,y2:688},
+    {x1:58,y1:520,x2:58,y2:612},{x1:424,y1:520,x2:424,y2:612}];
   const armar=[
-    {side:-1,px:145,py:652,len:84,ang:.42,forr:.42},
-    {side: 1,px:339,py:652,len:84,ang:Math.PI-.42,forr:Math.PI-.42}];
-  const boll={x:484,y:680,vx:0,vy:-1360,r:18,rot:0,iRanna:true};
+    {side:-1,px:140,py:688,len:70,ang:.38,forr:.38},
+    {side: 1,px:346,py:688,len:70,ang:Math.PI-.38,forr:Math.PI-.38}];
+  const boll={x:485,y:605,vx:0,vy:-1380,r:14,rot:0,iRanna:true};
   LV={V:{id:"flipper",namn:`${bt.namn}-flipper!`,ikon:bt.ikon,mark:"sand",flipper:true,tema:bt.tema,temaKey:"f_"+sp.vid,c:C,bg:[],himmel:bt.tema[0],gaende:[],flyg:"fly",dekor:[],fart:1},
-    vid:sp.vid,nr:sp.nr,grid:[[]],cols:1,w:520,h:760,flipper:true,sparad:sp,returX,returY,tidKvar:18,blixtVit:.4,skak:.3,
-    fb:{w:520,h:760,boll,bumpers,lampor,sling,vagg,armar,c:C,skottT:0},
+    vid:sp.vid,nr:sp.nr,grid:[[]],cols:1,w:520,h:780,flipper:true,sparad:sp,returX,returY,tidKvar:45,blixtVit:.4,skak:.3,
+    fb:{w:520,h:780,boll,bumpers,lampor,sling,vagg,armar,c:C,kulor:3},
     bumpers:[],mynt:[],stjarnor:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,returPortal:null,
     fjadrar:[],plankor:[],minor:[],strommar:[],vindar:[],blixtar:[],nat:[],boost:[],snobollar:[],lasrar:[],portaler:[],gele:[],kola:[],kanoner:[],superStuds:[],pumpor:[],felKo:[]};
   P.glitter=2.5;
-  glitterSkur(260,380,30);L().fanfare&&L().fanfare();
-  tips(pek?`${bt.ikon} ${bt.namn}-flipper! Tryck ◀ ▶ eller ⤒ för flipper-armarna!`:`${bt.ikon} ${bt.namn}-flipper! Tryck ← → (eller ↑) för att styra flipper-armarna!`,4200);}
+  glitterSkur(260,390,30);L().fanfare&&L().fanfare();
+  tips(pek?`${bt.ikon} ${bt.namn}-flipper! 3 kulor – tryck ◀ ▶ eller ⤒ för spakarna!`:`${bt.ikon} ${bt.namn}-flipper! 3 kulor – tryck ← → (eller ↑) för spakarna!`,4000);}
 function startaDimension(returX,returY){
   const sp=LV,bt=bonusTema(sp.vid),C=bt.c,cols=36,grid=[],plankor=[],fjadrar=[],bumpers=[],mynt=[];
   for(let r=0;r<ROWS;r++)grid.push(Array(cols).fill("."));
@@ -2792,8 +2794,8 @@ function flipperSteg(dt){
     const vx=x2-x1,vy=y2-y1,l2=vx*vx+vy*vy||1;
     const t=Math.max(0,Math.min(1,((b.x-x1)*vx+(b.y-y1)*vy)/l2));
     const cx=x1+vx*t,cy=y1+vy*t,dx=b.x-cx,dy=b.y-cy,d=Math.hypot(dx,dy);
-    if(d<b.r+6&&d>.001){
-      const nx=dx/d,ny=dy/d;b.x=cx+nx*(b.r+6);b.y=cy+ny*(b.r+6);
+    if(d<b.r+5&&d>.001){
+      const nx=dx/d,ny=dy/d;b.x=cx+nx*(b.r+5);b.y=cy+ny*(b.r+5);
       const vn=b.vx*nx+b.vy*ny;
       if(vn<0){b.vx-=(1+studs)*vn*nx;b.vy-=(1+studs)*vn*ny;}
       if(kick>0){b.vx=nx*kick;b.vy=ny*kick-140;}
@@ -2805,107 +2807,115 @@ function flipperSteg(dt){
   for(let k=0;k<sub;k++){
     b.vy+=1150*h;b.vx*=Math.pow(.994,h*60);b.vy*=Math.pow(.998,h*60);
     b.x+=b.vx*h;b.y+=b.vy*h;b.rot+=b.vx*h*.018;
-    // yttre ram & rundad toppbåge (center 260,260, radie 244)
-    if(b.y<260){
-      const dx=b.x-260,dy=b.y-260,d=Math.hypot(dx,dy);
-      if(d>244-b.r){const nx=dx/d,ny=dy/d;b.x=260+nx*(244-b.r);b.y=260+ny*(244-b.r);
+    // yttre ram & rundad toppbåge (center 260,255, radie 242)
+    if(b.y<255){
+      const dx=b.x-260,dy=b.y-255,d=Math.hypot(dx,dy);
+      if(d>242-b.r){const nx=dx/d,ny=dy/d;b.x=260+nx*(242-b.r);b.y=255+ny*(242-b.r);
         const vn=b.vx*nx+b.vy*ny;if(vn>0){b.vx-=1.65*vn*nx;b.vy-=1.65*vn*ny;}
-        if(b.iRanna&&b.y<230)b.vx-=45*h*60;}
+        if(b.iRanna&&b.y<230)b.vx-=48*h*60;}
     }
     if(b.x<22+b.r){b.x=22+b.r;b.vx=Math.abs(b.vx)*.8;}
     if(b.x>504-b.r){b.x=504-b.r;b.vx=-Math.abs(b.vx)*.8;}
-    // högra skjutränne-väggen vid x=460 (slutar vid y=260 där bågen börjar!)
-    if(b.iRanna){if(b.y<250&&b.x<452)b.iRanna=false;if(b.y>262&&b.x<462+b.r){b.x=462+b.r;b.vx=Math.abs(b.vx)*.5;}}
-    else if(b.y>260&&b.x>458-b.r){b.x=458-b.r;b.vx=-Math.abs(b.vx)*.8;}
+    // högra skjutränne-väggen vid x=462 (slutar vid y=255 där bågen börjar!)
+    if(b.iRanna){if(b.y<250&&b.x<454)b.iRanna=false;if(b.y>258&&b.x<464+b.r){b.x=464+b.r;b.vx=Math.abs(b.vx)*.5;}}
+    else if(b.y>255&&b.x>460-b.r){b.x=460-b.r;b.vx=-Math.abs(b.vx)*.8;}
     // väggar & inlanes
     fb.vagg.forEach(w=>segStuds(w.x1,w.y1,w.x2,w.y2,.72));
     // triangulära slingshots
     fb.sling.forEach(s=>{
-      const r1=segStuds(s.x1,s.y1,s.x2,s.y2,.9,680);
+      const r1=segStuds(s.x1,s.y1,s.x2,s.y2,.9,640);
       if(r1.hit&&s.hit<.08){s.hit=.3;P.poang+=25;LV.skak=.1;L().pop&&L().pop();glitterSkur(r1.cx,r1.cy,10);}
       segStuds(s.x2,s.y2,s.x3,s.y3,.7);
     });
-    // pop-bumpers
+    // 3 luftiga pop-bumpers
     fb.bumpers.forEach(bm=>{
       const dx=b.x-bm.x,dy=b.y-bm.y,d=Math.hypot(dx,dy)||1;
       if(d<bm.r+b.r){const nx=dx/d,ny=dy/d;b.x=bm.x+nx*(bm.r+b.r+1);b.y=bm.y+ny*(bm.r+b.r+1);
-        b.vx=nx*760;b.vy=ny*760;
+        b.vx=nx*720;b.vy=ny*720;
         if(bm.hit<.08){bm.hit=.32;P.poang+=30;LV.skak=.14;L().chime&&L().chime();glitterSkur(bm.x+nx*bm.r,bm.y+ny*bm.r,14);}}
     });
-    // de två flipper-armarna (← vänster, → höger, ↑ eller mellanslag = båda!)
+    // de två flipper-armarna med öppet gap i mitten (← vänster, → höger, ↑ eller mellanslag = båda!)
     fb.armar.forEach(a=>{
       const aktiv=(a.side<0&&(IN.v||IN.u||IN.m))||(a.side>0&&(IN.h||IN.u||IN.m));
-      const mal=a.side<0?(aktiv?-.52:.42):(aktiv?Math.PI+.52:Math.PI-.42);
+      const mal=a.side<0?(aktiv?-.52:.38):(aktiv?Math.PI+.52:Math.PI-.38);
       a.forr=a.ang;a.ang+=(mal-a.ang)*Math.min(1,h*(aktiv?32:14));
       const ex=a.px+Math.cos(a.ang)*a.len,ey=a.py+Math.sin(a.ang)*a.len;
       const r=segStuds(a.px,a.py,ex,ey,.65);
       if(r.hit){
         const upp=(a.side<0&&a.ang<a.forr-.005)||(a.side>0&&a.ang>a.forr+.005);
         if(upp||aktiv){
-          const kraft=860+r.t*320;
-          b.vy=-kraft;b.vx=(a.side<0?1:-1)*(140+r.t*340)+(Math.random()-.5)*60;
+          const kraft=880+r.t*320;
+          b.vy=-kraft;b.vx=(a.side<0?1:-1)*(130+r.t*320)+(Math.random()-.5)*60;
           P.poang+=20;LV.skak=.1;L().hop&&L().hop();glitterSkur(r.cx,r.cy,10);
         }
       }
     });
-    // 6 bonuslampor i mitten
+    // 6 bonuslampor på stjärnkompassen i mitten
     fb.lampor.forEach(lp=>{if(!lp.pa&&Math.hypot(b.x-lp.x,b.y-lp.y)<b.r+16){lp.pa=true;P.poang+=15;L().pop&&L().pop();glitterSkur(lp.x,lp.y,8);
-      if(fb.lampor.every(x=>x.pa)){P.poang+=200;LV.skak=.22;L().fanfare&&L().fanfare();glitterSkur(242,445,30);tips("🌟 FULL RING! +200 POÄNG!",2000);setTimeout(()=>{if(LV&&LV.fb)LV.fb.lampor.forEach(x=>x.pa=false);},900);}}});
-    // räddning längst ner -> ny snabb utskjutning från skjutrännan!
-    if(b.y>745){b.x=484;b.y=690;b.vx=0;b.vy=-1360;b.iRanna=true;L().hop&&L().hop();glitterSkur(484,690,14);}
+      if(fb.lampor.every(x=>x.pa)){P.poang+=200;LV.skak=.22;L().fanfare&&L().fanfare();glitterSkur(244,390,30);tips("🌟 FULL KOMPASS! +200 POÄNG!",2000);setTimeout(()=>{if(LV&&LV.fb)LV.fb.lampor.forEach(x=>x.pa=false);},900);}}});
+    // bollen trillar ner mellan spakarna -> nästa kula (3 kulor totalt!)
+    if(b.y>772){
+      fb.kulor--;
+      if(fb.kulor<=0){tips("✨ Alla 3 kulor spelade! Tillbaka till banan!",2200);lamnaBonus();return;}
+      b.x=485;b.y=605;b.vx=0;b.vy=-1380;b.iRanna=true;L().hop&&L().hop();glitterSkur(485,605,14);
+      tips(`🔮 ${fb.kulor} ${fb.kulor===1?"kula":"kulor"} kvar!`,1500);
+    }
   }
   if(Math.random()<.45)PAR.push({x:b.x,y:b.y,vx:-b.vx*.08,vy:-b.vy*.08,t:0,liv:.28,f:fb.c[Math.floor(Math.random()*3)],stj:true});
 }
 function flipperRita(W,H){
-  const fb=LV.fb,b=fb.boll,tt=performance.now()/1000,tm=LV.V.tema||["#140836","#2A0F5C","#0D284D"],C=fb.c;
+  const fb=LV.fb,b=fb.boll,tt=performance.now()/1000,C=fb.c;
   ctx.setTransform(1,0,0,1,0,0);
   dimBakgrund(W,H,1,0);
-  const pad=14*(cv._dpr||1),sc=Math.min((W-pad*2)/fb.w,(H-pad*2)/fb.h);
+  const pad=12*(cv._dpr||1),sc=Math.min((W-pad*2)/fb.w,(H-pad*2)/fb.h);
   const ox=(W-fb.w*sc)/2+(LV.skak>0?(Math.random()-.5)*12*LV.skak*sc:0);
   const oy=(H-fb.h*sc)/2+(LV.skak>0?(Math.random()-.5)*12*LV.skak*sc:0);
   ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);
-  // 1) Flipperbordets yttre skal + mörk glänsande spelplan med rundad topp
-  ctx.fillStyle="rgba(8,10,28,.92)";ctx.strokeStyle="#94A3B8";ctx.lineWidth=10;
-  ctx.beginPath();ctx.arc(260,260,248,Math.PI,0);ctx.lineTo(508,744);ctx.lineTo(12,744);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.strokeStyle=C[0];ctx.lineWidth=3;ctx.stroke();
-  // diskret mönster i spelplanen
-  ctx.strokeStyle="rgba(255,255,255,.07)";ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(242,445,86,0,7);ctx.arc(242,445,130,0,7);ctx.stroke();
-  // skjutränna till höger + fjäder längst ner
-  ctx.strokeStyle="#CBD5E1";ctx.lineWidth=8;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(460,260);ctx.lineTo(460,740);ctx.stroke();
-  ctx.strokeStyle=C[1];ctx.lineWidth=3;ctx.stroke();
-  ctx.strokeStyle="#F59E0B";ctx.lineWidth=5;ctx.beginPath();
-  for(let y=700;y<=738;y+=8){ctx.moveTo(474,y);ctx.lineTo(498,y+4);}ctx.stroke();
-  // 2) Stjärncirkel med 6 bonuslampor i mitten
-  ctx.fillStyle="rgba(255,255,255,.08)";ctx.beginPath();ctx.arc(242,445,68,0,7);ctx.fill();
+  // 1) Det målade sago-flipperbordet (flipper-bord.webp) med mjuk skugga
+  if(FLIP.bord&&FLIP.bord.complete&&FLIP.bord.naturalWidth){
+    ctx.drawImage(FLIP.bord,0,0,fb.w,fb.h);
+  }else{
+    ctx.fillStyle="#140836";ctx.fillRect(0,0,fb.w,fb.h);
+  }
+  // 2) 6 glödande bonuslampor på stjärnkompassen i mitten
   fb.lampor.forEach(lp=>{
-    ctx.fillStyle=lp.pa?"#FFD84D":"rgba(255,255,255,.18)";ctx.strokeStyle=lp.pa?"#FFF":"#64748B";ctx.lineWidth=2.5;
-    ctx.beginPath();ctx.arc(lp.x,lp.y,11,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=lp.pa?"rgba(255,224,102,.92)":"rgba(255,255,255,.14)";ctx.strokeStyle=lp.pa?"#FFFFFF":"rgba(255,220,140,.45)";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(lp.x,lp.y,10,0,7);ctx.fill();ctx.stroke();
     if(lp.pa){ctx.fillStyle="#FFF";stjarna(lp.x,lp.y,5,tt*4);}
   });
-  // 3) Inlanes & triangulära neon-slingshots
-  ctx.strokeStyle="#E2E8F0";ctx.lineWidth=9;ctx.lineCap="round";
-  fb.vagg.forEach(w=>{ctx.beginPath();ctx.moveTo(w.x1,w.y1);ctx.lineTo(w.x2,w.y2);ctx.stroke();});
+  // 3) Smala glödande triangulära slingshots
   fb.sling.forEach(s=>{
-    ctx.fillStyle=s.hit>0?"#FFFFFF":s.c+"44";ctx.strokeStyle=s.hit>0?"#FFFFFF":s.c;ctx.lineWidth=5;
+    ctx.fillStyle=s.hit>0?"rgba(255,255,255,.85)":s.c+"44";ctx.strokeStyle=s.hit>0?"#FFFFFF":s.c;ctx.lineWidth=4;
     ctx.beginPath();ctx.moveTo(s.x1,s.y1);ctx.lineTo(s.x2,s.y2);ctx.lineTo(s.x3,s.y3);ctx.closePath();ctx.fill();ctx.stroke();
   });
-  // 4) Pop-bumpers
-  fb.bumpers.forEach(bm=>bumperRita(bm,tt));
-  // 5) Två klassiska flipper-armar!
-  fb.armar.forEach(a=>{
-    const ex=a.px+Math.cos(a.ang)*a.len,ey=a.py+Math.sin(a.ang)*a.len;
-    ctx.strokeStyle="#0F172A";ctx.lineWidth=24;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a.px,a.py);ctx.lineTo(ex,ey);ctx.stroke();
-    ctx.strokeStyle=a.side<0?"#FF5E9C":"#FFD84D";ctx.lineWidth=16;ctx.beginPath();ctx.moveTo(a.px,a.py);ctx.lineTo(ex,ey);ctx.stroke();
-    ctx.fillStyle="#FFF";ctx.strokeStyle="#0F172A";ctx.lineWidth=3;ctx.beginPath();ctx.arc(a.px,a.py,11,0,7);ctx.fill();ctx.stroke();
+  // 4) De 3 pop-bumpers (WebP-sprites med pulsande glöd vid träff!)
+  fb.bumpers.forEach(bm=>{
+    const scB=bm.hit>0?1+bm.hit*.9:1+Math.sin(tt*4+bm.x)*.025,im=FLIP[bm.spr];
+    ctx.save();ctx.translate(bm.x,bm.y);ctx.scale(scB,scB);
+    if(bm.hit>0){ctx.fillStyle="rgba(255,245,170,.55)";ctx.beginPath();ctx.arc(0,0,bm.r+12,0,7);ctx.fill();}
+    if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,-bm.r-4,-bm.r-4,(bm.r+4)*2,(bm.r+4)*2);
+    else bumperRita(bm,tt);
+    ctx.restore();
   });
-  // 6) Partiklar & flipperkulan (djuret inuti en glänsande kristallkula!)
-  PAR.forEach(p=>{const a=1-p.t/p.liv;ctx.globalAlpha=a;ctx.fillStyle=p.f;stjarna(p.x,p.y,4+a*5,p.t*10);});ctx.globalAlpha=1;
+  // 5) Två klassiska flipper-armar (flipper-arm.webp!)
+  fb.armar.forEach(a=>{
+    const im=FLIP.arm;
+    ctx.save();ctx.translate(a.px,a.py);ctx.rotate(a.ang);
+    if(a.side>0)ctx.scale(1,-1);
+    if(im&&im.complete&&im.naturalWidth){
+      const aw=a.len*1.26,ah=aw*(im.naturalHeight/im.naturalWidth);
+      ctx.drawImage(im,-aw*.17,-ah/2,aw,ah);
+    }else{
+      ctx.strokeStyle="#FF5E9C";ctx.lineWidth=14;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(a.len,0);ctx.stroke();
+    }
+    ctx.restore();
+  });
+  // 6) Partiklar & flipperkulan (djuret inuti en glänsande silver-kristallkula!)
+  PAR.forEach(p=>{const a=1-p.t/p.liv;ctx.globalAlpha=a;ctx.fillStyle=p.f;stjarna(p.x,p.y,3.5+a*4.5,p.t*10);});ctx.globalAlpha=1;
   ctx.save();ctx.translate(b.x,b.y);
-  ctx.fillStyle="rgba(255,255,255,.22)";ctx.strokeStyle="#FFFFFF";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,b.r+3,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle="rgba(255,255,255,.25)";ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,b.r+2,0,7);ctx.fill();ctx.stroke();
   if(djurBild&&djurBild.complete){ctx.save();ctx.beginPath();ctx.arc(0,0,b.r+1,0,7);ctx.clip();ctx.rotate(b.rot);ctx.drawImage(djurBild,-b.r,-b.r*1.1,b.r*2,b.r*2.2);ctx.restore();}
-  ctx.fillStyle="rgba(255,255,255,.65)";ctx.beginPath();ctx.ellipse(-7,-9,6,3.5,-.5,0,7);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.7)";ctx.beginPath();ctx.ellipse(-5,-6,4.5,2.5,-.5,0,7);ctx.fill();
   ctx.restore();
   ctx.restore();
   if(LV.blixtVit>0){ctx.fillStyle=`rgba(255,250,235,${Math.min(.85,LV.blixtVit*2)})`;ctx.fillRect(0,0,W,H);}
@@ -3298,7 +3308,7 @@ function blomma(x,y){ctx.strokeStyle="#2BB673";ctx.lineWidth=5;ctx.beginPath();c
   ["#FF7EB6","#FF7EB6","#FF7EB6","#FF7EB6","#FF7EB6"].forEach((f,i)=>{const a=i*Math.PI*2/5;ctx.fillStyle=f;ctx.beginPath();ctx.arc(x+Math.cos(a)*10,y-36+Math.sin(a)*10,8,0,7);ctx.fill();});
   ctx.fillStyle="#FFD84D";ctx.beginPath();ctx.arc(x,y-36,7,0,7);ctx.fill();}
 let hudS="";function hud(){const mh=P.maxHj||3;const z=LV.V.nyar&&!LV.boss&&!LV.kallareRum?aktivZon():"";const zTxt=z==="himmel"?"🎇 Himlen":z==="kallare"?"🚇 Källaren":z==="gata"?"🌆 Gatan":"";
-  const h=`${"❤️".repeat(Math.max(0,P.hjartan))}${"🤍".repeat(Math.max(0,mh-P.hjartan))}${P.skold?" 🛡️":""} ${LV.flipper?`<span>🚀 ${Math.ceil(LV.tidKvar)} s</span>`:LV.kallareRum?"<span>🕳️ Hemliga källaren</span>":LV.dim?"<span>🌈 Stjärndimensionen</span>":LV.boss?"":`<span>⭐ ${P.stj}/3</span>`}${zTxt?` <span>${zTxt}</span>`:""} <span>${P.poang} p</span>${P.kombo>=2?` <span>🔥×${P.kombo}</span>`:""}${LV.nycklarMax?` <span>🔑 ${P.nycklar}/${LV.nycklarMax}</span>`:""}${P.kraft?` <span>${P.kraft==="vingar"?"🦋 vingar":"🥾 högt hopp"} ${Math.ceil(P.kraftT)} s</span>`:""}`;if(h!==hudS){hudS=h;$("hudV").innerHTML=h;}}
+  const h=`${"❤️".repeat(Math.max(0,P.hjartan))}${"🤍".repeat(Math.max(0,mh-P.hjartan))}${P.skold?" 🛡️":""} ${LV.flipper?`<span>🔮 ${LV.fb?LV.fb.kulor:3} kulor</span>`:LV.kallareRum?"<span>🕳️ Hemliga källaren</span>":LV.dim?"<span>🌈 Stjärndimensionen</span>":LV.boss?"":`<span>⭐ ${P.stj}/3</span>`}${zTxt?` <span>${zTxt}</span>`:""} <span>${P.poang} p</span>${P.kombo>=2?` <span>🔥×${P.kombo}</span>`:""}${LV.nycklarMax?` <span>🔑 ${P.nycklar}/${LV.nycklarMax}</span>`:""}${P.kraft?` <span>${P.kraft==="vingar"?"🦋 vingar":"🥾 högt hopp"} ${Math.ceil(P.kraftT)} s</span>`:""}`;if(h!==hudS){hudS=h;$("hudV").innerHTML=h;}}
 
 /* ---------- Styrning ---------- */
 MPPlatt.styrning(IN,{aktiv:()=>!$("game").hidden,tangent:e=>{if(e.code==="Escape"){togglePaus();return true;}return false;}});
