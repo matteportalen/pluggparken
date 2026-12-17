@@ -319,7 +319,10 @@ export function init(api){
  $('sjungHela').onclick=()=>sjungHela(false);$('filmKnapp').onclick=()=>{if(S.run)A.stop('Rösten är tyst.');sjungHela(true)};
  $('borjaOm').onclick=()=>{S.cursor=0;ritaKaraoke();glod()};
  const piano=$('piano');
- piano.addEventListener('pointerdown',e=>{const b=e.target.closest('.tang');if(!b)return;e.preventDefault();b.dataset.pid=e.pointerId;tonPa(+b.dataset.midi,b)});
+ const stopMeny=e=>e.preventDefault();
+ for(const ev of ['contextmenu','selectstart','dragstart'])piano.addEventListener(ev,stopMeny);
+ piano.addEventListener('touchstart',e=>{if(e.target.closest('.tang'))e.preventDefault()},{passive:false});
+ piano.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;const b=e.target.closest('.tang');if(!b)return;e.preventDefault();b.dataset.pid=e.pointerId;tonPa(+b.dataset.midi,b)});
  const upp=e=>{document.querySelectorAll(`#piano .tang[data-pid="${e.pointerId}"]`).forEach(b=>{delete b.dataset.pid;tonAv(+b.dataset.midi,b)})};
  addEventListener('pointerup',upp);addEventListener('pointercancel',upp);
  const tangent=e=>{if(flik!=='sjung'||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
@@ -333,7 +336,8 @@ export function init(api){
  $('taktSpela').onclick=spelaTakt;
  $('taktTom').onclick=()=>{B.steg=B.steg.map(()=>null);B.takt=null;ritaTakter();ritaNat();A.send({type:'beat',steps:B.steg,preset:null})};
  $('tempo').oninput=()=>{B.bpm=+$('tempo').value;$('tempoV').textContent=B.bpm;if(B.spelar)A.send({type:'beat',bpm:B.bpm})};
- $('pads').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-pad]');if(!b)return;e.preventDefault();b.classList.add('slag');setTimeout(()=>b.classList.remove('slag'),140);pad(b.dataset.pad)});
+ for(const ev of ['contextmenu','selectstart','dragstart'])$('pads').addEventListener(ev,stopMeny);
+ $('pads').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;const b=e.target.closest('[data-pad]');if(!b)return;e.preventDefault();b.classList.add('slag');setTimeout(()=>b.classList.remove('slag'),140);pad(b.dataset.pad)});
  $('nat').onclick=e=>{const b=e.target.closest('.ruta');if(!b)return;const i=+b.dataset.i,id=b.dataset.r,s=B.steg[i];B.steg[i]=s&&s.id===id?null:{id};B.takt=null;ritaTakter();ritaNat();A.send({type:'beat',steps:B.steg,preset:null});
   if(!B.spelar&&B.steg[i]){const n=LJUDNAMN[id];$('hur').innerHTML=n?`<b>${n[1]} ${esc(n[0])}:</b> ${esc(n[2])}`:''}};
  addEventListener('keydown',e=>{if(flik!=='beat'||e.repeat||!/^[0-9]$/.test(e.key))return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='range')return;const i=(+e.key+9)%10,s=A.eng.BEAT_SOUNDS[i];if(s){e.preventDefault();pad(s.id)}});
