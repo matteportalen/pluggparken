@@ -14,7 +14,7 @@ const mq=window.matchMedia('(max-width:720px),(max-height:500px)');
 const mqLand=window.matchMedia('(orientation:landscape) and (max-height:520px)');
 
 let H=null, root=null, bd=null, sheet=null;
-let aktiv=false, vy='spela', drumMode='spela', drumSp=0, spelaMode='keys', padSp=5, keyBase=60, tapT=[];
+let aktiv=false, vy='spela', drumMode='spela', drumSp=0, spelaMode='keys', padSp=5, padViewBar=0, keyBase=60, tapT=[];
 let openSheet=null, lastStep=-1, padDragFx='filter';
 const PAD_FX=[
   {id:'filter', label:'✥ Eko/Filt',  short:'FILTER'},
@@ -338,7 +338,44 @@ function renderPads(){
       const p=info?.pads?.[i]||{note:48+i,label:'Pad '+(i+1),empty:false};
       return `<button type="button" class="mb-pad${p.empty?' empty':''}" data-pi="${i}" style="--c:${c}"${p.empty?' disabled':''}><small>${i+1}</small><b>${esc(p.label)}</b></button>`;
     }).join('');
-    host.innerHTML=topBar+rlBar+`<div class="mb-pgrid-wrap"><div class="mb-pfx-hud" id="mbPfxHud" hidden><span id="mbPfxTxt"></span><div class="mb-pfx-bars"><i class="y"><em id="mbPfxY"></em></i><i class="x"><em id="mbPfxX"></em></i></div></div><div class="mb-pgrid">${pads}</div></div>`;
+
+    const pLen=info?.len||1, pPit=info?.pitch||0, pSteps=info?.steps||[];
+    if(padViewBar>=pLen)padViewBar=0;
+    const hasSteps=pSteps.some(n=>n!==null&&n!==undefined);
+    const lenBtns=[1,2,4].map(n=>`<button type="button" data-plen="${n}" class="${n===pLen?'on':''}">${n}t</button>`).join('');
+    const barDots=pLen>1?`<div class="mb-pbars">${Array.from({length:pLen},(_,bi)=>`<button type="button" data-pvb="${bi}" class="${bi===padViewBar?'on':''}">${bi+1}</button>`).join('')}</div>`:'';
+    const stepCells=Array.from({length:16},(_,k)=>{
+      const gi=padViewBar*16+k, n=pSteps[gi], on=n!==null&&n!==undefined, pNum=on?((n-48)&15)+1:'';
+      const g2=(k>=4&&k<8)||(k>=12);
+      return `<button type="button" class="mb-pst${on?' on':''}${g2?' g2':''}${k===lastStep?' nu':''}" data-pst="${gi}" style="--c:${c}" aria-label="Steg ${gi+1}">${pNum}</button>`;
+    }).join('');
+    const mpcStrip=`<div class="mb-mpc">
+      <div class="mb-mpc-row">
+        <div class="mb-seg mb-mpc-len" title="Slingans längd i takter">${lenBtns}</div>
+        ${barDots}
+        <span class="mb-sp"></span>
+        <div class="mb-ppit" title="Stäm hela pad-paketet i halvtoner">
+          <button type="button" id="mbPitM" aria-label="Lägre tonhöjd">−</button>
+          <button type="button" class="val${pPit?' on':''}" id="mbPit0" title="Nollställ tonhöjd">${pPit>0?'+':''}${pPit}st</button>
+          <button type="button" id="mbPitP" aria-label="Högre tonhöjd">+</button>
+        </div>
+        <button type="button" class="mb-chip mb-ptm${hasSteps?' has':''}" id="mbPadClr" title="Töm inspelade steg på detta pad-spår" aria-label="Töm pad-spår">🗑</button>
+      </div>
+      <div class="mb-psteps">${stepCells}</div>
+    </div>`;
+
+    host.innerHTML=topBar+rlBar+`<div class="mb-pgrid-wrap"><div class="mb-pfx-hud" id="mbPfxHud" hidden><span id="mbPfxTxt"></span><div class="mb-pfx-bars"><i class="y"><em id="mbPfxY"></em></i><i class="x"><em id="mbPfxX"></em></i></div></div><div class="mb-pgrid">${pads}</div></div>`+mpcStrip;
+
+    host.querySelectorAll('[data-plen]').forEach(b=>b.onclick=()=>{vib(5);window.PPSynt?.setPadLen?.(padSp,+b.dataset.plen)});
+    host.querySelectorAll('[data-pvb]').forEach(b=>b.onclick=()=>{vib(4);padViewBar=+b.dataset.pvb;renderPads()});
+    host.querySelector('#mbPitM').onclick=()=>{vib(5);window.PPSynt?.setPadPitch?.(padSp,pPit-1)};
+    host.querySelector('#mbPitP').onclick=()=>{vib(5);window.PPSynt?.setPadPitch?.(padSp,pPit+1)};
+    host.querySelector('#mbPit0').onclick=()=>{if(pPit){vib(5);window.PPSynt?.setPadPitch?.(padSp,0)}};
+    host.querySelector('#mbPadClr').onclick=()=>{vib(8);window.PPSynt?.clearPadTrack?.(padSp)};
+    host.querySelector('.mb-psteps').onclick=e=>{
+      const b=e.target.closest('[data-pst]');if(!b)return;
+      if(b.classList.contains('on')){vib(5);window.PPSynt?.clearPadStep?.(padSp,+b.dataset.pst)}
+    };
 
     const fxBtn=host.querySelector('#mbPadDragFx');
     if(fxBtn)fxBtn.onclick=()=>{
@@ -608,6 +645,19 @@ function openSh(kind){
   sheet.querySelector('#mbShX').onclick=closeSh;
 }
 
+function syncPadSteps(){
+  if(!aktiv||!root||vy!=='pads')return;
+  const info=window.PPSynt?.padInfo?PPSynt.padInfo(padSp):null;
+  const stWrap=root.querySelector('.mb-psteps');if(!info||!stWrap)return;
+  const pSteps=info.steps||[], cells=stWrap.querySelectorAll('.mb-pst');
+  for(let k=0;k<16;k++){
+    const gi=padViewBar*16+k, n=pSteps[gi], on=n!==null&&n!==undefined;
+    if(cells[k]){cells[k].classList.toggle('on',on);cells[k].textContent=on?((n-48)&15)+1:'';cells[k].dataset.pst=gi}
+  }
+  const clr=root.querySelector('#mbPadClr');
+  if(clr)clr.classList.toggle('has',pSteps.some(n=>n!==null&&n!==undefined));
+}
+
 function render(){
   if(!aktiv||!root)return;
   syncTop();
@@ -628,6 +678,13 @@ function markStep(k,barTxt){
   }else if(vy==='spela'&&spelaMode==='rulle'){
     root.querySelectorAll('.mb-rcell.nu').forEach(b=>b.classList.remove('nu'));
     root.querySelectorAll(`.mb-rcell[data-rk="${k}"]`).forEach(b=>b.classList.add('nu'));
+  }else if(vy==='pads'){
+    const stWrap=root.querySelector('.mb-psteps');
+    if(stWrap){
+      stWrap.querySelectorAll('.mb-pst.nu').forEach(b=>b.classList.remove('nu'));
+      const cells=stWrap.querySelectorAll('.mb-pst');
+      if(cells[k])cells[k].classList.add('nu');
+    }
   }
 }
 
@@ -648,6 +705,7 @@ window.PPMobil={
     upd();
   },
   sync(){if(aktiv)render()},
+  syncPadSteps,
   step:markStep,
   active:()=>aktiv
 };
