@@ -250,19 +250,55 @@ function renderSpela(){
       </div>
       <div class="mb-keys" id="mbKeys">${wHtml}${bHtml}</div>`;
 
-    // Touch-klaviatur med multi-touch & glissando
+    // Touch-klaviatur med multi-touch & skottsäkert glissando (även över tangentglipor)
     const kw=host.querySelector('#mbKeys'), activeP=new Map();
-    const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest('#mbKeys [data-km]')};
-    const press=(pid,el)=>{
+    const bKeys=[...kw.querySelectorAll('.mb-bkey')];
+    const wKeys=[...kw.querySelectorAll('.mb-key')];
+    const keyAt=(x,y)=>{
+      for(const b of bKeys){
+        const r=b.getBoundingClientRect();
+        if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return b;
+      }
+      let best=null, bestD=Infinity;
+      for(const w of wKeys){
+        const r=w.getBoundingClientRect();
+        if(x>=r.left&&x<=r.right)return w;
+        const d=x<r.left?r.left-x:x-r.right;
+        if(d<bestD){bestD=d;best=w}
+      }
+      return best;
+    };
+    const setKey=(pid,el)=>{
       const prev=activeP.get(pid);if(prev===el)return;
       if(prev){prev.classList.remove('on');H.noteOff('mb'+pid)}
-      if(el){activeP.set(pid,el);el.classList.add('on');vib(4);H.noteOn(+el.dataset.km,'mb'+pid)}
-      else activeP.delete(pid);
+      activeP.set(pid,el);
+      if(el){el.classList.add('on');vib(4);H.noteOn(+el.dataset.km,'mb'+pid)}
     };
-    kw.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-km]');if(!el)return;e.preventDefault();try{kw.setPointerCapture(e.pointerId)}catch(_){}press(e.pointerId,el)});
-    kw.addEventListener('pointermove',e=>{if(!activeP.has(e.pointerId))return;e.preventDefault();press(e.pointerId,keyAt(e.clientX,e.clientY))});
-    const relK=e=>{if(activeP.has(e.pointerId))press(e.pointerId,null)};
-    kw.addEventListener('pointerup',relK);kw.addEventListener('pointercancel',relK);
+    kw.addEventListener('pointerdown',e=>{
+      const el=e.target.closest('[data-km]')||keyAt(e.clientX,e.clientY);
+      if(!el)return;
+      e.preventDefault();
+      const pid=e.pointerId;
+      setKey(pid,el);
+      const onMove=ev=>{
+        if(ev.pointerId!==pid||!activeP.has(pid))return;
+        ev.preventDefault();
+        const k=keyAt(ev.clientX,ev.clientY);
+        if(k)setKey(pid,k);
+      };
+      const onUp=ev=>{
+        if(ev.pointerId!==pid)return;
+        const prev=activeP.get(pid);
+        if(prev){prev.classList.remove('on');H.noteOff('mb'+pid)}
+        activeP.delete(pid);
+        removeEventListener('pointermove',onMove);
+        removeEventListener('pointerup',onUp);
+        removeEventListener('pointercancel',onUp);
+      };
+      addEventListener('pointermove',onMove,{passive:false});
+      addEventListener('pointerup',onUp);
+      addEventListener('pointercancel',onUp);
+    });
 
     // X/Y FX-platta
     const xy=host.querySelector('#mbXY');
@@ -705,6 +741,7 @@ window.PPMobil={
     upd();
   },
   sync(){if(aktiv)render()},
+  syncPads(){if(aktiv&&vy==='pads')renderPads()},
   syncPadSteps,
   step:markStep,
   active:()=>aktiv
