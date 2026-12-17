@@ -1,0 +1,316 @@
+/* Dedikerad Mobil-DAW för Musiklabbet (dec 2026):
+   - Aktiveras på mobil (≤720 px) via body.ml-mob; datorvyn (>720 px) är 100 % orörd
+   - Låst 100dvh-skal (ingen sidscroll), ultratunn toppbar, 5 flikar i tumzonen nederst
+   - Skräddarsydda touch-vyer för Trummor, Spela, Pads, Loop och Låt + bottom sheets */
+
+body.ml-mob{overflow:hidden;background:#0b0d12}
+body.ml-mob .wrap{display:none!important}
+body.ml-mob .info{display:none!important}
+
+/* Huvudskalet under Pluggparkens sidhuvud */
+.mb-app{
+  position:fixed;left:0;right:0;top:52px;bottom:0;z-index:20;
+  display:flex;flex-direction:column;
+  background:#0b0d12;color:#eef1f8;
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  overflow:hidden;
+}
+.mb-app[hidden]{display:none!important}
+:where(.mb-app button){font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body.ml-mob .toast{bottom:68px}
+.mb-app .mico{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+.mb-app .mico.fill{fill:currentColor;stroke:none}
+
+/* 1. Ultratunn toppbar (46 px) */
+.mb-top{
+  flex:none;height:46px;padding:0 8px;
+  display:flex;align-items:center;gap:5px;
+  background:#11141b;border-bottom:1px solid rgba(255,255,255,.08);
+}
+.mb-tbtn{
+  height:34px;min-width:34px;padding:0 9px;border-radius:8px;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  background:#1d2230;border:1px solid rgba(255,255,255,.09);color:#d7dde9;
+  font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums;
+  transition:background .1s,border-color .1s,transform .06s;
+}
+.mb-tbtn:active{transform:scale(.95)}
+.mb-tbtn.play{min-width:38px;color:#22c55e}
+.mb-tbtn.play.on{background:#16a34a;border-color:#22c55e;color:#fff;box-shadow:0 0 12px rgba(34,197,94,.4)}
+.mb-tbtn.rec{min-width:36px;color:#ef4444}
+.mb-tbtn.rec.on{background:#dc2626;border-color:#f87171;color:#fff;box-shadow:0 0 12px rgba(239,68,68,.45)}
+.mb-tbtn.bpm{background:#090b10;color:#fbbf24;padding:0 8px;letter-spacing:.02em}
+.mb-tbtn.pat{min-width:34px;padding:0 8px;color:#eef1f8}
+.mb-tbtn.pat.lat{border-color:#22c55e;color:#4ade80}
+.mb-tbtn.qs{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.45);color:#fbbf24}
+.mb-top .mb-sp{flex:1;min-width:2px}
+.mb-takt{font-size:.7rem;font-weight:700;color:#60a5fa;font-variant-numeric:tabular-nums;padding:0 3px;white-space:nowrap}
+
+/* 2. Mittenyta: 100 % av resterande höjd, noll sidscroll */
+.mb-main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;overflow:hidden}
+.mb-vy{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px;gap:8px;overflow:hidden}
+.mb-vy[hidden]{display:none!important}
+
+/* Gemensam verktygsrad inuti varje vy */
+.mb-bar{flex:none;display:flex;align-items:center;gap:6px;min-height:34px}
+.mb-seg{display:inline-flex;padding:2px;border-radius:8px;background:#090b10;border:1px solid rgba(255,255,255,.08);gap:2px}
+.mb-seg button{height:28px;padding:0 10px;border-radius:6px;font-size:.72rem;font-weight:700;color:#8a94a8}
+.mb-seg button.on{background:#23293a;color:#fff;box-shadow:inset 0 -2px 0 #f59e0b}
+.mb-chip{
+  height:32px;padding:0 10px;border-radius:8px;
+  display:inline-flex;align-items:center;gap:5px;
+  background:#181c27;border:1px solid rgba(255,255,255,.09);color:#cfd6e6;
+  font-size:.73rem;font-weight:700;white-space:nowrap;
+}
+.mb-chip:active{background:#262d3f}
+.mb-chip.acc{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.45);color:#fbbf24}
+.mb-chip.blue{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.45);color:#7dd3fc}
+.mb-chip.on{background:#262d3f;border-color:#f59e0b;color:#fff}
+.mb-bar .mb-sp{flex:1;min-width:2px}
+
+/* --- VY 1: TRUMMOR --- */
+.mb-dpads{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(4,1fr);gap:8px}
+.mb-dpad{
+  position:relative;border-radius:14px;padding:10px 12px;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,#1a1f2c),#141822);
+  border:1.5px solid color-mix(in srgb,var(--c) 45%,rgba(255,255,255,.08));
+  overflow:hidden;transition:transform .06s,filter .06s;
+}
+.mb-dpad::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--c)}
+.mb-dpad b{font-size:1rem;font-weight:800;letter-spacing:.03em;color:#fff}
+.mb-dpad small{font-size:.7rem;font-weight:600;color:#9aa4b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mb-dpad.hit{transform:scale(.96);filter:brightness(1.45);border-color:var(--c)}
+.mb-dpad.muted{opacity:.4}
+
+/* Trum-sequencer (1 spår åt gången, stora 8×2 steg) */
+.mb-dseq{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.mb-dtracks{flex:none;display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.mb-dtracks::-webkit-scrollbar{display:none}
+.mb-dtr{
+  flex:none;height:34px;padding:0 11px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:6px;
+  background:#161a24;border:1px solid rgba(255,255,255,.08);color:#9aa4b8;
+  font-size:.74rem;font-weight:700;
+}
+.mb-dtr i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.mb-dtr.on{background:#23293a;border-color:var(--c);color:#fff}
+.mb-dvoice{
+  flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;
+  border-radius:10px;background:#141822;border:1px solid rgba(255,255,255,.08);
+}
+.mb-dvoice b{flex:1;text-align:center;font-size:.82rem;color:#fbbf24;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-dvoice button{width:34px;height:32px;border-radius:7px;background:#1f2534;color:#eef1f8;font-weight:800;font-size:.82rem}
+.mb-dvoice button.m.on{background:rgba(239,68,68,.25);color:#fca5a5;border:1px solid #ef4444}
+.mb-dgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:7px}
+.mb-step{
+  position:relative;border-radius:11px;background:#171b26;
+  border:1.5px solid rgba(255,255,255,.08);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:.72rem;font-weight:700;color:#5c6578;font-variant-numeric:tabular-nums;
+}
+.mb-step.g2{background:#1f2433}
+.mb-step::before{content:"";position:absolute;top:6px;left:22%;right:22%;height:3px;border-radius:2px;background:var(--c);opacity:.35}
+.mb-step.on{background:color-mix(in srgb,var(--c) 82%,#111);border-color:#fff;color:#111;box-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
+.mb-step.on::before{background:#fff;opacity:.9}
+.mb-step.nu{box-shadow:inset 0 0 0 2.5px #fff}
+
+/* --- VY 2: SPELA (INSTRUMENT) --- */
+.mb-soundbar{
+  flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;
+  border-radius:10px;background:#141822;border:1px solid rgba(255,255,255,.08);
+}
+.mb-soundbtn{
+  flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:4px 8px;border-radius:7px;background:#1d2230;text-align:left;
+}
+.mb-soundbtn b{font-size:.84rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-soundbtn small{font-size:.66rem;color:#8a94a8;font-weight:700;white-space:nowrap}
+.mb-oct{display:inline-flex;align-items:center;gap:2px;background:#0c0e14;border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:2px}
+.mb-oct button{width:28px;height:26px;border-radius:5px;background:#1d2230;color:#eef1f8;font-weight:800}
+.mb-oct span{font-size:.68rem;font-weight:800;color:#9aa4b8;padding:0 5px;font-variant-numeric:tabular-nums}
+
+/* Live FX-remsa i Spela */
+.mb-fxstrip{flex:none;display:flex;align-items:stretch;gap:6px;height:52px}
+.mb-xy{
+  flex:1;position:relative;border-radius:10px;touch-action:none;overflow:hidden;
+  background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(56,189,248,.35),#121620 70%);
+  border:1px solid rgba(56,189,248,.28);display:flex;align-items:center;justify-content:center;
+}
+.mb-xy span{font-size:.66rem;font-weight:700;letter-spacing:.08em;color:#7dd3fc;pointer-events:none;opacity:.85}
+.mb-xy i{position:absolute;width:16px;height:16px;border-radius:50%;background:#38bdf8;box-shadow:0 0 12px #38bdf8;transform:translate(-50%,-50%);left:var(--x,50%);top:var(--y,50%);pointer-events:none;opacity:0}
+.mb-xy.on i{opacity:1}
+.mb-stut{width:64px;border-radius:10px;background:#181c27;border:1px solid rgba(255,255,255,.1);color:#cfd6e6;font-size:.68rem;font-weight:800;line-height:1.15;touch-action:none}
+.mb-stut.on{background:#f59e0b;color:#111;border-color:#fde68a}
+
+/* Stor touch-klaviatur */
+.mb-keys{
+  flex:1;min-height:160px;position:relative;display:flex;gap:4px;
+  padding:4px;border-radius:14px;background:#0d1018;border:1px solid rgba(255,255,255,.08);
+  touch-action:none;
+}
+.mb-key{
+  position:relative;flex:1;border-radius:8px 8px 12px 12px;
+  background:linear-gradient(180deg,#f1f5f9,#dbe3ef);color:#1e293b;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:10px;
+  font-size:.76rem;font-weight:800;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15);touch-action:none;
+}
+.mb-key *{pointer-events:none}
+.mb-key.on{background:linear-gradient(180deg,#fde68a,#f59e0b);color:#111;transform:translateY(2px)}
+.mb-key.ack::after{content:"";position:absolute;bottom:28px;width:7px;height:7px;border-radius:50%;background:#3b82f6}
+.mb-bkey{
+  position:absolute;top:4px;height:56%;z-index:3;border-radius:0 0 10px 10px;
+  background:linear-gradient(180deg,#252b3b,#11141d);color:#9aa4b8;
+  border:1px solid rgba(255,255,255,.12);
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:8px;
+  font-size:.62rem;font-weight:700;box-shadow:0 4px 10px rgba(0,0,0,.55);touch-action:none;
+}
+.mb-bkey *{pointer-events:none}
+.mb-bkey.on{background:linear-gradient(180deg,#f59e0b,#d97706);color:#111}
+.mb-bkey.ack::after{content:"";position:absolute;bottom:22px;width:6px;height:6px;border-radius:50%;background:#60a5fa}
+
+/* Kompakt touch-pianorulle i Spela */
+.mb-rulle{flex:1;min-height:0;overflow:auto;border-radius:12px;background:#11141c;border:1px solid rgba(255,255,255,.08);-webkit-overflow-scrolling:touch}
+.mb-rgrid{display:grid;min-width:520px}
+.mb-rrow{display:flex;align-items:stretch;height:30px;border-bottom:1px solid rgba(255,255,255,.05)}
+.mb-rlab{position:sticky;left:0;z-index:2;width:44px;flex:none;background:#171b26;border-right:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;color:#9aa4b8}
+.mb-rcells{flex:1;display:grid;grid-template-columns:repeat(16,1fr)}
+.mb-rcell{border-left:1px solid rgba(255,255,255,.04);background:transparent}
+.mb-rcell.b4{border-left-color:rgba(255,255,255,.14)}
+.mb-rcell.on{background:#f59e0b;border-radius:4px;margin:2px}
+.mb-rcell.nu{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+
+/* --- VY 3: PADS (4×4 Koala-stil) --- */
+.mb-pgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:7px}
+.mb-pad{
+  position:relative;border-radius:12px;padding:6px;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 18%,#1a1f2c),#131722);
+  border:1.5px solid color-mix(in srgb,var(--c) 38%,rgba(255,255,255,.08));
+  touch-action:none;overflow:hidden;
+}
+.mb-pad *{pointer-events:none}
+.mb-pad small{font-size:.6rem;font-weight:800;color:var(--c);opacity:.85}
+.mb-pad b{font-size:.7rem;font-weight:700;color:#eef1f8;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mb-pad.hit{transform:scale(.95);background:var(--c);border-color:#fff}
+.mb-pad.hit b,.mb-pad.hit small{color:#111}
+
+/* --- VY 4: LOOP (2×2 stora cirkel-loopar) --- */
+.mb-lgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:8px}
+.mb-lch{
+  border-radius:14px;padding:10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  background:#141822;border:1.5px solid color-mix(in srgb,var(--c) 40%,rgba(255,255,255,.08));
+}
+.mb-lhead{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:.74rem;font-weight:800}
+.mb-lhead span{color:var(--c)}
+.mb-lhead small{font-size:.64rem;color:#8a94a8;font-weight:700}
+.mb-lrec{
+  width:78px;height:78px;border-radius:50%;position:relative;
+  display:grid;place-items:center;touch-action:none;
+  background:radial-gradient(circle,#262d3f,#161a24);
+  border:3px solid var(--c);box-shadow:0 0 18px color-mix(in srgb,var(--c) 25%,transparent);
+}
+.mb-lrec::after{content:"";width:22px;height:22px;border-radius:50%;background:#ef4444;transition:transform .12s,border-radius .12s}
+.mb-lrec.rec{background:#dc2626;border-color:#fff;box-shadow:0 0 24px rgba(239,68,68,.7)}
+.mb-lrec.rec::after{background:#fff;border-radius:4px;transform:scale(.9)}
+.mb-lrec.har::after{background:var(--c);width:26px;height:26px}
+.mb-lrec.play{box-shadow:0 0 24px color-mix(in srgb,var(--c) 65%,transparent)}
+.mb-lbtns{width:100%;display:flex;justify-content:center;gap:6px}
+.mb-lbtns button{height:28px;min-width:30px;padding:0 8px;border-radius:7px;background:#1d2230;border:1px solid rgba(255,255,255,.09);color:#9aa4b8;font-size:.68rem;font-weight:800}
+.mb-lbtns button.on{background:#f59e0b;color:#111;border-color:#fde68a}
+.mb-lbtns button.m.on{background:#ef4444;color:#fff;border-color:#fca5a5}
+.mb-lfx{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.mb-lfx button{height:38px;border-radius:9px;background:#181c27;border:1px solid rgba(255,255,255,.09);color:#cfd6e6;font-size:.64rem;font-weight:800;line-height:1.1;touch-action:none}
+.mb-lfx button.on{background:#f59e0b;color:#111;border-color:#fde68a}
+
+/* --- VY 5: LÅT (Snabbstart + blockbyggare) --- */
+.mb-lat-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.mb-hero-qs{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 16px;border-radius:14px;text-align:left;
+  background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(56,189,248,.12));
+  border:1.5px solid rgba(245,158,11,.45);
+}
+.mb-hero-qs b{display:block;font-size:.96rem;color:#fff}
+.mb-hero-qs small{display:block;font-size:.74rem;color:#cbd5e1;margin-top:2px}
+.mb-hero-qs span{font-size:1.3rem;color:#fbbf24;font-weight:800}
+.mb-delar{display:flex;flex-direction:column;gap:6px}
+.mb-del{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 13px;border-radius:12px;background:#161a24;border:1px solid rgba(255,255,255,.08);text-align:left;
+}
+.mb-del.nu{border-color:#f59e0b;background:#1e222f}
+.mb-del.loop{box-shadow:0 0 0 2px #f59e0b}
+.mb-del b{font-size:.88rem;color:#fff}
+.mb-del small{font-size:.72rem;color:#8a94a8;display:block}
+.mb-del-tag{padding:3px 9px;border-radius:999px;background:#23293a;color:#9aa4b8;font-size:.68rem;font-weight:700}
+.mb-lat-act{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.mb-lat-act button{height:42px;border-radius:10px;background:#181c27;border:1px solid rgba(255,255,255,.09);color:#eef1f8;font-size:.78rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.mb-lat-act button.on{background:rgba(34,197,94,.2);border-color:#22c55e;color:#86efac}
+
+/* 3. Botten-navigering (54 px + safe-area, i tumzonen) */
+.mb-nav{
+  flex:none;display:grid;grid-template-columns:repeat(5,1fr);
+  padding:4px 6px calc(6px + env(safe-area-inset-bottom,0px));
+  background:#11141b;border-top:1px solid rgba(255,255,255,.09);
+}
+.mb-nav button{
+  height:46px;border-radius:10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:#7e889c;font-size:.64rem;font-weight:700;letter-spacing:.02em;
+}
+.mb-nav button.on{color:#fbbf24;background:rgba(245,158,11,.1)}
+.mb-nav button .mico{width:19px;height:19px}
+
+/* 4. Bottom Sheets */
+.mb-bd{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);display:flex;align-items:flex-end}
+.mb-bd[hidden]{display:none!important}
+.mb-sheet{
+  width:100%;max-height:78dvh;overflow-y:auto;
+  background:#141822;border-top:1px solid rgba(255,255,255,.14);
+  border-radius:20px 20px 0 0;padding:12px 14px calc(18px + env(safe-area-inset-bottom,0px));
+  box-shadow:0 -12px 40px rgba(0,0,0,.6);animation:mbUp .18s ease-out;
+}
+@keyframes mbUp{from{transform:translateY(28px);opacity:.6}}
+.mb-sh-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mb-sh-head b{font-size:.94rem;color:#fff;letter-spacing:.02em}
+.mb-sh-x{width:34px;height:34px;border-radius:50%;background:#23293a;color:#eef1f8;font-weight:800;font-size:.9rem}
+.mb-sh-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.mb-sh-card{
+  padding:11px 12px;border-radius:12px;background:#1c2130;border:1px solid rgba(255,255,255,.09);
+  text-align:left;color:#eef1f8;font-weight:700;font-size:.82rem;
+  display:flex;flex-direction:column;gap:2px;
+}
+.mb-sh-card small{font-size:.68rem;color:#8a94a8;font-weight:600}
+.mb-sh-card.on{border-color:#f59e0b;background:rgba(245,158,11,.15);color:#fbbf24}
+.mb-sh-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.mb-sh-pill{height:36px;padding:0 12px;border-radius:9px;background:#1c2130;border:1px solid rgba(255,255,255,.09);color:#cfd6e6;font-size:.78rem;font-weight:700}
+.mb-sh-pill.on{background:#f59e0b;color:#111;border-color:#fde68a}
+.mb-sh-sec{font-size:.66rem;font-weight:800;letter-spacing:.1em;color:#7e889c;text-transform:uppercase;margin:10px 0 6px}
+.mb-bpm-big{font-size:2.4rem;font-weight:800;text-align:center;color:#fbbf24;font-variant-numeric:tabular-nums;margin:4px 0 10px}
+.mb-bpm-rng{width:100%;accent-color:#f59e0b;height:32px}
+.mb-bpm-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.mb-bpm-btns button{height:40px;border-radius:10px;background:#1d2230;border:1px solid rgba(255,255,255,.1);color:#eef1f8;font-weight:800}
+.mb-tap{width:100%;height:48px;border-radius:12px;background:rgba(56,189,248,.18);border:1.5px solid #38bdf8;color:#7dd3fc;font-weight:800;font-size:.9rem}
+
+/* 5. Liggande läge (landscape): 2 oktaver, 4×2 pads, 16×1 steg, 4 loop-kolumner */
+@media(orientation:landscape) and (max-height:520px){
+  .mb-app{top:44px}
+  .mb-top{height:36px}
+  .mb-vy{padding:5px 8px;gap:5px}
+  .mb-bar{min-height:28px}
+  .mb-soundbar{padding:3px 6px}
+  .mb-fxstrip{height:30px}
+  .mb-keys{min-height:0}
+  .mb-key{padding-bottom:4px;font-size:.66rem}
+  .mb-bkey{padding-bottom:4px;font-size:.55rem}
+  .mb-nav{padding:2px 6px 3px}
+  .mb-nav button{height:32px;flex-direction:row;gap:5px;font-size:.66rem}
+  .mb-dpads{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr)}
+  .mb-dgrid{grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(2,1fr)}
+  .mb-lgrid{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr}
+  .mb-lrec{width:62px;height:62px}
+}
+@media(prefers-reduced-motion:reduce){.mb-sheet{animation:none}}

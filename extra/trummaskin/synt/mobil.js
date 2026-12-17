@@ -1,0 +1,484 @@
+/* Dedikerad Mobil-DAW för Musiklabbet (dec 2026) – delar 100 % ljudmotor och state med datorvyn. */
+(()=>{
+'use strict';
+
+const TON=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const MON=['A','B','C','D','E','F','G','H'];
+const VITA=[0,2,4,5,7,9,11], SVARTA=[1,3,null,6,8,10,null];
+const DCOL=['#ef4444','#f97316','#f59e0b','#eab308','#38bdf8','#22c55e','#a855f7','#ec4899'];
+const PCOL=['#f59e0b','#38bdf8','#a855f7','#22c55e'];
+const LCOL=['#4cc3ff','#7fe08a','#c58bff','#ff7bd0'];
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(_){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mq=window.matchMedia('(max-width:720px),(max-height:500px)');
+const mqLand=window.matchMedia('(orientation:landscape) and (max-height:520px)');
+
+let H=null, root=null, bd=null, sheet=null;
+let aktiv=false, vy='spela', drumMode='spela', drumSp=0, spelaMode='keys', padSp=4, keyBase=60, tapT=[];
+let openSheet=null, lastStep=-1;
+
+const ICONS={
+  play:'<svg class="mico fill" viewBox="0 0 16 16"><path d="M4 2.5 13.5 8 4 13.5V2.5Z"/></svg>',
+  stop:'<svg class="mico fill" viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="1.4"/></svg>',
+  rec:'<svg class="mico fill" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.5"/></svg>',
+  qs:'<svg class="mico" viewBox="0 0 16 16"><path d="M8.8 1.5 3.2 9h4.3l-.8 5.5 6.1-7.5H8.5l.3-5.5Z"/></svg>',
+  mer:'<svg class="mico fill" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="12.5" cy="8" r="1.4"/></svg>',
+  tr:'<svg class="mico" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6 3v10M10 3v10M2 8h12"/></svg>',
+  sp:'<svg class="mico" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M5.5 2.5v6.5M10.5 2.5v6.5M8 2.5v11"/></svg>',
+  pd:'<svg class="mico" viewBox="0 0 16 16"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1"/></svg>',
+  lp:'<svg class="mico" viewBox="0 0 16 16"><rect x="5.5" y="2" width="5" height="7.5" rx="2.5"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.2M5.8 14.2h4.4"/></svg>',
+  lt:'<svg class="mico" viewBox="0 0 16 16"><path d="M2 4.5h12M2 8h12M2 11.5h12"/><rect x="3.5" y="3.2" width="4.5" height="2.6" rx=".7" fill="currentColor" stroke="none"/><rect x="8.5" y="6.7" width="4.5" height="2.6" rx=".7" fill="currentColor" stroke="none"/><rect x="4.5" y="10.2" width="5.5" height="2.6" rx=".7" fill="currentColor" stroke="none"/></svg>'
+};
+
+function villMobil(){
+  try{if(sessionStorage.getItem('ml-vy-pref')==='dator')return false;if(sessionStorage.getItem('ml-vy-pref')==='mobil')return true}catch(_){}
+  return mq.matches;
+}
+
+function sattLage(on){
+  aktiv=!!on;
+  document.body.classList.toggle('ml-mob',aktiv);
+  if(root)root.hidden=!aktiv;
+  if(aktiv){syncVy(vy);render()}
+}
+
+function bygg(){
+  if(root)return;
+  root=document.createElement('div');root.className='mb-app';root.id='mbApp';root.hidden=true;
+  root.innerHTML=`
+    <header class="mb-top">
+      <button type="button" class="mb-tbtn play" id="mbPlay" aria-label="Starta eller stoppa">${ICONS.play}</button>
+      <button type="button" class="mb-tbtn rec" id="mbRec" aria-label="Spela in">${ICONS.rec}</button>
+      <button type="button" class="mb-tbtn bpm" id="mbBpm" aria-label="Tempo">88 BPM</button>
+      <button type="button" class="mb-tbtn pat" id="mbPat" aria-label="Mönster">A</button>
+      <span class="mb-sp"></span>
+      <span class="mb-takt" id="mbTakt">01·1</span>
+      <button type="button" class="mb-tbtn qs" id="mbQs" aria-label="Snabbstart">${ICONS.qs}</button>
+      <button type="button" class="mb-tbtn" id="mbMer" aria-label="Meny">${ICONS.mer}</button>
+    </header>
+    <div class="mb-main">
+      <section class="mb-vy" id="mb-trummor" hidden></section>
+      <section class="mb-vy" id="mb-spela"></section>
+      <section class="mb-vy" id="mb-pads" hidden></section>
+      <section class="mb-vy" id="mb-loop" hidden></section>
+      <section class="mb-vy" id="mb-lat" hidden></section>
+    </div>
+    <nav class="mb-nav" aria-label="Verktyg">
+      <button type="button" data-mv="trummor">${ICONS.tr}<span>Trummor</span></button>
+      <button type="button" data-mv="spela" class="on">${ICONS.sp}<span>Spela</span></button>
+      <button type="button" data-mv="pads">${ICONS.pd}<span>Pads</span></button>
+      <button type="button" data-mv="loop">${ICONS.lp}<span>Loop</span></button>
+      <button type="button" data-mv="lat">${ICONS.lt}<span>Låt</span></button>
+    </nav>`;
+  document.body.appendChild(root);
+
+  bd=document.createElement('div');bd.className='mb-bd';bd.hidden=true;
+  sheet=document.createElement('div');sheet.className='mb-sheet';sheet.setAttribute('role','dialog');
+  bd.appendChild(sheet);document.body.appendChild(bd);
+  bd.addEventListener('click',e=>{if(e.target===bd)closeSh()});
+
+  const stopMenu=e=>e.preventDefault();
+  for(const ev of ['contextmenu','selectstart','dragstart'])root.addEventListener(ev,stopMenu);
+
+  root.querySelector('#mbPlay').onclick=()=>{vib(10);H.playing()?H.stop():H.start();syncTop()};
+  root.querySelector('#mbRec').onclick=()=>{vib(12);H.toggleRec();syncTop()};
+  root.querySelector('#mbBpm').onclick=()=>openSh('bpm');
+  root.querySelector('#mbPat').onclick=()=>openSh('pat');
+  root.querySelector('#mbQs').onclick=()=>openSh('qs');
+  root.querySelector('#mbMer').onclick=()=>openSh('mer');
+  root.querySelector('.mb-nav').onclick=e=>{
+    const b=e.target.closest('[data-mv]');if(!b)return;
+    vib(6);syncVy(b.dataset.mv);render();
+  };
+}
+
+function syncVy(v){
+  vy=v;
+  if(!root)return;
+  root.querySelectorAll('.mb-vy').forEach(el=>el.hidden=el.id!=='mb-'+vy);
+  root.querySelectorAll('.mb-nav button').forEach(b=>b.classList.toggle('on',b.dataset.mv===vy));
+  const map={trummor:'trummor',spela:'synt',pads:'pads',loop:'loop',lat:'lat'};
+  if(H.setVy)H.setVy(map[vy]||'synt');
+}
+
+function syncTop(){
+  if(!aktiv||!root)return;
+  const s=H.S(), pl=H.playing(), rc=H.rec();
+  const pb=root.querySelector('#mbPlay');
+  pb.classList.toggle('on',pl);pb.innerHTML=pl?ICONS.stop:ICONS.play;
+  root.querySelector('#mbRec').classList.toggle('on',rc);
+  root.querySelector('#mbBpm').textContent=s.bpm+' BPM';
+  const pat=root.querySelector('#mbPat');
+  pat.textContent=s.songOn?'LÅT':MON[s.cur||0];
+  pat.classList.toggle('lat',!!s.songOn);
+}
+
+/* ---------- VY 1: TRUMMOR ---------- */
+function renderTrummor(){
+  const host=root.querySelector('#mb-trummor'), s=H.S(), sp=H.SPAR;
+  const bar=`<div class="mb-bar">
+    <div class="mb-seg"><button type="button" data-dm="spela" class="${drumMode==='spela'?'on':''}">Spela</button><button type="button" data-dm="steg" class="${drumMode==='steg'?'on':''}">Steg</button></div>
+    <span class="mb-sp"></span>
+    <button type="button" class="mb-chip" id="mbDSlump">🎲 Slumpa</button>
+    <button type="button" class="mb-chip" id="mbDTom">Töm</button>
+  </div>`;
+  if(drumMode==='spela'){
+    const pads=sp.map((t,i)=>{
+      const v=H.roster(i), r=v[s.t[i].v%v.length]||v[0];
+      return `<button type="button" class="mb-dpad${s.t[i].mute?' muted':''}" data-dp="${i}" style="--c:${DCOL[i]}"><b>${esc(t.n)}</b><small>${esc(r.n)}</small></button>`;
+    }).join('');
+    host.innerHTML=bar+`<div class="mb-dpads">${pads}</div>`;
+    host.querySelector('.mb-dpads').addEventListener('pointerdown',e=>{
+      const b=e.target.closest('[data-dp]');if(!b)return;e.preventDefault();
+      const i=+b.dataset.dp;vib(10);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),110);
+      H.hitDrum(i);
+    });
+  }else{
+    const tr=s.t[drumSp], v=H.roster(drumSp), r=v[tr.v%v.length]||v[0], c=DCOL[drumSp];
+    const pills=sp.map((t,i)=>`<button type="button" class="mb-dtr${i===drumSp?' on':''}" data-dt="${i}" style="--c:${DCOL[i]}"><i></i>${esc(t.n)}</button>`).join('');
+    const steps=Array.from({length:16},(_,k)=>{
+      const on=tr.s[k]==='x', g2=(k>=4&&k<8)||(k>=12);
+      return `<button type="button" class="mb-step${on?' on':''}${g2?' g2':''}${k===lastStep?' nu':''}" data-ds="${k}" style="--c:${c}">${k+1}</button>`;
+    }).join('');
+    host.innerHTML=bar+`<div class="mb-dseq">
+      <div class="mb-dtracks">${pills}</div>
+      <div class="mb-dvoice">
+        <button type="button" id="mbDvP" aria-label="Föregående ljud">◀</button>
+        <b>${esc(r.n)}</b>
+        <button type="button" id="mbDvN" aria-label="Nästa ljud">▶</button>
+        <button type="button" class="m${tr.mute?' on':''}" id="mbDvM">M</button>
+      </div>
+      <div class="mb-dgrid">${steps}</div>
+    </div>`;
+    host.querySelector('.mb-dtracks').onclick=e=>{const b=e.target.closest('[data-dt]');if(b){drumSp=+b.dataset.dt;renderTrummor()}};
+    host.querySelector('#mbDvP').onclick=()=>{H.drumVoice(drumSp,-1);renderTrummor()};
+    host.querySelector('#mbDvN').onclick=()=>{H.drumVoice(drumSp,1);renderTrummor()};
+    host.querySelector('#mbDvM').onclick=()=>{tr.mute=!tr.mute;H.changed();renderTrummor()};
+    host.querySelector('.mb-dgrid').addEventListener('pointerdown',e=>{
+      const b=e.target.closest('[data-ds]');if(!b)return;e.preventDefault();
+      const k=+b.dataset.ds, arr=tr.s.split('');arr[k]=arr[k]==='x'?'.':'x';tr.s=arr.join('');
+      s.pat[s.cur][drumSp]=tr.s;vib(6);if(arr[k]==='x')H.hitDrum(drumSp);H.changed();renderTrummor();
+    });
+  }
+  host.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{drumMode=b.dataset.dm;renderTrummor()});
+  host.querySelector('#mbDSlump').onclick=()=>{vib(8);H.slump();renderTrummor()};
+  host.querySelector('#mbDTom').onclick=()=>{
+    if(drumMode==='steg'){s.t[drumSp].s='.'.repeat(16);s.pat[s.cur][drumSp]=s.t[drumSp].s}
+    else{s.t.forEach((t,i)=>{t.s='.'.repeat(16);s.pat[s.cur][i]=t.s})}
+    H.changed();renderTrummor();
+  };
+}
+
+/* ---------- VY 2: SPELA (INSTRUMENT) ---------- */
+function renderSpela(){
+  const host=root.querySelector('#mb-spela'), s=H.S();
+  const trIdx=Math.min((s.synth?.antal||2)-1, window.PPSynt?PPSynt.selectedTrack():1);
+  const tr=s.synth?.tracks?.[trIdx];
+  const snd=(window.PPSyntLjud&&tr)?PPSyntLjud.soundFor(tr):{name:'Elpiano',category:'TANGENTER'};
+  const antal=s.synth?.antal||2;
+  const trBtns=[1,0,2,3].filter(i=>i<antal).map(i=>{
+    const nm=i===1?'LEAD':i===0?'BAS':'SPÅR '+(i+1);
+    return `<button type="button" data-st="${i}" class="${i===trIdx?'on':''}">${nm}</button>`;
+  }).join('');
+
+  const bar=`<div class="mb-bar">
+    <div class="mb-seg">${trBtns}</div>
+    <span class="mb-sp"></span>
+    <button type="button" class="mb-chip${spelaMode==='rulle'?' on':''}" id="mbRulBtn">${spelaMode==='rulle'?'🎹 Spela':'🎼 Rulle'}</button>
+    <button type="button" class="mb-chip blue" id="mbFsBtn">🎛 Ficksynt</button>
+  </div>
+  <div class="mb-soundbar">
+    <button type="button" class="mb-soundbtn" id="mbSndPick"><b>${esc(snd.name)}</b><small>${esc(snd.category)} ▾</small></button>
+    <div class="mb-oct"><button type="button" id="mbOctM">−</button><span>C${Math.floor(keyBase/12)-1}</span><button type="button" id="mbOctP">+</button></div>
+  </div>`;
+
+  if(spelaMode==='rulle'){
+    const notes=tr?.notes?.[s.cur]||[];
+    const rows=[];
+    for(let m=keyBase+12;m>=keyBase;m--){
+      const nm=TON[m%12]+(Math.floor(m/12)-1);
+      const cells=Array.from({length:16},(_,k)=>{
+        const has=notes.some(n=>n[0]===k&&n[2]===m);
+        return `<button type="button" class="mb-rcell${k%4===0?' b4':''}${has?' on':''}${k===lastStep?' nu':''}" data-rk="${k}" data-rm="${m}"></button>`;
+      }).join('');
+      rows.push(`<div class="mb-rrow"><span class="mb-rlab">${nm}</span><div class="mb-rcells">${cells}</div></div>`);
+    }
+    host.innerHTML=bar+`<div class="mb-rulle"><div class="mb-rgrid">${rows.join('')}</div></div>`;
+    host.querySelector('.mb-rgrid').onclick=e=>{
+      const c=e.target.closest('.mb-rcell');if(!c||!tr)return;
+      const k=+c.dataset.rk, m=+c.dataset.rm;
+      const arr=tr.notes[s.cur]||(tr.notes[s.cur]=[]);
+      const ix=arr.findIndex(n=>n[0]===k&&n[2]===m);
+      if(ix>=0)arr.splice(ix,1);else{arr.push([k,2,m]);H.noteOn(m,'r'+m);setTimeout(()=>H.noteOff('r'+m),180)}
+      vib(5);H.changed();renderSpela();
+    };
+  }else{
+    const octs=mqLand.matches?2:1, totalV=octs*7;
+    let wHtml='', bHtml='';
+    for(let o=0;o<octs;o++){
+      for(let i=0;i<7;i++){
+        const m=keyBase+o*12+VITA[i], ack=H.ackRoll?!!H.ackRoll(m%12):false;
+        wHtml+=`<button type="button" class="mb-key${ack?' ack':''}" data-km="${m}"><span>${TON[m%12]}</span></button>`;
+        if(SVARTA[i]!=null){
+          const bm=keyBase+o*12+SVARTA[i], back=H.ackRoll?!!H.ackRoll(bm%12):false;
+          const left=((o*7+i+0.68)/totalV*100).toFixed(2);
+          const wid=(62/totalV).toFixed(2);
+          bHtml+=`<button type="button" class="mb-bkey${back?' ack':''}" data-km="${bm}" style="left:${left}%;width:${wid}%"><span>${TON[bm%12]}</span></button>`;
+        }
+      }
+    }
+    host.innerHTML=bar+`
+      <div class="mb-fxstrip">
+        <div class="mb-xy" id="mbXY"><span>FILTER ↔ EKO</span><i></i></div>
+        <button type="button" class="mb-stut" data-ms="2">STAM<br>1/8</button>
+        <button type="button" class="mb-stut" data-ms="4">STAM<br>1/16</button>
+      </div>
+      <div class="mb-keys" id="mbKeys">${wHtml}${bHtml}</div>`;
+
+    // Touch-klaviatur med multi-touch & glissando
+    const kw=host.querySelector('#mbKeys'), activeP=new Map();
+    const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest('#mbKeys [data-km]')};
+    const press=(pid,el)=>{
+      const prev=activeP.get(pid);if(prev===el)return;
+      if(prev){prev.classList.remove('on');H.noteOff('mb'+pid)}
+      if(el){activeP.set(pid,el);el.classList.add('on');vib(4);H.noteOn(+el.dataset.km,'mb'+pid)}
+      else activeP.delete(pid);
+    };
+    kw.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-km]');if(!el)return;e.preventDefault();try{kw.setPointerCapture(e.pointerId)}catch(_){}press(e.pointerId,el)});
+    kw.addEventListener('pointermove',e=>{if(!activeP.has(e.pointerId))return;e.preventDefault();press(e.pointerId,keyAt(e.clientX,e.clientY))});
+    const relK=e=>{if(activeP.has(e.pointerId))press(e.pointerId,null)};
+    kw.addEventListener('pointerup',relK);kw.addEventListener('pointercancel',relK);
+
+    // X/Y FX-platta
+    const xy=host.querySelector('#mbXY');
+    const setXY=e=>{const r=xy.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height));
+      xy.style.setProperty('--x',(x*100)+'%');xy.style.setProperty('--y',((1-y)*100)+'%');H.plattaXY(x,y,'i')};
+    xy.addEventListener('pointerdown',e=>{e.preventDefault();xy.classList.add('on');try{xy.setPointerCapture(e.pointerId)}catch(_){}H.plattaHall(true,'i');setXY(e)});
+    xy.addEventListener('pointermove',e=>{if(xy.classList.contains('on')){e.preventDefault();setXY(e)}});
+    const relXY=()=>{if(!xy.classList.contains('on'))return;xy.classList.remove('on');H.plattaHall(false,'i');H.plattaXY(.5,0,'i')};
+    xy.addEventListener('pointerup',relXY);xy.addEventListener('pointercancel',relXY);
+
+    host.querySelectorAll('[data-ms]').forEach(b=>{
+      const d=+b.dataset.ms;
+      b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');vib(6);H.plattaStamma(d,true,'i')});
+      const off=()=>{if(b.classList.contains('on')){b.classList.remove('on');H.plattaStamma(d,false,'i')}};
+      b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);
+    });
+  }
+
+  host.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{if(window.PPSynt)PPSynt.selectTrack(+b.dataset.st);renderSpela()});
+  host.querySelector('#mbRulBtn').onclick=()=>{spelaMode=spelaMode==='rulle'?'keys':'rulle';renderSpela()};
+  host.querySelector('#mbFsBtn').onclick=()=>{if(window.PPFicksynt&&PPFicksynt.open)PPFicksynt.open()};
+  host.querySelector('#mbSndPick').onclick=()=>openSh('sound');
+  host.querySelector('#mbOctM').onclick=()=>{keyBase=Math.max(36,keyBase-12);renderSpela()};
+  host.querySelector('#mbOctP').onclick=()=>{keyBase=Math.min(72,keyBase+12);renderSpela()};
+}
+
+/* ---------- VY 3: PADS (4×4 Koala-stil) ---------- */
+function renderPads(){
+  const host=root.querySelector('#mb-pads'), s=H.S(), c=PCOL[(padSp-4)%4];
+  const spBtns=[4,5,6,7].map((idx,i)=>`<button type="button" data-ps="${idx}" class="${idx===padSp?'on':''}">${i+1}</button>`).join('');
+  const tr=s.synth?.tracks?.[padSp];
+  const pakNamn=(tr?.soundId==='rostklipp')?'Röstloop':(tr?.params?.pack!=null?['VOKAL','RÖSTER','RYMD','GAMLA 1','GAMLA 2','GAMLA 3'][tr.params.pack]||'Paket':'Paket');
+  const pads=Array.from({length:16},(_,i)=>`<button type="button" class="mb-pad" data-pi="${i}" style="--c:${c}"><small>${i+1}</small><b>Pad ${i+1}</b></button>`).join('');
+  host.innerHTML=`<div class="mb-bar">
+    <div class="mb-seg">${spBtns}</div>
+    <span class="mb-sp"></span>
+    <span class="mb-chip">${esc(pakNamn)}</span>
+    <button type="button" class="mb-chip" id="mbPadFx">🎛 Effekter</button>
+  </div>
+  <div class="mb-pgrid">${pads}</div>`;
+  host.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{padSp=+b.dataset.ps;if(window.PPSynt)PPSynt.selectTrack(padSp);renderPads()});
+  host.querySelector('#mbPadFx').onclick=()=>{const eb=document.querySelector('[data-rkopen="pa"]');if(eb)eb.click()};
+  host.querySelector('.mb-pgrid').addEventListener('pointerdown',e=>{
+    const b=e.target.closest('[data-pi]');if(!b)return;e.preventDefault();
+    const idx=+b.dataset.pi;vib(8);b.classList.add('hit');
+    if(window.PPSynt)PPSynt.selectTrack(padSp);
+    H.padOn(48+idx,'mp'+e.pointerId);
+    const off=()=>{b.classList.remove('hit');H.padOff('mp'+e.pointerId);removeEventListener('pointerup',off);removeEventListener('pointercancel',off)};
+    addEventListener('pointerup',off);addEventListener('pointercancel',off);
+  });
+}
+
+/* ---------- VY 4: LOOP (2×2 inbäddad Live-looper) ---------- */
+function renderLoop(){
+  const host=root.querySelector('#mb-loop'), lp=H.LP, rm=H.getRecMode();
+  const cards=lp.map((l,i)=>{
+    const c=LCOL[i], har=l.layers&&l.layers.length>0, rec=!!l.rec;
+    return `<div class="mb-lch" style="--c:${c}">
+      <div class="mb-lhead"><span>L${i+1}</span><small>${rec?'SPELAR IN':har?l.n+' takt'+(l.n>1?'er':''):'Tom'}</small></div>
+      <button type="button" class="mb-lrec${rec?' rec':har?' har':''}${har&&H.playing()&&!l.mute?' play':''}" data-lr="${i}" aria-label="Spela in loop ${i+1}"></button>
+      <div class="mb-lbtns">
+        <button type="button" class="m${l.mute?' on':''}" data-lm="${i}">M</button>
+        <button type="button" data-lb="${i}">${l.n}t</button>
+        <button type="button" data-lx="${i}" aria-label="Töm loop">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+  host.innerHTML=`<div class="mb-bar">
+    <div class="mb-seg"><button type="button" data-lrm="hold" class="${rm==='hold'?'on':''}">Håll inne</button><button type="button" data-lrm="sync" class="${rm==='sync'?'on':''}">I takt</button></div>
+    <span class="mb-sp"></span>
+    <button type="button" class="mb-chip blue" id="mbLpFull">⛶ Helskärm</button>
+  </div>
+  <div class="mb-lgrid">${cards}</div>
+  <div class="mb-lfx">
+    <button type="button" data-lfx="st8">STAM<br>1/8</button>
+    <button type="button" data-lfx="st16">STAM<br>1/16</button>
+    <button type="button" data-lfx="tape">TAPE<br>STOP</button>
+    <button type="button" data-lfx="filt">FILTER</button>
+    <button type="button" data-lfx="echo">EKO</button>
+  </div>`;
+
+  host.querySelectorAll('[data-lrm]').forEach(b=>b.onclick=()=>{H.setRecMode(b.dataset.lrm);renderLoop()});
+  host.querySelector('#mbLpFull').onclick=()=>{if(window.PPLoopLive)PPLoopLive.open()};
+  host.querySelectorAll('[data-lr]').forEach(b=>{
+    const i=+b.dataset.lr;
+    b.addEventListener('pointerdown',e=>{e.preventDefault();vib(14);if(H.getRecMode()==='hold')H.holdStart(i);else H.clickRec(i);renderLoop()});
+    const up=()=>{if(H.getRecMode()==='hold'){H.holdStop(i);renderLoop()}};
+    b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+  });
+  host.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{H.lpMute(+b.dataset.lm);renderLoop()});
+  host.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{const i=+b.dataset.lb,ns=[1,2,4,8],cur=lp[i].n||2;H.lpBars(i,ns[(ns.indexOf(cur)+1)%ns.length]);renderLoop()});
+  host.querySelectorAll('[data-lx]').forEach(b=>b.onclick=()=>{H.lpClear(+b.dataset.lx);renderLoop()});
+  host.querySelectorAll('[data-lfx]').forEach(b=>{
+    const k=b.dataset.lfx;
+    b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');vib(6);H.liveFx(k,true)});
+    const off=()=>{if(b.classList.contains('on')){b.classList.remove('on');H.liveFx(k,false)}};
+    b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);
+  });
+}
+
+/* ---------- VY 5: LÅT ---------- */
+function renderLat(){
+  const host=root.querySelector('#mb-lat'), s=H.S();
+  const delar=(s.del&&s.del.length)?s.del.map((d,i)=>`<button type="button" class="mb-del" data-dl="${i}"><div><b>${esc(d[3]||'Del '+(i+1))}</b><small>Takt ${d[0]+1}–${d[0]+d[1]} (${d[1]} takter)</small></div><span class="mb-del-tag">Mönster ${MON[s.song[d[0]]>=0?s.song[d[0]]:0]}</span></button>`).join('')
+    :`<div class="mb-del"><div><b>Ingen låt byggd än</b><small>Tryck på Snabbstart ovan så skapas en hel låt direkt!</small></div></div>`;
+  host.innerHTML=`<div class="mb-lat-scroll">
+    <button type="button" class="mb-hero-qs" id="mbLatQs"><div><b>✨ Snabbstart – skapa en hel låt</b><small>Dubstep, EDM, Trap, Lo-fi, House, Synthwave m.fl.</small></div><span>›</span></button>
+    <div class="mb-delar">${delar}</div>
+    <div class="mb-lat-act">
+      <button type="button" id="mbLatMode" class="${s.songOn?'on':''}">${s.songOn?'Spelar: Hela låten':'Spelar: Mönster '+MON[s.cur||0]}</button>
+      <button type="button" id="mbLatLoop" class="${s.loop?'on':''}">🔁 Slinga: ${s.loop?'På':'Av'}</button>
+      <button type="button" id="mbLatMp3">⬇ Ladda ner MP3</button>
+      <button type="button" id="mbLatDela">🔗 Dela länk</button>
+    </div>
+  </div>`;
+  host.querySelector('#mbLatQs').onclick=()=>openSh('qs');
+  host.querySelector('#mbLatMode').onclick=()=>{H.toggleSongOn();renderLat();syncTop()};
+  host.querySelector('#mbLatLoop').onclick=()=>{s.loop=!s.loop;H.changed();renderLat()};
+  host.querySelector('#mbLatMp3').onclick=()=>{const b=document.getElementById('bTopMp3');if(b)b.click()};
+  host.querySelector('#mbLatDela').onclick=()=>{const b=document.getElementById('bDela');if(b)b.click()};
+}
+
+/* ---------- BOTTOM SHEETS ---------- */
+function closeSh(){openSheet=null;if(bd)bd.hidden=true}
+function openSh(kind){
+  openSheet=kind;bd.hidden=false;const s=H.S();
+  const head=t=>`<div class="mb-sh-head"><b>${t}</b><button type="button" class="mb-sh-x" id="mbShX" aria-label="Stäng">✕</button></div>`;
+  if(kind==='qs'){
+    const cards=H.genrer.map(g=>`<button type="button" class="mb-sh-card" data-gq="${esc(g.id)}">${esc(g.namn)}<small>${g.bpm} BPM</small></button>`).join('');
+    sheet.innerHTML=head('✨ Snabbstart – välj stil')+`<div class="mb-sh-grid">${cards}<button type="button" class="mb-sh-card" data-gq="slump">🎲 Slumpa stil<small>Överraskning</small></button></div>`;
+    sheet.querySelectorAll('[data-gq]').forEach(b=>b.onclick=()=>{vib(10);H.gorLat(b.dataset.gq);closeSh();render()});
+  }else if(kind==='bpm'){
+    sheet.innerHTML=head('Tempo (BPM)')+`
+      <div class="mb-bpm-big" id="mbBpmVal">${s.bpm}</div>
+      <input type="range" class="mb-bpm-rng" id="mbBpmRng" min="60" max="180" value="${s.bpm}">
+      <div class="mb-bpm-btns"><button type="button" data-bd="-5">−5</button><button type="button" data-bd="-1">−1</button><button type="button" data-bd="1">+1</button><button type="button" data-bd="5">+5</button></div>
+      <button type="button" class="mb-tap" id="mbTap">TAP TEMPO</button>`;
+    const upd=v=>{s.bpm=Math.max(60,Math.min(180,Math.round(v)));sheet.querySelector('#mbBpmVal').textContent=s.bpm;sheet.querySelector('#mbBpmRng').value=s.bpm;H.changed();syncTop()};
+    sheet.querySelector('#mbBpmRng').oninput=e=>upd(+e.target.value);
+    sheet.querySelectorAll('[data-bd]').forEach(b=>b.onclick=()=>{vib(5);upd(s.bpm+(+b.dataset.bd))});
+    sheet.querySelector('#mbTap').onclick=()=>{
+      vib(8);const now=performance.now();tapT=tapT.filter(t=>now-t<2000);tapT.push(now);
+      if(tapT.length>=2){const avg=(tapT[tapT.length-1]-tapT[0])/(tapT.length-1);upd(60000/avg)}
+    };
+  }else if(kind==='pat'){
+    const btns=MON.map((m,i)=>`<button type="button" class="mb-sh-pill${s.cur===i?' on':''}" data-mp="${i}" style="flex:1 0 21%">${m}</button>`).join('');
+    sheet.innerHTML=head('Mönster & Uppspelning')+`
+      <div class="mb-sh-sec">Välj mönster</div>
+      <div class="mb-sh-row">${btns}</div>
+      <div class="mb-sh-sec">Spela</div>
+      <div class="mb-sh-row">
+        <button type="button" class="mb-sh-pill${!s.songOn?' on':''}" id="mbPM0" style="flex:1">Valt mönster</button>
+        <button type="button" class="mb-sh-pill${s.songOn?' on':''}" id="mbPM1" style="flex:1">Hela låten</button>
+      </div>`;
+    sheet.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{H.setPat(+b.dataset.mp);closeSh();render()});
+    sheet.querySelector('#mbPM0').onclick=()=>{if(s.songOn)H.toggleSongOn();closeSh();render()};
+    sheet.querySelector('#mbPM1').onclick=()=>{if(!s.songOn)H.toggleSongOn();closeSh();render()};
+  }else if(kind==='sound'){
+    const list=(window.PPSyntLjud?PPSyntLjud.sounds:[]).filter(x=>x.module!=='samplepaket'&&x.module!=='rostklipp');
+    const trIdx=window.PPSynt?PPSynt.selectedTrack():1, curId=s.synth?.tracks?.[trIdx]?.soundId;
+    const cards=list.map(x=>`<button type="button" class="mb-sh-card${x.id===curId?' on':''}" data-sid="${esc(x.id)}">${esc(x.name)}<small>${esc(x.category)}</small></button>`).join('');
+    sheet.innerHTML=head('Välj instrument / kassett')+`<div class="mb-sh-grid">${cards}</div>`;
+    sheet.querySelectorAll('[data-sid]').forEach(b=>b.onclick=()=>{H.setSound(trIdx,b.dataset.sid);vib(6);closeSh();renderSpela()});
+  }else if(kind==='mer'){
+    const tons=TON.map((t,i)=>`<button type="button" class="mb-sh-pill${s.key===i?' on':''}" data-tk="${i}">${t}</button>`).join('');
+    const scs=['Glad','Lugn','Mystisk'].map((n,i)=>`<button type="button" class="mb-sh-pill${s.scale===i?' on':''}" data-ts="${i}">${n}</button>`).join('');
+    sheet.innerHTML=head('Studio & Inställningar')+`
+      <div class="mb-sh-sec">Tonart</div><div class="mb-sh-row">${tons}</div>
+      <div class="mb-sh-sec">Känsla / Skala</div><div class="mb-sh-row">${scs}</div>
+      <div class="mb-sh-sec">Verktyg</div>
+      <div class="mb-sh-grid">
+        <button type="button" class="mb-sh-card" id="mbMMix">🎚️ Mixer<small>Volym & EQ</small></button>
+        <button type="button" class="mb-sh-card" id="mbMUndo">↶ Ångra<small>Senaste steget</small></button>
+        <button type="button" class="mb-sh-card" id="mbMSpara">💾 Spara<small>I webbläsaren</small></button>
+        <button type="button" class="mb-sh-card" id="mbMMp3">⬇ Ladda ner MP3<small>Exportera ljudfil</small></button>
+        <button type="button" class="mb-sh-card" id="mbMDela">🔗 Dela länk<small>Kopiera adress</small></button>
+        <button type="button" class="mb-sh-card" id="mbMDator">🖥 Datorvy<small>Full studio-panel</small></button>
+      </div>`;
+    sheet.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{s.key=+b.dataset.tk;H.changed();openSh('mer')});
+    sheet.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{s.scale=+b.dataset.ts;H.changed();openSh('mer')});
+    sheet.querySelector('#mbMMix').onclick=()=>{closeSh();document.getElementById('bMixer')?.click()};
+    sheet.querySelector('#mbMUndo').onclick=()=>{document.getElementById('bUndo')?.click();closeSh();render()};
+    sheet.querySelector('#mbMSpara').onclick=()=>{document.getElementById('bTopSpara')?.click();closeSh()};
+    sheet.querySelector('#mbMMp3').onclick=()=>{document.getElementById('bTopMp3')?.click();closeSh()};
+    sheet.querySelector('#mbMDela').onclick=()=>{document.getElementById('bDela')?.click();closeSh()};
+    sheet.querySelector('#mbMDator').onclick=()=>{try{sessionStorage.setItem('ml-vy-pref','dator')}catch(_){}closeSh();sattLage(false)};
+  }
+  sheet.querySelector('#mbShX').onclick=closeSh;
+}
+
+function render(){
+  if(!aktiv||!root)return;
+  syncTop();
+  if(vy==='trummor')renderTrummor();
+  else if(vy==='spela')renderSpela();
+  else if(vy==='pads')renderPads();
+  else if(vy==='loop')renderLoop();
+  else if(vy==='lat')renderLat();
+}
+
+function markStep(k,barTxt){
+  if(!aktiv||!root)return;
+  lastStep=k;
+  const tv=root.querySelector('#mbTakt');if(tv&&barTxt)tv.textContent=barTxt.replace(/\s+/g,'');
+  if(vy==='trummor'&&drumMode==='steg'){
+    root.querySelectorAll('.mb-step.nu').forEach(b=>b.classList.remove('nu'));
+    const el=root.querySelector(`.mb-step[data-ds="${k}"]`);if(el)el.classList.add('nu');
+  }else if(vy==='spela'&&spelaMode==='rulle'){
+    root.querySelectorAll('.mb-rcell.nu').forEach(b=>b.classList.remove('nu'));
+    root.querySelectorAll(`.mb-rcell[data-rk="${k}"]`).forEach(b=>b.classList.add('nu'));
+  }
+}
+
+window.PPMobil={
+  mount(host){
+    H=host;bygg();
+    // Lägg in "📱 Mobilvy"-knapp i datorns MER-panel så man kan växla tillbaka
+    const visaEl=document.getElementById('ldVisa');
+    if(visaEl&&!document.getElementById('bMobVy')){
+      const g=document.createElement('div');g.className='grupp';
+      g.innerHTML='<button class="lilla" id="bMobVy" type="button">📱 MOBILVY</button><span class="l">Layout</span>';
+      visaEl.appendChild(g);
+      g.querySelector('#bMobVy').onclick=()=>{try{sessionStorage.setItem('ml-vy-pref','mobil')}catch(_){}document.getElementById('merpan').hidden=true;document.getElementById('ldbd').hidden=true;sattLage(true)};
+    }
+    const upd=()=>sattLage(villMobil());
+    mq.addEventListener('change',upd);
+    mqLand.addEventListener('change',()=>{if(aktiv&&vy==='spela')renderSpela()});
+    upd();
+  },
+  sync(){if(aktiv)render()},
+  step:markStep,
+  active:()=>aktiv
+};
+})();

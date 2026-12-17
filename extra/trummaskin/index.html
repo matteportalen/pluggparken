@@ -425,6 +425,7 @@ html{scroll-padding-top:calc(var(--hh,52px) + var(--sh,120px) + 8px)}
 @media(max-width:640px){.spartit{flex-wrap:wrap;gap:6px}.spartit .dfx input[type="range"]{width:48px}}
 </style>
 <link rel="stylesheet" href="synt/studio.css?v=2">
+<link rel="stylesheet" href="synt/mobil.css?v=1">
 </head>
 <body>
 <script src="../../ljud.js"></script>
@@ -537,6 +538,7 @@ html{scroll-padding-top:calc(var(--hh,52px) + var(--sh,120px) + 8px)}
 <script src="synt/matare.js"></script>
 <script src="synt/mallar.js"></script>
 <script src="synt/midi.js"></script>
+<script src="synt/mobil.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -1027,7 +1029,7 @@ function tick(){if(!ctx)return;while(nasta<ctx.currentTime+.12){const k=steg%16;
     if(pd){S.t.forEach((t,i)=>{if(pd[i][k]==="x")spela(i,nasta,drumVelOf(i,k))});if(pd[0][k]==="x"&&!S.t[0].mute)pumpDuck(nasta)}else if(!bs&&S.pump>0&&S.t[0].s[k]==="x"&&!S.t[0].mute)pumpDuck(nasta);const sdd=bs?null:(barSd===undefined?S.smp:barSd);if(sdd&&sdd[k]&&!S.smpMute)padSpela(sdd[k].i,nasta,sdd[k].p,sdd[k].r);
     if(!bs){if(barAk)ackTick(k,nasta,ackBar);const syPat=S.songOn&&barIx>=0?(ti=>ti<PPSynt.PADSTART?lanePat('s'+ti,barIx):lanePat('pa',barIx)):S.cur;PPSynt.tick(ctx,synBus,k,nasta,syPat,stegTid(k),ackBar)}kö.push([nasta,k,barIx,ackBar]);steg++;nasta+=stegTid(k)}}
 function ritaLed(){if(!spelar){return}const nu=ctx.currentTime;let akt=null;while(kö.length&&kö[0][0]<=nu){akt=kö.shift()}
-  if(akt){const k=akt[1],tv=$("#taktVal");if(tv){const b=(akt[2]>=0?akt[2]:akt[3])+1,sl=(k>>2)+1;tv.textContent=String(b).padStart(2,"0")+" · "+sl}PPSynt.mark(k,akt[3]);latMark(akt[2],k);ackMark(akt[3],k);melHl(akt[3],k);smpMark(k);document.querySelectorAll("#leds i").forEach((e,j)=>e.classList.toggle("nu",j===k));document.querySelectorAll(".steg button.nu").forEach(b=>b.classList.remove("nu"));document.querySelectorAll(".rad").forEach(r=>{r.querySelectorAll(".steg button")[k].classList.add("nu")})}
+  if(akt){const k=akt[1],tv=$("#taktVal");const bt=String((akt[2]>=0?akt[2]:akt[3])+1).padStart(2,"0")+" · "+((k>>2)+1);if(tv)tv.textContent=bt;window.PPMobil&&PPMobil.step(k,bt);PPSynt.mark(k,akt[3]);latMark(akt[2],k);ackMark(akt[3],k);melHl(akt[3],k);smpMark(k);document.querySelectorAll("#leds i").forEach((e,j)=>e.classList.toggle("nu",j===k));document.querySelectorAll(".steg button.nu").forEach(b=>b.classList.remove("nu"));document.querySelectorAll(".rad").forEach(r=>{r.querySelectorAll(".steg button")[k].classList.add("nu")})}
   requestAnimationFrame(ritaLed)}
 let nasta0=0;
 function start(rakna,medLoopar=true){startaLjud();if(!ctx||spelar||renderar)return;spelar=true;steg=0;nasta=ctx.currentTime+.06;nasta0=nasta;kö=[];if(medLoopar)lpStarta(nasta);if(rakna){const bt=60/S.bpm;for(let q=0;q<4;q++)klick(nasta+q*bt,q===0)}tick();timer=setInterval(tick,25);requestAnimationFrame(ritaLed);$("#bStart").classList.add("p")}
@@ -2257,6 +2259,34 @@ window.PPMidi&&PPMidi.mount({
   noteOff:id=>PPSynt.release(id),
   padOn:(idx,id)=>{startaLjud();PPSynt.preview(idx,id);},
   padOff:id=>PPSynt.release(id)
+});
+/* 📱 Dedikerad Mobil-DAW (synt/mobil.js) – delar 100 % ljudmotor och state med datorvyn */
+window.PPMobil&&PPMobil.mount({
+  S:()=>S, SPAR, LP, genrer:LATGENRER,
+  playing:()=>spelar, start:()=>start(), stop:()=>stopp(),
+  rec:()=>recLive, toggleRec:()=>sattRec(!recLive),
+  changed:visa, setVy:v=>valjVy(v),
+  setPat:p=>monsterVal(p),
+  toggleSongOn:()=>{S.songOn=!S.songOn;userSongOn=S.songOn;visa()},
+  roster:roster, hitDrum:i=>slag(i),
+  drumVoice:(i,d)=>{const n=roster(i).length;S.t[i].v=((S.t[i].v+d)%n+n)%n;visa();slag(i)},
+  slump:()=>{const b=document.getElementById("bSlump");if(b)b.click()},
+  noteOn:(m,id)=>{startaLjud();PPSynt.preview(m,id)},
+  noteOff:id=>PPSynt.release(id),
+  padOn:(m,id)=>{startaLjud();PPSynt.preview(m,id)},
+  padOff:id=>PPSynt.release(id),
+  setSound:(ti,id)=>{const tr=S.synth?.tracks?.[ti];if(tr){sattSyntLjud(tr,id);visa()}},
+  ackRoll:pc=>{if(!rlCh)return"";const q=rlCh.pcs.indexOf(pc);return q>=0?rlCh.ro[q]:""},
+  plattaXY:(x,y,w)=>plattaXY(x,y,w),
+  plattaStamma:(d,on,w)=>plattaStamma(d,on,w),
+  plattaHall:(v,w)=>{plattaHaller[w==='i'?'i':'p']=!!v},
+  gorLat:g=>gorLat(g),
+  getRecMode:()=>lpRecMode, setRecMode:m=>setLpRecMode(m),
+  holdStart:i=>lpHoldStart(i), holdStop:i=>lpHoldStop(i), clickRec:i=>lpKlick(i),
+  lpMute:i=>{LP[i].mute=!LP[i].mute;if(LP[i].gain)lpGain(LP[i]);lpVisa()},
+  lpBars:(i,n)=>{if(!LP[i].layers.length&&!LP[i].rec){LP[i].n=n;lpVisa()}},
+  lpClear:i=>lpRadera(i),
+  liveFx:(k,on)=>{startaLjud();if(!lpLiveFx)return;if(k==='st8')lpLiveFx.stutter(2,on);else if(k==='st16')lpLiveFx.stutter(4,on);else if(k==='tape')lpLiveFx.tape(on);else if(k==='filt')lpLiveFx.filter(on);else if(k==='echo')lpLiveFx.echo(on)}
 });
 })();
 </script>
