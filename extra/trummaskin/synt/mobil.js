@@ -15,7 +15,22 @@ const mqLand=window.matchMedia('(orientation:landscape) and (max-height:520px)')
 
 let H=null, root=null, bd=null, sheet=null;
 let aktiv=false, vy='spela', drumMode='spela', drumSp=0, spelaMode='keys', padSp=5, keyBase=60, tapT=[];
-let openSheet=null, lastStep=-1;
+let openSheet=null, lastStep=-1, padDragFx='eko';
+const PAD_FX=[
+  {id:'eko',   label:'↑ Eko',     short:'EKO'},
+  {id:'stamma',label:'↑ Stamma',  short:'STAMMA'},
+  {id:'filter',label:'↑ Filter',  short:'FILTER'},
+  {id:'pitch', label:'↑ Pitch',   short:'PITCH'},
+  {id:'ekowah',label:'↑ Eko+Wah', short:'EKO+WAH'}
+];
+const activePadFx=new Set();
+function resetPadFx(){
+  if(!activePadFx.size||!H)return;
+  activePadFx.clear();
+  H.plattaStamma(0,'p');
+  H.plattaXY(1,0,true,'p');
+  H.plattaHall(false,'p');
+}
 
 const ICONS={
   play:'<svg class="mico fill" viewBox="0 0 16 16"><path d="M4 2.5 13.5 8 4 13.5V2.5Z"/></svg>',
@@ -93,6 +108,7 @@ function bygg(){
 }
 
 function syncVy(v){
+  if(vy==='pads'&&v!=='pads')resetPadFx();
   vy=v;
   if(!root)return;
   root.querySelectorAll('.mb-vy').forEach(el=>el.hidden=el.id!=='mb-'+vy);
@@ -231,8 +247,8 @@ function renderSpela(){
     host.innerHTML=bar+`
       <div class="mb-fxstrip">
         <div class="mb-xy" id="mbXY"><span>FILTER ↔ EKO</span><i></i></div>
-        <button type="button" class="mb-stut" data-ms="2">STAM<br>1/8</button>
-        <button type="button" class="mb-stut" data-ms="4">STAM<br>1/16</button>
+        <button type="button" class="mb-stut" data-ms="1">STAM<br>1/8</button>
+        <button type="button" class="mb-stut" data-ms="2">STAM<br>1/16</button>
       </div>
       <div class="mb-keys" id="mbKeys">${wHtml}${bHtml}</div>`;
 
@@ -253,16 +269,16 @@ function renderSpela(){
     // X/Y FX-platta
     const xy=host.querySelector('#mbXY');
     const setXY=e=>{const r=xy.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height));
-      xy.style.setProperty('--x',(x*100)+'%');xy.style.setProperty('--y',((1-y)*100)+'%');H.plattaXY(x,y,'i')};
+      xy.style.setProperty('--x',(x*100)+'%');xy.style.setProperty('--y',((1-y)*100)+'%');H.plattaXY(x,y,false,'i')};
     xy.addEventListener('pointerdown',e=>{e.preventDefault();xy.classList.add('on');try{xy.setPointerCapture(e.pointerId)}catch(_){}H.plattaHall(true,'i');setXY(e)});
     xy.addEventListener('pointermove',e=>{if(xy.classList.contains('on')){e.preventDefault();setXY(e)}});
-    const relXY=()=>{if(!xy.classList.contains('on'))return;xy.classList.remove('on');H.plattaHall(false,'i');H.plattaXY(.5,0,'i')};
+    const relXY=()=>{if(!xy.classList.contains('on'))return;xy.classList.remove('on');H.plattaHall(false,'i');H.plattaXY(1,0,true,'i')};
     xy.addEventListener('pointerup',relXY);xy.addEventListener('pointercancel',relXY);
 
     host.querySelectorAll('[data-ms]').forEach(b=>{
       const d=+b.dataset.ms;
-      b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');vib(6);H.plattaStamma(d,true,'i')});
-      const off=()=>{if(b.classList.contains('on')){b.classList.remove('on');H.plattaStamma(d,false,'i')}};
+      b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');vib(6);H.plattaHall(true,'i');H.plattaStamma(d,'i')});
+      const off=()=>{if(b.classList.contains('on')){b.classList.remove('on');H.plattaStamma(0,'i');H.plattaHall(false,'i')}};
       b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);
     });
   }
@@ -275,8 +291,9 @@ function renderSpela(){
   host.querySelector('#mbOctP').onclick=()=>{keyBase=Math.min(72,keyBase+12);renderSpela()};
 }
 
-/* ---------- VY 3: PADS (4×4 Koala-stil + Röstloop) ---------- */
+/* ---------- VY 3: PADS (4×4 Koala-stil + Röstloop + drag-effekter) ---------- */
 function renderPads(){
+  resetPadFx();
   const host=root.querySelector('#mb-pads'), s=H.S(), c=PCOL[(padSp-4)%4];
   const info=window.PPSynt?.padInfo?PPSynt.padInfo(padSp):null;
   const spBtns=[4,5,6,7].map((idx,i)=>{
@@ -284,14 +301,17 @@ function renderPads(){
     return `<button type="button" data-ps="${idx}" class="${idx===padSp?'on':''}">${mic?'🎤':''}${i+1}</button>`;
   }).join('');
   const pakNamn=info?info.bankName:'Paket';
+  const curFx=PAD_FX.find(f=>f.id===padDragFx)||PAD_FX[0];
+  const showEmpty=!!(info&&info.module==='rostklipp'&&!info.asset);
   const topBar=`<div class="mb-bar">
     <div class="mb-seg">${spBtns}</div>
     <span class="mb-sp"></span>
     <button type="button" class="mb-chip mb-padsrc" id="mbPadSrc">${esc(pakNamn)} ▾</button>
-    <button type="button" class="mb-chip" id="mbPadFx">🎛</button>
+    ${showEmpty?'':`<button type="button" class="mb-chip mb-padfx-btn" id="mbPadDragFx" title="Håll in en pad och dra fingret uppåt för effekt">${curFx.label}</button>`}
+    <button type="button" class="mb-chip" id="mbPadFx" aria-label="Effekter">🎛</button>
   </div>`;
 
-  if(info&&info.module==='rostklipp'&&!info.asset){
+  if(showEmpty){
     const rec=!!info.recBusy;
     const barBtns=[1,2,4].map(n=>`<button type="button" data-pbar="${n}" class="${info.recBars===n?'on':''}">${n} ${n>1?'takter':'takt'}</button>`).join('');
     host.innerHTML=topBar+`
@@ -309,7 +329,7 @@ function renderPads(){
     host.querySelector('#mbPadAlt').onclick=()=>openSh('pad');
   }else{
     const rlBar=(info&&info.module==='rostklipp')?`<div class="mb-pad-rlbar">
-      <button type="button" class="mb-chip${info.recBusy?' rec':''}" id="mbPadRec">${info.recBusy?'■ Avbryt':'🎤 Spela in ny'}</button>
+      <button type="button" class="mb-chip${info.recBusy?' rec':''}" id="mbPadRec">${info.recBusy?'■ Avbryt':'🎤 Ny'}</button>
       <div class="mb-seg">${[4,8,16].map(n=>`<button type="button" data-pdel="${n}" class="${info.parts===n?'on':''}">${n}</button>`).join('')}</div>
       <span class="mb-sp"></span>
       <button type="button" class="mb-chip" id="mbPadLay">▶ I takt</button>
@@ -319,7 +339,17 @@ function renderPads(){
       const p=info?.pads?.[i]||{note:48+i,label:'Pad '+(i+1),empty:false};
       return `<button type="button" class="mb-pad${p.empty?' empty':''}" data-pi="${i}" style="--c:${c}"${p.empty?' disabled':''}><small>${i+1}</small><b>${esc(p.label)}</b></button>`;
     }).join('');
-    host.innerHTML=topBar+rlBar+`<div class="mb-pgrid">${pads}</div>`;
+    host.innerHTML=topBar+rlBar+`<div class="mb-pgrid-wrap"><div class="mb-pfx-hud" id="mbPfxHud" hidden><span id="mbPfxTxt"></span><i><em id="mbPfxBar"></em></i></div><div class="mb-pgrid">${pads}</div></div>`;
+
+    const fxBtn=host.querySelector('#mbPadDragFx');
+    if(fxBtn)fxBtn.onclick=()=>{
+      vib(6);
+      const ix=PAD_FX.findIndex(f=>f.id===padDragFx);
+      const next=PAD_FX[(ix+1)%PAD_FX.length];
+      padDragFx=next.id;
+      fxBtn.textContent=next.label;
+      fxBtn.classList.add('pop');setTimeout(()=>fxBtn.classList.remove('pop'),160);
+    };
 
     if(info&&info.module==='rostklipp'){
       host.querySelector('#mbPadRec').onclick=()=>{vib(12);if(window.PPSynt){PPSynt.selectTrack(padSp);PPSynt.recLoop(info.recBars)}};
@@ -327,14 +357,83 @@ function renderPads(){
       host.querySelector('#mbPadLay').onclick=()=>{vib(8);if(window.PPSynt){PPSynt.selectTrack(padSp);PPSynt.layInBar()}};
     }
     const grid=host.querySelector('.mb-pgrid');
+    const hud=host.querySelector('#mbPfxHud'), hudTxt=host.querySelector('#mbPfxTxt'), hudBar=host.querySelector('#mbPfxBar');
+    const showHud=(txt,pct)=>{hud.hidden=false;hudTxt.textContent=txt;hudBar.style.width=Math.round(Math.max(0,Math.min(100,pct)))+'%'};
+    const hideHud=()=>{if(!activePadFx.size)hud.hidden=true};
+    const DEAD=14, SPAN=126;
+
     grid.addEventListener('pointerdown',e=>{
       const b=e.target.closest('[data-pi]');if(!b||b.disabled)return;e.preventDefault();
-      const idx=+b.dataset.pi, pid=e.pointerId;
+      const idx=+b.dataset.pi, pid=e.pointerId, vid='mp'+pid, mode=padDragFx;
+      const sx=e.clientX, sy=e.clientY;
+      let busUsed=false, lastSt=0, pitchUsed=false;
       vib(8);b.classList.add('hit');
       if(window.PPSynt&&PPSynt.selectedTrack()!==padSp)PPSynt.selectTrack(padSp);
-      H.padOn(48+idx,'mp'+pid);
-      const off=ev=>{if(ev.pointerId!==pid)return;b.classList.remove('hit');H.padOff('mp'+pid);removeEventListener('pointerup',off);removeEventListener('pointercancel',off)};
-      addEventListener('pointerup',off);addEventListener('pointercancel',off);
+      H.padOn(48+idx,vid);
+
+      const move=ev=>{
+        if(ev.pointerId!==pid)return;
+        const dy=sy-ev.clientY, dx=ev.clientX-sx;
+        if(mode==='pitch'){
+          if(Math.abs(dy)<=DEAD){
+            if(pitchUsed){pitchUsed=false;H.padRate?.(vid,1);b.classList.remove('fxon');b.style.setProperty('--fx','0%');hud.hidden=true}
+            return;
+          }
+          pitchUsed=true;
+          const raw=dy>DEAD?(dy-DEAD)/SPAN:(dy+DEAD)/SPAN;
+          const semi=Math.max(-12,Math.min(12,raw*12));
+          H.padRate?.(vid,Math.pow(2,semi/12));
+          const mag=Math.min(1,Math.abs(semi)/12);
+          b.classList.add('fxon');b.style.setProperty('--fx',(mag*100)+'%');
+          showHud('PITCH '+(semi>=0?'+':'')+Math.round(semi)+' st',mag*100);
+          return;
+        }
+        const amt=Math.max(0,Math.min(1,(dy-DEAD)/SPAN));
+        const hasMove=mode==='ekowah'?(dy>DEAD||Math.abs(dx)>18):(dy>DEAD);
+        if(!hasMove){
+          if(busUsed){
+            busUsed=false;lastSt=0;activePadFx.delete(pid);
+            b.classList.remove('fxon');b.style.setProperty('--fx','0%');
+            if(!activePadFx.size){H.plattaStamma(0,'p');H.plattaXY(1,0,true,'p');H.plattaHall(false,'p');hud.hidden=true}
+          }
+          return;
+        }
+        if(!busUsed){busUsed=true;activePadFx.add(pid);H.plattaHall(true,'p');vib(5)}
+        b.classList.add('fxon');b.style.setProperty('--fx',(amt*100)+'%');
+        if(mode==='eko'){
+          H.plattaXY(1,amt,false,'p',4);
+          showHud('EKO '+Math.round(amt*100)+'%',amt*100);
+        }else if(mode==='stamma'){
+          const m=amt>=0.52?2:1;
+          if(m!==lastSt){lastSt=m;H.plattaStamma(m,'p');vib(6)}
+          showHud('STAMMA '+(m===2?'1/16':'1/8'),m===2?100:50);
+        }else if(mode==='filter'){
+          const x=Math.max(.08,0.82-amt*0.74), q=2.2+amt*6.5;
+          H.plattaXY(x,0,false,'p',q);
+          showHud('FILTER '+Math.round(amt*100)+'%',amt*100);
+        }else if(mode==='ekowah'){
+          const x=Math.max(.05,Math.min(1,0.5+dx/180)), q=2.5+amt*5.5;
+          H.plattaXY(x,amt,false,'p',q);
+          showHud('EKO '+Math.round(amt*100)+'% · WAH',Math.max(amt*100,Math.abs(x-.5)*200));
+        }
+      };
+
+      const off=ev=>{
+        if(ev.pointerId!==pid)return;
+        b.classList.remove('hit','fxon');b.style.removeProperty('--fx');
+        H.padOff(vid);
+        if(busUsed){
+          activePadFx.delete(pid);
+          if(!activePadFx.size){H.plattaStamma(0,'p');H.plattaXY(1,0,true,'p');H.plattaHall(false,'p')}
+        }
+        if(pitchUsed||busUsed)hideHud();
+        removeEventListener('pointermove',move);
+        removeEventListener('pointerup',off);
+        removeEventListener('pointercancel',off);
+      };
+      addEventListener('pointermove',move);
+      addEventListener('pointerup',off);
+      addEventListener('pointercancel',off);
     });
   }
 
