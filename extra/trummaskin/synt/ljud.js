@@ -17,7 +17,8 @@ const modules=[
 {id:'arkad',name:'Arkad',ikon:'👾',tag:'8-BIT · ACKORD-ARP',color:'#ffd24d',desc:'Tv-spelsmotor med pulsvåg och blixtsnabbt inbyggt 8-bitars ackord-arpeggio.',presets:[['Arkad-ackord',{attack:0,decay:28,sustain:75,release:10,cut:95,color:62,motion:10,echo:14,space:10,trim:40}],['Boss-lead',{attack:0,decay:20,sustain:85,release:8,cut:96,color:28,motion:35,rate:68,echo:18,space:8,trim:40}],['Spelbas',{attack:0,decay:22,sustain:65,release:8,cut:64,color:8,motion:0,echo:0,space:4,trim:46}]]},
 {id:'sitar',name:'Sitar',ikon:'🪕',tag:'SURRSTRÄNG & RÖR',color:'#ff9f43',desc:'Surrande sitar-sträng, ihåliga metallrör och träig marimba.',presets:[['Indisk sitar',{attack:0,decay:58,sustain:22,release:38,cut:84,res:28,color:76,motion:25,rate:32,space:34,trim:52}],['Metallrör',{attack:0,decay:52,sustain:8,release:46,cut:90,color:42,motion:0,echo:22,space:42,trim:50}],['Trämarimba',{attack:0,decay:24,sustain:0,release:18,cut:76,color:14,motion:0,echo:12,space:24,trim:56}]]},
 {id:'blas',name:'Blås',ikon:'🌬️',tag:'FLÖJT & TRÄBLÅS',color:'#5ce1e6',desc:'Mjukt blåsbrus i anslaget, varm träton och levande andningsvibrato.',presets:[['Panflöjt',{attack:16,decay:35,sustain:78,release:34,cut:78,color:48,motion:28,rate:38,echo:24,space:48,trim:56}],['Rymdblås',{attack:30,decay:45,sustain:82,release:58,cut:70,color:72,motion:40,rate:26,echo:32,space:62,trim:54}],['Varm klarinett',{attack:10,decay:28,sustain:85,release:22,cut:62,color:20,motion:18,rate:34,echo:8,space:24,trim:52}]]},
-{id:'kaos',name:'FM-Kaos',ikon:'⚡',tag:'3-OP FM · VILD',color:'#c58bff',desc:'Korskopplad FM-synt: från skimrande klockor till laser och rå industrial-bas.',presets:[['FM-Glock',{attack:0,decay:55,sustain:10,release:52,cut:92,color:38,motion:10,echo:26,space:44,trim:46}],['Rymd-laser',{attack:0,decay:32,sustain:24,release:24,cut:90,res:32,color:74,motion:58,rate:62,echo:34,space:32,trim:42}],['Kaos-bas',{attack:0,decay:30,sustain:55,release:14,cut:56,res:36,color:92,motion:22,rate:28,space:8,trim:40}]]}
+{id:'kaos',name:'FM-Kaos',ikon:'⚡',tag:'3-OP FM · VILD',color:'#c58bff',desc:'Korskopplad FM-synt: från skimrande klockor till laser och rå industrial-bas.',presets:[['FM-Glock',{attack:0,decay:55,sustain:10,release:52,cut:92,color:38,motion:10,echo:26,space:44,trim:46}],['Rymd-laser',{attack:0,decay:32,sustain:24,release:24,cut:90,res:32,color:74,motion:58,rate:62,echo:34,space:32,trim:42}],['Kaos-bas',{attack:0,decay:30,sustain:55,release:14,cut:56,res:36,color:92,motion:22,rate:28,space:8,trim:40}]]},
+{id:'wub',name:'Dubstep',ikon:'🔊',tag:'BPM-WOBBLE · GROWL',color:'#38ef7d',desc:'Tempo-synkad dubstep-wobble och monster-growl med ren sub-bas. FART växlar 1/2, 1/4, 1/8, triol och 1/16.',presets:[['Dubstep Wobble',{attack:0,decay:40,sustain:82,release:14,cut:44,res:56,color:34,motion:86,rate:48,space:8,trim:74}],['Monster-Growl',{attack:0,decay:36,sustain:78,release:14,cut:52,res:64,color:84,motion:90,rate:62,echo:14,space:14,trim:72}],['Triol-Wobble',{attack:0,decay:34,sustain:80,release:12,cut:48,res:60,color:52,motion:92,rate:78,echo:10,space:10,trim:72}]]}
 ];
 /* Trumkitens ljud: inte längre ett syntljud (nov 2026) utan valbara ljud i trummaskinens spår (PPSyntLjud.trumkit). */
 const trumkitModul={id:'slagverk',name:'Slagverk',tag:'TRUMKIT · 16 SLAGLJUD',color:'#ffba71',desc:'Varje pad spelar ett eget slagljud: bastrumma, virvel, hi-hats, klapp och slagverk.',presets:[['Studio',{kit:0,cut:100,attack:0,sustain:100,release:0,echo:0,space:8,motion:0}],['Elektrisk',{kit:1,cut:100,attack:0,sustain:100,release:0,echo:0,space:5,motion:0}],['Lo-fi',{kit:2,cut:94,attack:0,sustain:100,release:0,echo:5,space:15,motion:0}]]};
@@ -84,6 +85,9 @@ add('klarinett','Varm klarinett','BLÅS','blas',2);
 add('fmglock','FM-Glock','FM-KAOS','kaos',0);
 add('rymdlaser','Rymd-laser','FM-KAOS','kaos',1);
 add('kaosbas','Kaos-bas','FM-KAOS','kaos',2);
+add('dubwobble','Dubstep Wobble','DUBSTEP','wub',0);
+add('monstergrowl','Monster-Growl','DUBSTEP','wub',1);
+add('triolwobble','Triol-Wobble','DUBSTEP','wub',2);
 add('samplepaket','Samplepaket','LJUDKLIPP','samplepaket',0,{trim:90,vol:80});
 add('rostklipp','Röstklipp','EGNA LJUD','rostklipp',0,{trim:90,vol:80});
 function soundFor(track){return sounds.find(s=>s.id===track.soundId&&s.module===track.module)||sounds.find(s=>s.module===track.module&&s.preset===track.preset)||sounds[0]}
@@ -272,8 +276,30 @@ else if(module==='kaos'){
   m2.connect(g2);g2.connect(m1.frequency);m1.connect(g1);g1.connect(car.frequency);
   m1.start(t);m2.start(t);m1.stop(stop);m2.stop(stop);sources.push(m1,m2);nodes.push(m1,g1,m2,g2);
 }
+else if(module==='wub'){
+  // Dubstep Wobble & Monster-Growl: ren sub-bas förbi filtret + fet sågtand/FM-growl genom BPM-synkat wobblande filter
+  const subF=f>65?f/2:f;
+  osc('sine',subF,.42,0,amp);
+  const wubHz=p.rate<20?bpm/120:p.rate<42?bpm/60:p.rate<65?bpm/30:p.rate<84?bpm/20:bpm/15;
+  const lfo=c.createOscillator(),lg=c.createGain();
+  lfo.type='sine';lfo.frequency.value=wubHz;
+  lg.gain.value=p.motion*24;
+  lfo.connect(lg);lg.connect(f1.detune);lfo.start(t);lfo.stop(stop);sources.push(lfo);nodes.push(lfo,lg);
+  if(p.color>55){
+    // Monster-Growl: FM-bett + formant-svep ("YOY-YOY") synkat med samma LFO
+    const fmt=c.createBiquadFilter();fmt.type='peaking';fmt.frequency.value=820;fmt.Q.value=4.2;fmt.gain.value=9;
+    const fg=c.createGain();fg.gain.value=520;lfo.connect(fg);fg.connect(fmt.frequency);
+    fmt.connect(f1);nodes.push(fmt,fg);
+    const car=osc('sawtooth',f,.46,-6,fmt);osc('sawtooth',f,.38,6,fmt);
+    const fm=c.createOscillator(),fmg=c.createGain();fm.type='sine';fm.frequency.value=f*1.5;
+    fmg.gain.value=f*(.4+(p.color-55)/22);fm.connect(fmg);fmg.connect(car.frequency);
+    fm.start(t);fm.stop(stop);sources.push(fm);nodes.push(fm,fmg);
+  }else{
+    osc('sawtooth',f,.48,-8);osc('sawtooth',f,.44,8);osc('square',f*2,.16+p.color/320,3);
+  }
+}
 else{const dest=p.res>60?(()=>{const ws=c.createWaveShaper();ws.curve=getWarmCurve();ws.connect(f1);nodes.push(ws);return ws})():f1;osc('sawtooth',f,.5,-p.color/12,dest);osc(p.color>55?'square':'sawtooth',f,.35,p.color/12,dest);osc('sine',f/2,.24,0,dest)}
-if(p.motion>0){const l=c.createOscillator(),g=c.createGain();l.frequency.value=.08+p.rate/12;g.gain.value=p.motion*5;l.connect(g);g.connect(f1.detune);l.start(t);l.stop(stop);sources.push(l);nodes.push(l,g)}
+if(p.motion>0&&module!=='wub'){const l=c.createOscillator(),g=c.createGain();l.frequency.value=.08+p.rate/12;g.gain.value=p.motion*5;l.connect(g);g.connect(f1.detune);l.start(t);l.stop(stop);sources.push(l);nodes.push(l,g)}
 const voice={midi,stop,kill(at){amp.gain.cancelScheduledValues(at);amp.gain.setTargetAtTime(0,at,.008);for(const s of sources)try{s.stop(at+.06)}catch{}},release(at){if(module==='slagverk'||module==='samplepaket')return;at=Math.max(at,c.currentTime);amp.gain.cancelScheduledValues(at);amp.gain.setTargetAtTime(0,at,r/5);for(const s of sources)try{s.stop(at+r+.05)}catch{}}};voices.push(voice);
 // Release all node references after audio ends; no per-note timers during offline export.
 const cleanup=sources[sources.length-1];if(cleanup)cleanup.onended=()=>{for(const n of [...nodes,amp,f1,f2,vpan])try{n.disconnect()}catch{};const ix=voices.indexOf(voice);if(ix>=0)voices.splice(ix,1)};

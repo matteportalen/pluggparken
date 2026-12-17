@@ -1012,7 +1012,10 @@ function tick(){if(!ctx)return;while(nasta<ctx.currentTime+.12){const k=steg%16;
         if(delLoop&&delLoop[1]>delLoop[0]&&delLoop[0]<len){
           const dLen=Math.min(delLoop[1],len)-delLoop[0];
           barIx=delLoop[0]+(bi%Math.max(1,dLen));
-        }else{
+        }else if(typ==="dubfill"){
+      if(b===1||b===3){out.push([b*16+12,4,ackTon(ch,0,key,48)])}
+      else{out.push([b*16,4,ackTon(ch,2,key,60)])}
+    }else{
           if(!S.loop&&bi>=len){clearInterval(timer);setTimeout(stopp,Math.max(0,(nasta-ctx.currentTime)*1000));return}
           barIx=bi%len;
         }
@@ -1845,7 +1848,13 @@ const LATGENRER=[
     kit:["kakust","sbig","clofi","hsoft","olong","tomlo","tria","svup"],
     fx:{sy:[{t:"hall",p:[65,24,38],on:1}],ak:[{t:"hall",p:[60,22,35],on:1}]},
     dr:["x.......x.......","....x.......x...","................","x...x...x...x...","................","................","................","................"],
-    basTyp:"ballad",melTyp:"ballad",padTyp:"counter",fxIntro:".",fxOut:"u"}
+    basTyp:"ballad",melTyp:"ballad",padTyp:"counter",fxIntro:".",fxOut:"u"},
+  {id:"Dubstep",namn:"🐉 Dubstep",bpm:140,swing:0,pump:24,scale:1,ackP:[6,5,9],ackV:1,ackK:0,punch:66,rum:20,
+    basS:"dubwobble",leadS:"monstergrowl",padS:"triolwobble",
+    kit:["khard","sbig","cbig","htight","oshort","tomlo","claves2","impact"],
+    fx:{sy:[{t:"echo",p:[40,28,18],on:1}],ak:[{t:"hall",p:[55,20,30],on:1}]},
+    dr:["x.........x.....","........x.......","........x.......","x...x...x...x...","......x.......x.","................","............x...","x..............."],
+    basTyp:"dubstep",melTyp:"dubstep",padTyp:"dubfill",fxIntro:"o",fxOut:"u"}
 ];
 const rnd=a=>a[Math.floor(Math.random()*a.length)],TOM16=".".repeat(16);
 function sattSyntLjud(tr,id){if(!tr||!window.PPSyntLjud)return;const s=PPSyntLjud.sounds.find(x=>x.id===id);if(!s)return;tr.module=s.module;tr.preset=s.preset||0;tr.soundId=s.id;tr.params={...s.params}}
@@ -1867,7 +1876,8 @@ function bygg4Bas(chords,typ,key,energi){
     dembow:energi?[[0,3,0],[3,3,7],[6,2,0],[8,3,0],[11,3,7],[14,2,12]]:[[0,3,0],[6,2,7],[8,3,0],[14,2,7]],
     octave8:energi?[[0,2,0],[2,2,12],[4,2,7],[6,2,12],[8,2,0],[10,2,12],[12,2,7],[14,2,12]]:[[0,2,0],[4,2,7],[8,2,0],[12,2,7]],
     pop:energi?[[0,4,0],[6,2,0],[8,3,0],[12,2,7],[14,2,12]]:[[0,6,0],[8,4,0],[12,4,7]],
-    ballad:[[0,8,0],[8,7,7]]
+    ballad:[[0,8,0],[8,7,7]],
+    dubstep:energi?[[0,6,0],[8,4,0]]:[[0,8,0]]
   }[typ]||[[0,4,0],[8,4,0]];
   for(let b=0;b<4;b++){
     const ch=chords[b%chords.length];
@@ -1910,11 +1920,14 @@ function bygg4Mel(chords,typ,key,del){
     pop:del?[[[0,3,2],[4,2,3],[6,2,2],[8,3,4],[12,3,3]],[[0,4,2],[6,2,1],[8,6,2]],[[0,3,3],[4,2,4],[6,2,3],[8,3,5],[12,3,4]],[[0,4,3],[6,2,2],[8,6,0]]]
            :[[[0,3,1],[4,3,2],[8,4,1],[12,3,0]],[[0,4,1],[6,2,2],[8,5,1]],[[0,3,2],[4,3,3],[8,4,2],[12,3,1]],[[0,4,2],[6,2,1],[8,6,0]]],
     ballad:del?[[[0,6,2],[6,2,3],[8,6,4]],[[0,6,3],[6,2,2],[8,7,1]],[[0,6,3],[6,2,4],[8,6,5]],[[0,6,3],[6,2,2],[8,7,0]]]
-              :[[[0,7,1],[8,6,2]],[[0,7,2],[8,6,0]],[[0,7,2],[8,6,3]],[[0,7,1],[8,7,0]]]
+              :[[[0,7,1],[8,6,2]],[[0,7,2],[8,6,0]],[[0,7,2],[8,6,3]],[[0,7,1],[8,7,0]]],
+    dubstep:del?[[[6,2,1],[12,4,2]],[[6,2,2],[12,2,1]],[[6,2,2],[12,4,3]],[[6,2,3],[10,2,2]]]
+               :[[[0,4,0],[8,4,2]],[[0,4,1],[12,4,0]],[[0,4,2],[8,4,3]],[[0,6,1],[10,4,0]]]
   }[typ];
   for(let b=0;b<4;b++){
     const ch=chords[b%chords.length],f=(fraser&&fraser[b])||[[0,4,1],[8,4,2]];
-    f.forEach(([st,du,deg])=>out.push([b*16+st,du,ackTon(ch,deg,key,60)]));
+    const octBase=typ==="dubstep"&&del?48:60;
+    f.forEach(([st,du,deg])=>out.push([b*16+st,du,ackTon(ch,deg,key,octBase)]));
   }
   return out;
 }
@@ -1933,6 +1946,9 @@ function bygg4Pad(chords,typ,key){
         out.push([b*16+st,2,ackTon(ch,1,key,60)]);
         out.push([b*16+st,2,ackTon(ch,2,key,60)]);
       });
+    }else if(typ==="dubfill"){
+      if(b===1||b===3){out.push([b*16+12,4,ackTon(ch,0,key,48)])}
+      else{out.push([b*16,4,ackTon(ch,2,key,60)])}
     }else{
       // counter: mjuk 2-tons motstämma
       out.push([b*16+2,6,ackTon(ch,2,key,60)]);
@@ -1983,7 +1999,7 @@ function gorLat(val){
   S.song=Array(32).fill(-1);S.del=[];
   S.arr={dr:Array(32).fill(-1),s0:Array(32).fill(-1),s1:Array(32).fill(-1),s2:Array(32).fill(-1),s3:Array(32).fill(-1),ak:Array(32).fill(-1),pa:Array(32).fill(-1)};
   let b=0;form.forEach(([pt,n,dl,lbl])=>{for(let q=0;q<n;q++){const bi=b+q;S.song[bi]=pt;S.arr.dr[bi]=pt;S.arr.ak[bi]=0;if(dl>=1&&dl!==3)S.arr.s0[bi]=pt;if(dl>=1)S.arr.s1[bi]=pt;if(dl===0||dl===2||dl===3||(dl===1&&g.padTyp==="stabs"))S.arr.s2[bi]=pt}S.del.push([b,n,dl,lbl]);b+=n});
-  S.bld=".".repeat(32).split("");S.bld[22]="x";S.bld[23]="x";S.bld=S.bld.join("");
+  S.bld=".".repeat(32).split("");if(g.id==="Dubstep"){S.bld[10]="x";S.bld[11]="x"}S.bld[22]="x";S.bld[23]="x";S.bld=S.bld.join("");
   const fx=".".repeat(32).split("");if(g.fxIntro&&g.fxIntro!==".")fx[0]=g.fxIntro;if(g.fxOut&&g.fxOut!==".")fx[31]=g.fxOut;S.fxBar=fx.join("");
   S.songOn=true;userSongOn=true;S.loop=true;
   S.namn=g.id+"-låt";
