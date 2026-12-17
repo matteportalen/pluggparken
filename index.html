@@ -569,7 +569,7 @@ html[data-tema="mork"] .herosok{background:#1A2748;color:#A3B0D6}
   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="utJa" id="utJa" type="button">Ja, gå dit ↗</button><button class="utNej" id="utNej" type="button">Stanna kvar</button></div>
 </div></div>
 <div class="modal" id="mWho" hidden><div class="sheet" role="dialog" aria-label="Vem tränar?">
-  <h2 style="text-align:center">Vem tränar idag?</h2>
+  <div class="top" style="position:relative;justify-content:center"><h2 style="text-align:center;padding:0 48px">Vem tränar idag?</h2><button class="close" id="whoClose" type="button" aria-label="Stäng och fortsätt som gäst" style="position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;font-weight:800;border:2px solid var(--line);color:var(--ink)">✕</button></div>
   <div class="who" id="whoGrid"></div>
   <button class="gobtn" id="kontoIn">☁️ Logga in</button>
   <button class="qrbtn" id="kontoNy">＋ Skapa ett nytt konto</button>
@@ -997,11 +997,12 @@ $("whoGrid").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   const p=byId(b.dataset.id);if(p.konto){oppnaIn(p.konto.namn);return;}askPin(`Hej ${p.name}! Skriv din kod.`,owlOf(p.id),v=>{if(hash(v+p.salt)!==p.pinH){$("pinMsg").textContent="Fel kod. Försök igen.";return false;}switchTo(p.id);return true;},
     {cancel:openWho,forgot:()=>adultReset(p)});};
 $("guestBtn").onclick=()=>{if(!list().length&&!owner()){closeAll();return;}switchTo("gast");};
+$("whoClose").onclick=()=>{if(window.__forrigeProfil)switchTo(window.__forrigeProfil);else $("guestBtn").click();};
 // Escape stänger rutan (som knappen ✕ eller Avbryt): koden och kameran går tillbaka till profilvalet; profilvalet går tillbaka till förra profilen eller fortsätter som gäst
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const m=[...document.querySelectorAll(".modal")].find(x=>!x.hidden);if(!m)return;e.preventDefault();
   if(m.id==="mPin")$("pinClose").click();
   else if(m.id==="mScan")$("scanClose").click();
-  else if(m.id==="mWho"){if(window.__forrigeProfil)switchTo(window.__forrigeProfil);else $("guestBtn").click();}
+  else if(m.id==="mWho")$("whoClose").click();
   else m.hidden=true;});
 
 /* ---------- Ny profil ---------- */
