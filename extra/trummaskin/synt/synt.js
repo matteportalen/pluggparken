@@ -48,7 +48,7 @@ function releaseKeys(){keyboardNotes.clear();keyPointers.clear();live.forEach(v=
 function allOff(){releaseKeys();const c=host?.context(),map=c&&engines.get(c);map?.forEach(e=>e.audio.allOff());root?.querySelectorAll('.sy-key,.sy-tonepad').forEach(b=>b.classList.remove('pressed'))}
 function preview(n,id){if(host.busy())return;host.startAudio();const c=host.context();if(!c)return;const t=state().tracks[selected];if(t.mute)return;release(id);if(t.module==='samplepaket'&&!host.sample(t.bank||'ord',n)){loadSelectedBank();host.toast('Laddar samplepaketet. Prova igen om en stund.');return}if(t.module==='rostklipp'&&!PPSyntKlipp.get(t.clipId)){host.toast('Tryck 🎤 SPELA IN i Röstloop, eller hämta en loop från loopstationen.');return}if(t.arp&&!['rostklipp','samplepaket'].includes(t.module))startArp(n,id);else{const e=engine(c,utFor(selected),selected);const at=c.currentTime+.005,sampler=t.module==='rostklipp',voice=e.noteOn(n+(['rostklipp','samplepaket'].includes(t.module)?0:t.oct*12),.9,at,sampler?Infinity:15),ticket=host.capture?.(selected,n,false,at);if(ticket&&(sampler||tonal(t))){const off=voice.release;let done=false;voice.finishCapture=()=>{if(!done){done=true;host.finishCapture?.(ticket,Math.max(.02,c.currentTime-at))}};voice.release=when=>{voice.finishCapture();off(when)}}live.set(id,voice)}note=n;root.querySelectorAll('[data-note],[data-pad-note]').forEach(b=>b.classList.toggle('chosen',!b.disabled&&uiNote(+(b.dataset.note??b.dataset.padNote))===uiNote(n)));drawScope()}
 function finishRecord(){live.forEach(v=>v.finishCapture?.())}
-function loadSelectedBank(){const t=state().tracks[selected];if(t.module!=='samplepaket')return;host.loadBank(t.bank||'ord').then(ok=>{render();if(!ok)host.toast('Samplepaketet kunde inte laddas. Försök igen.')});}
+function loadSelectedBank(){const t=state().tracks[selected];if(t.module!=='samplepaket')return;host.loadBank(t.bank||'ord').then(ok=>{render();window.PPMobil?.sync();if(!ok)host.toast('Samplepaketet kunde inte laddas. Försök igen.')});}
 function uiNote(n){if(state().tracks[selected].module==='samplepaket')return 48+L.drumIndex(n);const t=state().tracks[selected],a=t.module==='rostklipp'&&PPSyntKlipp.get(t.clipId);return a?48+PPSyntKlipp.padIndex(n,a.cuts.length-1):n}
 function noteLabel(t,n,short=false){if(t.module==='samplepaket')return host.sample(t.bank||'ord',n)?.n||'Tom';const a=t.module==='rostklipp'&&PPSyntKlipp.get(t.clipId);return a?'Klipp '+(PPSyntKlipp.padIndex(n,a.cuts.length-1)+1):name(n)}
 /* ---------- Röstloop: syntens egen loopstation ---------- */
@@ -86,13 +86,13 @@ function recFrame(){recRaf=0;if(!recBusy||!root)return;const info=host.micInfo()
   else if(info.on<0){msg.textContent='LYSSNAR … BÖRJA PRATA ELLER SJUNGA';msg.className='sy-rl-msg work'}
   else{msg.textContent='SPELAR IN';msg.className='sy-rl-msg rec';const x=info.buf,n=info.len,end=Math.min(W,Math.round((info.w-info.on)/n*W));g.strokeStyle='#ff8d7b';g.beginPath();for(let px=0;px<end;px++){const a=Math.floor(px*n/W),b=Math.floor((px+1)*n/W);let pk=0;for(let j=a;j<b;j+=24){const s=Math.abs(x[info.on+j]);if(s>pk)pk=s}const h=Math.max(1,Math.min(1,pk*2.2)*H*.46);g.moveTo(px+.5,H/2-h);g.lineTo(px+.5,H/2+h)}g.stroke();g.fillStyle='#ff5a45';g.fillRect(end,0,3,H)}
   recRaf=requestAnimationFrame(recFrame)}
-async function recLoop(){if(recBusy){host.micRecord();return}if(host.busy())return;allOff();const track=selected,bars=recBars;recBusy=true;recButton();recFrame();let data=null;try{data=await host.micRecord(bars,recTrig)}catch{}recBusy=false;cancelAnimationFrame(recRaf);recRaf=0;
-  if(!data){render();return}let pk=0;for(let i=0;i<data.length;i++){const a=Math.abs(data[i]);if(a>pk)pk=a}
-  if(pk<.01){render();host.toast('Jag hörde inget. Prova igen närmare mikrofonen.');return}
+async function recLoop(){if(recBusy){host.micRecord();return}if(host.busy())return;allOff();const track=selected,bars=recBars;recBusy=true;recButton();window.PPMobil?.sync();recFrame();let data=null;try{data=await host.micRecord(bars,recTrig)}catch{}recBusy=false;cancelAnimationFrame(recRaf);recRaf=0;
+  if(!data){render();window.PPMobil?.sync();return}let pk=0;for(let i=0;i<data.length;i++){const a=Math.abs(data[i]);if(a>pk)pk=a}
+  if(pk<.01){render();window.PPMobil?.sync();host.toast('Jag hörde inget. Prova igen närmare mikrofonen.');return}
   const c=host.context(),b=c.createBuffer(1,data.length,c.sampleRate),x=b.getChannelData(0),gain=Math.min(4,.9/pk),fd=Math.min(Math.round(c.sampleRate*.004),data.length>>2);for(let i=0;i<x.length;i++)x[i]=data[i]*gain;for(let i=0;i<fd;i++){x[i]*=i/fd;x[x.length-1-i]*=i/fd}
   const old=PPSyntKlipp.get(state().tracks[track].clipId),asset=PPSyntKlipp.add(b,equalCuts(old?old.cuts.length-1:8),'Röstloop',bars);
   change(()=>{const t=state().tracks[track];if(t.module!=='rostklipp'){const s=L.sounds.find(s=>s.id==='rostklipp');t.module='rostklipp';t.preset=0;t.soundId=s.id;t.params={...s.params};t.arp=0;t.oct=0}t.clipId=asset.id});
-  prepare();host.toast((asset.cuts.length-1)+' delar ligger på padsen. Håll en pad för att loopa.')}
+  prepare();window.PPMobil?.sync();host.toast((asset.cuts.length-1)+' delar ligger på padsen. Håll en pad för att loopa.')}
 /* delarna i ordning på stegraden: loopen spelas i takt och går att bygga om steg för steg */
 function layInBar(){const a=curAsset();if(!a)return;const s=host.state(),step=60/s.bpm/4,dur=a.buffer.duration,n=a.cuts.length-1;let laid=0;
   change(()=>{const t=state().tracks[selected],p=s.cur;t.patterns[p].fill(null);t.gates[p].fill(0);if(t.plain)t.plain[p]='.'.repeat(16);for(let k=0;k<n;k++){const at=Math.round(a.cuts[k]*dur/step);if(at>15||t.patterns[p][at]!==null)continue;t.patterns[p][at]=48+k;t.gates[p][at]=Math.max(.03,Math.min((a.cuts[k+1]-a.cuts[k])*dur,(16-at)*step)-.004);laid++}});
@@ -411,5 +411,28 @@ function spelaTon(i,midi,d){const c=host.context();if(!c)return;engine(c,utFor(i
 /* tonarten flyttar alla instrumentspårs toner; med Bara skalan följer tonerna skalans steg när skalan byts */
 function transponera(d){if(!d)return;state().tracks.forEach((t,i)=>{if(i<PADSTART)t.notes.forEach(a=>a.forEach(q=>{let n=q[2]+d;while(n>84)n-=12;while(n<36)n+=12;q[2]=n}))})}
 function bytSkala(fran,till,ton){state().tracks.forEach((t,i)=>{if(i<PADSTART)t.notes.forEach(a=>a.forEach(q=>{const rel=q[2]-ton,o=Math.floor(rel/12),j=fran.indexOf(((rel%12)+12)%12);if(j>=0)q[2]=Math.min(84,ton+o*12+till[j])}))})}
-window.PPSynt={lage:setLage,spelaTon,preview,release,transponera,bytSkala,PADSTART,rulleRita:()=>{if(rulle&&root&&!root.querySelector('#sy-rulle').hidden)rulle.rita()},selectTrack:i=>{if(i>=0&&i<PADSTART){selected=valt.ton=i;if(state().antal<=i)state().antal=i+1;render()}},fresh,clean,has,configured,mount,tick,render,setVisible,mark,recordUI,allOff,finishRecord,importClips,selectedTrack:()=>selected,demo,show};
+function padInfo(ti){
+  const idx=ti>=PADSTART&&ti<ANTAL?ti:valt.pad;
+  const t=state().tracks[idx],banks=host.sampleBanks(),pk=t.module==='samplepaket',sam=t.module==='rostklipp';
+  const asset=sam?PPSyntKlipp.get(t.clipId):null;
+  const bankObj=banks.find(b=>b.id===(t.bank||'ord'));
+  const pads=Array.from({length:16},(_,i)=>{
+    const n=48+i;
+    const empty=(sam&&(!asset||i>=asset.cuts.length-1))||(pk&&!host.sample(t.bank||'ord',n));
+    return{note:n,label:empty?'Tom':noteLabel(t,n),empty};
+  });
+  return{track:idx,module:t.module,bank:t.bank||'ord',bankName:sam?'Röstloop':(bankObj?.name||'Paket'),banks,asset,parts:asset?asset.cuts.length-1:0,recBars,recBusy,loading:pk&&pads.every(p=>p.empty),pads};
+}
+function setPadSource(ti,id){
+  if(!(ti>=PADSTART&&ti<ANTAL))return;
+  selected=valt.pad=ti;
+  change(()=>{
+    const t=state().tracks[ti],mod=id==='rostklipp'?'rostklipp':'samplepaket',snd=L.sounds.find(x=>x.id===mod);
+    t.module=mod;t.soundId=mod;t.preset=0;t.arp=0;t.oct=0;t.params={...snd.params};
+    if(mod==='samplepaket')t.bank=id.startsWith('bank:')?id.slice(5):id;
+  });
+  loadSelectedBank();
+  window.PPMobil?.sync();
+}
+window.PPSynt={lage:setLage,spelaTon,preview,release,transponera,bytSkala,PADSTART,rulleRita:()=>{if(rulle&&root&&!root.querySelector('#sy-rulle').hidden)rulle.rita()},selectTrack:i=>{if(i>=0&&i<PADSTART){selected=valt.ton=i;if(state().antal<=i)state().antal=i+1;render()}else if(i>=PADSTART&&i<ANTAL){allOff();selected=valt.pad=i;render();loadSelectedBank()}},padInfo,setPadSource,recLoop:b=>{if([1,2,4].includes(b))recBars=b;recLoop()},setRecBars:b=>{if([1,2,4].includes(b)){recBars=b;render();window.PPMobil?.sync()}},setParts:n=>{setParts(n);window.PPMobil?.sync()},layInBar:()=>{layInBar();window.PPMobil?.sync()},fresh,clean,has,configured,mount,tick,render,setVisible,mark,recordUI,allOff,finishRecord,importClips,selectedTrack:()=>selected,demo,show};
 })();

@@ -14,7 +14,7 @@ const mq=window.matchMedia('(max-width:720px),(max-height:500px)');
 const mqLand=window.matchMedia('(orientation:landscape) and (max-height:520px)');
 
 let H=null, root=null, bd=null, sheet=null;
-let aktiv=false, vy='spela', drumMode='spela', drumSp=0, spelaMode='keys', padSp=4, keyBase=60, tapT=[];
+let aktiv=false, vy='spela', drumMode='spela', drumSp=0, spelaMode='keys', padSp=5, keyBase=60, tapT=[];
 let openSheet=null, lastStep=-1;
 
 const ICONS={
@@ -99,6 +99,7 @@ function syncVy(v){
   root.querySelectorAll('.mb-nav button').forEach(b=>b.classList.toggle('on',b.dataset.mv===vy));
   const map={trummor:'trummor',spela:'synt',pads:'pads',loop:'loop',lat:'lat'};
   if(H.setVy)H.setVy(map[vy]||'synt');
+  if(vy==='pads'&&window.PPSynt)PPSynt.selectTrack(padSp);
 }
 
 function syncTop(){
@@ -274,30 +275,72 @@ function renderSpela(){
   host.querySelector('#mbOctP').onclick=()=>{keyBase=Math.min(72,keyBase+12);renderSpela()};
 }
 
-/* ---------- VY 3: PADS (4×4 Koala-stil) ---------- */
+/* ---------- VY 3: PADS (4×4 Koala-stil + Röstloop) ---------- */
 function renderPads(){
   const host=root.querySelector('#mb-pads'), s=H.S(), c=PCOL[(padSp-4)%4];
-  const spBtns=[4,5,6,7].map((idx,i)=>`<button type="button" data-ps="${idx}" class="${idx===padSp?'on':''}">${i+1}</button>`).join('');
-  const tr=s.synth?.tracks?.[padSp];
-  const pakNamn=(tr?.soundId==='rostklipp')?'Röstloop':(tr?.params?.pack!=null?['VOKAL','RÖSTER','RYMD','GAMLA 1','GAMLA 2','GAMLA 3'][tr.params.pack]||'Paket':'Paket');
-  const pads=Array.from({length:16},(_,i)=>`<button type="button" class="mb-pad" data-pi="${i}" style="--c:${c}"><small>${i+1}</small><b>Pad ${i+1}</b></button>`).join('');
-  host.innerHTML=`<div class="mb-bar">
+  const info=window.PPSynt?.padInfo?PPSynt.padInfo(padSp):null;
+  const spBtns=[4,5,6,7].map((idx,i)=>{
+    const tr=s.synth?.tracks?.[idx], mic=tr?.module==='rostklipp';
+    return `<button type="button" data-ps="${idx}" class="${idx===padSp?'on':''}">${mic?'🎤':''}${i+1}</button>`;
+  }).join('');
+  const pakNamn=info?info.bankName:'Paket';
+  const topBar=`<div class="mb-bar">
     <div class="mb-seg">${spBtns}</div>
     <span class="mb-sp"></span>
-    <span class="mb-chip">${esc(pakNamn)}</span>
-    <button type="button" class="mb-chip" id="mbPadFx">🎛 Effekter</button>
-  </div>
-  <div class="mb-pgrid">${pads}</div>`;
+    <button type="button" class="mb-chip mb-padsrc" id="mbPadSrc">${esc(pakNamn)} ▾</button>
+    <button type="button" class="mb-chip" id="mbPadFx">🎛</button>
+  </div>`;
+
+  if(info&&info.module==='rostklipp'&&!info.asset){
+    const rec=!!info.recBusy;
+    const barBtns=[1,2,4].map(n=>`<button type="button" data-pbar="${n}" class="${info.recBars===n?'on':''}">${n} ${n>1?'takter':'takt'}</button>`).join('');
+    host.innerHTML=topBar+`
+      <div class="mb-pad-empty" style="--c:${c}">
+        <button type="button" class="mb-prec${rec?' rec':''}" id="mbPadRec" aria-label="${rec?'Avbryt inspelning':'Spela in röstloop'}">
+          <span>${rec?'■':'🎤'}</span>
+        </button>
+        <b>${rec?'Lyssnar / spelar in…':'Spela in röstloop'}</b>
+        <p>${rec?'Prata, sjung eller beatboxa nu. Tryck igen för att avbryta.':'Sjung, prata eller beatboxa. Inspelningen delas automatiskt ut på padsen.'}</p>
+        <div class="mb-seg mb-pbar-seg">${barBtns}</div>
+        <button type="button" class="mb-pad-alt" id="mbPadAlt">Eller välj färdigt ljudpaket →</button>
+      </div>`;
+    host.querySelector('#mbPadRec').onclick=()=>{vib(12);if(window.PPSynt){PPSynt.selectTrack(padSp);PPSynt.recLoop(info.recBars)}};
+    host.querySelectorAll('[data-pbar]').forEach(b=>b.onclick=()=>{vib(5);window.PPSynt?.setRecBars(+b.dataset.pbar)});
+    host.querySelector('#mbPadAlt').onclick=()=>openSh('pad');
+  }else{
+    const rlBar=(info&&info.module==='rostklipp')?`<div class="mb-pad-rlbar">
+      <button type="button" class="mb-chip${info.recBusy?' rec':''}" id="mbPadRec">${info.recBusy?'■ Avbryt':'🎤 Spela in ny'}</button>
+      <div class="mb-seg">${[4,8,16].map(n=>`<button type="button" data-pdel="${n}" class="${info.parts===n?'on':''}">${n}</button>`).join('')}</div>
+      <span class="mb-sp"></span>
+      <button type="button" class="mb-chip" id="mbPadLay">▶ I takt</button>
+    </div>`:(info&&info.loading?`<div class="mb-pad-load">Laddar ${esc(pakNamn)}…</div>`:'');
+
+    const pads=Array.from({length:16},(_,i)=>{
+      const p=info?.pads?.[i]||{note:48+i,label:'Pad '+(i+1),empty:false};
+      return `<button type="button" class="mb-pad${p.empty?' empty':''}" data-pi="${i}" style="--c:${c}"${p.empty?' disabled':''}><small>${i+1}</small><b>${esc(p.label)}</b></button>`;
+    }).join('');
+    host.innerHTML=topBar+rlBar+`<div class="mb-pgrid">${pads}</div>`;
+
+    if(info&&info.module==='rostklipp'){
+      host.querySelector('#mbPadRec').onclick=()=>{vib(12);if(window.PPSynt){PPSynt.selectTrack(padSp);PPSynt.recLoop(info.recBars)}};
+      host.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=()=>{vib(5);if(window.PPSynt){PPSynt.selectTrack(padSp);PPSynt.setParts(+b.dataset.pdel)}});
+      host.querySelector('#mbPadLay').onclick=()=>{vib(8);if(window.PPSynt){PPSynt.selectTrack(padSp);PPSynt.layInBar()}};
+    }
+    const grid=host.querySelector('.mb-pgrid');
+    grid.addEventListener('pointerdown',e=>{
+      const b=e.target.closest('[data-pi]');if(!b||b.disabled)return;e.preventDefault();
+      const idx=+b.dataset.pi, pid=e.pointerId;
+      vib(8);b.classList.add('hit');
+      if(window.PPSynt&&PPSynt.selectedTrack()!==padSp)PPSynt.selectTrack(padSp);
+      H.padOn(48+idx,'mp'+pid);
+      const off=ev=>{if(ev.pointerId!==pid)return;b.classList.remove('hit');H.padOff('mp'+pid);removeEventListener('pointerup',off);removeEventListener('pointercancel',off)};
+      addEventListener('pointerup',off);addEventListener('pointercancel',off);
+    });
+  }
+
   host.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{padSp=+b.dataset.ps;if(window.PPSynt)PPSynt.selectTrack(padSp);renderPads()});
+  host.querySelector('#mbPadSrc').onclick=()=>openSh('pad');
   host.querySelector('#mbPadFx').onclick=()=>{const eb=document.querySelector('[data-rkopen="pa"]');if(eb)eb.click()};
-  host.querySelector('.mb-pgrid').addEventListener('pointerdown',e=>{
-    const b=e.target.closest('[data-pi]');if(!b)return;e.preventDefault();
-    const idx=+b.dataset.pi;vib(8);b.classList.add('hit');
-    if(window.PPSynt)PPSynt.selectTrack(padSp);
-    H.padOn(48+idx,'mp'+e.pointerId);
-    const off=()=>{b.classList.remove('hit');H.padOff('mp'+e.pointerId);removeEventListener('pointerup',off);removeEventListener('pointercancel',off)};
-    addEventListener('pointerup',off);addEventListener('pointercancel',off);
-  });
 }
 
 /* ---------- VY 4: LOOP (2×2 inbäddad Live-looper) ---------- */
@@ -405,6 +448,16 @@ function openSh(kind){
     sheet.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{H.setPat(+b.dataset.mp);closeSh();render()});
     sheet.querySelector('#mbPM0').onclick=()=>{if(s.songOn)H.toggleSongOn();closeSh();render()};
     sheet.querySelector('#mbPM1').onclick=()=>{if(!s.songOn)H.toggleSongOn();closeSh();render()};
+  }else if(kind==='pad'){
+    const info=window.PPSynt?.padInfo?PPSynt.padInfo(padSp):null;
+    const isRl=info?.module==='rostklipp';
+    const banks=(info?.banks||[]).map(b=>`<button type="button" class="mb-sh-card${!isRl&&info?.bank===b.id?' on':''}" data-psrc="bank:${esc(b.id)}">${esc(b.name)}<small>16 färdiga ljud</small></button>`).join('');
+    sheet.innerHTML=head('Välj ljud för pad-spår '+(padSp-3))+`
+      <div class="mb-sh-sec">Spela in själv</div>
+      <div class="mb-sh-grid" style="grid-template-columns:1fr"><button type="button" class="mb-sh-card${isRl?' on':''}" data-psrc="rostklipp">🎤 Röstloop<small>Spela in röst/ljud → delas automatiskt på padsen</small></button></div>
+      <div class="mb-sh-sec">Färdiga ljudpaket</div>
+      <div class="mb-sh-grid">${banks}</div>`;
+    sheet.querySelectorAll('[data-psrc]').forEach(b=>b.onclick=()=>{vib(6);window.PPSynt?.setPadSource(padSp,b.dataset.psrc);closeSh();renderPads()});
   }else if(kind==='sound'){
     const list=(window.PPSyntLjud?PPSyntLjud.sounds:[]).filter(x=>x.module!=='samplepaket'&&x.module!=='rostklipp');
     const trIdx=window.PPSynt?PPSynt.selectedTrack():1, curId=s.synth?.tracks?.[trIdx]?.soundId;
