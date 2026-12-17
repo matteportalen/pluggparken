@@ -301,11 +301,12 @@ function renderPads(){
   const pakNamn=info?info.bankName:'Paket';
   const curFx=PAD_FX.find(f=>f.id===padDragFx)||PAD_FX[0];
   const showEmpty=!!(info&&info.module==='rostklipp'&&!info.asset);
+  const chokeOn=window.PPSynt?.padChoke?PPSynt.padChoke():true;
   const topBar=`<div class="mb-bar">
     <div class="mb-seg">${spBtns}</div>
     <span class="mb-sp"></span>
     <button type="button" class="mb-chip mb-padsrc" id="mbPadSrc">${esc(pakNamn)} ▾</button>
-    ${showEmpty?'':`<button type="button" class="mb-chip mb-padfx-btn" id="mbPadDragFx" title="Håll in en pad och dra fingret uppåt för effekt">${curFx.label}</button>`}
+    ${showEmpty?'':`<button type="button" class="mb-chip mb-padfx-btn" id="mbPadDragFx" title="Håll in en pad och dra uppåt/åt sidan för X/Y-effekt">${curFx.label}</button><button type="button" class="mb-chip mb-padchk${chokeOn?' on':''}" id="mbPadChk" title="Kapa: ny pad klipper av förra ljudet (MPC-läge)" aria-pressed="${chokeOn}">✂</button>`}
     <button type="button" class="mb-chip" id="mbPadFx" aria-label="Effekter">🎛</button>
   </div>`;
 
@@ -347,6 +348,12 @@ function renderPads(){
       padDragFx=next.id;
       fxBtn.textContent=next.label;
       fxBtn.classList.add('pop');setTimeout(()=>fxBtn.classList.remove('pop'),160);
+    };
+    const chkBtn=host.querySelector('#mbPadChk');
+    if(chkBtn)chkBtn.onclick=()=>{
+      vib(6);
+      const next=!(window.PPSynt?.padChoke?PPSynt.padChoke():true);
+      window.PPSynt?.setPadChoke?.(next);
     };
 
     if(info&&info.module==='rostklipp'){

@@ -306,7 +306,7 @@ const voice={midi,stop,setRate(mult){if(rateSrc)try{rateSrc.playbackRate.setTarg
 const cleanup=sources[sources.length-1];if(cleanup)cleanup.onended=()=>{for(const n of [...nodes,amp,f1,f2,vpan])try{n.disconnect()}catch{};const ix=voices.indexOf(voice);if(ix>=0)voices.splice(ix,1)};
 return voice;
 }
-return {noteOn,noteOff(midi,t=c.currentTime){voices.filter(v=>v.midi===midi).forEach(v=>v.release(t))},setParam(k,v){if(k in defaults)p[k]=clamp(v,0,k==='trim'?200:100);sync()},allOff(){voices.forEach(v=>v.kill(c.currentTime));voices.length=0},hamta:()=>({...p}),satt(v){p={...defaults,...v};sync()},stang(){this.allOff();input.disconnect();dry.disconnect();delay.disconnect();feedback.disconnect();wet.disconnect();pan.disconnect();hall.disconnect();rightDelay.disconnect();crossL.disconnect();crossR.disconnect();rightWet.disconnect();rightPan.disconnect();roomNodes.forEach(n=>n.disconnect())}};
+return {noteOn,noteOff(midi,t=c.currentTime){voices.filter(v=>v.midi===midi).forEach(v=>v.release(t))},setParam(k,v){if(k in defaults)p[k]=clamp(v,0,k==='trim'?200:100);sync()},allOff(at=c.currentTime){voices.forEach(v=>v.kill(at));voices.length=0},hamta:()=>({...p}),satt(v){p={...defaults,...v};sync()},stang(){this.allOff();input.disconnect();dry.disconnect();delay.disconnect();feedback.disconnect();wet.disconnect();pan.disconnect();hall.disconnect();rightDelay.disconnect();crossL.disconnect();crossR.disconnect();rightWet.disconnect();rightPan.disconnect();roomNodes.forEach(n=>n.disconnect())}};
 }
 const trumkit=trumkitModul.presets.map(p=>({...defaults,...p[1],trim:50}));
 window.PPSyntLjud={modules,sounds,soundFor,defaults,create,clamp,drumNames,drumShort,drumIndex,arpNotes,trumkit};
