@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Resekassa">
 <title>Resekassa</title>
-<link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <style>
@@ -977,6 +977,157 @@
   .hidden {
     display: none !important;
   }
+
+  /* Location picker & pin badge */
+  .loc-box {
+    background: #F8FAFE;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .loc-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .loc-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .loc-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .loc-sub a {
+    color: var(--accent-dark);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .loc-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .loc-btn {
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 11px;
+    background: var(--navy);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .loc-btn:disabled {
+    opacity: 0.6;
+  }
+
+  .loc-clear {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+
+  .pin-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    max-width: 170px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pin-link:active {
+    background: #DBEAFE;
+  }
+
+  /* Print / PDF view */
+  @media print {
+    body {
+      background: #fff !important;
+      color: #111 !important;
+    }
+    .app {
+      max-width: none !important;
+      padding: 0 !important;
+    }
+    .hero {
+      position: static !important;
+      background: #1D2B53 !important;
+      color: #fff !important;
+      border-radius: 12px !important;
+      box-shadow: none !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      margin-bottom: 14px;
+    }
+    .hero .icon-btn,
+    .hero .private-tag,
+    .controls,
+    .fab-wrap,
+    .backdrop,
+    .sheet,
+    .lightbox,
+    .toast {
+      display: none !important;
+    }
+    .day-group {
+      break-inside: avoid-page;
+    }
+    .day-header {
+      position: static !important;
+      border-bottom: 1px solid #DCE4F2;
+      margin-bottom: 6px;
+    }
+    .item-card {
+      box-shadow: none !important;
+      border: 1px solid #DCE4F2 !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .item-thumb {
+      width: 78px !important;
+      height: 78px !important;
+    }
+    .pin-link {
+      background: #EFF6FF !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
 </style>
 </head>
 <body>
@@ -1093,6 +1244,20 @@
       <div class="cat-grid" id="catGrid"></div>
     </div>
 
+    <div class="field">
+      <label>Plats (valfritt)</label>
+      <div class="loc-box">
+        <div class="loc-info">
+          <div class="loc-label" id="locLabel">Ingen plats sparad</div>
+          <div class="loc-sub" id="locSub">Tryck för att spara en nål på Google Maps.</div>
+        </div>
+        <div class="loc-actions">
+          <button class="loc-clear hidden" type="button" id="btnClearLoc" aria-label="Ta bort plats">✕</button>
+          <button class="loc-btn" type="button" id="btnGetLoc">📍 Spara plats</button>
+        </div>
+      </div>
+    </div>
+
     <div class="row-2 field">
       <div>
         <label for="dateInput">Datum</label>
@@ -1166,6 +1331,7 @@
     <div class="section-title">Säkerhetskopia</div>
     <p class="helper" style="margin:0 0 12px;">Allt sparas lokalt i din mobil (IndexedDB). Gör gärna en backup då och då.</p>
     <div class="btn-stack">
+      <button class="btn btn-primary" type="button" id="btnPrintPdf">🖨️ Spara hela resan som PDF</button>
       <button class="btn btn-secondary" type="button" id="btnExportJson">⬇️ Exportera backup (JSON med bilder)</button>
       <button class="btn btn-secondary" type="button" id="btnExportCsv">📄 Exportera lista (CSV för Excel)</button>
       <button class="btn btn-secondary" type="button" id="btnImportJson">⬆️ Importera backup (JSON)</button>
@@ -1229,6 +1395,7 @@
   let editingId = null;
   let editingRateOverride = null;
   let currentPhotoDataUrl = null;
+  let currentLocation = null;
   let selectedCategory = 'kaffe';
   let dbPromise = null;
   let toastTimer = null;
@@ -1617,6 +1784,10 @@
           thumb.textContent = cat.icon;
         }
 
+        const pinHtml = item.location && Number.isFinite(Number(item.location.lat)) && Number.isFinite(Number(item.location.lng))
+          ? `<a class="pin-link" href="${escapeHtml(mapsUrl(item.location.lat, item.location.lng))}" target="_blank" rel="noopener" data-pin="1">📍 ${escapeHtml(item.location.label || 'Karta')}</a>`
+          : '';
+
         const body = document.createElement('div');
         body.className = 'item-body';
         body.innerHTML = `
@@ -1624,8 +1795,11 @@
           <div class="item-meta">
             <span class="item-cat">${cat.icon} ${escapeHtml(cat.label)}</span>
             <span>${escapeHtml(item.timeStr || '')}</span>
+            ${pinHtml}
           </div>
         `;
+        const pinEl = body.querySelector('[data-pin]');
+        if (pinEl) pinEl.addEventListener('click', (e) => e.stopPropagation());
 
         const prices = document.createElement('div');
         prices.className = 'item-prices';
@@ -1733,6 +1907,8 @@
     $('dateInput').value = todayIso();
     $('timeInput').value = nowTime();
     selectedCategory = 'kaffe';
+    currentLocation = null;
+    renderLocationBox();
     setPhotoPreview(null);
     renderCategoryPicker();
     updateConversionPreview();
@@ -1756,6 +1932,8 @@
     $('dateInput').value = item.dateStr || todayIso();
     $('timeInput').value = item.timeStr || nowTime();
     selectedCategory = item.category || 'ovrigt';
+    currentLocation = item.location ? { ...item.location } : null;
+    renderLocationBox();
     setPhotoPreview(item.imageDataUrl || null, item.imageDataUrl ? 'Sparad bild (tryck ✕ för att ta bort).' : null);
     renderCategoryPicker();
     updateConversionPreview();
@@ -1889,13 +2067,94 @@
     showToast('Backup sparad!');
   }
 
+  function mapsUrl(lat, lng) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
+  }
+
+  function renderLocationBox() {
+    if (currentLocation && Number.isFinite(Number(currentLocation.lat)) && Number.isFinite(Number(currentLocation.lng))) {
+      const lat = Number(currentLocation.lat);
+      const lng = Number(currentLocation.lng);
+      $('locLabel').textContent = currentLocation.label || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      $('locSub').innerHTML = `<a href="${escapeHtml(mapsUrl(lat, lng))}" target="_blank" rel="noopener">Öppna nål i Google Maps ↗</a>`;
+      $('btnClearLoc').classList.remove('hidden');
+      $('btnGetLoc').textContent = '↻ Uppdatera';
+    } else {
+      $('locLabel').textContent = 'Ingen plats sparad';
+      $('locSub').textContent = 'Tryck för att spara en nål på Google Maps.';
+      $('btnClearLoc').classList.add('hidden');
+      $('btnGetLoc').textContent = '📍 Spara plats';
+    }
+  }
+
+  async function captureLocation() {
+    if (!navigator.geolocation) {
+      showToast('GPS stöds inte i denna webbläsare.');
+      return;
+    }
+    const btn = $('btnGetLoc');
+    btn.disabled = true;
+    btn.textContent = 'Söker GPS…';
+    $('locSub').textContent = 'Hämtar din position…';
+
+    try {
+      const pos = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 60000
+        });
+      });
+      const lat = Math.round(pos.coords.latitude * 1e6) / 1e6;
+      const lng = Math.round(pos.coords.longitude * 1e6) / 1e6;
+      let label = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+
+      // Försök hämta ett snyggt platsnamn om vi är online
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&accept-language=sv`,
+          { cache: 'no-store' }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const a = data.address || {};
+          const area = a.neighbourhood || a.suburb || a.quarter || a.road || a.village || a.town;
+          const city = a.city || a.town || a.municipality || a.county;
+          if (area && city && area !== city) {
+            label = `${area}, ${city}`;
+          } else if (city || area || data.name) {
+            label = data.name || area || city;
+          }
+        }
+      } catch (_) {}
+
+      currentLocation = { lat, lng, label };
+      renderLocationBox();
+      showToast('Plats sparad!');
+    } catch (err) {
+      const msg = err && err.code === 1
+        ? 'Tillåt platsbehörighet i webbläsaren.'
+        : 'Kunde inte hämta GPS just nu.';
+      showToast(msg);
+      renderLocationBox();
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function exportCsv() {
     const rows = [
-      ['Datum', 'Tid', 'Kategori', 'Beskrivning', 'Belopp', 'Valuta', 'Kurs', 'SEK'].join(';')
+      ['Datum', 'Tid', 'Kategori', 'Beskrivning', 'Belopp', 'Valuta', 'Kurs', 'SEK', 'Plats', 'Google Maps'].join(';')
     ];
     for (const p of purchases) {
       const cat = catOf(p.category).label;
       const note = `"${String(p.note || '').replace(/"/g, '""')}"`;
+      const locLabel = p.location && p.location.label
+        ? `"${String(p.location.label).replace(/"/g, '""')}"`
+        : '';
+      const mapLink = p.location && Number.isFinite(Number(p.location.lat)) && Number.isFinite(Number(p.location.lng))
+        ? mapsUrl(p.location.lat, p.location.lng)
+        : '';
       rows.push([
         p.dateStr,
         p.timeStr || '',
@@ -1904,12 +2163,35 @@
         String(p.amount).replace('.', ','),
         p.currency,
         String(p.rateUsed).replace('.', ','),
-        String(Math.round((Number(p.sek) || 0) * 100) / 100).replace('.', ',')
+        String(Math.round((Number(p.sek) || 0) * 100) / 100).replace('.', ','),
+        locLabel,
+        mapLink
       ].join(';'));
     }
     const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
     downloadBlob(blob, `resekassa-${todayIso()}.csv`);
     showToast('CSV-lista sparad!');
+  }
+
+  function printTrip() {
+    const prevFilter = activeFilter;
+    const prevQuery = searchQuery;
+    activeFilter = 'alla';
+    searchQuery = '';
+    $('searchInput').value = '';
+    $('searchClear').classList.remove('show');
+    renderFilterChips();
+    renderList();
+    closeAllSheets();
+    setTimeout(() => {
+      window.print();
+      activeFilter = prevFilter;
+      searchQuery = prevQuery;
+      $('searchInput').value = prevQuery;
+      $('searchClear').classList.toggle('show', prevQuery.length > 0);
+      renderFilterChips();
+      renderList();
+    }, 260);
   }
 
   function downloadBlob(blob, filename) {
@@ -2006,6 +2288,11 @@
       e.target.value = '';
     };
     $('btnRemovePhoto').onclick = () => setPhotoPreview(null);
+    $('btnGetLoc').onclick = captureLocation;
+    $('btnClearLoc').onclick = () => {
+      currentLocation = null;
+      renderLocationBox();
+    };
 
     // Live preview
     $('amountInput').addEventListener('input', updateConversionPreview);
@@ -2037,7 +2324,8 @@
         sek,
         category: selectedCategory,
         note: $('noteInput').value.trim(),
-        imageDataUrl: currentPhotoDataUrl || null
+        imageDataUrl: currentPhotoDataUrl || null,
+        location: currentLocation ? { ...currentLocation } : null
       };
 
       try {
@@ -2116,6 +2404,7 @@
       showToast(settings.budgetSek > 0 ? 'Budget sparad!' : 'Budget borttagen.');
     };
 
+    $('btnPrintPdf').onclick = printTrip;
     $('btnExportJson').onclick = exportJson;
     $('btnExportCsv').onclick = exportCsv;
     $('btnImportJson').onclick = () => $('importInput').click();
@@ -2150,6 +2439,10 @@
     }
     renderHeader();
     renderList();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
   }
 
   init();
