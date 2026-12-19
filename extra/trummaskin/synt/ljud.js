@@ -19,7 +19,7 @@ const modules=[
 {id:'blas',name:'Blås',ikon:'🌬️',tag:'FLÖJT & TRÄBLÅS',color:'#5ce1e6',desc:'Mjukt blåsbrus i anslaget, varm träton och levande andningsvibrato.',presets:[['Panflöjt',{attack:16,decay:35,sustain:78,release:34,cut:78,color:48,motion:28,rate:38,echo:24,space:48,trim:56}],['Rymdblås',{attack:30,decay:45,sustain:82,release:58,cut:70,color:72,motion:40,rate:26,echo:32,space:62,trim:54}],['Varm klarinett',{attack:10,decay:28,sustain:85,release:22,cut:62,color:20,motion:18,rate:34,echo:8,space:24,trim:52}]]},
 {id:'kaos',name:'FM-Kaos',ikon:'⚡',tag:'3-OP FM · VILD',color:'#c58bff',desc:'Korskopplad FM-synt: från skimrande klockor till laser och rå industrial-bas.',presets:[['FM-Glock',{attack:0,decay:55,sustain:10,release:52,cut:92,color:38,motion:10,echo:26,space:44,trim:46}],['Rymd-laser',{attack:0,decay:32,sustain:24,release:24,cut:90,res:32,color:74,motion:58,rate:62,echo:34,space:32,trim:42}],['Kaos-bas',{attack:0,decay:30,sustain:55,release:14,cut:56,res:36,color:92,motion:22,rate:28,space:8,trim:40}]]},
 {id:'wub',name:'Dubstep',ikon:'🔊',tag:'BPM-WOBBLE · GROWL',color:'#38ef7d',desc:'Tempo-synkad dubstep-wobble och monster-growl med ren sub-bas. FART växlar 1/2, 1/4, 1/8, triol och 1/16.',presets:[['Dubstep Wobble',{attack:0,decay:40,sustain:82,release:14,cut:44,res:56,color:34,motion:86,rate:48,space:8,trim:74}],['Monster-Growl',{attack:0,decay:36,sustain:78,release:14,cut:52,res:64,color:84,motion:90,rate:62,echo:14,space:14,trim:72}],['Triol-Wobble',{attack:0,decay:34,sustain:80,release:12,cut:48,res:60,color:52,motion:92,rate:78,echo:10,space:10,trim:72}]]},
-{id:'kor',name:'Kör',ikon:'🧘',tag:'ÖVERTON · STAVELSEKÖR',color:'#f6b93b',desc:'Vokal- och övertonskör med tempo-synkade stavelser (A–E–I–O–U). KLANG växlar röst och vokal, RÖRELSE styr stavelseväxling och FART sätter tempot.',presets:[['Övertonskör',{attack:12,decay:42,sustain:86,release:42,color:22,cut:92,res:28,motion:45,rate:38,echo:28,space:58,trim:76}],['Rytmisk sång',{attack:2,decay:28,sustain:82,release:22,color:54,cut:94,res:34,motion:88,rate:52,echo:22,space:46,trim:78}],['Djup strupsång',{attack:18,decay:48,sustain:90,release:50,color:12,cut:82,res:38,motion:32,rate:26,echo:18,space:52,trim:74}],['Hög klosterkör',{attack:24,decay:45,sustain:88,release:62,color:82,cut:95,res:24,motion:28,rate:30,echo:32,space:68,trim:74}]]}
+{id:'kor',name:'Kör',ikon:'🧘',tag:'MONGOLISK STRUPSÅNG',color:'#f6b93b',desc:'Mongolisk strupsång (Sygyt, Khöömii & Kargyraa): djup glottis-drönare och smal visslande övertonsmelodi. KLANG växlar stil, RÖRELSE styr övertonerna och FART sätter tempot.',presets:[['Sygyt (Överton)',{attack:16,decay:42,sustain:90,release:46,color:24,cut:95,res:12,motion:78,rate:36,echo:26,space:56,trim:92}],['Rytmisk Khöömii',{attack:4,decay:30,sustain:86,release:28,color:52,cut:95,res:12,motion:92,rate:54,echo:20,space:48,trim:94}],['Kargyraa (Djup)',{attack:22,decay:50,sustain:92,release:54,color:8,cut:90,res:12,motion:64,rate:24,echo:18,space:52,trim:88}],['Stäppsång',{attack:24,decay:48,sustain:90,release:64,color:78,cut:95,res:12,motion:68,rate:28,echo:32,space:68,trim:88}]]}
 ];
 /* Trumkitens ljud: inte längre ett syntljud (nov 2026) utan valbara ljud i trummaskinens spår (PPSyntLjud.trumkit). */
 const trumkitModul={id:'slagverk',name:'Slagverk',tag:'TRUMKIT · 16 SLAGLJUD',color:'#ffba71',desc:'Varje pad spelar ett eget slagljud: bastrumma, virvel, hi-hats, klapp och slagverk.',presets:[['Studio',{kit:0,cut:100,attack:0,sustain:100,release:0,echo:0,space:8,motion:0}],['Elektrisk',{kit:1,cut:100,attack:0,sustain:100,release:0,echo:0,space:5,motion:0}],['Lo-fi',{kit:2,cut:94,attack:0,sustain:100,release:0,echo:5,space:15,motion:0}]]};
@@ -89,10 +89,10 @@ add('kaosbas','Kaos-bas','FM-KAOS','kaos',2);
 add('dubwobble','Dubstep Wobble','DUBSTEP','wub',0);
 add('monstergrowl','Monster-Growl','DUBSTEP','wub',1);
 add('triolwobble','Triol-Wobble','DUBSTEP','wub',2);
-add('overtonskor','Övertonskör','KÖR','kor',0);
-add('rytmisksang','Rytmisk sång','KÖR','kor',1);
-add('strupsang','Djup strupsång','KÖR','kor',2);
-add('klosterkor','Hög klosterkör','KÖR','kor',3);
+add('overtonskor','Sygyt (Överton)','STRUPSÅNG','kor',0);
+add('rytmisksang','Rytmisk Khöömii','STRUPSÅNG','kor',1);
+add('strupsang','Kargyraa (Djup)','STRUPSÅNG','kor',2);
+add('klosterkor','Stäppsång','STRUPSÅNG','kor',3);
 add('samplepaket','Samplepaket','LJUDKLIPP','samplepaket',0,{trim:90,vol:80});
 add('rostklipp','Röstklipp','EGNA LJUD','rostklipp',0,{trim:90,vol:80});
 function soundFor(track){return sounds.find(s=>s.id===track.soundId&&s.module===track.module)||sounds.find(s=>s.module===track.module&&s.preset===track.preset)||sounds[0]}
@@ -114,6 +114,9 @@ const WAVE_SPECS=[
 function getWave(c,ix){let a=waveCache.get(c);if(!a){a=WAVE_SPECS.map(sp=>{const re=new Float32Array(sp.length),im=new Float32Array(sp);return c.createPeriodicWave(re,im)});waveCache.set(c,a)}return a[Math.max(0,Math.min(a.length-1,ix))]}
 /* Formant-tabell (A, E, I, O, U) för kassetten Vokal */
 const VOWELS=[[730,1090,2440],[530,1840,2480],[270,2290,3010],[570,840,2410],[300,870,2240]];
+/* Glottis-vågform för mongolisk strupsång (varm, rik harmonisk klang i stället för rak sågtand) */
+const glottalCache=new WeakMap();
+function getGlottalWave(c){let w=glottalCache.get(c);if(w)return w;const N=48,re=new Float32Array(N),im=new Float32Array(N);for(let n=1;n<N;n++){im[n]=(n%2===1?1.08:0.86)/Math.pow(n,0.72)*Math.exp(-n/42)}w=c.createPeriodicWave(re,im);glottalCache.set(c,w);return w}
 function getHallIR(c){let ir=hallIRs.get(c);if(ir)return ir;const len=Math.ceil(c.sampleRate*1.35);ir=c.createBuffer(2,len,c.sampleRate);let seed=7919;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*2-1};for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){const env=Math.pow(1-i/len,2.6);lp=lp*0.65+rand()*0.35;d[i]=lp*env*0.85}}hallIRs.set(c,ir);return ir}
 function stringBuffer(c,midi,p){let cache=buffers.get(c);if(!cache){cache=new Map();buffers.set(c,cache)}const key=[midi,p.color,p.decay].join(':');if(cache.has(key))return cache.get(key);const hz=440*2**((midi-69)/12),n=Math.max(2,Math.round(c.sampleRate/hz)),len=Math.ceil(c.sampleRate*(.3+p.decay/25)),b=c.createBuffer(1,len,c.sampleRate),out=b.getChannelData(0),ring=new Float32Array(n);let seed=931+midi*313;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*2-1};for(let i=0;i<n;i++)ring[i]=rand()*.7;const bright=.12+p.color/140,damp=.97+p.decay/3500;for(let i=0;i<len;i++){const j=i%n,next=(j+1)%n;out[i]=ring[j];ring[j]=damp*(ring[j]*bright+ring[next]*(1-bright))}if(cache.size>96)cache.clear();cache.set(key,b);return b}
 function create(c,{ut,module='glod',params={},bpm=90,limit=8,asset=null,sample=null}={}){
@@ -305,51 +308,86 @@ else if(module==='wub'){
   }
 }
 else if(module==='kor'){
-  // Övertonskör & tempo-synkad stavelsekör: FM-förstärkt röstkälla + tre formantfilter + andningsbrus
-  const srcMix=c.createGain();srcMix.gain.value=.52;nodes.push(srcMix);
-  const subAmt=p.color<40?.42:.16;
-  const o1=osc('sawtooth',f,.52,-7,srcMix),o2=osc('sawtooth',f,.46,7,srcMix);
-  osc('triangle',f/2,subAmt,0,srcMix);
-  // Mjuk FM-överkant för strupsångs-/körkaraktär
-  const fmCar=osc('sine',f,.24+p.color/260,0,srcMix);
-  const fmMod=c.createOscillator(),fmGain=c.createGain();
-  fmMod.type='sine';fmMod.frequency.value=f*(p.color<35?2:p.color>70?3:2.5);
-  fmGain.gain.value=f*(.18+p.color/180);
-  fmMod.connect(fmGain);fmGain.connect(fmCar.frequency);fmMod.start(t);fmMod.stop(stop);
-  sources.push(fmMod);nodes.push(fmMod,fmGain);
-  // Naturligt vibrato
+  // Mongolisk strupsång (Sygyt, Khöömii & Kargyraa):
+  // Kringgår syntens resonanta lågpassfilter (f1) så att övertonsvisslingen och halsformanterna hörs rent.
+  const droneF=f>220?f/2:f;
+  const kargyraa=p.color<18,sygyt=p.color>=18&&p.color<38,khoomii=p.color>=38&&p.color<66;
+  const srcMix=c.createGain();srcMix.gain.value=.95;nodes.push(srcMix);
+  // 1) Glottis-drönare med naturlig tonhöjdskrok in i tonen
+  const gOsc=c.createOscillator(),gGain=c.createGain();
+  gOsc.setPeriodicWave(getGlottalWave(c));
+  gOsc.frequency.setValueAtTime(droneF*.965,t);
+  gOsc.frequency.exponentialRampToValueAtTime(droneF,t+.048);
+  gGain.gain.value=.78;
+  gOsc.connect(gGain);gGain.connect(srcMix);gOsc.start(t);gOsc.stop(stop);
+  sources.push(gOsc);nodes.push(gOsc,gGain);
+  // Lätt fördröjd mänsklig mikro-vibrato
   const vib=c.createOscillator(),vibG=c.createGain();
-  vib.type='sine';vib.frequency.value=5.2;vibG.gain.value=f*.004;
-  vib.connect(vibG);vibG.connect(o1.frequency);vibG.connect(o2.frequency);vibG.connect(fmCar.frequency);
-  vib.start(t);vib.stop(stop);sources.push(vib);nodes.push(vib,vibG);
-  // Lätt andningsbrus (deterministiskt för identisk mp3-export)
-  const bn=Math.ceil(c.sampleRate*.4),bb=c.createBuffer(1,bn,c.sampleRate),ba=bb.getChannelData(0);
-  let bs=413+Math.round(midi*17);for(let i=0;i<bn;i++){bs=(Math.imul(bs,1664525)+1013904223)>>>0;ba[i]=(bs/4294967296*2-1)}
-  const bsrc=c.createBufferSource(),bbp=c.createBiquadFilter(),bg=c.createGain();
-  bsrc.buffer=bb;bsrc.loop=true;bbp.type='bandpass';bbp.frequency.value=1450+p.color*12;bbp.Q.value=1.8;
-  bg.gain.value=.045+(p.color>60?(p.color-60)/900:0);
-  bsrc.connect(bbp);bbp.connect(bg);bg.connect(srcMix);bsrc.start(t);bsrc.stop(stop);
-  sources.push(bsrc);nodes.push(bsrc,bbp,bg);
-  // Tre parallella formantfilter (A, E, I, O, U) + smal övertonspik i låga lägen
-  const pos=(p.color/100)*(VOWELS.length-1),i0=Math.min(VOWELS.length-2,Math.floor(pos)),fr=pos-i0;
-  const fFilters=[0,1,2].map(fi=>{
-    const bp=c.createBiquadFilter(),g=c.createGain();
-    bp.type='bandpass';
-    bp.frequency.setValueAtTime(VOWELS[i0][fi]*(1-fr)+VOWELS[i0+1][fi]*fr,t);
-    bp.Q.value=fi===0?6.5:fi===1?(p.color<40?12:8.5):10.5;
-    g.gain.value=fi===0?1.35:fi===1?1.15:.65;
-    srcMix.connect(bp);bp.connect(g);g.connect(f1);nodes.push(bp,g);
-    return bp;
-  });
-  // Tempo-synkad stavelseväxling ("a–i–a–o") när RÖRELSE > 20
-  if(p.motion>20){
+  vib.type='sine';vib.frequency.value=4.8;
+  vibG.gain.setValueAtTime(0,t);vibG.gain.linearRampToValueAtTime(droneF*.0032,t+.38);
+  vib.connect(vibG);vibG.connect(gOsc.frequency);vib.start(t);vib.stop(stop);
+  sources.push(vib);nodes.push(vib,vibG);
+  // 2) Kargyraa falska stämband (sub-oktav dronef/2 med varm mättnad)
+  const subBus=c.createGain();subBus.gain.value=kargyraa?.72:sygyt?.24:.32;nodes.push(subBus);
+  const subWs=c.createWaveShaper();subWs.curve=getWarmCurve();subWs.connect(subBus);nodes.push(subWs);
+  const subOsc=c.createOscillator(),subGain=c.createGain();
+  subOsc.setPeriodicWave(getGlottalWave(c));
+  subOsc.frequency.setValueAtTime(droneF*.5*.97,t);
+  subOsc.frequency.exponentialRampToValueAtTime(droneF*.5,t+.055);
+  subGain.gain.value=.58;subOsc.connect(subGain);subGain.connect(subWs);
+  subOsc.start(t);subOsc.stop(stop);sources.push(subOsc);nodes.push(subOsc,subGain);
+  // Lätt andningsbrus in i källan så visslingen känns luftburen
+  const bn=Math.ceil(c.sampleRate*.5),bb=c.createBuffer(1,bn,c.sampleRate),ba=bb.getChannelData(0);
+  let bs=911+Math.round(midi*29);for(let i=0;i<bn;i++){bs=(Math.imul(bs,1664525)+1013904223)>>>0;ba[i]=(bs/4294967296*2-1)}
+  const bsrc=c.createBufferSource(),bg=c.createGain();
+  bsrc.buffer=bb;bsrc.loop=true;bg.gain.value=.075;
+  bsrc.connect(bg);bg.connect(srcMix);bsrc.start(t);bsrc.stop(stop);
+  sources.push(bsrc);nodes.push(bsrc,bg);
+  // Utgång direkt till amp (förbi syntens lågpassfilter!)
+  const korOut=c.createGain();korOut.gain.value=kargyraa?.26:.38;korOut.connect(amp);nodes.push(korOut);
+  // 3) Varm hals-/bröst- och näsformant (ger det dova mänskliga röret under visslingen)
+  const f1Bp=c.createBiquadFilter(),f1G=c.createGain();
+  f1Bp.type='bandpass';f1Bp.frequency.value=kargyraa?260:sygyt?360:khoomii?480:430;
+  f1Bp.Q.value=3.2;f1G.gain.value=kargyraa?1.65:1.05;
+  srcMix.connect(f1Bp);f1Bp.connect(f1G);f1G.connect(korOut);nodes.push(f1Bp,f1G);
+  const subLp=c.createBiquadFilter();subLp.type='lowpass';subLp.frequency.value=kargyraa?420:280;subLp.Q.value=1.1;
+  subBus.connect(subLp);subLp.connect(korOut);nodes.push(subLp);
+  // 4) Kaskadkopplad smal övertonsresonator (2 × bandpass i serie = skarp visslande harmonisk överton!)
+  const harmSeq=kargyraa?[3,4,5,4,6,4,3,4]:sygyt?[6,8,9,10,9,8,6,8]:khoomii?[5,6,8,6,7,6,5,4]:[4,5,6,8,6,5];
+  const ovQ=kargyraa?14:sygyt?26:khoomii?20:18;
+  const ov1=c.createBiquadFilter(),ov2=c.createBiquadFilter(),ovG=c.createGain();
+  ov1.type=ov2.type='bandpass';
+  ov1.Q.value=ovQ;ov2.Q.value=ovQ*.85;
+  ovG.gain.value=sygyt?7.2:khoomii?5.2:kargyraa?3.6:4.4;
+  const startH=Math.min(c.sampleRate*.4,droneF*harmSeq[0]);
+  ov1.frequency.setValueAtTime(startH,t);ov2.frequency.setValueAtTime(startH,t);
+  srcMix.connect(ov1);ov1.connect(ov2);ov2.connect(ovG);ovG.connect(korOut);
+  nodes.push(ov1,ov2,ovG);
+  // Stilla näsring / övre vokalklang
+  const f3Bp=c.createBiquadFilter(),f3G=c.createGain();
+  f3Bp.type='bandpass';f3Bp.frequency.value=2450;f3Bp.Q.value=6;f3G.gain.value=sygyt?.28:khoomii?.42:.34;
+  srcMix.connect(f3Bp);f3Bp.connect(f3G);f3G.connect(korOut);nodes.push(f3Bp,f3G);
+  // 5) Tempo-synkad övertonsmelodi & stavelseanslag (exakta heltalsövertoner k · droneF)
+  if(p.motion>15){
     const stepS=p.rate<20?120/bpm:p.rate<42?60/bpm:p.rate<65?30/bpm:p.rate<84?20/bpm:15/bpm;
-    const seq=p.color<30?[0,3,4,0]:p.color<65?[0,2,0,3,1,4]:[2,1,0,3];
-    const glide=Math.max(.018,stepS*(.42-p.motion/380));
+    const glide=Math.max(.016,Math.min(.055,stepS*(.16)));
     const steps=Math.min(64,Math.ceil((Math.min(duration,16)+r)/stepS));
     for(let s=0;s<steps;s++){
-      const v=VOWELS[seq[s%seq.length]],at=t+s*stepS;
-      fFilters.forEach((bp,fi)=>bp.frequency.setTargetAtTime(v[fi],at,glide));
+      const at=t+s*stepS;
+      const hHz=Math.min(c.sampleRate*.4,droneF*harmSeq[s%harmSeq.length]);
+      ov1.frequency.setTargetAtTime(hHz,at,glide);
+      ov2.frequency.setTargetAtTime(hHz,at,glide);
+      // Tydlig volymdipp & nytt stavelseanslag i Rytmisk Khöömii (mjukare i Sygyt/Kargyraa)
+      if(s>0){
+        const dip=khoomii?.42:sygyt?.78:.82;
+        ovG.gain.setTargetAtTime(ovG.gain.value*dip,Math.max(t,at-.018),.012);
+        ovG.gain.setTargetAtTime(sygyt?7.2:khoomii?5.2:kargyraa?3.6:4.4,at,.022);
+      }
+      if(khoomii){
+        // Liten tung-/struprörelse på F1 per stavelse
+        const f1T=s%2===0?520:320;
+        f1Bp.frequency.setTargetAtTime(f1T,at,.024);
+      }
     }
   }
 }
