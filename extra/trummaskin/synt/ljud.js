@@ -309,63 +309,77 @@ else if(module==='wub'){
 }
 else if(module==='kor'){
   // Mongolisk strupsång (Sygyt, Khöömii & Kargyraa):
-  // Kringgår syntens resonanta lågpassfilter (f1) så att övertonsvisslingen och halsformanterna hörs rent.
-  const droneF=f>220?f/2:f;
+  // Kringgår syntens resonanta lågpassfilter (f1) så att både den djupa basdrönaren och övertonerna hörs rent.
   const kargyraa=p.color<18,sygyt=p.color>=18&&p.color<38,khoomii=p.color>=38&&p.color<66;
+  // Riktig strupsång ligger djupt: Kargyraa ~55–120 Hz (falska stämband på f/2), Sygyt/Khöömii ~70–150 Hz.
+  let droneF=f;
+  const maxDrone=kargyraa?125:155;
+  while(droneF>maxDrone)droneF*=.5;
   const srcMix=c.createGain();srcMix.gain.value=.95;nodes.push(srcMix);
   // 1) Glottis-drönare med naturlig tonhöjdskrok in i tonen
   const gOsc=c.createOscillator(),gGain=c.createGain();
   gOsc.setPeriodicWave(getGlottalWave(c));
   gOsc.frequency.setValueAtTime(droneF*.965,t);
-  gOsc.frequency.exponentialRampToValueAtTime(droneF,t+.048);
-  gGain.gain.value=.78;
+  gOsc.frequency.exponentialRampToValueAtTime(droneF,t+.055);
+  gGain.gain.value=kargyraa?.92:.82;
   gOsc.connect(gGain);gGain.connect(srcMix);gOsc.start(t);gOsc.stop(stop);
   sources.push(gOsc);nodes.push(gOsc,gGain);
   // Lätt fördröjd mänsklig mikro-vibrato
   const vib=c.createOscillator(),vibG=c.createGain();
-  vib.type='sine';vib.frequency.value=4.8;
-  vibG.gain.setValueAtTime(0,t);vibG.gain.linearRampToValueAtTime(droneF*.0032,t+.38);
+  vib.type='sine';vib.frequency.value=4.4;
+  vibG.gain.setValueAtTime(0,t);vibG.gain.linearRampToValueAtTime(droneF*.0032,t+.4);
   vib.connect(vibG);vibG.connect(gOsc.frequency);vib.start(t);vib.stop(stop);
   sources.push(vib);nodes.push(vib,vibG);
-  // 2) Kargyraa falska stämband (sub-oktav dronef/2 med varm mättnad)
-  const subBus=c.createGain();subBus.gain.value=kargyraa?.72:sygyt?.24:.32;nodes.push(subBus);
+  // 2) Kargyraa falska stämband (sub-oktav droneF/2 med varm mättnad och tung bröstbotten)
+  const subBus=c.createGain();subBus.gain.value=kargyraa?1.35:sygyt?.58:.68;nodes.push(subBus);
   const subWs=c.createWaveShaper();subWs.curve=getWarmCurve();subWs.connect(subBus);nodes.push(subWs);
   const subOsc=c.createOscillator(),subGain=c.createGain();
   subOsc.setPeriodicWave(getGlottalWave(c));
-  subOsc.frequency.setValueAtTime(droneF*.5*.97,t);
-  subOsc.frequency.exponentialRampToValueAtTime(droneF*.5,t+.055);
-  subGain.gain.value=.58;subOsc.connect(subGain);subGain.connect(subWs);
+  const subF=Math.max(28,droneF*.5);
+  subOsc.frequency.setValueAtTime(subF*.97,t);
+  subOsc.frequency.exponentialRampToValueAtTime(subF,t+.065);
+  subGain.gain.value=kargyraa?.85:.62;subOsc.connect(subGain);subGain.connect(subWs);
   subOsc.start(t);subOsc.stop(stop);sources.push(subOsc);nodes.push(subOsc,subGain);
-  // Lätt andningsbrus in i källan så visslingen känns luftburen
+  // Ren låg grundton / sub-botten så bröstklangen verkligen känns även i små högtalare/lurar
+  const fundOsc=c.createOscillator(),fundG=c.createGain();
+  fundOsc.type='sine';
+  fundOsc.frequency.setValueAtTime(kargyraa?subF:droneF,t);
+  fundG.gain.value=kargyraa?.72:.44;
+  fundOsc.connect(fundG);fundG.connect(subBus);fundOsc.start(t);fundOsc.stop(stop);
+  sources.push(fundOsc);nodes.push(fundOsc,fundG);
+  // Lätt andningsbrus in i källan så övertonerna känns luftburna
   const bn=Math.ceil(c.sampleRate*.5),bb=c.createBuffer(1,bn,c.sampleRate),ba=bb.getChannelData(0);
   let bs=911+Math.round(midi*29);for(let i=0;i<bn;i++){bs=(Math.imul(bs,1664525)+1013904223)>>>0;ba[i]=(bs/4294967296*2-1)}
   const bsrc=c.createBufferSource(),bg=c.createGain();
-  bsrc.buffer=bb;bsrc.loop=true;bg.gain.value=.075;
+  bsrc.buffer=bb;bsrc.loop=true;bg.gain.value=kargyraa?.045:.06;
   bsrc.connect(bg);bg.connect(srcMix);bsrc.start(t);bsrc.stop(stop);
   sources.push(bsrc);nodes.push(bsrc,bg);
   // Utgång direkt till amp (förbi syntens lågpassfilter!)
-  const korOut=c.createGain();korOut.gain.value=kargyraa?.26:.38;korOut.connect(amp);nodes.push(korOut);
-  // 3) Varm hals-/bröst- och näsformant (ger det dova mänskliga röret under visslingen)
+  const korOut=c.createGain();korOut.gain.value=kargyraa?.46:.42;korOut.connect(amp);nodes.push(korOut);
+  // 3) Djup hals-/bröstformant som följer tonhöjden (ger det mörka mänskliga röret under övertonerna)
   const f1Bp=c.createBiquadFilter(),f1G=c.createGain();
-  f1Bp.type='bandpass';f1Bp.frequency.value=kargyraa?260:sygyt?360:khoomii?480:430;
-  f1Bp.Q.value=3.2;f1G.gain.value=kargyraa?1.65:1.05;
+  f1Bp.type='bandpass';
+  const f1Base=kargyraa?Math.max(120,droneF*2.1):sygyt?Math.max(210,droneF*2.6):khoomii?Math.max(260,droneF*3.1):Math.max(230,droneF*2.8);
+  f1Bp.frequency.value=f1Base;
+  f1Bp.Q.value=kargyraa?2.4:2.8;f1G.gain.value=kargyraa?2.1:1.35;
   srcMix.connect(f1Bp);f1Bp.connect(f1G);f1G.connect(korOut);nodes.push(f1Bp,f1G);
-  const subLp=c.createBiquadFilter();subLp.type='lowpass';subLp.frequency.value=kargyraa?420:280;subLp.Q.value=1.1;
+  const subLp=c.createBiquadFilter();subLp.type='lowpass';subLp.frequency.value=kargyraa?480:360;subLp.Q.value=1.0;
   subBus.connect(subLp);subLp.connect(korOut);nodes.push(subLp);
-  // 4) Kaskadkopplad smal övertonsresonator (2 × bandpass i serie = skarp visslande harmonisk överton!)
-  const harmSeq=kargyraa?[3,4,5,4,6,4,3,4]:sygyt?[6,8,9,10,9,8,6,8]:khoomii?[5,6,8,6,7,6,5,4]:[4,5,6,8,6,5];
-  const ovQ=kargyraa?14:sygyt?26:khoomii?20:18;
+  // 4) Kaskadkopplad smal övertonsresonator (balanserad så basdrönaren alltid bär ljudet!)
+  const harmSeq=kargyraa?[2,3,4,3,5,3,2,3]:sygyt?[5,6,8,9,8,6,5,6]:khoomii?[4,5,6,5,7,6,4,5]:[3,4,5,6,5,4];
+  const ovQ=kargyraa?11:sygyt?22:khoomii?17:15;
+  const ovBaseG=sygyt?3.8:khoomii?2.9:kargyraa?1.65:2.6;
   const ov1=c.createBiquadFilter(),ov2=c.createBiquadFilter(),ovG=c.createGain();
   ov1.type=ov2.type='bandpass';
   ov1.Q.value=ovQ;ov2.Q.value=ovQ*.85;
-  ovG.gain.value=sygyt?7.2:khoomii?5.2:kargyraa?3.6:4.4;
+  ovG.gain.value=ovBaseG;
   const startH=Math.min(c.sampleRate*.4,droneF*harmSeq[0]);
   ov1.frequency.setValueAtTime(startH,t);ov2.frequency.setValueAtTime(startH,t);
   srcMix.connect(ov1);ov1.connect(ov2);ov2.connect(ovG);ovG.connect(korOut);
   nodes.push(ov1,ov2,ovG);
-  // Stilla näsring / övre vokalklang
+  // Diskret näsring / övre vokalklang (kraftigt dämpad i Kargyraa så den inte blir vass/ljus)
   const f3Bp=c.createBiquadFilter(),f3G=c.createGain();
-  f3Bp.type='bandpass';f3Bp.frequency.value=2450;f3Bp.Q.value=6;f3G.gain.value=sygyt?.28:khoomii?.42:.34;
+  f3Bp.type='bandpass';f3Bp.frequency.value=kargyraa?1400:2150;f3Bp.Q.value=5;f3G.gain.value=kargyraa?.06:sygyt?.18:khoomii?.22:.18;
   srcMix.connect(f3Bp);f3Bp.connect(f3G);f3G.connect(korOut);nodes.push(f3Bp,f3G);
   // 5) Tempo-synkad övertonsmelodi & stavelseanslag (exakta heltalsövertoner k · droneF)
   if(p.motion>15){
@@ -380,12 +394,12 @@ else if(module==='kor'){
       // Tydlig volymdipp & nytt stavelseanslag i Rytmisk Khöömii (mjukare i Sygyt/Kargyraa)
       if(s>0){
         const dip=khoomii?.42:sygyt?.78:.82;
-        ovG.gain.setTargetAtTime(ovG.gain.value*dip,Math.max(t,at-.018),.012);
-        ovG.gain.setTargetAtTime(sygyt?7.2:khoomii?5.2:kargyraa?3.6:4.4,at,.022);
+        ovG.gain.setTargetAtTime(ovBaseG*dip,Math.max(t,at-.018),.012);
+        ovG.gain.setTargetAtTime(ovBaseG,at,.022);
       }
       if(khoomii){
         // Liten tung-/struprörelse på F1 per stavelse
-        const f1T=s%2===0?520:320;
+        const f1T=s%2===0?f1Base*1.18:f1Base*.82;
         f1Bp.frequency.setTargetAtTime(f1T,at,.024);
       }
     }
