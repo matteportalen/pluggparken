@@ -1,7 +1,8 @@
-const CACHE_NAME = 'resekassa-shell-v6';
+const CACHE_NAME = 'resekassa-shell-v7';
 const SHELL_ASSETS = [
   './',
   './index.html',
+  './dagbok.js',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

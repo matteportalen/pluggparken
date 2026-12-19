@@ -1339,6 +1339,124 @@
     background: #DBEAFE;
   }
 
+  /* Trip overview map */
+  .trip-day-chips {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 8px 14px;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+
+  .trip-day-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .trip-route-svg,
+  .trip-pins {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .trip-route-svg {
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+  }
+
+  .trip-pins {
+    z-index: 6;
+  }
+
+  .trip-pin {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    pointer-events: auto;
+    background: var(--navy);
+    color: #fff;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 7px;
+    font-size: 12.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  }
+
+  .trip-pin.active {
+    background: var(--accent);
+    transform: translate(-50%, -115%) scale(1.14);
+    z-index: 9;
+  }
+
+  .trip-popup {
+    display: none;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .trip-popup.show {
+    display: flex;
+  }
+
+  .trip-popup img,
+  .trip-popup .tpop-ph {
+    width: 62px;
+    height: 62px;
+    border-radius: 13px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #EDF2FA;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+  }
+
+  .trip-popup .tpop-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .trip-popup .tpop-title {
+    font-weight: 800;
+    font-size: 15.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .trip-popup .tpop-meta {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .trip-popup .tpop-links {
+    display: flex;
+    gap: 12px;
+    margin-top: 5px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .trip-popup a {
+    color: #1D4ED8;
+    text-decoration: none;
+  }
+
+  .trip-popup button {
+    color: var(--accent-dark);
+    font-weight: 700;
+    padding: 0;
+  }
+
   /* Print / PDF view */
   @media print {
     body {
@@ -1402,9 +1520,12 @@
     <div class="hero-top">
       <div class="brand">
         <img src="icon.svg" alt="" class="brand-icon">
-        <h1>Resekassa</h1>
+        <div>
+          <h1 id="brandTitle">Resekassa</h1>
+        </div>
       </div>
       <div style="display:flex; gap:8px;">
+        <button class="icon-btn" id="btnOpenTripMap" title="Resekarta" aria-label="Resekarta">🗺️</button>
         <button class="icon-btn" id="btnOpenRates" title="Valuta & växelkurs" aria-label="Valuta och växelkurs" style="font-size:20px;font-weight:800;">⇄</button>
         <button class="icon-btn" id="btnOpenSettings" title="Inställningar & backup" aria-label="Inställningar och backup">⚙️</button>
       </div>
@@ -1591,6 +1712,15 @@
   </div>
 
   <div class="section-box">
+    <div class="section-title">Resans namn</div>
+    <div class="amount-row" style="grid-template-columns: 1fr 100px;">
+      <input class="input" id="tripNameInput" type="text" placeholder="T.ex. Rom dec 2026" maxlength="60">
+      <button class="btn btn-primary" type="button" id="btnSaveTripName" style="height:50px;">Spara</button>
+    </div>
+    <p class="helper">Används som rubrik på omslaget när du exporterar din resedagbok.</p>
+  </div>
+
+  <div class="section-box">
     <div class="section-title">Resebudget (valfritt)</div>
     <div class="amount-row" style="grid-template-columns: 1fr 100px;">
       <input class="input" id="budgetInput" type="text" inputmode="numeric" placeholder="T.ex. 10000">
@@ -1603,7 +1733,8 @@
     <div class="section-title">Säkerhetskopia</div>
     <p class="helper" style="margin:0 0 12px;">Allt sparas lokalt i din mobil (IndexedDB). Gör gärna en backup då och då.</p>
     <div class="btn-stack">
-      <button class="btn btn-primary" type="button" id="btnPrintPdf">🖨️ Spara hela resan som PDF</button>
+      <button class="btn btn-primary" type="button" id="btnExportDiary">✨ Exportera resedagbok (HTML + karta)</button>
+      <button class="btn btn-secondary" type="button" id="btnPrintPdf">🖨️ Spara hela resan som PDF</button>
       <button class="btn btn-secondary" type="button" id="btnExportJson">⬇️ Exportera backup (JSON med bilder)</button>
       <button class="btn btn-secondary" type="button" id="btnExportCsv">📄 Exportera lista (CSV för Excel)</button>
       <button class="btn btn-secondary" type="button" id="btnImportJson">⬆️ Importera backup (JSON)</button>
@@ -1649,6 +1780,31 @@
   </div>
 </div>
 
+<!-- Live Trip Overview Map Modal -->
+<div class="map-modal" id="tripMapModal" role="dialog" aria-modal="true" aria-label="Resekarta">
+  <div class="map-head">
+    <h2>🗺️ Resekarta</h2>
+    <button class="close-btn" type="button" id="btnCloseTripMap" aria-label="Stäng resekarta">✕</button>
+  </div>
+  <div class="trip-day-chips" id="tripDayChips"></div>
+  <div class="map-stage" id="tripMapStage">
+    <div class="map-tiles" id="tripMapTiles"></div>
+    <svg class="trip-route-svg" id="tripRouteSvg"></svg>
+    <div class="trip-pins" id="tripPins"></div>
+    <button class="map-layer-btn" type="button" id="tripLayerToggle">🛰️ Satellit</button>
+    <div class="map-controls">
+      <button class="map-ctrl-btn" type="button" id="tripZoomIn" aria-label="Zooma in">+</button>
+      <button class="map-ctrl-btn" type="button" id="tripZoomOut" aria-label="Zooma ut">−</button>
+      <button class="map-ctrl-btn" type="button" id="tripFitAll" aria-label="Visa alla" title="Visa alla">⌖</button>
+    </div>
+    <a class="map-attr" id="tripMapAttr" href="https://www.esri.com/" target="_blank" rel="noopener">© Esri World Street Map</a>
+  </div>
+  <div class="map-foot">
+    <div class="trip-popup" id="tripPopup"></div>
+    <div id="tripMapEmpty" class="map-picked-coords" style="display:none;">Inga köp med sparad plats ännu.</div>
+  </div>
+</div>
+
 <!-- Full-screen Photo Lightbox -->
 <div class="lightbox" id="lightbox">
   <button class="lightbox-close" type="button" id="lightboxClose" aria-label="Stäng bild">✕</button>
@@ -1658,6 +1814,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="dagbok.js"></script>
 <script>
 (() => {
   'use strict';
@@ -1718,7 +1875,8 @@
           defaultCurrency: parsed.defaultCurrency || 'EUR',
           rates: { ...DEFAULT_CURRENCIES, ...(parsed.rates || {}) },
           ratesUpdatedAt: parsed.ratesUpdatedAt || null,
-          budgetSek: parsed.budgetSek ? Number(parsed.budgetSek) : 0
+          budgetSek: parsed.budgetSek ? Number(parsed.budgetSek) : 0,
+          tripName: parsed.tripName || ''
         };
       }
     } catch (_) {}
@@ -1726,7 +1884,8 @@
       defaultCurrency: 'EUR',
       rates: structuredClone(DEFAULT_CURRENCIES),
       ratesUpdatedAt: null,
-      budgetSek: 0
+      budgetSek: 0,
+      tripName: ''
     };
   }
 
@@ -1940,6 +2099,7 @@
 
     $('totalSek').textContent = fmtSek(Math.round(total));
     $('todaySek').textContent = fmtSek(Math.round(todaySum));
+    $('brandTitle').textContent = settings.tripName || 'Resekassa';
 
     const cur = settings.defaultCurrency;
     const rate = getRate(cur);
@@ -2757,6 +2917,262 @@
     showToast('CSV-lista sparad!');
   }
 
+  function exportDiaryHtml() {
+    if (!window.ResekassaDagbok || !window.ResekassaDagbok.buildDiaryHtml) {
+      showToast('Kunde inte skapa resedagboken.');
+      return;
+    }
+    const title = settings.tripName || 'Min resa';
+    const html = window.ResekassaDagbok.buildDiaryHtml({
+      title,
+      purchases,
+      categories: CATEGORIES
+    });
+    const slug = title.toLowerCase().replace(/[^a-zåäö0-9]+/g, '-').replace(/^-|-$/g, '') || 'resa';
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    downloadBlob(blob, `resedagbok-${slug}-${todayIso()}.html`);
+    showToast('Resedagbok exporterad!');
+  }
+
+  // Live Trip Overview Map (shows all saved pins + chronological route)
+  const tripMap = {
+    lat: 59.3293,
+    lng: 18.0686,
+    z: 12,
+    layer: 'street',
+    day: 'all',
+    selectedId: null,
+    pins: [],
+    dragging: false,
+    sx: 0,
+    sy: 0,
+    wx: 0,
+    wy: 0
+  };
+
+  function tripActivePins() {
+    return tripMap.day === 'all' ? tripMap.pins : tripMap.pins.filter((p) => p.dateStr === tripMap.day);
+  }
+
+  function tripFitBounds() {
+    const pts = tripActivePins();
+    if (!pts.length) {
+      $('tripMapEmpty').style.display = 'block';
+      $('tripPopup').classList.remove('show');
+      renderTripMap();
+      return;
+    }
+    $('tripMapEmpty').style.display = 'none';
+    if (pts.length === 1) {
+      tripMap.lat = pts[0].lat;
+      tripMap.lng = pts[0].lng;
+      tripMap.z = 16;
+      renderTripMap();
+      return;
+    }
+    const lats = pts.map((p) => p.lat);
+    const lngs = pts.map((p) => p.lng);
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+    tripMap.lat = (minLat + maxLat) / 2;
+    tripMap.lng = (minLng + maxLng) / 2;
+    const w = $('tripMapStage').clientWidth || 390;
+    const h = $('tripMapStage').clientHeight || 520;
+    let bestZ = 3;
+    for (let z = 17; z >= 3; z--) {
+      const a = latLngToWorld(maxLat, minLng, z);
+      const b = latLngToWorld(minLat, maxLng, z);
+      if (Math.abs(b.x - a.x) < w - 70 && Math.abs(b.y - a.y) < h - 90) {
+        bestZ = z;
+        break;
+      }
+    }
+    tripMap.z = bestZ;
+    renderTripMap();
+  }
+
+  function showTripPopup(pin) {
+    const box = $('tripPopup');
+    if (!pin) {
+      tripMap.selectedId = null;
+      box.classList.remove('show');
+      renderTripPins();
+      return;
+    }
+    tripMap.selectedId = pin.item.id;
+    const cat = catOf(pin.item.category);
+    const ph = pin.item.imageDataUrl
+      ? `<img src="${pin.item.imageDataUrl}" alt="">`
+      : `<div class="tpop-ph">${cat.icon}</div>`;
+    const orig = pin.item.currency && pin.item.currency !== 'SEK' ? ` (${fmtOrig(pin.item.amount, pin.item.currency)})` : '';
+    box.innerHTML = `
+      ${ph}
+      <div class="tpop-body">
+        <div class="tpop-title">${pin.idx}. ${escapeHtml(pin.item.note || cat.label)}</div>
+        <div class="tpop-meta">${fmtSek(Math.round(pin.item.sek))}${escapeHtml(orig)} · ${escapeHtml(pin.label)}</div>
+        <div class="tpop-links">
+          <a href="${escapeHtml(mapsUrl(pin.lat, pin.lng))}" target="_blank" rel="noopener">Google Maps ↗</a>
+          <button type="button" id="tpopEdit">Ändra köp</button>
+        </div>
+      </div>
+    `;
+    const editBtn = box.querySelector('#tpopEdit');
+    if (editBtn) {
+      editBtn.onclick = () => {
+        closeTripMap();
+        openEditEntry(pin.item);
+      };
+    }
+    box.classList.add('show');
+    renderTripPins();
+  }
+
+  function renderTripPins() {
+    const stage = $('tripMapStage');
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    if (!w || !h) return;
+    const c = latLngToWorld(tripMap.lat, tripMap.lng, tripMap.z);
+    const tx0 = c.x - w / 2;
+    const ty0 = c.y - h / 2;
+    const pts = tripActivePins();
+    const coords = pts.map((p) => {
+      const pw = latLngToWorld(p.lat, p.lng, tripMap.z);
+      return { p, x: pw.x - tx0, y: pw.y - ty0 };
+    });
+
+    const svg = $('tripRouteSvg');
+    if (coords.length > 1) {
+      const d = coords.map((o, i) => `${i ? 'L' : 'M'}${o.x.toFixed(1)},${o.y.toFixed(1)}`).join(' ');
+      svg.innerHTML = `<path d="${d}" fill="none" stroke="#1D2B53" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" opacity="0.72"/>`;
+    } else {
+      svg.innerHTML = '';
+    }
+
+    const host = $('tripPins');
+    host.innerHTML = '';
+    coords.forEach((o) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'trip-pin' + (tripMap.selectedId === o.p.item.id ? ' active' : '');
+      b.style.left = `${o.x}px`;
+      b.style.top = `${o.y}px`;
+      b.textContent = o.p.idx;
+      b.onclick = (e) => {
+        e.stopPropagation();
+        showTripPopup(o.p);
+      };
+      host.appendChild(b);
+    });
+  }
+
+  function renderTripMap() {
+    const stage = $('tripMapStage');
+    const tilesHost = $('tripMapTiles');
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    if (!w || !h) return;
+
+    const layer = MAP_LAYERS[tripMap.layer] || MAP_LAYERS.street;
+    if (tripMap.z > layer.maxZ) tripMap.z = layer.maxZ;
+    const z = tripMap.z;
+    const maxTile = Math.pow(2, z);
+    const center = latLngToWorld(tripMap.lat, tripMap.lng, z);
+    const topLeftX = center.x - w / 2;
+    const topLeftY = center.y - h / 2;
+
+    const startTX = Math.floor(topLeftX / MAP_TILE);
+    const endTX = Math.floor((topLeftX + w) / MAP_TILE);
+    const startTY = Math.max(0, Math.floor(topLeftY / MAP_TILE));
+    const endTY = Math.min(maxTile - 1, Math.floor((topLeftY + h) / MAP_TILE));
+
+    const needed = new Set();
+    for (let ty = startTY; ty <= endTY; ty++) {
+      for (let tx = startTX; tx <= endTX; tx++) {
+        const wrappedX = ((tx % maxTile) + maxTile) % maxTile;
+        const key = `${tripMap.layer}_${z}_${wrappedX}_${ty}`;
+        needed.add(key);
+        let img = tilesHost.querySelector(`[data-k="${key}"]`);
+        if (!img) {
+          img = document.createElement('img');
+          img.className = 'map-tile';
+          img.dataset.k = key;
+          img.alt = '';
+          img.draggable = false;
+          img.src = layer.url(z, wrappedX, ty);
+          tilesHost.appendChild(img);
+        }
+        img.style.left = `${Math.round(tx * MAP_TILE - topLeftX)}px`;
+        img.style.top = `${Math.round(ty * MAP_TILE - topLeftY)}px`;
+      }
+    }
+    tilesHost.querySelectorAll('.map-tile').forEach((im) => {
+      if (!needed.has(im.dataset.k)) im.remove();
+    });
+
+    $('tripLayerToggle').textContent = layer.toggleLabel;
+    $('tripMapAttr').textContent = layer.attr;
+    $('tripMapAttr').href = layer.attrHref;
+    renderTripPins();
+  }
+
+  function openTripMap() {
+    const sortedWithLoc = [...purchases]
+      .filter((p) => p.location && Number.isFinite(Number(p.location.lat)) && Number.isFinite(Number(p.location.lng)))
+      .sort((a, b) => {
+        const ka = `${a.dateStr || ''}T${a.timeStr || '00:00'}`;
+        const kb = `${b.dateStr || ''}T${b.timeStr || '00:00'}`;
+        if (ka !== kb) return ka.localeCompare(kb);
+        return (a.ts || 0) - (b.ts || 0);
+      });
+
+    tripMap.pins = sortedWithLoc.map((item, i) => ({
+      idx: i + 1,
+      item,
+      dateStr: item.dateStr || '',
+      lat: Number(item.location.lat),
+      lng: Number(item.location.lng),
+      label: item.location.label || `${Number(item.location.lat).toFixed(4)}, ${Number(item.location.lng).toFixed(4)}`
+    }));
+    tripMap.day = 'all';
+
+    const chips = $('tripDayChips');
+    chips.innerHTML = '';
+    const days = Array.from(new Set(tripMap.pins.map((p) => p.dateStr).filter(Boolean))).sort();
+    const addChip = (val, label) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (tripMap.day === val ? ' active' : '');
+      b.textContent = label;
+      b.onclick = () => {
+        tripMap.day = val;
+        chips.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+        b.classList.add('active');
+        const active = tripActivePins();
+        showTripPopup(active[0] || null);
+        tripFitBounds();
+      };
+      chips.appendChild(b);
+    };
+    if (tripMap.pins.length) {
+      addChip('all', `Alla (${tripMap.pins.length})`);
+      days.forEach((d, idx) => {
+        const count = tripMap.pins.filter((p) => p.dateStr === d).length;
+        addChip(d, `Dag ${idx + 1} (${count})`);
+      });
+    }
+
+    $('tripMapModal').classList.add('open');
+    requestAnimationFrame(() => {
+      tripFitBounds();
+      showTripPopup(tripMap.pins[0] || null);
+    });
+  }
+
+  function closeTripMap() {
+    $('tripMapModal').classList.remove('open');
+  }
+
   function printTrip() {
     const prevFilter = activeFilter;
     const prevQuery = searchQuery;
@@ -2823,9 +3239,12 @@
   // Events
   function bindEvents() {
     $('btnAdd').onclick = openNewEntry;
+    $('btnOpenTripMap').onclick = openTripMap;
+    $('btnCloseTripMap').onclick = closeTripMap;
     $('btnOpenRates').onclick = openRatesSheet;
     $('ratePill').onclick = openRatesSheet;
     $('btnOpenSettings').onclick = () => {
+      $('tripNameInput').value = settings.tripName || '';
       $('budgetInput').value = settings.budgetSek > 0 ? String(settings.budgetSek) : '';
       openSheet('settingsSheet');
     };
@@ -2842,6 +3261,10 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if ($('tripMapModal').classList.contains('open')) {
+          closeTripMap();
+          return;
+        }
         if ($('mapModal').classList.contains('open')) {
           closeMapPicker();
           return;
@@ -3134,6 +3557,12 @@
     };
 
     // Settings sheet
+    $('btnSaveTripName').onclick = () => {
+      settings.tripName = $('tripNameInput').value.trim();
+      saveSettings();
+      renderHeader();
+      showToast(settings.tripName ? `Resans namn: ${settings.tripName}` : 'Resans namn rensat.');
+    };
     $('btnSaveBudget').onclick = () => {
       const raw = $('budgetInput').value.trim();
       const val = raw ? parseNum(raw) : 0;
@@ -3147,6 +3576,47 @@
       showToast(settings.budgetSek > 0 ? 'Budget sparad!' : 'Budget borttagen.');
     };
 
+    $('tripLayerToggle').onclick = () => {
+      tripMap.layer = tripMap.layer === 'street' ? 'satellite' : 'street';
+      renderTripMap();
+    };
+    $('tripZoomIn').onclick = () => {
+      if (tripMap.z < 18) { tripMap.z++; renderTripMap(); }
+    };
+    $('tripZoomOut').onclick = () => {
+      if (tripMap.z > 3) { tripMap.z--; renderTripMap(); }
+    };
+    $('tripFitAll').onclick = tripFitBounds;
+    const tripStage = $('tripMapStage');
+    tripStage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.map-controls') || e.target.closest('.map-layer-btn') || e.target.closest('.trip-pin') || e.target.closest('.map-attr')) return;
+      tripMap.dragging = true;
+      tripMap.sx = e.clientX;
+      tripMap.sy = e.clientY;
+      const w = latLngToWorld(tripMap.lat, tripMap.lng, tripMap.z);
+      tripMap.wx = w.x;
+      tripMap.wy = w.y;
+      tripStage.classList.add('dragging');
+      tripStage.setPointerCapture(e.pointerId);
+    });
+    tripStage.addEventListener('pointermove', (e) => {
+      if (!tripMap.dragging) return;
+      const ll = worldToLatLng(tripMap.wx - (e.clientX - tripMap.sx), tripMap.wy - (e.clientY - tripMap.sy), tripMap.z);
+      tripMap.lat = ll.lat;
+      tripMap.lng = ll.lng;
+      renderTripMap();
+    });
+    const endTripDrag = () => {
+      tripMap.dragging = false;
+      tripStage.classList.remove('dragging');
+    };
+    tripStage.addEventListener('pointerup', endTripDrag);
+    tripStage.addEventListener('pointercancel', endTripDrag);
+    window.addEventListener('resize', () => {
+      if ($('tripMapModal').classList.contains('open')) renderTripMap();
+    });
+
+    $('btnExportDiary').onclick = exportDiaryHtml;
     $('btnPrintPdf').onclick = printTrip;
     $('btnExportJson').onclick = exportJson;
     $('btnExportCsv').onclick = exportCsv;
