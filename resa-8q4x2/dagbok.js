@@ -325,11 +325,16 @@
   .badge { background: var(--bg); padding: 3px 9px; border-radius: 999px; font-weight: 700; color: var(--ink); }
   .pin { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; padding: 3px 9px; border-radius: 999px; font-weight: 700; text-decoration: none; }
 
-  .lightbox { position: fixed; inset: 0; background: rgba(10,15,30,0.92); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; z-index: 90; }
+  .lightbox { position: fixed; inset: 0; background: rgba(10,15,30,0.96); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 60px 16px 24px; z-index: 90; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .lightbox.open { display: flex; }
-  .lightbox img { max-width: 100%; max-height: 80vh; border-radius: 14px; }
-  .lightbox p { color: #fff; font-weight: 700; margin-top: 12px; }
-  .lightbox button { position: fixed; top: 16px; right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.2); color: #fff; font-size: 20px; cursor: pointer; }
+  .lightbox img { max-width: 100%; max-height: 76vh; border-radius: 14px; transition: transform 0.2s ease; }
+  .lightbox p { color: #fff; font-weight: 700; margin: 12px 0 0; text-align: center; }
+  .lightbox .lb-count { position: fixed; top: 20px; left: 16px; background: rgba(255,255,255,0.16); color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; }
+  .lightbox .lb-close { position: fixed; top: 16px; right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.2); color: #fff; font-size: 20px; cursor: pointer; z-index: 92; }
+  .lightbox .lb-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.16); color: #fff; font-size: 28px; line-height: 1; cursor: pointer; z-index: 92; display: grid; place-items: center; }
+  .lightbox .lb-prev { left: 10px; }
+  .lightbox .lb-next { right: 10px; }
+  .lightbox .lb-nav.hidden { display: none; }
 
   .footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 32px; }
 
@@ -399,7 +404,10 @@
   </main>
 
   <div class="lightbox" id="lb">
-    <button type="button" id="lbClose" aria-label="Stäng">✕</button>
+    <div class="lb-count" id="lbCount"></div>
+    <button class="lb-close" type="button" id="lbClose" aria-label="Stäng">✕</button>
+    <button class="lb-nav lb-prev" type="button" id="lbPrev" aria-label="Föregående">‹</button>
+    <button class="lb-nav lb-next" type="button" id="lbNext" aria-label="Nästa">›</button>
     <img id="lbImg" alt="">
     <p id="lbCap"></p>
   </div>
@@ -407,15 +415,59 @@
 <script>
 (() => {
   const lb = document.getElementById('lb');
-  document.querySelectorAll('.card-photo[data-full]').forEach((el) => {
-    el.addEventListener('click', () => {
-      document.getElementById('lbImg').src = el.dataset.full;
-      document.getElementById('lbCap').textContent = el.dataset.cap || '';
-      lb.classList.add('open');
-    });
+  const lbImg = document.getElementById('lbImg');
+  const lbCap = document.getElementById('lbCap');
+  const lbCount = document.getElementById('lbCount');
+  const lbPrev = document.getElementById('lbPrev');
+  const lbNext = document.getElementById('lbNext');
+  const lbPhotos = Array.from(document.querySelectorAll('.card-photo[data-full]'));
+  let lbIdx = 0;
+
+  function showLb(i) {
+    if (!lbPhotos.length) return;
+    lbIdx = (i + lbPhotos.length) % lbPhotos.length;
+    const el = lbPhotos[lbIdx];
+    lbImg.style.transition = 'none';
+    lbImg.style.transform = 'translateX(0)';
+    lbImg.src = el.dataset.full;
+    lbCap.textContent = el.dataset.cap || '';
+    lbCount.textContent = (lbIdx + 1) + ' / ' + lbPhotos.length;
+    const many = lbPhotos.length > 1;
+    lbPrev.classList.toggle('hidden', !many);
+    lbNext.classList.toggle('hidden', !many);
+    lb.classList.add('open');
+  }
+
+  lbPhotos.forEach((el, i) => {
+    el.addEventListener('click', () => showLb(i));
   });
+  lbPrev.onclick = (e) => { e.stopPropagation(); showLb(lbIdx - 1); };
+  lbNext.onclick = (e) => { e.stopPropagation(); showLb(lbIdx + 1); };
   document.getElementById('lbClose').onclick = () => lb.classList.remove('open');
   lb.onclick = (e) => { if (e.target === lb) lb.classList.remove('open'); };
+
+  let sx = 0, dx = 0, sw = false;
+  lb.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button') || lbPhotos.length < 2) return;
+    sw = true; sx = e.clientX; dx = 0; lbImg.style.transition = 'none';
+  });
+  lb.addEventListener('pointermove', (e) => {
+    if (!sw) return; dx = e.clientX - sx; lbImg.style.transform = 'translateX(' + dx + 'px)';
+  });
+  const endSw = () => {
+    if (!sw) return; sw = false; lbImg.style.transition = 'transform 0.2s ease';
+    if (Math.abs(dx) > 60) showLb(lbIdx + (dx < 0 ? 1 : -1));
+    else lbImg.style.transform = 'translateX(0)';
+    dx = 0;
+  };
+  lb.addEventListener('pointerup', endSw);
+  lb.addEventListener('pointercancel', endSw);
+  document.addEventListener('keydown', (e) => {
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'ArrowRight') showLb(lbIdx + 1);
+    if (e.key === 'ArrowLeft') showLb(lbIdx - 1);
+    if (e.key === 'Escape') lb.classList.remove('open');
+  });
 
   const ALL_PINS = ${jsonData};
   const DAYS = ${daysJson};

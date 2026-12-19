@@ -898,13 +898,16 @@
   .lightbox {
     position: fixed;
     inset: 0;
-    background: rgba(10, 15, 30, 0.94);
+    background: rgba(10, 15, 30, 0.96);
     z-index: 90;
     display: none;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: 64px 16px calc(24px + var(--safe-bottom));
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   .lightbox.open {
@@ -913,10 +916,49 @@
 
   .lightbox img {
     max-width: 100%;
-    max-height: 76dvh;
+    max-height: 74dvh;
     border-radius: 16px;
     object-fit: contain;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    will-change: transform;
   }
+
+  .lightbox-count {
+    position: fixed;
+    top: calc(20px + var(--safe-top));
+    left: 16px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lightbox-nav {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 28px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    z-index: 92;
+  }
+
+  .lightbox-nav:active {
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  .lightbox-nav.prev { left: 10px; }
+  .lightbox-nav.next { right: 10px; }
+  .lightbox-nav.hidden { display: none; }
 
   .lightbox-caption {
     color: #fff;
@@ -924,6 +966,15 @@
     text-align: center;
     font-size: 16px;
     font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .lightbox-sub {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 4px;
+    text-align: center;
   }
 
   .lightbox-close {
@@ -938,6 +989,7 @@
     font-size: 22px;
     display: grid;
     place-items: center;
+    z-index: 92;
   }
 
   /* Toast */
@@ -1807,9 +1859,13 @@
 
 <!-- Full-screen Photo Lightbox -->
 <div class="lightbox" id="lightbox">
+  <div class="lightbox-count" id="lightboxCount"></div>
   <button class="lightbox-close" type="button" id="lightboxClose" aria-label="Stäng bild">✕</button>
+  <button class="lightbox-nav prev" type="button" id="lightboxPrev" aria-label="Föregående bild">‹</button>
+  <button class="lightbox-nav next" type="button" id="lightboxNext" aria-label="Nästa bild">›</button>
   <img id="lightboxImg" alt="Förstorad bild">
   <div class="lightbox-caption" id="lightboxCaption"></div>
+  <div class="lightbox-sub" id="lightboxSub"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2306,11 +2362,57 @@
     stopSpeech();
   }
 
+  let lbItems = [];
+  let lbIndex = 0;
+
+  function renderLightboxSlide() {
+    if (!lbItems.length) return;
+    const item = lbItems[lbIndex];
+    const img = $('lightboxImg');
+    img.style.transition = 'none';
+    img.style.transform = 'translateX(0)';
+    img.src = item.imageDataUrl;
+    const cat = catOf(item.category);
+    $('lightboxCaption').textContent = `${item.note || cat.label} — ${fmtSek(Math.round(item.sek))}`;
+    const subParts = [];
+    if (item.currency && item.currency !== 'SEK') subParts.push(fmtOrig(item.amount, item.currency));
+    if (item.location && item.location.label) subParts.push(`📍 ${item.location.label}`);
+    if (item.timeStr) subParts.push(item.timeStr);
+    $('lightboxSub').textContent = subParts.join(' · ');
+    $('lightboxCount').textContent = `${lbIndex + 1} / ${lbItems.length}`;
+    const hasMany = lbItems.length > 1;
+    $('lightboxPrev').classList.toggle('hidden', !hasMany);
+    $('lightboxNext').classList.toggle('hidden', !hasMany);
+  }
+
+  function stepLightbox(delta) {
+    if (lbItems.length < 2) return;
+    lbIndex = (lbIndex + delta + lbItems.length) % lbItems.length;
+    renderLightboxSlide();
+  }
+
   function openLightbox(item) {
-    $('lightboxImg').src = item.imageDataUrl;
-    const label = `${item.note || catOf(item.category).label} — ${fmtSek(Math.round(item.sek))}` +
-      (item.currency !== 'SEK' ? ` (${fmtOrig(item.amount, item.currency)})` : '');
-    $('lightboxCaption').textContent = label;
+    const q = searchQuery.trim().toLowerCase();
+    lbItems = purchases
+      .filter((p) => {
+        if (!p.imageDataUrl) return false;
+        if (activeFilter !== 'alla' && p.category !== activeFilter) return false;
+        if (q) {
+          const cat = catOf(p.category).label.toLowerCase();
+          const note = (p.note || '').toLowerCase();
+          const cur = (p.currency || '').toLowerCase();
+          return note.includes(q) || cat.includes(q) || cur.includes(q);
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const ka = `${a.dateStr}T${a.timeStr || '00:00'}`;
+        const kb = `${b.dateStr}T${b.timeStr || '00:00'}`;
+        if (kb !== ka) return kb.localeCompare(ka);
+        return (b.ts || 0) - (a.ts || 0);
+      });
+    lbIndex = Math.max(0, lbItems.findIndex((p) => p.id === item.id));
+    renderLightboxSlide();
     $('lightbox').classList.add('open');
   }
 
@@ -3255,11 +3357,48 @@
     });
 
     $('lightboxClose').onclick = () => $('lightbox').classList.remove('open');
+    $('lightboxPrev').onclick = (e) => { e.stopPropagation(); stepLightbox(-1); };
+    $('lightboxNext').onclick = (e) => { e.stopPropagation(); stepLightbox(1); };
     $('lightbox').onclick = (e) => {
       if (e.target === $('lightbox')) $('lightbox').classList.remove('open');
     };
 
+    // Swipe left/right between photos
+    let lbStartX = 0;
+    let lbDeltaX = 0;
+    let lbSwiping = false;
+    $('lightbox').addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') || lbItems.length < 2) return;
+      lbSwiping = true;
+      lbStartX = e.clientX;
+      lbDeltaX = 0;
+      $('lightboxImg').style.transition = 'none';
+    });
+    $('lightbox').addEventListener('pointermove', (e) => {
+      if (!lbSwiping) return;
+      lbDeltaX = e.clientX - lbStartX;
+      $('lightboxImg').style.transform = `translateX(${lbDeltaX}px)`;
+    });
+    const endLbSwipe = () => {
+      if (!lbSwiping) return;
+      lbSwiping = false;
+      const img = $('lightboxImg');
+      img.style.transition = 'transform 0.2s ease';
+      if (Math.abs(lbDeltaX) > 60) {
+        stepLightbox(lbDeltaX < 0 ? 1 : -1);
+      } else {
+        img.style.transform = 'translateX(0)';
+      }
+      lbDeltaX = 0;
+    };
+    $('lightbox').addEventListener('pointerup', endLbSwipe);
+    $('lightbox').addEventListener('pointercancel', endLbSwipe);
+
     document.addEventListener('keydown', (e) => {
+      if ($('lightbox').classList.contains('open')) {
+        if (e.key === 'ArrowRight') { stepLightbox(1); return; }
+        if (e.key === 'ArrowLeft') { stepLightbox(-1); return; }
+      }
       if (e.key === 'Escape') {
         if ($('tripMapModal').classList.contains('open')) {
           closeTripMap();
