@@ -1523,6 +1523,10 @@
           <button class="loc-btn" type="button" id="btnGetLoc">📍 Här jag är</button>
           <button class="loc-btn secondary" type="button" id="btnOpenMap">🗺️ Välj på kartan</button>
         </div>
+        <div class="loc-actions">
+          <button class="loc-btn secondary" type="button" id="btnLaunchGmaps">↗ Google Maps</button>
+          <button class="loc-btn secondary" type="button" id="btnPasteCoords">📋 Klistra in</button>
+        </div>
       </div>
     </div>
 
@@ -2875,6 +2879,43 @@
     $('btnGetLoc').onclick = captureLocation;
     $('btnOpenMap').onclick = openMapPicker;
     $('btnCloseMap').onclick = closeMapPicker;
+    $('btnLaunchGmaps').onclick = () => {
+      let url = 'https://www.google.com/maps';
+      if (currentLocation && Number.isFinite(Number(currentLocation.lat)) && Number.isFinite(Number(currentLocation.lng))) {
+        url = `https://www.google.com/maps/@${currentLocation.lat},${currentLocation.lng},17z`;
+      } else {
+        const withLoc = purchases.find((p) => p.location && Number.isFinite(Number(p.location.lat)));
+        if (withLoc) url = `https://www.google.com/maps/@${withLoc.location.lat},${withLoc.location.lng},15z`;
+      }
+      window.open(url, '_blank', 'noopener');
+      showToast('Håll fingret på platsen → kopiera koordinaterna!');
+    };
+    $('btnPasteCoords').onclick = async () => {
+      let text = '';
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        try {
+          text = await navigator.clipboard.readText();
+        } catch (_) {}
+      }
+      let parsed = parseLatLngFromText(text);
+      if (!parsed) {
+        const manual = prompt('Klistra in koordinater (t.ex. 41.8986, 12.4769) eller en Google Maps-länk:', text || '');
+        if (!manual) return;
+        parsed = parseLatLngFromText(manual);
+      }
+      if (!parsed) {
+        showToast('Hittade inga koordinater i texten. (Korta maps.app.goo.gl-länkar funkar tyvärr inte.)');
+        return;
+      }
+      const lat = Math.round(parsed.lat * 1e6) / 1e6;
+      const lng = Math.round(parsed.lng * 1e6) / 1e6;
+      $('locLabel').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      $('locSub').textContent = 'Letar platsnamn…';
+      const label = await reverseGeocode(lat, lng);
+      currentLocation = { lat, lng, label };
+      renderLocationBox();
+      showToast(`Plats sparad: ${label}`);
+    };
     $('btnClearLoc').onclick = () => {
       currentLocation = null;
       renderLocationBox();
