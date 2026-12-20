@@ -1,4 +1,5 @@
-/* Genererar en helt fristående, interaktiv HTML-resedagbok med karta, Wrapped-statistik, tidslinje och PDF-utskrift. */
+/* Genererar en helt fristående, tidningslik HTML-resedagbok: ett minne för livet med omslagsbild,
+ * bildspel, interaktiv resekarta, kapitel dag för dag, fotoalbum, PDF-utskrift och diskret resekassa. */
 (() => {
   'use strict';
 
@@ -29,6 +30,57 @@
     return dt.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
   }
 
+  function fmtDateNoWeekday(dateStr) {
+    if (!dateStr) return '';
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' });
+  }
+
+  function fmtWeekday(dateStr) {
+    if (!dateStr) return '';
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.toLocaleDateString('sv-SE', { weekday: 'long' });
+  }
+
+  function haversineKm(a, b) {
+    const R = 6371;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const s =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) *
+      Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+  }
+
+  function routeDistanceKm(items) {
+    const pts = items
+      .filter((p) => p.location && Number.isFinite(Number(p.location.lat)) && Number.isFinite(Number(p.location.lng)))
+      .map((p) => ({ lat: Number(p.location.lat), lng: Number(p.location.lng) }));
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      total += haversineKm(pts[i - 1], pts[i]);
+    }
+    return total;
+  }
+
+  function fmtKm(km) {
+    if (!Number.isFinite(km) || km < 0.05) return '';
+    if (km < 10) return km.toFixed(1).replace('.', ',') + ' km';
+    return Math.round(km).toLocaleString('sv-SE') + ' km';
+  }
+
+  function itemImages(p) {
+    if (!p) return [];
+    if (Array.isArray(p.images) && p.images.length) {
+      return p.images.filter((s) => typeof s === 'string' && s.length > 0);
+    }
+    return p.imageDataUrl ? [p.imageDataUrl] : [];
+  }
+
   function computeStats(sorted, categories) {
     const catMap = Object.fromEntries(categories.map((c) => [c.id, c]));
     const totalSek = sorted.reduce((s, p) => s + (Number(p.sek) || 0), 0);
@@ -41,9 +93,11 @@
     let drinksCount = 0;
     let maxItem = null;
     let minItem = null;
+    let photoCount = 0;
 
     for (const p of sorted) {
       const sek = Number(p.sek) || 0;
+      photoCount += itemImages(p).length;
       if (p.dateStr) byDay[p.dateStr] = (byDay[p.dateStr] || 0) + sek;
       const cid = p.category || 'ovrigt';
       if (!byCat[cid]) {
@@ -67,11 +121,25 @@
       (p) => p.location && Number.isFinite(Number(p.location.lat)) && Number.isFinite(Number(p.location.lng))
     ).length;
 
+    const uniquePlaces = new Set(
+      sorted
+        .map((p) => (p.location && p.location.label ? p.location.label.trim().toLowerCase() : ''))
+        .filter(Boolean)
+    ).size;
+
+    const year = days.length ? days[0].slice(0, 4) : String(new Date().getFullYear());
     const dateRange = days.length === 0
       ? ''
       : days.length === 1
         ? fmtDateLong(days[0])
         : `${fmtDateShort(days[0])} – ${fmtDateShort(days[days.length - 1])}`;
+
+    const totalKm = routeDistanceKm(sorted);
+
+    // Earliest & latest clock time recorded
+    const times = sorted.map((p) => p.timeStr).filter((t) => /^\d{2}:\d{2}$/.test(t)).sort();
+    const earliestTime = times[0] || '';
+    const latestTime = times[times.length - 1] || '';
 
     return {
       totalSek,
@@ -84,8 +152,43 @@
       maxDay,
       catBreakdown,
       pinnedCount,
+      uniquePlaces,
+      photoCount,
+      totalKm,
+      earliestTime,
+      latestTime,
+      year,
       dateRange
     };
+  }
+
+  function renderPhotoMosaic(imgs, title, metaBase, photoCounter) {
+    if (!imgs.length) return '';
+    const n = imgs.length;
+    const makeImg = (src, imgIdx, extraCls = '', overlayHtml = '') => {
+      const pidx = photoCounter.next++;
+      const sub = n > 1 ? `Bild ${imgIdx + 1} av ${n}` : '';
+      const meta = [sub, metaBase].filter(Boolean).join(' · ');
+      return `<button type="button" class="m-photo ${extraCls}" data-pidx="${pidx}" data-cap="${esc(title)}" data-meta="${esc(meta)}" aria-label="${esc(`Öppna bild ${imgIdx + 1} av ${title}`)}">
+        <img src="${src}" alt="${esc(n > 1 ? `${title} – bild ${imgIdx + 1}` : title)}" loading="lazy">
+        ${overlayHtml}
+      </button>`;
+    };
+
+    if (n === 1) {
+      return `<div class="mosaic m-1">${makeImg(imgs[0], 0)}</div>`;
+    }
+    if (n === 2) {
+      return `<div class="mosaic m-2">${makeImg(imgs[0], 0)}${makeImg(imgs[1], 1)}</div>`;
+    }
+    if (n === 3) {
+      return `<div class="mosaic m-3">${makeImg(imgs[0], 0, 'm-hero')}${makeImg(imgs[1], 1)}${makeImg(imgs[2], 2)}</div>`;
+    }
+    // 4 or more: show first 4 visibly, keep remaining hidden in DOM? No—show compact strip for 5+ so every photo stays visible AND clickable!
+    const head = `<div class="mosaic m-4">${imgs.slice(0, 4).map((src, idx) => makeImg(src, idx, idx === 0 ? 'm-hero' : '')).join('')}</div>`;
+    if (n === 4) return head;
+    const tail = `<div class="mosaic-strip">${imgs.slice(4).map((src, idx) => makeImg(src, idx + 4, 'm-strip-item')).join('')}</div>`;
+    return head + tail;
   }
 
   function buildDiaryHtml({ title, purchases, categories }) {
@@ -105,46 +208,32 @@
       dayTotals[p.dateStr] = (dayTotals[p.dateStr] || 0) + (Number(p.sek) || 0);
     }
 
-    const maxCatTotal = stats.catBreakdown.length ? stats.catBreakdown[0].total : 1;
-    const catBarsHtml = stats.catBreakdown.map((c) => {
-      const pct = Math.max(4, Math.round((c.total / Math.max(1, maxCatTotal)) * 100));
-      const share = stats.totalSek > 0 ? Math.round((c.total / stats.totalSek) * 100) : 0;
-      return `
-        <div class="cat-bar-row">
-          <div class="cat-bar-label"><span>${esc(c.icon)} ${esc(c.label)}</span><strong>${esc(fmtSek(c.total))} <em>(${share}%)</em></strong></div>
-          <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
-        </div>
-      `;
-    }).join('');
-
-    const itemImages = (p) => {
-      if (!p) return [];
-      if (Array.isArray(p.images) && p.images.length) {
-        return p.images.filter((s) => typeof s === 'string' && s.length > 0);
-      }
-      return p.imageDataUrl ? [p.imageDataUrl] : [];
-    };
-
-    const mappedData = sorted
-      .filter((p) => p.location && Number.isFinite(Number(p.location.lat)) && Number.isFinite(Number(p.location.lng)))
-      .map((p, idx) => {
+    const mappedData = [];
+    const pinIdxById = new Map();
+    let pCounter = 0;
+    for (const p of sorted) {
+      if (p.location && Number.isFinite(Number(p.location.lat)) && Number.isFinite(Number(p.location.lng))) {
+        pCounter += 1;
         const cat = catMap[p.category] || { label: 'Övrigt', icon: '📦' };
-        const imgs = itemImages(p);
-        return {
-          idx: idx + 1,
+        const entryId = p.id || `m_${pCounter}`;
+        pinIdxById.set(entryId, pCounter);
+        mappedData.push({
+          idx: pCounter,
+          entryId,
           dateStr: p.dateStr || '',
           timeStr: p.timeStr || '',
           note: p.note || cat.label,
           catIcon: cat.icon,
           catLabel: cat.label,
           sek: Math.round(Number(p.sek) || 0),
-          orig: p.currency && p.currency !== 'SEK' ? `${p.amount} ${p.currency}` : '',
+          orig: p.currency && p.currency !== 'SEK' ? `${Number(p.amount).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} ${p.currency}` : '',
           lat: Number(p.location.lat),
           lng: Number(p.location.lng),
           locLabel: p.location.label || `${Number(p.location.lat).toFixed(4)}, ${Number(p.location.lng).toFixed(4)}`,
-          img: imgs[0] || ''
-        };
-      });
+          hasPhoto: itemImages(p).length > 0
+        });
+      }
+    }
 
     const daysGrouped = [];
     const seenDays = new Map();
@@ -158,61 +247,137 @@
       seenDays.get(d).items.push(p);
     }
 
-    const timelineHtml = daysGrouped.map((g, i) => {
-      const cards = g.items.map((p) => {
+    const photoCounter = { next: 0 };
+    const firstPhotoRef = { pidx: -1 };
+    let fallbackPinSeq = 0;
+
+    const chaptersHtml = daysGrouped.map((g, i) => {
+      const dayPhotos = g.items.reduce((s, p) => s + itemImages(p).length, 0);
+      const dayKm = routeDistanceKm(g.items);
+      const dayMetaParts = [
+        `${g.items.length} ${g.items.length === 1 ? 'minne' : 'minnen'}`,
+        dayPhotos ? `${dayPhotos} ${dayPhotos === 1 ? 'foto' : 'foton'}` : '',
+        fmtKm(dayKm)
+      ].filter(Boolean);
+
+      // Highlight the first photo-bearing moment of the day as a full-width magazine feature
+      const featureIdx = g.items.findIndex((p) => itemImages(p).length > 0);
+      const chapterNum = String(i + 1).padStart(2, '0');
+      const weekday = fmtWeekday(g.dateStr);
+      const datePretty = fmtDateNoWeekday(g.dateStr) || 'Resedag';
+
+      const cardsHtml = g.items.map((p, itemIdx) => {
         const cat = catMap[p.category] || { label: 'Övrigt', icon: '📦' };
         const showOrig = p.currency && p.currency !== 'SEK';
         const origText = showOrig
           ? `${Number(p.amount).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} ${p.currency}`
           : '';
         const hasLoc = p.location && Number.isFinite(Number(p.location.lat)) && Number.isFinite(Number(p.location.lng));
-        const pinHtml = hasLoc
-          ? `<a class="pin" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.location.lat},${p.location.lng}`)}" target="_blank" rel="noopener">📍 ${esc(p.location.label || 'Google Maps')}</a>`
-          : '';
+        if (hasLoc) fallbackPinSeq += 1;
+        const entryId = p.id || `m_${fallbackPinSeq}`;
+        const pinNum = hasLoc ? (pinIdxById.get(entryId) || fallbackPinSeq) : null;
         const imgs = itemImages(p);
-        const baseCap = `${p.note || cat.label} — ${fmtSek(p.sek)}`;
-        const photoHtml = imgs.length
-          ? `<div class="card-photo" data-full="${esc(imgs[0])}" data-cap="${esc(imgs.length > 1 ? `${baseCap} (Bild 1 av ${imgs.length})` : baseCap)}"><img src="${imgs[0]}" alt="${esc(p.note || cat.label)}">${imgs.length > 1 ? `<span class="photo-badge">1 / ${imgs.length}</span>` : ''}</div>`
-            + (imgs.length > 1
-              ? `<div class="card-thumbs">${imgs.slice(1).map((src, ti) => `<button type="button" class="card-thumb" data-full="${esc(src)}" data-cap="${esc(`${baseCap} (Bild ${ti + 2} av ${imgs.length})`)}"><img src="${src}" alt="${esc(`${p.note || cat.label} bild ${ti + 2}`)}"></button>`).join('')}</div>`
-              : '')
-          : `<div class="card-photo placeholder">${esc(cat.icon)}</div>`;
+        const titleTxt = p.note || cat.label;
+        const metaParts = [
+          fmtDateShort(p.dateStr),
+          p.timeStr || '',
+          hasLoc ? `📍 ${p.location.label || 'Plats på kartan'}` : ''
+        ].filter(Boolean);
+        const metaBase = metaParts.join(' · ');
+
+        if (imgs.length && firstPhotoRef.pidx === -1) {
+          firstPhotoRef.pidx = photoCounter.next;
+        }
+        const photoHtml = renderPhotoMosaic(imgs, titleTxt, metaBase, photoCounter);
+        const isFeature = itemIdx === featureIdx;
+        const pinHtml = hasLoc
+          ? `<a class="loc-pill" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.location.lat},${p.location.lng}`)}" target="_blank" rel="noopener"><span class="loc-dot">${pinNum}</span>${esc(p.location.label || 'Visa på karta')}</a>`
+          : '';
+        const priceTitle = origText ? `${fmtSek(p.sek)} (${origText})` : fmtSek(p.sek);
+
         return `
-          <article class="card">
+          <article class="moment ${isFeature ? 'is-feature' : ''} ${imgs.length ? 'has-photo' : 'no-photo'}" id="entry-${esc(entryId)}">
             ${photoHtml}
-            <div class="card-body">
-              <div class="card-top">
-                <div class="card-title">${esc(p.note || cat.label)}</div>
-                <div class="card-price">
-                  <strong>${esc(fmtSek(p.sek))}</strong>
-                  ${origText ? `<span>${esc(origText)}</span>` : ''}
-                </div>
+            <div class="moment-body">
+              <div class="moment-meta-top">
+                <span class="moment-time">${p.timeStr ? esc(p.timeStr) : esc(cat.label)}</span>
+                <span class="moment-cat">${esc(cat.icon)} ${esc(cat.label)}</span>
               </div>
-              <div class="card-meta">
-                <span class="badge">${esc(cat.icon)} ${esc(cat.label)}</span>
-                ${p.timeStr ? `<span>${esc(p.timeStr)}</span>` : ''}
-                ${pinHtml}
+              <h3 class="moment-title">${esc(titleTxt)}</h3>
+              <div class="moment-foot">
+                <div class="moment-loc">${pinHtml}</div>
+                <span class="moment-price" title="${esc(priceTitle)}">${esc(fmtSek(p.sek))}${origText ? ` <em>${esc(origText)}</em>` : ''}</span>
               </div>
             </div>
           </article>
         `;
       }).join('');
+
       return `
-        <section class="day-sec">
-          <div class="day-head">
-            <div>
-              <span class="day-num">Dag ${i + 1}</span>
-              <h2>${esc(fmtDateLong(g.dateStr) || 'Resedag')}</h2>
+        <section class="chapter" id="dag-${i + 1}">
+          <header class="chapter-head">
+            <div class="chapter-num" aria-hidden="true">${chapterNum}</div>
+            <div class="chapter-titles">
+              <div class="chapter-eyebrow">Kapitel ${i + 1}${weekday ? ` · ${esc(weekday)}` : ''}</div>
+              <h2>${esc(datePretty)}</h2>
+              <div class="chapter-meta">
+                <span>${esc(dayMetaParts.join(' · '))}</span>
+                <span class="chapter-spend">· ${esc(fmtSek(dayTotals[g.dateStr] || 0))}</span>
+              </div>
             </div>
-            <div class="day-sum">${esc(fmtSek(dayTotals[g.dateStr] || 0))}</div>
-          </div>
-          <div class="cards">${cards}</div>
+          </header>
+          <div class="moments-grid">${cardsHtml}</div>
         </section>
       `;
     }).join('');
 
+    // Budget / Resekassa breakdown (placed gracefully near the end)
+    const maxCatTotal = stats.catBreakdown.length ? stats.catBreakdown[0].total : 1;
+    const catBarsHtml = stats.catBreakdown.map((c) => {
+      const pct = Math.max(4, Math.round((c.total / Math.max(1, maxCatTotal)) * 100));
+      const share = stats.totalSek > 0 ? Math.round((c.total / stats.totalSek) * 100) : 0;
+      return `
+        <div class="kbar-row">
+          <div class="kbar-head"><span>${esc(c.icon)} ${esc(c.label)}</span><strong>${esc(fmtSek(c.total))} <em>${share}%</em></strong></div>
+          <div class="kbar-track"><div class="kbar-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }).join('');
+
+    const dayRowsHtml = daysGrouped.map((g, i) => `
+      <div class="kday-row">
+        <span><strong>Dag ${i + 1}</strong> · ${esc(fmtDateShort(g.dateStr) || 'Resedag')}</span>
+        <span>${g.items.length} st</span>
+        <strong>${esc(fmtSek(dayTotals[g.dateStr] || 0))}</strong>
+      </div>
+    `).join('');
+
+    const highlights = [
+      { val: String(stats.dayCount), lbl: stats.dayCount === 1 ? 'resedag' : 'resedagar' },
+      { val: String(sorted.length), lbl: sorted.length === 1 ? 'minne' : 'minnen' },
+      stats.photoCount ? { val: String(stats.photoCount), lbl: stats.photoCount === 1 ? 'foto' : 'foton' } : null,
+      stats.pinnedCount ? { val: String(stats.uniquePlaces || stats.pinnedCount), lbl: (stats.uniquePlaces || stats.pinnedCount) === 1 ? 'plats' : 'platser' } : null
+    ].filter(Boolean);
+
+    const storyCards = [
+      stats.totalKm >= 0.1
+        ? { icon: '🧭', lbl: 'Spårad rutt', val: fmtKm(stats.totalKm), sub: `${stats.pinnedCount} stopp på kartan` }
+        : null,
+      stats.photoCount > 0
+        ? { icon: '📸', lbl: 'Sparade ögonblick', val: `${stats.photoCount} foton`, sub: 'Samlat i albumet nedan' }
+        : null,
+      stats.earliestTime && stats.latestTime
+        ? { icon: '🌅', lbl: 'Dagens rytm', val: `${stats.earliestTime} – ${stats.latestTime}`, sub: 'Tidigaste till senaste minne' }
+        : null,
+      stats.drinksCount > 0
+        ? { icon: '☕', lbl: 'Pauser & fika', val: `${stats.drinksCount} st`, sub: 'Kaffe & dryck längs vägen' }
+        : null
+    ].filter(Boolean);
+
     const jsonData = JSON.stringify(mappedData).replace(/</g, '\\u003c');
     const daysJson = JSON.stringify(stats.days.map((d, i) => ({ dateStr: d, label: `Dag ${i + 1} · ${fmtDateShort(d)}` }))).replace(/</g, '\\u003c');
+
+    const coverStatsLine = highlights.map((h) => `<strong>${esc(h.val)}</strong> ${esc(h.lbl)}`).join('<span class="sep">·</span>');
 
     return `<!DOCTYPE html>
 <html lang="sv">
@@ -222,251 +387,999 @@
 <title>${esc(tripTitle)} — Resedagbok</title>
 <style>
   :root {
-    --bg: #F4F7FB;
+    --paper: #FAF7F2;
+    --paper-soft: #F3EEE5;
     --card: #FFFFFF;
-    --ink: #162244;
-    --muted: #5C6B8A;
-    --line: #DCE4F2;
-    --navy: #1D2B53;
-    --teal: #0E5E75;
-    --accent: #0E9F6E;
-    --amber: #F2B707;
+    --ink: #1C1917;
+    --ink-soft: #44403C;
+    --muted: #78716C;
+    --line: #E7DFD3;
+    --accent: #B8502C;
+    --accent-soft: #FDF1EC;
+    --gold: #B88B2E;
+    --teal: #1E5A64;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+    --shadow-sm: 0 2px 10px rgba(28, 25, 23, 0.05);
+    --shadow-md: 0 12px 32px rgba(28, 25, 23, 0.08);
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
     margin: 0;
-    background: var(--bg);
+    background: var(--paper);
     color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
-    line-height: 1.45;
+    font-family: var(--sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 920px; margin: 0 auto; padding: 0 18px 64px; }
-  .cover {
-    background: linear-gradient(145deg, var(--navy) 0%, var(--teal) 100%);
-    color: #fff;
-    padding: 46px 24px 36px;
-    border-radius: 0 0 32px 32px;
-    margin-bottom: 24px;
-    box-shadow: 0 12px 32px rgba(29, 43, 83, 0.2);
-  }
-  .cover-inner { max-width: 920px; margin: 0 auto; }
-  .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; }
-  .cover h1 { margin: 8px 0 6px; font-size: clamp(32px, 6vw, 50px); line-height: 1.05; letter-spacing: -0.02em; }
-  .cover-date { font-size: 17px; opacity: 0.9; font-weight: 600; margin-bottom: 22px; }
-  .cover-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
-  .cstat { background: rgba(255,255,255,0.14); border-radius: 16px; padding: 14px 16px; backdrop-filter: blur(4px); }
-  .cstat span { display: block; font-size: 12px; opacity: 0.82; }
-  .cstat strong { display: block; font-size: 24px; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
-  .btn {
-    border: 0; border-radius: 999px; padding: 11px 20px; font: inherit; font-weight: 800; font-size: 14px;
-    cursor: pointer; background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(14,159,110,0.35);
-  }
-  .panel {
-    background: var(--card); border: 1px solid var(--line); border-radius: 22px;
-    padding: 20px; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(22,34,68,0.05);
-  }
-  .panel h2 { margin: 0 0 14px; font-size: 20px; }
-  .wrapped-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
-  .wcard { background: #F8FAFE; border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
-  .wcard .wlbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .wcard .wval { font-size: 20px; font-weight: 800; margin-top: 4px; color: var(--ink); }
-  .wcard .wsub { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cat-bar-row { margin-bottom: 10px; }
-  .cat-bar-label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
-  .cat-bar-label em { font-style: normal; color: var(--muted); font-weight: 600; font-size: 12px; }
-  .cat-bar-track { height: 10px; border-radius: 999px; background: #EAF0F9; overflow: hidden; }
-  .cat-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), #10B981); }
 
-  /* Map */
-  .map-chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 10px; }
-  .mchip {
-    flex-shrink: 0; border: 1.5px solid var(--line); background: #fff; color: var(--muted);
-    border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  /* Cinematic full-bleed cover */
+  .cover {
+    position: relative;
+    min-height: 82vh;
+    max-height: 780px;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    background: linear-gradient(155deg, #27221E 0%, #4A2C22 48%, #1E3E44 100%);
+    color: #FFFDF9;
   }
-  .mchip.active { background: var(--navy); border-color: var(--navy); color: #fff; }
-  .map-wrap { position: relative; height: 420px; border-radius: 18px; overflow: hidden; background: #E5ECF5; touch-action: none; cursor: grab; user-select: none; }
+  .cover.no-photo { min-height: 58vh; }
+  .cover-bg {
+    position: absolute;
+    inset: -4%;
+    width: 108%;
+    height: 108%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+    animation: coverDrift 22s ease-in-out infinite alternate;
+  }
+  .cover-bg.ready { opacity: 1; }
+  @keyframes coverDrift {
+    from { transform: scale(1) translate3d(0, 0, 0); }
+    to { transform: scale(1.06) translate3d(-1%, -1%, 0); }
+  }
+  .cover-scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(20, 16, 13, 0.25) 0%, rgba(20, 16, 13, 0.18) 38%, rgba(20, 16, 13, 0.78) 82%, rgba(20, 16, 13, 0.92) 100%);
+  }
+  .cover-inner {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 56px 24px 48px;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(255, 250, 240, 0.85);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 28px;
+    height: 1px;
+    background: rgba(255, 250, 240, 0.65);
+  }
+  .cover h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(44px, 8.5vw, 84px);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    margin: 14px 0 12px;
+    text-shadow: 0 4px 28px rgba(0, 0, 0, 0.28);
+  }
+  .cover-date {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(19px, 2.8vw, 24px);
+    color: rgba(255, 250, 240, 0.92);
+    margin-bottom: 18px;
+  }
+  .cover-line {
+    font-size: 14px;
+    letter-spacing: 0.03em;
+    color: rgba(255, 250, 240, 0.88);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 26px;
+  }
+  .cover-line strong { color: #fff; font-weight: 700; }
+  .cover-line .sep { opacity: 0.55; }
+  .cover-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cbtn {
+    border: 1px solid rgba(255, 250, 240, 0.35);
+    background: rgba(255, 250, 240, 0.14);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #FFFDF9;
+    padding: 12px 22px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .cbtn:hover { background: rgba(255, 250, 240, 0.24); transform: translateY(-1px); }
+  .cbtn.primary {
+    background: #FFFDF9;
+    color: var(--ink);
+    border-color: #FFFDF9;
+  }
+  .cbtn.primary:hover { background: #F5EFE6; }
+
+  /* Sticky frosted navigation */
+  .subnav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(250, 247, 242, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .subnav-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .subnav-inner::-webkit-scrollbar { display: none; }
+  .subnav-brand {
+    font-family: var(--serif);
+    font-size: 16px;
+    color: var(--ink);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .subnav-links { display: flex; gap: 6px; flex-shrink: 0; }
+  .subnav-links a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .subnav-links a:hover { background: var(--paper-soft); color: var(--ink); }
+
+  /* Main editorial container */
+  .wrap { max-width: 980px; margin: 0 auto; padding: 36px 20px 72px; }
+  .sec { margin-bottom: 58px; scroll-margin-top: 66px; }
+  .sec-head { text-align: center; margin-bottom: 26px; }
+  .sec-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .sec-head h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(28px, 4.5vw, 38px);
+    margin: 0;
+    line-height: 1.1;
+  }
+  .sec-head p {
+    margin: 8px auto 0;
+    max-width: 520px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  /* Story summary strip */
+  .story-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+    margin-bottom: 52px;
+  }
+  .story-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+  }
+  .story-icon { font-size: 24px; margin-bottom: 6px; }
+  .story-val {
+    font-family: var(--serif);
+    font-size: 26px;
+    color: var(--ink);
+    line-height: 1.15;
+  }
+  .story-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+  .story-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  /* Atlas map plate */
+  .atlas {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    padding: 18px;
+    box-shadow: var(--shadow-md);
+  }
+  .map-chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 12px; scrollbar-width: none; }
+  .map-chips::-webkit-scrollbar { display: none; }
+  .mchip {
+    flex-shrink: 0;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink-soft);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .mchip.active { background: var(--ink); border-color: var(--ink); color: #FFFDF9; }
+  .map-wrap {
+    position: relative;
+    height: 440px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #EAE4D9;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
   .map-wrap.dragging { cursor: grabbing; }
   .map-tiles, .map-svg, .map-pins { position: absolute; inset: 0; }
-  .map-tile { position: absolute; width: 256px; height: 256px; pointer-events: none; -webkit-user-drag: none; }
+  .map-tile { position: absolute; width: 256px; height: 256px; pointer-events: none; -webkit-user-drag: none; filter: saturate(0.88) contrast(0.98); }
   .map-svg { width: 100%; height: 100%; pointer-events: none; z-index: 3; }
   .map-pins { z-index: 5; pointer-events: none; }
   .mpin {
-    position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer;
-    background: var(--navy); color: #fff; border: 2px solid #fff; border-radius: 999px;
-    min-width: 28px; height: 28px; padding: 0 7px; font-size: 12px; font-weight: 800;
-    display: inline-flex; align-items: center; justify-content: center;
-    box-shadow: 0 3px 8px rgba(0,0,0,0.28);
+    position: absolute;
+    transform: translate(-50%, -100%);
+    pointer-events: auto;
+    cursor: pointer;
+    background: var(--ink);
+    color: #FFFDF9;
+    border: 2px solid #FFFDF9;
+    border-radius: 999px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 7px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(28, 25, 23, 0.3);
+    transition: transform 0.15s ease, background 0.15s ease;
   }
-  .mpin.active { background: var(--accent); transform: translate(-50%, -112%) scale(1.12); z-index: 9; }
-  .map-ctrls { position: absolute; right: 10px; top: 10px; z-index: 12; display: flex; flex-direction: column; gap: 6px; }
+  .mpin.active { background: var(--accent); transform: translate(-50%, -114%) scale(1.16); z-index: 9; }
+  .map-ctrls { position: absolute; right: 12px; top: 12px; z-index: 12; display: flex; flex-direction: column; gap: 6px; }
   .mctrl {
-    border: 1px solid rgba(220,228,242,0.9); background: rgba(255,255,255,0.96); color: var(--ink);
-    border-radius: 11px; height: 36px; min-width: 36px; padding: 0 10px; font: inherit; font-weight: 800;
-    font-size: 14px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.16);
+    border: 1px solid rgba(28, 25, 23, 0.1);
+    background: rgba(255, 253, 249, 0.94);
+    color: var(--ink);
+    border-radius: 12px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0 10px;
+    font: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(28, 25, 23, 0.14);
   }
-  .map-attr { position: absolute; left: 8px; bottom: 8px; z-index: 12; background: rgba(255,255,255,0.86); padding: 2px 7px; border-radius: 6px; font-size: 11px; color: var(--muted); text-decoration: none; }
+  .map-attr {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 12;
+    background: rgba(255, 253, 249, 0.88);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    text-decoration: none;
+  }
   .map-popup {
-    display: none; margin-top: 12px; background: #F8FAFE; border: 1px solid var(--line);
-    border-radius: 16px; padding: 12px; gap: 12px; align-items: center;
+    display: none;
+    margin-top: 14px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 12px;
+    gap: 14px;
+    align-items: center;
   }
   .map-popup.show { display: flex; }
-  .map-popup img, .map-popup .pop-ph { width: 68px; height: 68px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background: #EAF0F9; display: grid; place-items: center; font-size: 28px; }
+  .map-popup img, .map-popup .pop-ph {
+    width: 76px;
+    height: 76px;
+    border-radius: 13px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--paper-soft);
+    display: grid;
+    place-items: center;
+    font-size: 28px;
+  }
   .map-popup .pop-body { flex: 1; min-width: 0; }
-  .map-popup .pop-title { font-weight: 800; font-size: 16px; }
-  .map-popup .pop-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
-  .map-popup a { display: inline-block; margin-top: 6px; color: #1D4ED8; font-weight: 700; font-size: 13px; text-decoration: none; }
+  .map-popup .pop-title { font-family: var(--serif); font-size: 19px; line-height: 1.2; color: var(--ink); }
+  .map-popup .pop-meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .map-popup .pop-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 7px; }
+  .map-popup a { color: var(--accent); font-weight: 700; font-size: 13px; text-decoration: none; }
+  .map-popup a.pop-gmaps { color: var(--teal); }
 
-  /* Timeline */
-  .day-sec { margin-bottom: 28px; }
-  .day-head { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 4px 10px; border-bottom: 2px solid var(--line); margin-bottom: 14px; }
-  .day-num { font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
-  .day-head h2 { margin: 2px 0 0; font-size: 22px; }
-  .day-head h2::first-letter { text-transform: uppercase; }
-  .day-sum { font-size: 20px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 4px 14px rgba(22,34,68,0.05); display: flex; flex-direction: column; break-inside: avoid; }
-  .card-photo { position: relative; width: 100%; height: 210px; background: #EDF2FA; overflow: hidden; cursor: zoom-in; }
-  .card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .card-photo.placeholder { display: grid; place-items: center; font-size: 54px; cursor: default; }
-  .photo-badge { position: absolute; right: 10px; bottom: 10px; background: rgba(15, 23, 42, 0.78); color: #fff; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; }
-  .card-thumbs { display: flex; gap: 6px; padding: 8px 10px 0; overflow-x: auto; }
-  .card-thumb { flex: 0 0 60px; width: 60px; height: 60px; border: 0; padding: 0; border-radius: 10px; overflow: hidden; background: #EDF2FA; cursor: zoom-in; }
-  .card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-  .card-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
-  .card-title { font-weight: 800; font-size: 17px; line-height: 1.25; }
-  .card-price { text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-  .card-price strong { display: block; color: var(--accent); font-size: 17px; }
-  .card-price span { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
-  .card-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
-  .badge { background: var(--bg); padding: 3px 9px; border-radius: 999px; font-weight: 700; color: var(--ink); }
-  .pin { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; padding: 3px 9px; border-radius: 999px; font-weight: 700; text-decoration: none; }
+  /* Editorial Day Chapters */
+  .chapter { margin-bottom: 60px; scroll-margin-top: 66px; }
+  .chapter-head {
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 24px;
+  }
+  .chapter-num {
+    font-family: var(--serif);
+    font-size: clamp(46px, 8vw, 68px);
+    line-height: 0.82;
+    color: var(--accent);
+    opacity: 0.28;
+    font-weight: 400;
+    letter-spacing: -0.04em;
+    user-select: none;
+  }
+  .chapter-titles { flex: 1; min-width: 0; }
+  .chapter-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .chapter-head h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(26px, 4.5vw, 36px);
+    margin: 2px 0 3px;
+    line-height: 1.1;
+  }
+  .chapter-head h2::first-letter { text-transform: uppercase; }
+  .chapter-meta { font-size: 13.5px; color: var(--muted); }
+  .chapter-spend { color: var(--muted); opacity: 0.8; }
 
-  .lightbox { position: fixed; inset: 0; background: rgba(10,15,30,0.96); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 60px 16px 24px; z-index: 90; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .moments-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+  .moment {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    break-inside: avoid;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .moment:hover { box-shadow: var(--shadow-md); }
+  .moment.is-feature { grid-column: 1 / -1; }
+  .moment.no-photo {
+    background: linear-gradient(145deg, #FFFDF9 0%, #F7F2E8 100%);
+    justify-content: center;
+  }
+
+  /* Photo Mosaics */
+  .mosaic { display: grid; gap: 3px; background: var(--paper-soft); overflow: hidden; }
+  .m-photo {
+    position: relative;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: var(--paper-soft);
+    overflow: hidden;
+    cursor: zoom-in;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .m-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.45s ease;
+  }
+  .m-photo:hover img { transform: scale(1.035); }
+  .mosaic.m-1 { grid-template-columns: 1fr; height: 280px; }
+  .moment.is-feature .mosaic.m-1 { height: 420px; }
+  .mosaic.m-2 { grid-template-columns: 1fr 1fr; height: 260px; }
+  .moment.is-feature .mosaic.m-2 { height: 360px; }
+  .mosaic.m-3 { grid-template-columns: 1.45fr 1fr; grid-template-rows: 1fr 1fr; height: 290px; }
+  .moment.is-feature .mosaic.m-3 { height: 400px; }
+  .mosaic.m-3 .m-hero { grid-row: 1 / 3; }
+  .mosaic.m-4 { grid-template-columns: 1.4fr 1fr 1fr; grid-template-rows: 1fr 1fr; height: 290px; }
+  .moment.is-feature .mosaic.m-4 { height: 400px; }
+  .mosaic.m-4 .m-hero { grid-row: 1 / 3; }
+  .mosaic-strip {
+    display: flex;
+    gap: 3px;
+    padding-top: 3px;
+    background: var(--paper-soft);
+    overflow-x: auto;
+  }
+  .m-strip-item { flex: 0 0 88px; width: 88px; height: 72px; }
+
+  .moment-body { padding: 18px 20px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .moment.is-feature .moment-body { padding: 22px 26px 22px; }
+  .moment-meta-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .moment-time { color: var(--accent); }
+  .moment-title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 22px;
+    line-height: 1.25;
+    margin: 2px 0 8px;
+    color: var(--ink);
+  }
+  .moment.is-feature .moment-title { font-size: clamp(24px, 3.2vw, 31px); }
+  .moment-foot {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+  }
+  .loc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--teal);
+    text-decoration: none;
+  }
+  .loc-pill:hover { text-decoration: underline; }
+  .loc-dot {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: var(--teal);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+    display: inline-grid;
+    place-items: center;
+  }
+  .moment-price {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .moment-price em { font-style: normal; opacity: 0.78; font-size: 11.5px; margin-left: 3px; }
+
+  /* Photo Album (hydrated from timeline images — zero base64 duplication!) */
+  .album-grid {
+    columns: 3 220px;
+    column-gap: 12px;
+  }
+  .album-item {
+    break-inside: avoid;
+    margin-bottom: 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 7px 7px 10px;
+    box-shadow: var(--shadow-sm);
+    cursor: zoom-in;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    width: 100%;
+    text-align: left;
+    display: block;
+    font: inherit;
+    color: inherit;
+  }
+  .album-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .album-item img { width: 100%; height: auto; display: block; border-radius: 9px; }
+  .album-cap {
+    margin-top: 7px;
+    padding: 0 3px;
+    font-family: var(--serif);
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Discreet Resekassa chapter at the bottom */
+  .kassa {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    padding: 28px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kassa-top {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .kstat {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 15px 16px;
+  }
+  .kstat span { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .kstat strong { display: block; font-family: var(--serif); font-size: 24px; font-weight: 400; color: var(--ink); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .kstat em { display: block; font-style: normal; font-size: 12.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kassa-cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; }
+  .kassa h3 { font-family: var(--serif); font-weight: 400; font-size: 19px; margin: 0 0 12px; color: var(--ink); }
+  .kbar-row { margin-bottom: 11px; }
+  .kbar-head { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 4px; }
+  .kbar-head em { font-style: normal; color: var(--muted); font-size: 12px; font-weight: 600; margin-left: 4px; }
+  .kbar-track { height: 8px; border-radius: 999px; background: var(--paper-soft); overflow: hidden; }
+  .kbar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--gold)); }
+  .kday-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .kday-row:last-child { border-bottom: 0; }
+  .kday-row span:nth-child(2) { color: var(--muted); font-size: 12.5px; }
+
+  .footer {
+    text-align: center;
+    padding: 36px 16px 12px;
+    color: var(--muted);
+    font-size: 13px;
+    border-top: 1px solid var(--line);
+  }
+  .footer strong { font-family: var(--serif); font-weight: 400; font-size: 18px; color: var(--ink); display: block; margin-bottom: 4px; }
+
+  /* Full-screen Lightbox & Story Slideshow */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(14, 12, 10, 0.97);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 68px 20px 36px;
+    z-index: 120;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
   .lightbox.open { display: flex; }
-  .lightbox img { max-width: 100%; max-height: 76vh; border-radius: 14px; transition: transform 0.2s ease; }
-  .lightbox p { color: #fff; font-weight: 700; margin: 12px 0 0; text-align: center; }
-  .lightbox .lb-count { position: fixed; top: 20px; left: 16px; background: rgba(255,255,255,0.16); color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; }
-  .lightbox .lb-close { position: fixed; top: 16px; right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.2); color: #fff; font-size: 20px; cursor: pointer; z-index: 92; }
-  .lightbox .lb-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.16); color: #fff; font-size: 28px; line-height: 1; cursor: pointer; z-index: 92; display: grid; place-items: center; }
-  .lightbox .lb-prev { left: 10px; }
-  .lightbox .lb-next { right: 10px; }
-  .lightbox .lb-nav.hidden { display: none; }
+  .lb-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.14);
+    z-index: 125;
+    display: none;
+  }
+  .lightbox.playing .lb-progress { display: block; }
+  .lb-progress-bar { height: 100%; width: 0%; background: #FFFDF9; }
+  .lb-topbar {
+    position: fixed;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 124;
+  }
+  .lb-left { display: flex; align-items: center; gap: 8px; }
+  .lb-pill {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border: 0;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  .lb-close {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .lb-img {
+    max-width: 100%;
+    max-height: 72vh;
+    border-radius: 12px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    transition: transform 0.2s ease, opacity 0.25s ease;
+  }
+  .lb-cap {
+    font-family: var(--serif);
+    color: #FFFDF9;
+    font-size: clamp(19px, 2.8vw, 24px);
+    margin: 18px 0 4px;
+    text-align: center;
+    max-width: 680px;
+  }
+  .lb-meta { color: rgba(255, 250, 240, 0.72); font-size: 13.5px; text-align: center; }
+  .lb-nav {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 124;
+    display: grid;
+    place-items: center;
+  }
+  .lb-prev { left: 14px; }
+  .lb-next { right: 14px; }
+  .lb-nav.hidden { display: none; }
 
-  .footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 32px; }
+  @media (max-width: 720px) {
+    .cover { min-height: 70vh; }
+    .moments-grid { grid-template-columns: 1fr; }
+    .mosaic.m-1, .moment.is-feature .mosaic.m-1 { height: 270px; }
+    .mosaic.m-3, .mosaic.m-4, .moment.is-feature .mosaic.m-3, .moment.is-feature .mosaic.m-4 { height: 250px; }
+    .kassa-cols { grid-template-columns: 1fr; }
+    .kassa { padding: 20px; }
+    .map-wrap { height: 340px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cover-bg { animation: none; }
+    html { scroll-behavior: auto; }
+  }
 
   @media print {
     body { background: #fff; }
-    .cover { border-radius: 18px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .actions, .map-ctrls, .map-chips, .lightbox { display: none !important; }
-    .panel, .card { box-shadow: none; break-inside: avoid; }
-    .cards { grid-template-columns: repeat(2, 1fr); }
-    .card-photo { height: 150px; }
-    .cat-bar-fill, .mpin, .pin { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .subnav, .cover-actions, .map-ctrls, .map-chips, .lightbox, .album-sec { display: none !important; }
+    .cover { min-height: 360px; max-height: 400px; border-radius: 18px; margin: 14px 18px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .cover-bg { animation: none; opacity: 1 !important; }
+    .wrap { padding: 24px 18px 32px; }
+    .chapter { break-before: auto; margin-bottom: 32px; }
+    .moment, .story-card, .atlas, .kassa { box-shadow: none; break-inside: avoid; }
+    .moment.is-feature .mosaic.m-1 { height: 290px; }
+    .mosaic.m-1 { height: 190px; }
+    .kbar-fill, .mpin, .loc-dot { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
 <body>
-  <header class="cover">
+  <header class="cover ${stats.photoCount ? '' : 'no-photo'}" id="top">
+    <img class="cover-bg" id="coverBg" alt="">
+    <div class="cover-scrim"></div>
     <div class="cover-inner">
-      <div class="eyebrow">Resedagbok</div>
+      <div class="eyebrow">Resedagbok · ${esc(stats.year)}</div>
       <h1>${esc(tripTitle)}</h1>
       <div class="cover-date">${esc(stats.dateRange || 'Sparat minne')}</div>
-      <div class="cover-stats">
-        <div class="cstat"><span>Totalt handlat</span><strong>${esc(fmtSek(stats.totalSek))}</strong></div>
-        <div class="cstat"><span>Snitt per dag</span><strong>${esc(fmtSek(stats.avgPerDay))}</strong></div>
-        <div class="cstat"><span>Antal köp</span><strong>${sorted.length} st</strong></div>
-        <div class="cstat"><span>Kaffe &amp; dryck</span><strong>${stats.drinksCount} ☕🥤</strong></div>
-      </div>
-      <div class="actions">
-        <button class="btn" type="button" onclick="window.print()">🖨️ Skriv ut / Spara som PDF</button>
+      <div class="cover-line">${coverStatsLine}</div>
+      <div class="cover-actions">
+        ${stats.photoCount ? `<button class="cbtn primary" type="button" id="btnStartShow">▶ Starta bildspel</button>` : ''}
+        ${mappedData.length ? `<a class="cbtn" href="#karta">🗺️ Se vår väg</a>` : ''}
+        <a class="cbtn" href="#kapitel">📖 Läs dagboken</a>
+        <button class="cbtn" type="button" onclick="window.print()">🖨️ Spara som PDF</button>
       </div>
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="panel">
-      <h2>Resan i siffror</h2>
-      <div class="wrapped-grid">
-        ${stats.maxItem ? `<div class="wcard"><div class="wlbl">💸 Dyraste köpet</div><div class="wval">${esc(fmtSek(stats.maxItem.sek))}</div><div class="wsub">${esc(stats.maxItem.note || (catMap[stats.maxItem.category] || {}).label || '')}</div></div>` : ''}
-        ${stats.minItem ? `<div class="wcard"><div class="wlbl">🪙 Billigaste köpet</div><div class="wval">${esc(fmtSek(stats.minItem.sek))}</div><div class="wsub">${esc(stats.minItem.note || (catMap[stats.minItem.category] || {}).label || '')}</div></div>` : ''}
-        ${stats.maxDay ? `<div class="wcard"><div class="wlbl">🔥 Dyraste dagen</div><div class="wval">${esc(fmtSek(stats.maxDay.sum))}</div><div class="wsub">${esc(fmtDateLong(stats.maxDay.dateStr))}</div></div>` : ''}
-        <div class="wcard"><div class="wlbl">📍 Platser på kartan</div><div class="wval">${stats.pinnedCount} st</div><div class="wsub">${stats.dayCount} ${stats.dayCount === 1 ? 'resedag' : 'resedagar'}</div></div>
+  <nav class="subnav" aria-label="Kapitel">
+    <div class="subnav-inner">
+      <a class="subnav-brand" href="#top" style="text-decoration:none">${esc(tripTitle)}</a>
+      <div class="subnav-links">
+        ${mappedData.length ? `<a href="#karta">Karta</a>` : ''}
+        <a href="#kapitel">Dag för dag</a>
+        ${stats.photoCount ? `<a href="#album">Album</a>` : ''}
+        <a href="#resekassa">Resekassa</a>
       </div>
-      ${catBarsHtml}
-    </section>
+    </div>
+  </nav>
 
-    ${mappedData.length ? `
-    <section class="panel" id="mapSection">
-      <h2>Resekarta &amp; rutt</h2>
-      <div class="map-chips" id="dayChips"></div>
-      <div class="map-wrap" id="mapWrap">
-        <div class="map-tiles" id="mapTiles"></div>
-        <svg class="map-svg" id="mapSvg"></svg>
-        <div class="map-pins" id="mapPins"></div>
-        <div class="map-ctrls">
-          <button class="mctrl" type="button" id="mZoomIn">+</button>
-          <button class="mctrl" type="button" id="mZoomOut">−</button>
-          <button class="mctrl" type="button" id="mLayer">🛰️</button>
-          <button class="mctrl" type="button" id="mFit" title="Visa alla">⌖</button>
+  <main class="wrap">
+    ${storyCards.length ? `
+    <section class="story-strip" aria-label="Höjdpunkter">
+      ${storyCards.map((c) => `
+        <div class="story-card">
+          <div class="story-icon">${c.icon}</div>
+          <div class="story-val">${esc(c.val)}</div>
+          <div class="story-lbl">${esc(c.lbl)}</div>
+          <div class="story-sub">${esc(c.sub)}</div>
         </div>
-        <a class="map-attr" id="mapAttr" href="https://www.esri.com/" target="_blank" rel="noopener">© Esri World Street Map</a>
-      </div>
-      <div class="map-popup" id="mapPopup"></div>
+      `).join('')}
     </section>` : ''}
 
-    ${timelineHtml || '<section class="panel"><p>Inga köp registrerade ännu.</p></section>'}
+    ${mappedData.length ? `
+    <section class="sec" id="karta">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Atlas</div>
+        <h2>Vår väg genom resan</h2>
+        <p>${stats.pinnedCount} ${stats.pinnedCount === 1 ? 'sparad plats' : 'sparade platser'}${stats.totalKm >= 0.1 ? ` över cirka ${esc(fmtKm(stats.totalKm))}` : ''}. Tryck på en nål för att minnas stoppet.</p>
+      </div>
+      <div class="atlas">
+        <div class="map-chips" id="dayChips"></div>
+        <div class="map-wrap" id="mapWrap">
+          <div class="map-tiles" id="mapTiles"></div>
+          <svg class="map-svg" id="mapSvg"></svg>
+          <div class="map-pins" id="mapPins"></div>
+          <div class="map-ctrls">
+            <button class="mctrl" type="button" id="mZoomIn" aria-label="Zooma in">+</button>
+            <button class="mctrl" type="button" id="mZoomOut" aria-label="Zooma ut">−</button>
+            <button class="mctrl" type="button" id="mLayer" aria-label="Byt kartlager">🛰️</button>
+            <button class="mctrl" type="button" id="mFit" title="Visa alla">⌖</button>
+          </div>
+          <a class="map-attr" id="mapAttr" href="https://www.esri.com/" target="_blank" rel="noopener">© Esri World Street Map</a>
+        </div>
+        <div class="map-popup" id="mapPopup"></div>
+      </div>
+    </section>` : ''}
 
-    <footer class="footer">Skapad med Resekassa · ${esc(new Date().toLocaleDateString('sv-SE'))}</footer>
+    <div id="kapitel">
+      ${chaptersHtml || '<section class="kassa"><p style="text-align:center;color:var(--muted)">Inga minnen sparade ännu.</p></section>'}
+    </div>
+
+    ${stats.photoCount ? `
+    <section class="sec album-sec" id="album">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Fotoalbum</div>
+        <h2>Alla ögonblick</h2>
+        <p>${stats.photoCount} ${stats.photoCount === 1 ? 'bild' : 'bilder'} från resan — tryck på en bild för att bläddra i helskärm.</p>
+      </div>
+      <div class="album-grid" id="albumGrid"></div>
+    </section>` : ''}
+
+    <section class="sec" id="resekassa">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Resekassa</div>
+        <h2>Vad resan kostade</h2>
+        <p>En lugn sammanställning av utgifterna för framtida referens.</p>
+      </div>
+      <div class="kassa">
+        <div class="kassa-top">
+          <div class="kstat"><span>Totalt</span><strong>${esc(fmtSek(stats.totalSek))}</strong><em>${sorted.length} anteckningar</em></div>
+          <div class="kstat"><span>Snitt per dag</span><strong>${esc(fmtSek(stats.avgPerDay))}</strong><em>${stats.dayCount} ${stats.dayCount === 1 ? 'dag' : 'dagar'}</em></div>
+          ${stats.maxItem ? `<div class="kstat"><span>Största utgiften</span><strong>${esc(fmtSek(stats.maxItem.sek))}</strong><em>${esc(stats.maxItem.note || (catMap[stats.maxItem.category] || {}).label || '')}</em></div>` : ''}
+          ${stats.maxDay ? `<div class="kstat"><span>Största dagen</span><strong>${esc(fmtSek(stats.maxDay.sum))}</strong><em>${esc(fmtDateNoWeekday(stats.maxDay.dateStr))}</em></div>` : ''}
+        </div>
+        <div class="kassa-cols">
+          <div>
+            <h3>Fördelning per kategori</h3>
+            ${catBarsHtml}
+          </div>
+          <div>
+            <h3>Dag för dag</h3>
+            ${dayRowsHtml}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <strong>${esc(tripTitle)}</strong>
+      Ett sparat minne skapat med Resekassa · ${esc(new Date().toLocaleDateString('sv-SE'))}
+    </footer>
   </main>
 
-  <div class="lightbox" id="lb">
-    <div class="lb-count" id="lbCount"></div>
-    <button class="lb-close" type="button" id="lbClose" aria-label="Stäng">✕</button>
+  <div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="Bildvisare">
+    <div class="lb-progress"><div class="lb-progress-bar" id="lbBar"></div></div>
+    <div class="lb-topbar">
+      <div class="lb-left">
+        <span class="lb-pill" id="lbCount" style="cursor:default"></span>
+        <button class="lb-pill" type="button" id="lbPlay">▶ Spela</button>
+      </div>
+      <button class="lb-close" type="button" id="lbClose" aria-label="Stäng">✕</button>
+    </div>
     <button class="lb-nav lb-prev" type="button" id="lbPrev" aria-label="Föregående">‹</button>
     <button class="lb-nav lb-next" type="button" id="lbNext" aria-label="Nästa">›</button>
-    <img id="lbImg" alt="">
-    <p id="lbCap"></p>
+    <img class="lb-img" id="lbImg" alt="">
+    <p class="lb-cap" id="lbCap"></p>
+    <div class="lb-meta" id="lbMeta"></div>
   </div>
 
 <script>
 (() => {
+  const escHtml = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  // Collect every photo ONCE from the timeline DOM (zero duplicate base64!)
+  const photoBtns = Array.from(document.querySelectorAll('.m-photo[data-pidx]'));
+  const PHOTOS = photoBtns.map((btn) => {
+    const img = btn.querySelector('img');
+    return {
+      src: img ? img.src : '',
+      cap: btn.dataset.cap || '',
+      meta: btn.dataset.meta || '',
+      entryId: (btn.closest('.moment') && btn.closest('.moment').id) || ''
+    };
+  });
+
+  // Cover hero photo
+  const coverBg = document.getElementById('coverBg');
+  const firstIdx = ${firstPhotoRef.pidx};
+  if (coverBg && PHOTOS.length) {
+    const src = (firstIdx >= 0 && PHOTOS[firstIdx] ? PHOTOS[firstIdx].src : PHOTOS[0].src);
+    if (src) {
+      coverBg.src = src;
+      requestAnimationFrame(() => coverBg.classList.add('ready'));
+    }
+  }
+
+  // Hydrate photo album grid using the same image sources
+  const albumGrid = document.getElementById('albumGrid');
+  if (albumGrid && PHOTOS.length) {
+    const frag = document.createDocumentFragment();
+    PHOTOS.forEach((ph, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'album-item';
+      b.innerHTML = '<img src="' + ph.src + '" alt="' + escHtml(ph.cap) + '" loading="lazy"><div class="album-cap">' + escHtml(ph.cap) + '</div>';
+      b.addEventListener('click', () => openLb(i, false));
+      frag.appendChild(b);
+    });
+    albumGrid.appendChild(frag);
+  }
+
+  // Lightbox + Story Slideshow
   const lb = document.getElementById('lb');
   const lbImg = document.getElementById('lbImg');
   const lbCap = document.getElementById('lbCap');
+  const lbMeta = document.getElementById('lbMeta');
   const lbCount = document.getElementById('lbCount');
   const lbPrev = document.getElementById('lbPrev');
   const lbNext = document.getElementById('lbNext');
-  const lbPhotos = Array.from(document.querySelectorAll('.card-photo[data-full], .card-thumb[data-full]'));
+  const lbPlay = document.getElementById('lbPlay');
+  const lbBar = document.getElementById('lbBar');
   let lbIdx = 0;
+  let playing = false;
+  let playTimer = null;
+  let barTimer = null;
+  const SLIDE_MS = 4500;
 
-  function showLb(i) {
-    if (!lbPhotos.length) return;
-    lbIdx = (i + lbPhotos.length) % lbPhotos.length;
-    const el = lbPhotos[lbIdx];
-    lbImg.style.transition = 'none';
-    lbImg.style.transform = 'translateX(0)';
-    lbImg.src = el.dataset.full;
-    lbCap.textContent = el.dataset.cap || '';
-    lbCount.textContent = (lbIdx + 1) + ' / ' + lbPhotos.length;
-    const many = lbPhotos.length > 1;
-    lbPrev.classList.toggle('hidden', !many);
-    lbNext.classList.toggle('hidden', !many);
-    lb.classList.add('open');
+  function stopShow() {
+    playing = false;
+    clearTimeout(playTimer);
+    clearInterval(barTimer);
+    lb.classList.remove('playing');
+    lbPlay.textContent = '▶ Spela';
+    lbBar.style.width = '0%';
   }
 
-  lbPhotos.forEach((el, i) => {
-    el.addEventListener('click', () => showLb(i));
-  });
-  lbPrev.onclick = (e) => { e.stopPropagation(); showLb(lbIdx - 1); };
-  lbNext.onclick = (e) => { e.stopPropagation(); showLb(lbIdx + 1); };
-  document.getElementById('lbClose').onclick = () => lb.classList.remove('open');
-  lb.onclick = (e) => { if (e.target === lb) lb.classList.remove('open'); };
+  function scheduleNext() {
+    clearTimeout(playTimer);
+    clearInterval(barTimer);
+    if (!playing || PHOTOS.length < 2) return;
+    const t0 = Date.now();
+    lbBar.style.width = '0%';
+    barTimer = setInterval(() => {
+      const pct = Math.min(100, ((Date.now() - t0) / SLIDE_MS) * 100);
+      lbBar.style.width = pct + '%';
+    }, 60);
+    playTimer = setTimeout(() => {
+      showLb(lbIdx + 1);
+      scheduleNext();
+    }, SLIDE_MS);
+  }
+
+  function startShow() {
+    if (PHOTOS.length < 2) return;
+    playing = true;
+    lb.classList.add('playing');
+    lbPlay.textContent = '⏸ Pausa';
+    scheduleNext();
+  }
+
+  function showLb(i) {
+    if (!PHOTOS.length) return;
+    lbIdx = (i + PHOTOS.length) % PHOTOS.length;
+    const ph = PHOTOS[lbIdx];
+    lbImg.style.transition = 'none';
+    lbImg.style.transform = 'translateX(0)';
+    lbImg.src = ph.src;
+    lbCap.textContent = ph.cap;
+    lbMeta.textContent = ph.meta;
+    lbCount.textContent = (lbIdx + 1) + ' / ' + PHOTOS.length;
+    const many = PHOTOS.length > 1;
+    lbPrev.classList.toggle('hidden', !many);
+    lbNext.classList.toggle('hidden', !many);
+    lbPlay.style.display = many ? 'inline-flex' : 'none';
+  }
+
+  function openLb(i, autoPlay) {
+    if (!PHOTOS.length) return;
+    showLb(i);
+    lb.classList.add('open');
+    if (autoPlay) startShow(); else stopShow();
+  }
+
+  photoBtns.forEach((btn, i) => btn.addEventListener('click', () => openLb(i, false)));
+  const startBtn = document.getElementById('btnStartShow');
+  if (startBtn) startBtn.onclick = () => openLb(0, true);
+  lbPlay.onclick = (e) => { e.stopPropagation(); if (playing) stopShow(); else startShow(); };
+  lbPrev.onclick = (e) => { e.stopPropagation(); showLb(lbIdx - 1); if (playing) scheduleNext(); };
+  lbNext.onclick = (e) => { e.stopPropagation(); showLb(lbIdx + 1); if (playing) scheduleNext(); };
+  document.getElementById('lbClose').onclick = () => { stopShow(); lb.classList.remove('open'); };
+  lb.onclick = (e) => { if (e.target === lb) { stopShow(); lb.classList.remove('open'); } };
 
   let sx = 0, dx = 0, sw = false;
   lb.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button') || lbPhotos.length < 2) return;
+    if (e.target.closest('button') || PHOTOS.length < 2) return;
     sw = true; sx = e.clientX; dx = 0; lbImg.style.transition = 'none';
   });
   lb.addEventListener('pointermove', (e) => {
@@ -474,7 +1387,7 @@
   });
   const endSw = () => {
     if (!sw) return; sw = false; lbImg.style.transition = 'transform 0.2s ease';
-    if (Math.abs(dx) > 60) showLb(lbIdx + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 60) { showLb(lbIdx + (dx < 0 ? 1 : -1)); if (playing) scheduleNext(); }
     else lbImg.style.transform = 'translateX(0)';
     dx = 0;
   };
@@ -482,11 +1395,13 @@
   lb.addEventListener('pointercancel', endSw);
   document.addEventListener('keydown', (e) => {
     if (!lb.classList.contains('open')) return;
-    if (e.key === 'ArrowRight') showLb(lbIdx + 1);
-    if (e.key === 'ArrowLeft') showLb(lbIdx - 1);
-    if (e.key === 'Escape') lb.classList.remove('open');
+    if (e.key === 'ArrowRight') { showLb(lbIdx + 1); if (playing) scheduleNext(); }
+    if (e.key === 'ArrowLeft') { showLb(lbIdx - 1); if (playing) scheduleNext(); }
+    if (e.key === ' ') { e.preventDefault(); if (playing) stopShow(); else startShow(); }
+    if (e.key === 'Escape') { stopShow(); lb.classList.remove('open'); }
   });
 
+  // Atlas Map
   const ALL_PINS = ${jsonData};
   const DAYS = ${daysJson};
   if (!ALL_PINS.length) return;
@@ -519,6 +1434,13 @@
   const pinsHost = document.getElementById('mapPins');
   const popup = document.getElementById('mapPopup');
 
+  function findThumbForEntry(entryId) {
+    const card = document.getElementById('entry-' + entryId);
+    if (!card) return '';
+    const img = card.querySelector('.m-photo img');
+    return img ? img.src : '';
+  }
+
   function fitBounds() {
     const pts = activePins();
     if (!pts.length) return;
@@ -528,7 +1450,7 @@
     const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
     st.lat = (minLat + maxLat) / 2;
     st.lng = (minLng + maxLng) / 2;
-    const w = wrap.clientWidth || 600, h = wrap.clientHeight || 420;
+    const w = wrap.clientWidth || 600, h = wrap.clientHeight || 440;
     let bestZ = 3;
     for (let z = 17; z >= 3; z--) {
       const a = toW(maxLat, minLng, z), b = toW(minLat, maxLng, z);
@@ -541,8 +1463,16 @@
   function showPopup(p) {
     st.selected = p ? p.idx : null;
     if (!p) { popup.classList.remove('show'); return; }
-    const ph = p.img ? '<img src="' + p.img + '" alt="">' : '<div class="pop-ph">' + p.catIcon + '</div>';
-    popup.innerHTML = ph + '<div class="pop-body"><div class="pop-title">' + p.idx + '. ' + p.note.replace(/</g,'&lt;') + '</div><div class="pop-meta">' + p.sek + ' kr' + (p.orig ? ' (' + p.orig + ')' : '') + ' · ' + p.locLabel.replace(/</g,'&lt;') + '</div><a href="https://www.google.com/maps/search/?api=1&query=' + p.lat + ',' + p.lng + '" target="_blank" rel="noopener">Öppna i Google Maps ↗</a></div>';
+    const src = p.hasPhoto ? findThumbForEntry(p.entryId) : '';
+    const ph = src ? '<img src="' + src + '" alt="">' : '<div class="pop-ph">' + escHtml(p.catIcon) + '</div>';
+    popup.innerHTML = ph
+      + '<div class="pop-body">'
+      + '<div class="pop-title">' + p.idx + '. ' + escHtml(p.note) + '</div>'
+      + '<div class="pop-meta">' + (p.timeStr ? escHtml(p.timeStr) + ' · ' : '') + escHtml(p.locLabel) + '</div>'
+      + '<div class="pop-links">'
+      + '<a href="#entry-' + escHtml(p.entryId) + '">Visa i dagboken ↓</a>'
+      + '<a class="pop-gmaps" href="https://www.google.com/maps/search/?api=1&query=' + p.lat + ',' + p.lng + '" target="_blank" rel="noopener">Google Maps ↗</a>'
+      + '</div></div>';
     popup.classList.add('show');
     renderPinsOnly();
   }
@@ -556,7 +1486,7 @@
 
     if (coords.length > 1) {
       const d = coords.map((o, i) => (i ? 'L' : 'M') + o.x.toFixed(1) + ',' + o.y.toFixed(1)).join(' ');
-      svg.innerHTML = '<path d="' + d + '" fill="none" stroke="#1D2B53" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" opacity="0.72"/>';
+      svg.innerHTML = '<path d="' + d + '" fill="none" stroke="#B8502C" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.82"/>';
     } else {
       svg.innerHTML = '';
     }
