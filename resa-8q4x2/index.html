@@ -2498,6 +2498,8 @@
       let offset = 2;
       while (offset + 4 < view.byteLength) {
         if (view.getUint8(offset) !== 0xFF) return null;
+        // Skip optional JPEG 0xFF fill bytes before marker
+        while (offset + 1 < view.byteLength && view.getUint8(offset + 1) === 0xFF) offset++;
         const marker = view.getUint16(offset, false);
         if (marker === 0xFFDA || marker === 0xFFD9) break;
         const segLen = view.getUint16(offset + 2, false);
@@ -2542,8 +2544,8 @@
                     }
                     out[tag] = s;
                   }
-                } else if (type === 4 && num === 1) {
-                  // LONG
+                } else if ((type === 4 || type === 13) && num === 1) {
+                  // LONG or IFD offset
                   out[tag] = view.getUint32(e + 8, le);
                 } else if (type === 5 && num > 0 && valOff + num * 8 <= view.byteLength) {
                   // RATIONAL array
@@ -2603,7 +2605,7 @@
   async function readExif(file) {
     if (!file) return null;
     try {
-      const slice = file.slice(0, 512 * 1024);
+      const slice = file.slice(0, 1024 * 1024);
       const buf = slice.arrayBuffer
         ? await slice.arrayBuffer()
         : await new Promise((res, rej) => {
@@ -3147,13 +3149,18 @@
     const totalKb = Math.round(currentPhotos.reduce((sum, s) => sum + s.length * 0.75 / 1024, 0));
     const countLabel = currentPhotos.length === 1 ? '1 bild' : `${currentPhotos.length} bilder`;
     const uniqueApplied = Array.from(new Set(exifApplied));
-    const statusMsg = uniqueApplied.length
-      ? `${countLabel} (~${totalKb} KB) · Hämtade ${uniqueApplied.join(' och ')} från bilden.`
-      : null;
+    const hasExifGps = uniqueApplied.includes('plats');
+    const hasExifTime = uniqueApplied.includes('datum & tid');
+    let statusMsg = null;
+    if (uniqueApplied.length) {
+      const gpsNote = hasExifGps ? '' : ' (ingen GPS-plats i bilden)';
+      statusMsg = `${countLabel} (~${totalKb} KB) · Hämtade ${uniqueApplied.join(' och ')} från bilden${gpsNote}.`;
+    }
     setPhotos(currentPhotos, statusMsg);
 
     if (uniqueApplied.length) {
-      showToast(`📍 Hämtade ${uniqueApplied.join(' och ')} från bilden!`);
+      const icon = hasExifGps ? '📍' : '🕒';
+      showToast(`${icon} Hämtade ${uniqueApplied.join(' och ')} från bilden!`);
     }
     if (pendingGeo) {
       const targetLat = pendingGeo.lat;
