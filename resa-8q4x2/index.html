@@ -2308,6 +2308,8 @@
   let editingId = null;
   let editingRateOverride = null;
   let currentPhotos = [];
+  let currentPhotoMeta = [];
+  let dateTimeTouched = false;
   let currentLocation = null;
   let selectedCategory = 'kaffe';
   let dbPromise = null;
@@ -2479,6 +2481,141 @@
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
+  }
+
+  // Pure-JS JPEG EXIF reader (DateTimeOriginal & GPS) — runs before canvas compression strips metadata
+  function parseExifDate(str) {
+    if (typeof str !== 'string') return null;
+    const m = str.trim().match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2})/);
+    if (!m) return null;
+    return { dateStr: `${m[1]}-${m[2]}-${m[3]}`, timeStr: `${m[4]}:${m[5]}` };
+  }
+
+  function parseExifFromBuffer(buf) {
+    try {
+      const view = new DataView(buf);
+      if (view.byteLength < 14 || view.getUint16(0, false) !== 0xFFD8) return null;
+      let offset = 2;
+      while (offset + 4 < view.byteLength) {
+        if (view.getUint8(offset) !== 0xFF) return null;
+        const marker = view.getUint16(offset, false);
+        if (marker === 0xFFDA || marker === 0xFFD9) break;
+        const segLen = view.getUint16(offset + 2, false);
+        if (segLen < 2 || offset + 2 + segLen > view.byteLength) break;
+        if (marker === 0xFFE1 && segLen >= 10) {
+          const sig =
+            String.fromCharCode(
+              view.getUint8(offset + 4),
+              view.getUint8(offset + 5),
+              view.getUint8(offset + 6),
+              view.getUint8(offset + 7)
+            );
+          if (sig === 'Exif' && view.getUint16(offset + 8, false) === 0) {
+            const tiff = offset + 10;
+            if (tiff + 8 > view.byteLength) return null;
+            const endian = view.getUint16(tiff, false);
+            const le = endian === 0x4949;
+            if (!le && endian !== 0x4D4D) return null;
+            if (view.getUint16(tiff + 2, le) !== 0x002A) return null;
+
+            const readIfd = (relOff) => {
+              const dir = tiff + relOff;
+              if (dir + 2 > view.byteLength) return {};
+              const count = view.getUint16(dir, le);
+              const out = {};
+              for (let i = 0; i < count; i++) {
+                const e = dir + 2 + i * 12;
+                if (e + 12 > view.byteLength) break;
+                const tag = view.getUint16(e, le);
+                const type = view.getUint16(e + 2, le);
+                const num = view.getUint32(e + 4, le);
+                const valOff = tiff + view.getUint32(e + 8, le);
+                if (type === 2) {
+                  // ASCII
+                  const p = num <= 4 ? e + 8 : valOff;
+                  if (p + num <= view.byteLength) {
+                    let s = '';
+                    for (let k = 0; k < num; k++) {
+                      const ch = view.getUint8(p + k);
+                      if (!ch) break;
+                      s += String.fromCharCode(ch);
+                    }
+                    out[tag] = s;
+                  }
+                } else if (type === 4 && num === 1) {
+                  // LONG
+                  out[tag] = view.getUint32(e + 8, le);
+                } else if (type === 5 && num > 0 && valOff + num * 8 <= view.byteLength) {
+                  // RATIONAL array
+                  const arr = [];
+                  for (let k = 0; k < num; k++) {
+                    const n = view.getUint32(valOff + k * 8, le);
+                    const d = view.getUint32(valOff + k * 8 + 4, le);
+                    arr.push(d ? n / d : 0);
+                  }
+                  out[tag] = arr;
+                }
+              }
+              return out;
+            };
+
+            const ifd0 = readIfd(view.getUint32(tiff + 4, le));
+            const exifIfd = ifd0[0x8769] ? readIfd(ifd0[0x8769]) : {};
+            const gpsIfd = ifd0[0x8825] ? readIfd(ifd0[0x8825]) : {};
+
+            const dtRaw = exifIfd[0x9003] || exifIfd[0x9004] || ifd0[0x0132] || '';
+            const dt = parseExifDate(dtRaw);
+
+            let lat = null;
+            let lng = null;
+            if (Array.isArray(gpsIfd[0x0002]) && gpsIfd[0x0002].length >= 3 &&
+                Array.isArray(gpsIfd[0x0004]) && gpsIfd[0x0004].length >= 3) {
+              const toDeg = (arr) => arr[0] + arr[1] / 60 + arr[2] / 3600;
+              let rawLat = toDeg(gpsIfd[0x0002]);
+              let rawLng = toDeg(gpsIfd[0x0004]);
+              if (String(gpsIfd[0x0001] || '').toUpperCase().startsWith('S')) rawLat = -rawLat;
+              if (String(gpsIfd[0x0003] || '').toUpperCase().startsWith('W')) rawLng = -rawLng;
+              if (Number.isFinite(rawLat) && Number.isFinite(rawLng) &&
+                  Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180 &&
+                  !(rawLat === 0 && rawLng === 0)) {
+                lat = Math.round(rawLat * 1e6) / 1e6;
+                lng = Math.round(rawLng * 1e6) / 1e6;
+              }
+            }
+
+            if (!dt && lat === null) return null;
+            return {
+              dateStr: dt ? dt.dateStr : null,
+              timeStr: dt ? dt.timeStr : null,
+              lat,
+              lng
+            };
+          }
+        }
+        offset += 2 + segLen;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function readExif(file) {
+    if (!file) return null;
+    try {
+      const slice = file.slice(0, 512 * 1024);
+      const buf = slice.arrayBuffer
+        ? await slice.arrayBuffer()
+        : await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.onerror = () => rej(r.error);
+            r.readAsArrayBuffer(slice);
+          });
+      return parseExifFromBuffer(buf);
+    } catch (_) {
+      return null;
+    }
   }
 
   // Image compression
@@ -2881,6 +3018,7 @@
         rm.textContent = '✕';
         rm.onclick = () => {
           currentPhotos.splice(idx, 1);
+          currentPhotoMeta.splice(idx, 1);
           setPhotos(currentPhotos);
         };
         tile.appendChild(rm);
@@ -2925,6 +3063,8 @@
     $('timeInput').value = nowTime();
     selectedCategory = 'kaffe';
     currentLocation = null;
+    currentPhotoMeta = [];
+    dateTimeTouched = false;
     renderLocationBox();
     setPhotos([]);
     renderCategoryPicker();
@@ -2950,8 +3090,12 @@
     $('timeInput').value = item.timeStr || nowTime();
     selectedCategory = item.category || 'ovrigt';
     currentLocation = item.location ? { ...item.location } : null;
+    dateTimeTouched = true;
     renderLocationBox();
     const existingPhotos = itemImages(item);
+    currentPhotoMeta = Array.isArray(item.imageMeta)
+      ? existingPhotos.map((_, i) => (item.imageMeta[i] ? { ...item.imageMeta[i] } : null))
+      : existingPhotos.map(() => null);
     setPhotos(existingPhotos, existingPhotos.length ? `${existingPhotos.length === 1 ? '1 sparad bild' : `${existingPhotos.length} sparade bilder`} (tryck ✕ för att ta bort).` : null);
     renderCategoryPicker();
     updateConversionPreview();
@@ -2963,19 +3107,64 @@
     if (!files.length) return;
     let added = 0;
     let failed = 0;
+    const exifApplied = [];
+    let pendingGeo = null;
+
     for (let i = 0; i < files.length; i++) {
       $('photoStatus').textContent = files.length > 1
         ? `Komprimerar bild ${i + 1} av ${files.length}…`
-        : 'Komprimerar bild…';
+        : 'Läser bild…';
       try {
+        // Read EXIF from original file BEFORE canvas compression strips it
+        const exif = await readExif(files[i]);
         const { dataUrl } = await compressImage(files[i]);
         currentPhotos.push(dataUrl);
+        currentPhotoMeta.push(exif ? { ...exif } : null);
         added++;
+
+        if (exif && !dateTimeTouched && (exif.dateStr || exif.timeStr)) {
+          if (exif.dateStr) $('dateInput').value = exif.dateStr;
+          if (exif.timeStr) $('timeInput').value = exif.timeStr;
+          dateTimeTouched = true;
+          exifApplied.push('datum & tid');
+        }
+        if (exif && exif.lat !== null && exif.lng !== null && !currentLocation) {
+          currentLocation = {
+            lat: exif.lat,
+            lng: exif.lng,
+            label: `${exif.lat.toFixed(4)}, ${exif.lng.toFixed(4)}`,
+            source: 'exif'
+          };
+          pendingGeo = { lat: exif.lat, lng: exif.lng };
+          renderLocationBox();
+          exifApplied.push('plats');
+        }
       } catch (_) {
         failed++;
       }
     }
-    setPhotos(currentPhotos);
+
+    const totalKb = Math.round(currentPhotos.reduce((sum, s) => sum + s.length * 0.75 / 1024, 0));
+    const countLabel = currentPhotos.length === 1 ? '1 bild' : `${currentPhotos.length} bilder`;
+    const uniqueApplied = Array.from(new Set(exifApplied));
+    const statusMsg = uniqueApplied.length
+      ? `${countLabel} (~${totalKb} KB) · Hämtade ${uniqueApplied.join(' och ')} från bilden.`
+      : null;
+    setPhotos(currentPhotos, statusMsg);
+
+    if (uniqueApplied.length) {
+      showToast(`📍 Hämtade ${uniqueApplied.join(' och ')} från bilden!`);
+    }
+    if (pendingGeo) {
+      const targetLat = pendingGeo.lat;
+      const targetLng = pendingGeo.lng;
+      reverseGeocode(targetLat, targetLng).then((label) => {
+        if (label && currentLocation && currentLocation.lat === targetLat && currentLocation.lng === targetLng) {
+          currentLocation.label = label;
+          renderLocationBox();
+        }
+      }).catch(() => {});
+    }
     if (failed) {
       showToast(added ? `${added} bild(er) lades till, ${failed} kunde inte läsas.` : 'Kunde inte läsa bilden. Prova en annan.');
     }
@@ -4068,6 +4257,8 @@
     // Live preview
     $('amountInput').addEventListener('input', updateConversionPreview);
     $('currencySelect').addEventListener('change', updateConversionPreview);
+    $('dateInput').addEventListener('change', () => { dateTimeTouched = true; });
+    $('timeInput').addEventListener('change', () => { dateTimeTouched = true; });
 
     // Save entry
     $('entryForm').addEventListener('submit', async (e) => {
@@ -4096,6 +4287,7 @@
         category: selectedCategory,
         note: $('noteInput').value.trim(),
         images: currentPhotos.slice(),
+        imageMeta: currentPhotoMeta.slice(),
         imageDataUrl: currentPhotos[0] || null,
         location: currentLocation ? { ...currentLocation } : null
       };

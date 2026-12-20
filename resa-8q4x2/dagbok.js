@@ -162,13 +162,19 @@
     };
   }
 
-  function renderPhotoMosaic(imgs, title, metaBase, photoCounter) {
+  function renderPhotoMosaic(imgs, title, metaBase, photoCounter, imageMeta, entryDateStr) {
     if (!imgs.length) return '';
     const n = imgs.length;
     const makeImg = (src, imgIdx, extraCls = '', overlayHtml = '') => {
       const pidx = photoCounter.next++;
       const sub = n > 1 ? `Bild ${imgIdx + 1} av ${n}` : '';
-      const meta = [sub, metaBase].filter(Boolean).join(' · ');
+      const pm = Array.isArray(imageMeta) && imageMeta[imgIdx] ? imageMeta[imgIdx] : null;
+      let takenTxt = '';
+      if (pm && (pm.dateStr || pm.timeStr)) {
+        const diffDay = pm.dateStr && entryDateStr && pm.dateStr !== entryDateStr;
+        takenTxt = 'Tagen ' + [diffDay ? fmtDateShort(pm.dateStr) : '', pm.timeStr || ''].filter(Boolean).join(' ');
+      }
+      const meta = [sub, takenTxt || '', metaBase].filter(Boolean).join(' · ');
       return `<button type="button" class="m-photo ${extraCls}" data-pidx="${pidx}" data-cap="${esc(title)}" data-meta="${esc(meta)}" aria-label="${esc(`Öppna bild ${imgIdx + 1} av ${title}`)}">
         <img src="${src}" alt="${esc(n > 1 ? `${title} – bild ${imgIdx + 1}` : title)}" loading="lazy">
         ${overlayHtml}
@@ -288,7 +294,7 @@
         if (imgs.length && firstPhotoRef.pidx === -1) {
           firstPhotoRef.pidx = photoCounter.next;
         }
-        const photoHtml = renderPhotoMosaic(imgs, titleTxt, metaBase, photoCounter);
+        const photoHtml = renderPhotoMosaic(imgs, titleTxt, metaBase, photoCounter, p.imageMeta, p.dateStr);
         const isFeature = itemIdx === featureIdx;
         const pinHtml = hasLoc
           ? `<a class="loc-pill" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.location.lat},${p.location.lng}`)}" target="_blank" rel="noopener"><span class="loc-dot">${pinNum}</span>${esc(p.location.label || 'Visa på karta')}</a>`
