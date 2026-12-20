@@ -380,6 +380,15 @@
         : null
     ].filter(Boolean);
 
+    const dayToc = daysGrouped.map((g, i) => ({
+      id: `dag-${i + 1}`,
+      num: String(i + 1).padStart(2, '0'),
+      date: fmtDateShort(g.dateStr) || `Dag ${i + 1}`,
+      weekday: fmtWeekday(g.dateStr),
+      count: g.items.length
+    }));
+    const dayTocJson = JSON.stringify(dayToc).replace(/</g, '\\u003c');
+
     const jsonData = JSON.stringify(mappedData).replace(/</g, '\\u003c');
     const daysJson = JSON.stringify(stats.days.map((d, i) => ({ dateStr: d, label: `Dag ${i + 1} · ${fmtDateShort(d)}` }))).replace(/</g, '\\u003c');
 
@@ -432,17 +441,52 @@
     color: #FFFDF9;
   }
   .cover.no-photo { min-height: 58vh; }
-  .cover-bg {
+  .cover-collage {
     position: absolute;
-    inset: -4%;
-    width: 108%;
-    height: 108%;
-    object-fit: cover;
-    opacity: 0;
-    transition: opacity 0.9s ease;
-    animation: coverDrift 22s ease-in-out infinite alternate;
+    inset: 0;
+    display: grid;
+    gap: 5px;
+    padding: 0;
+    background: #1B1714;
+    z-index: 0;
   }
-  .cover-bg.ready { opacity: 1; }
+  .cover-collage.cc-1 { grid-template-columns: 1fr; }
+  .cover-collage.cc-2 { grid-template-columns: 1fr 1fr; }
+  .cover-collage.cc-3 { grid-template-columns: 1.4fr 1fr; grid-template-rows: 1fr 1fr; }
+  .cover-collage.cc-3 .cc-tile:first-child { grid-row: 1 / 3; }
+  .cover-collage.cc-4 { grid-template-columns: 1.35fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .cover-collage.cc-4 .cc-tile:first-child { grid-row: 1 / 3; }
+  .cover-collage.cc-5 { grid-template-columns: 1.45fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .cover-collage.cc-5 .cc-tile:first-child { grid-row: 1 / 3; }
+  .cover-collage.cc-6 { grid-template-columns: 1.5fr 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .cover-collage.cc-6 .cc-tile:first-child { grid-row: 1 / 3; }
+  .cover-collage.cc-7 { grid-template-columns: 1.5fr 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .cover-collage.cc-7 .cc-tile:first-child { grid-row: 1 / 3; }
+  .cover-collage.cc-7 .cc-tile:nth-child(4) { grid-column: 3 / 5; }
+  .cc-tile {
+    position: relative;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+    background: #2A231E;
+    cursor: zoom-in;
+    width: 100%;
+    height: 100%;
+    display: block;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+  .cc-tile.ready { opacity: 1; }
+  .cc-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.9s ease, filter 0.4s ease;
+  }
+  .cc-tile:hover img { transform: scale(1.05); filter: brightness(1.08); }
+  .cover-collage.cc-1 .cc-tile img { animation: coverDrift 22s ease-in-out infinite alternate; }
   @keyframes coverDrift {
     from { transform: scale(1) translate3d(0, 0, 0); }
     to { transform: scale(1.06) translate3d(-1%, -1%, 0); }
@@ -450,8 +494,10 @@
   .cover-scrim {
     position: absolute;
     inset: 0;
+    pointer-events: none;
+    z-index: 1;
     background:
-      linear-gradient(180deg, rgba(20, 16, 13, 0.25) 0%, rgba(20, 16, 13, 0.18) 38%, rgba(20, 16, 13, 0.78) 82%, rgba(20, 16, 13, 0.92) 100%);
+      linear-gradient(180deg, rgba(16, 13, 10, 0.22) 0%, rgba(16, 13, 10, 0.16) 30%, rgba(16, 13, 10, 0.72) 72%, rgba(16, 13, 10, 0.92) 100%);
   }
   .cover-inner {
     position: relative;
@@ -460,6 +506,72 @@
     max-width: 980px;
     margin: 0 auto;
     padding: 56px 24px 48px;
+    pointer-events: none;
+  }
+  .cover-inner a, .cover-inner button { pointer-events: auto; }
+  .collage-badge {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 3;
+    background: rgba(20, 16, 13, 0.56);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: rgba(255, 250, 240, 0.92);
+    border: 1px solid rgba(255, 250, 240, 0.22);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    pointer-events: none;
+  }
+  .chapter-strip {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 4px 2px 14px;
+    margin: -18px 0 46px;
+    scrollbar-width: none;
+  }
+  .chapter-strip::-webkit-scrollbar { display: none; }
+  .ctoc-card {
+    flex: 0 0 154px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    display: flex;
+    flex-direction: column;
+  }
+  .ctoc-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+  .ctoc-ph {
+    height: 88px;
+    background: linear-gradient(135deg, var(--paper-soft), #E5D9C7);
+    display: grid;
+    place-items: center;
+    font-family: var(--serif);
+    font-size: 28px;
+    color: var(--accent);
+    overflow: hidden;
+  }
+  .ctoc-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ctoc-body { padding: 10px 12px 11px; }
+  .ctoc-num { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+  .ctoc-date { font-family: var(--serif); font-size: 15.5px; color: var(--ink); line-height: 1.2; margin-top: 2px; }
+  .ctoc-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .ornament {
+    text-align: center;
+    color: var(--gold);
+    opacity: 0.65;
+    font-size: 14px;
+    letter-spacing: 0.6em;
+    margin: 10px 0 42px;
+    user-select: none;
   }
   .eyebrow {
     font-size: 11.5px;
@@ -1103,6 +1215,9 @@
 
   @media (max-width: 720px) {
     .cover { min-height: 70vh; }
+    .cover-collage.cc-6, .cover-collage.cc-7 { grid-template-columns: 1.2fr 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; }
+    .cover-collage.cc-6 .cc-tile:first-child, .cover-collage.cc-7 .cc-tile:first-child { grid-column: 1 / 3; grid-row: 1 / 3; }
+    .cover-collage.cc-7 .cc-tile:nth-child(4) { grid-column: auto; }
     .moments-grid { grid-template-columns: 1fr; }
     .mosaic.m-1, .moment.is-feature .mosaic.m-1 { height: 270px; }
     .mosaic.m-3, .mosaic.m-4, .moment.is-feature .mosaic.m-3, .moment.is-feature .mosaic.m-4 { height: 250px; }
@@ -1118,9 +1233,10 @@
 
   @media print {
     body { background: #fff; }
-    .subnav, .cover-actions, .map-ctrls, .map-chips, .lightbox, .album-sec { display: none !important; }
+    .subnav, .cover-actions, .collage-badge, .chapter-strip, .map-ctrls, .map-chips, .lightbox, .album-sec { display: none !important; }
     .cover { min-height: 360px; max-height: 400px; border-radius: 18px; margin: 14px 18px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .cover-bg { animation: none; opacity: 1 !important; }
+    .cc-tile { opacity: 1 !important; }
+    .cover-collage.cc-1 .cc-tile img { animation: none; }
     .wrap { padding: 24px 18px 32px; }
     .chapter { break-before: auto; margin-bottom: 32px; }
     .moment, .story-card, .atlas, .kassa { box-shadow: none; break-inside: avoid; }
@@ -1132,7 +1248,8 @@
 </head>
 <body>
   <header class="cover ${stats.photoCount ? '' : 'no-photo'}" id="top">
-    <img class="cover-bg" id="coverBg" alt="">
+    <div class="cover-collage" id="coverCollage" aria-label="Smakprov från resan"></div>
+    ${stats.photoCount > 1 ? `<div class="collage-badge">${stats.photoCount} ögonblick · tryck på en bild</div>` : ''}
     <div class="cover-scrim"></div>
     <div class="cover-inner">
       <div class="eyebrow">Resedagbok · ${esc(stats.year)}</div>
@@ -1173,6 +1290,8 @@
       `).join('')}
     </section>` : ''}
 
+    ${daysGrouped.length > 1 ? `<nav class="chapter-strip" id="chapterStrip" aria-label="Hoppa till dag"></nav>` : ''}
+
     ${mappedData.length ? `
     <section class="sec" id="karta">
       <div class="sec-head">
@@ -1197,6 +1316,8 @@
         <div class="map-popup" id="mapPopup"></div>
       </div>
     </section>` : ''}
+
+    <div class="ornament" aria-hidden="true">✦ ✦ ✦</div>
 
     <div id="kapitel">
       ${chaptersHtml || '<section class="kassa"><p style="text-align:center;color:var(--muted)">Inga minnen sparade ännu.</p></section>'}
@@ -1276,15 +1397,55 @@
     };
   });
 
-  // Cover hero photo
-  const coverBg = document.getElementById('coverBg');
-  const firstIdx = ${firstPhotoRef.pidx};
-  if (coverBg && PHOTOS.length) {
-    const src = (firstIdx >= 0 && PHOTOS[firstIdx] ? PHOTOS[firstIdx].src : PHOTOS[0].src);
-    if (src) {
-      coverBg.src = src;
-      requestAnimationFrame(() => coverBg.classList.add('ready'));
+  // Build evenly-spaced full-bleed hero collage across the entire trip
+  const collageEl = document.getElementById('coverCollage');
+  if (collageEl && PHOTOS.length) {
+    const maxTiles = Math.min(7, PHOTOS.length);
+    const chosen = [];
+    if (PHOTOS.length <= maxTiles) {
+      for (let i = 0; i < PHOTOS.length; i++) chosen.push(i);
+    } else {
+      for (let k = 0; k < maxTiles; k++) {
+        const idx = Math.round((k * (PHOTOS.length - 1)) / (maxTiles - 1));
+        if (!chosen.includes(idx)) chosen.push(idx);
+      }
     }
+    collageEl.classList.add('cc-' + chosen.length);
+    chosen.forEach((pIdx, slot) => {
+      const ph = PHOTOS[pIdx];
+      if (!ph || !ph.src) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cc-tile';
+      btn.setAttribute('aria-label', ph.cap || ('Öppna bild ' + (pIdx + 1)));
+      btn.innerHTML = '<img src="' + ph.src + '" alt="' + escHtml(ph.cap) + '">';
+      btn.addEventListener('click', () => openLb(pIdx, false));
+      collageEl.appendChild(btn);
+      setTimeout(() => btn.classList.add('ready'), slot * 80);
+    });
+  }
+
+  // Hydrate visual chapter quick-jump strip
+  const DAY_TOC = ${dayTocJson};
+  const chStrip = document.getElementById('chapterStrip');
+  if (chStrip && DAY_TOC.length > 1) {
+    DAY_TOC.forEach((d) => {
+      const sec = document.getElementById(d.id);
+      const firstImg = sec ? sec.querySelector('.m-photo img') : null;
+      const a = document.createElement('a');
+      a.className = 'ctoc-card';
+      a.href = '#' + d.id;
+      const ph = firstImg
+        ? '<div class="ctoc-ph"><img src="' + firstImg.src + '" alt="" loading="lazy"></div>'
+        : '<div class="ctoc-ph">' + escHtml(d.num) + '</div>';
+      a.innerHTML = ph
+        + '<div class="ctoc-body">'
+        + '<div class="ctoc-num">Kapitel ' + escHtml(d.num) + '</div>'
+        + '<div class="ctoc-date">' + escHtml(d.date) + '</div>'
+        + '<div class="ctoc-sub">' + d.count + (d.count === 1 ? ' minne' : ' minnen') + '</div>'
+        + '</div>';
+      chStrip.appendChild(a);
+    });
   }
 
   // Hydrate photo album grid using the same image sources

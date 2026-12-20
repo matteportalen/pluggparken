@@ -1,4 +1,4 @@
-const CACHE_NAME = 'resekassa-shell-v13';
+const CACHE_NAME = 'resekassa-shell-v14';
 const SHELL_ASSETS = [
   './',
   './index.html',
