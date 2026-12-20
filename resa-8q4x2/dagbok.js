@@ -117,10 +117,19 @@
       `;
     }).join('');
 
+    const itemImages = (p) => {
+      if (!p) return [];
+      if (Array.isArray(p.images) && p.images.length) {
+        return p.images.filter((s) => typeof s === 'string' && s.length > 0);
+      }
+      return p.imageDataUrl ? [p.imageDataUrl] : [];
+    };
+
     const mappedData = sorted
       .filter((p) => p.location && Number.isFinite(Number(p.location.lat)) && Number.isFinite(Number(p.location.lng)))
       .map((p, idx) => {
         const cat = catMap[p.category] || { label: 'Övrigt', icon: '📦' };
+        const imgs = itemImages(p);
         return {
           idx: idx + 1,
           dateStr: p.dateStr || '',
@@ -133,7 +142,7 @@
           lat: Number(p.location.lat),
           lng: Number(p.location.lng),
           locLabel: p.location.label || `${Number(p.location.lat).toFixed(4)}, ${Number(p.location.lng).toFixed(4)}`,
-          img: p.imageDataUrl || ''
+          img: imgs[0] || ''
         };
       });
 
@@ -160,8 +169,13 @@
         const pinHtml = hasLoc
           ? `<a class="pin" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.location.lat},${p.location.lng}`)}" target="_blank" rel="noopener">📍 ${esc(p.location.label || 'Google Maps')}</a>`
           : '';
-        const photoHtml = p.imageDataUrl
-          ? `<div class="card-photo" data-full="${esc(p.imageDataUrl)}" data-cap="${esc(`${p.note || cat.label} — ${fmtSek(p.sek)}`)}"><img src="${p.imageDataUrl}" alt="${esc(p.note || cat.label)}"></div>`
+        const imgs = itemImages(p);
+        const baseCap = `${p.note || cat.label} — ${fmtSek(p.sek)}`;
+        const photoHtml = imgs.length
+          ? `<div class="card-photo" data-full="${esc(imgs[0])}" data-cap="${esc(imgs.length > 1 ? `${baseCap} (Bild 1 av ${imgs.length})` : baseCap)}"><img src="${imgs[0]}" alt="${esc(p.note || cat.label)}">${imgs.length > 1 ? `<span class="photo-badge">1 / ${imgs.length}</span>` : ''}</div>`
+            + (imgs.length > 1
+              ? `<div class="card-thumbs">${imgs.slice(1).map((src, ti) => `<button type="button" class="card-thumb" data-full="${esc(src)}" data-cap="${esc(`${baseCap} (Bild ${ti + 2} av ${imgs.length})`)}"><img src="${src}" alt="${esc(`${p.note || cat.label} bild ${ti + 2}`)}"></button>`).join('')}</div>`
+              : '')
           : `<div class="card-photo placeholder">${esc(cat.icon)}</div>`;
         return `
           <article class="card">
@@ -312,9 +326,13 @@
   .day-sum { font-size: 20px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 4px 14px rgba(22,34,68,0.05); display: flex; flex-direction: column; break-inside: avoid; }
-  .card-photo { width: 100%; height: 210px; background: #EDF2FA; overflow: hidden; cursor: zoom-in; }
+  .card-photo { position: relative; width: 100%; height: 210px; background: #EDF2FA; overflow: hidden; cursor: zoom-in; }
   .card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .card-photo.placeholder { display: grid; place-items: center; font-size: 54px; cursor: default; }
+  .photo-badge { position: absolute; right: 10px; bottom: 10px; background: rgba(15, 23, 42, 0.78); color: #fff; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; }
+  .card-thumbs { display: flex; gap: 6px; padding: 8px 10px 0; overflow-x: auto; }
+  .card-thumb { flex: 0 0 60px; width: 60px; height: 60px; border: 0; padding: 0; border-radius: 10px; overflow: hidden; background: #EDF2FA; cursor: zoom-in; }
+  .card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
   .card-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
   .card-title { font-weight: 800; font-size: 17px; line-height: 1.25; }
@@ -420,7 +438,7 @@
   const lbCount = document.getElementById('lbCount');
   const lbPrev = document.getElementById('lbPrev');
   const lbNext = document.getElementById('lbNext');
-  const lbPhotos = Array.from(document.querySelectorAll('.card-photo[data-full]'));
+  const lbPhotos = Array.from(document.querySelectorAll('.card-photo[data-full], .card-thumb[data-full]'));
   let lbIdx = 0;
 
   function showLb(i) {

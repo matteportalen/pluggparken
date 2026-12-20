@@ -415,6 +415,21 @@
     display: block;
   }
 
+  .thumb-count {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 3px 6px;
+    border-radius: 999px;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
   .item-body {
     flex: 1;
     min-width: 0;
@@ -646,36 +661,57 @@
     box-shadow: 0 2px 0 #101A36;
   }
 
-  .photo-preview {
+  .photo-grid {
     display: none;
-    position: relative;
-    border-radius: 14px;
-    overflow: hidden;
-    background: #0F172A;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
     margin-bottom: 10px;
   }
 
-  .photo-preview.show {
-    display: block;
+  .photo-grid.show {
+    display: grid;
   }
 
-  .photo-preview img {
+  .photo-tile {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0F172A;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+  }
+
+  .photo-tile img {
     width: 100%;
-    max-height: 220px;
+    height: 100%;
     object-fit: cover;
     display: block;
   }
 
-  .photo-remove {
+  .photo-tile-badge {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
+    left: 5px;
+    bottom: 5px;
     background: rgba(15, 23, 42, 0.72);
     color: #fff;
-    font-size: 16px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 3px 6px;
+    border-radius: 999px;
+  }
+
+  .photo-remove {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.78);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1;
     display: grid;
     place-items: center;
   }
@@ -2006,17 +2042,14 @@
 
   <form id="entryForm" novalidate>
     <div class="photo-box">
-      <div class="photo-preview" id="photoPreview">
-        <img id="photoImg" alt="Foto på köp">
-        <button class="photo-remove" type="button" id="btnRemovePhoto" aria-label="Ta bort bild">✕</button>
-      </div>
+      <div class="photo-grid" id="photoGrid"></div>
       <div class="photo-actions">
         <button class="photo-btn primary" type="button" id="btnTakePhoto">📷 Ta foto</button>
-        <button class="photo-btn" type="button" id="btnPickPhoto">🖼️ Välj bild</button>
+        <button class="photo-btn" type="button" id="btnPickPhoto">🖼️ Välj bilder</button>
       </div>
-      <div class="photo-status" id="photoStatus">Valfritt — bilden komprimeras och sparas bara i mobilen.</div>
+      <div class="photo-status" id="photoStatus">Valfritt — bilderna komprimeras och sparas bara i mobilen.</div>
       <input class="sr-only" type="file" id="cameraInput" accept="image/*" capture="environment">
-      <input class="sr-only" type="file" id="galleryInput" accept="image/*">
+      <input class="sr-only" type="file" id="galleryInput" accept="image/*" multiple>
     </div>
 
     <div class="field">
@@ -2274,7 +2307,7 @@
   let searchQuery = '';
   let editingId = null;
   let editingRateOverride = null;
-  let currentPhotoDataUrl = null;
+  let currentPhotos = [];
   let currentLocation = null;
   let selectedCategory = 'kaffe';
   let dbPromise = null;
@@ -2653,16 +2686,23 @@
         const card = document.createElement('article');
         card.className = 'item-card';
 
+        const imgs = itemImages(item);
         const thumb = document.createElement('div');
         thumb.className = 'item-thumb';
-        if (item.imageDataUrl) {
+        if (imgs.length) {
           const img = document.createElement('img');
-          img.src = item.imageDataUrl;
+          img.src = imgs[0];
           img.alt = item.note || cat.label;
           thumb.appendChild(img);
+          if (imgs.length > 1) {
+            const badge = document.createElement('span');
+            badge.className = 'thumb-count';
+            badge.textContent = `1/${imgs.length}`;
+            thumb.appendChild(badge);
+          }
           thumb.addEventListener('click', (e) => {
             e.stopPropagation();
-            openLightbox(item);
+            openLightbox(item, 0);
           });
         } else {
           thumb.textContent = cat.icon;
@@ -2725,40 +2765,50 @@
     stopSpeech();
   }
 
-  let lbItems = [];
+  function itemImages(item) {
+    if (!item) return [];
+    if (Array.isArray(item.images) && item.images.length) {
+      return item.images.filter((s) => typeof s === 'string' && s.length > 0);
+    }
+    return item.imageDataUrl ? [item.imageDataUrl] : [];
+  }
+
+  let lbSlides = [];
   let lbIndex = 0;
 
   function renderLightboxSlide() {
-    if (!lbItems.length) return;
-    const item = lbItems[lbIndex];
+    if (!lbSlides.length) return;
+    const slide = lbSlides[lbIndex];
+    const item = slide.item;
     const img = $('lightboxImg');
     img.style.transition = 'none';
     img.style.transform = 'translateX(0)';
-    img.src = item.imageDataUrl;
+    img.src = slide.src;
     const cat = catOf(item.category);
     $('lightboxCaption').textContent = `${item.note || cat.label} — ${fmtSek(Math.round(item.sek))}`;
     const subParts = [];
+    if (slide.imgTotal > 1) subParts.push(`Bild ${slide.imgIdx + 1} av ${slide.imgTotal}`);
     if (item.currency && item.currency !== 'SEK') subParts.push(fmtOrig(item.amount, item.currency));
     if (item.location && item.location.label) subParts.push(`📍 ${item.location.label}`);
     if (item.timeStr) subParts.push(item.timeStr);
     $('lightboxSub').textContent = subParts.join(' · ');
-    $('lightboxCount').textContent = `${lbIndex + 1} / ${lbItems.length}`;
-    const hasMany = lbItems.length > 1;
+    $('lightboxCount').textContent = `${lbIndex + 1} / ${lbSlides.length}`;
+    const hasMany = lbSlides.length > 1;
     $('lightboxPrev').classList.toggle('hidden', !hasMany);
     $('lightboxNext').classList.toggle('hidden', !hasMany);
   }
 
   function stepLightbox(delta) {
-    if (lbItems.length < 2) return;
-    lbIndex = (lbIndex + delta + lbItems.length) % lbItems.length;
+    if (lbSlides.length < 2) return;
+    lbIndex = (lbIndex + delta + lbSlides.length) % lbSlides.length;
     renderLightboxSlide();
   }
 
-  function openLightbox(item) {
+  function openLightbox(item, startImgIdx = 0) {
     const q = searchQuery.trim().toLowerCase();
-    lbItems = purchases
+    const filtered = purchases
       .filter((p) => {
-        if (!p.imageDataUrl) return false;
+        if (!itemImages(p).length) return false;
         if (activeFilter !== 'alla' && p.category !== activeFilter) return false;
         if (q) {
           const cat = catOf(p.category).label.toLowerCase();
@@ -2774,7 +2824,17 @@
         if (kb !== ka) return kb.localeCompare(ka);
         return (b.ts || 0) - (a.ts || 0);
       });
-    lbIndex = Math.max(0, lbItems.findIndex((p) => p.id === item.id));
+    lbSlides = [];
+    for (const p of filtered) {
+      const imgs = itemImages(p);
+      imgs.forEach((src, imgIdx) => {
+        lbSlides.push({ item: p, src, imgIdx, imgTotal: imgs.length });
+      });
+    }
+    if (!lbSlides.length) return;
+    const found = lbSlides.findIndex((s) => s.item.id === item.id && s.imgIdx === startImgIdx);
+    const fallback = lbSlides.findIndex((s) => s.item.id === item.id);
+    lbIndex = found >= 0 ? found : Math.max(0, fallback);
     renderLightboxSlide();
     $('lightbox').classList.add('open');
   }
@@ -2796,16 +2856,43 @@
     });
   }
 
-  function setPhotoPreview(dataUrl, infoText) {
-    currentPhotoDataUrl = dataUrl || null;
-    if (currentPhotoDataUrl) {
-      $('photoImg').src = currentPhotoDataUrl;
-      $('photoPreview').classList.add('show');
-      $('photoStatus').textContent = infoText || 'Bild sparad i formuläret.';
+  function setPhotos(list, infoText) {
+    currentPhotos = Array.isArray(list) ? list.filter((s) => typeof s === 'string' && s.length > 0) : [];
+    const grid = $('photoGrid');
+    grid.innerHTML = '';
+    if (currentPhotos.length) {
+      currentPhotos.forEach((src, idx) => {
+        const tile = document.createElement('div');
+        tile.className = 'photo-tile';
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = `Bild ${idx + 1}`;
+        tile.appendChild(img);
+        if (idx === 0 && currentPhotos.length > 1) {
+          const badge = document.createElement('span');
+          badge.className = 'photo-tile-badge';
+          badge.textContent = 'Omslag';
+          tile.appendChild(badge);
+        }
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'photo-remove';
+        rm.setAttribute('aria-label', `Ta bort bild ${idx + 1}`);
+        rm.textContent = '✕';
+        rm.onclick = () => {
+          currentPhotos.splice(idx, 1);
+          setPhotos(currentPhotos);
+        };
+        tile.appendChild(rm);
+        grid.appendChild(tile);
+      });
+      grid.classList.add('show');
+      const totalKb = Math.round(currentPhotos.reduce((sum, s) => sum + s.length * 0.75 / 1024, 0));
+      const label = currentPhotos.length === 1 ? '1 bild' : `${currentPhotos.length} bilder`;
+      $('photoStatus').textContent = infoText || `${label} (~${totalKb} KB) — sparas bara i mobilen.`;
     } else {
-      $('photoImg').removeAttribute('src');
-      $('photoPreview').classList.remove('show');
-      $('photoStatus').textContent = 'Valfritt — bilden komprimeras och sparas bara i mobilen.';
+      grid.classList.remove('show');
+      $('photoStatus').textContent = 'Valfritt — bilderna komprimeras och sparas bara i mobilen.';
     }
   }
 
@@ -2839,7 +2926,7 @@
     selectedCategory = 'kaffe';
     currentLocation = null;
     renderLocationBox();
-    setPhotoPreview(null);
+    setPhotos([]);
     renderCategoryPicker();
     updateConversionPreview();
     openSheet('entrySheet');
@@ -2864,21 +2951,33 @@
     selectedCategory = item.category || 'ovrigt';
     currentLocation = item.location ? { ...item.location } : null;
     renderLocationBox();
-    setPhotoPreview(item.imageDataUrl || null, item.imageDataUrl ? 'Sparad bild (tryck ✕ för att ta bort).' : null);
+    const existingPhotos = itemImages(item);
+    setPhotos(existingPhotos, existingPhotos.length ? `${existingPhotos.length === 1 ? '1 sparad bild' : `${existingPhotos.length} sparade bilder`} (tryck ✕ för att ta bort).` : null);
     renderCategoryPicker();
     updateConversionPreview();
     openSheet('entrySheet');
   }
 
-  async function handlePhotoFile(file) {
-    if (!file) return;
-    $('photoStatus').textContent = 'Komprimerar bild…';
-    try {
-      const { dataUrl, approxKb } = await compressImage(file);
-      setPhotoPreview(dataUrl, `Klar (~${approxKb} KB) — sparas bara i mobilen.`);
-    } catch (err) {
-      showToast(err.message || 'Kunde inte hantera bilden.');
-      $('photoStatus').textContent = 'Kunde inte läsa bilden. Prova en annan.';
+  async function handlePhotoFiles(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
+    if (!files.length) return;
+    let added = 0;
+    let failed = 0;
+    for (let i = 0; i < files.length; i++) {
+      $('photoStatus').textContent = files.length > 1
+        ? `Komprimerar bild ${i + 1} av ${files.length}…`
+        : 'Komprimerar bild…';
+      try {
+        const { dataUrl } = await compressImage(files[i]);
+        currentPhotos.push(dataUrl);
+        added++;
+      } catch (_) {
+        failed++;
+      }
+    }
+    setPhotos(currentPhotos);
+    if (failed) {
+      showToast(added ? `${added} bild(er) lades till, ${failed} kunde inte läsas.` : 'Kunde inte läsa bilden. Prova en annan.');
     }
   }
 
@@ -3466,8 +3565,9 @@
     }
     tripMap.selectedId = pin.item.id;
     const cat = catOf(pin.item.category);
-    const ph = pin.item.imageDataUrl
-      ? `<img src="${pin.item.imageDataUrl}" alt="">`
+    const coverImg = itemImages(pin.item)[0];
+    const ph = coverImg
+      ? `<img src="${coverImg}" alt="">`
       : `<div class="tpop-ph">${cat.icon}</div>`;
     const orig = pin.item.currency && pin.item.currency !== 'SEK' ? ` (${fmtOrig(pin.item.amount, pin.item.currency)})` : '';
     box.innerHTML = `
@@ -3735,7 +3835,7 @@
     let lbDeltaX = 0;
     let lbSwiping = false;
     $('lightbox').addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button') || lbItems.length < 2) return;
+      if (e.target.closest('button') || lbSlides.length < 2) return;
       lbSwiping = true;
       lbStartX = e.clientX;
       lbDeltaX = 0;
@@ -3797,14 +3897,13 @@
     $('btnTakePhoto').onclick = () => $('cameraInput').click();
     $('btnPickPhoto').onclick = () => $('galleryInput').click();
     $('cameraInput').onchange = (e) => {
-      handlePhotoFile(e.target.files?.[0]);
+      handlePhotoFiles(e.target.files);
       e.target.value = '';
     };
     $('galleryInput').onchange = (e) => {
-      handlePhotoFile(e.target.files?.[0]);
+      handlePhotoFiles(e.target.files);
       e.target.value = '';
     };
-    $('btnRemovePhoto').onclick = () => setPhotoPreview(null);
     $('btnGetLoc').onclick = captureLocation;
     $('btnOpenMap').onclick = openMapPicker;
     $('btnCloseMap').onclick = closeMapPicker;
@@ -3996,7 +4095,8 @@
         sek,
         category: selectedCategory,
         note: $('noteInput').value.trim(),
-        imageDataUrl: currentPhotoDataUrl || null,
+        images: currentPhotos.slice(),
+        imageDataUrl: currentPhotos[0] || null,
         location: currentLocation ? { ...currentLocation } : null
       };
 
