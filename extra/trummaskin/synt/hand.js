@@ -26,12 +26,13 @@
   const LAGEN={
     ritpiano:{ikon:'🎨',namn:'RITPIANO (RITA I LUFTEN)',txt:'Helskärm: nyp och rita glödande linjer i luften – en svepande linje spelar upp dem.'},
     gestsynt:{ikon:'🙌',namn:'GESTSYNT (2 HÄNDER)',txt:'Helskärm: vänster hand väljer ackord (I–VII) & Moll/Dur, höger hand färgar & styr oktav.'},
+    luftgitarr:{ikon:'🎸',namn:'LUFTGITARR (2 HÄNDER)',txt:'Helskärm: spänn glödande strängar mellan händerna – nyp eller svep för gnistor & rockdist.'},
     platta:{ikon:'🎛️',namn:'EFFEKTPLATTA',txt:'Nyp och flytta handen. Vrid = wah, knytnäve och två fingrar = stamma.'},
     theremin:{ikon:'🎶',namn:'THEREMIN',txt:'Höjden är tonen. Nyp för att spela med spårets ljud.'},
     harpa:{ikon:'🪕',namn:'ACKORDHARPA',txt:'Låtens ackord på rad. Nyp för att slå an, dra åt sidan för nästa.'},
     dirigent:{ikon:'🙌',namn:'DIRIGENT',txt:'Handen högt = starkt, lågt = svagt. Knytnäve = allt tyst.'},
     loopar:{ikon:'🎚️',namn:'LOOPMIXER',txt:'Nyp i en loop och dra upp eller ner för volymen.'}};
-  const VYLAGEN={trummor:['ritpiano','gestsynt','dirigent'],synt:['ritpiano','gestsynt','platta','theremin','harpa','dirigent'],pads:['ritpiano','gestsynt','platta','dirigent'],loop:['ritpiano','gestsynt','loopar','dirigent'],lat:['ritpiano','gestsynt','dirigent']};
+  const VYLAGEN={trummor:['luftgitarr','ritpiano','gestsynt','dirigent'],synt:['luftgitarr','ritpiano','gestsynt','platta','theremin','harpa','dirigent'],pads:['luftgitarr','ritpiano','gestsynt','platta','dirigent'],loop:['luftgitarr','ritpiano','gestsynt','loopar','dirigent'],lat:['luftgitarr','ritpiano','gestsynt','dirigent']};
 
   const css=`.sy-handbild{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.32;object-fit:cover;transform:scaleX(-1);filter:grayscale(.4) contrast(1.1)}
 .sy-handrit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -317,8 +318,9 @@
   }
   const plattaFor=vy=>vy==='pads'?PLATTOR.p:PLATTOR.i;
   function valj(lage){
-    if(lage==='ritpiano'){stang(false);window.PPGestSynt&&PPGestSynt.close();window.PPRitPiano&&PPRitPiano.open();return}
-    if(lage==='gestsynt'){stang(false);window.PPRitPiano&&PPRitPiano.close();window.PPGestSynt&&PPGestSynt.open();return}
+    if(lage==='ritpiano'){stang(false);window.PPGestSynt&&PPGestSynt.close();window.PPLuftGitarr&&PPLuftGitarr.close();window.PPRitPiano&&PPRitPiano.open();return}
+    if(lage==='gestsynt'){stang(false);window.PPRitPiano&&PPRitPiano.close();window.PPLuftGitarr&&PPLuftGitarr.close();window.PPGestSynt&&PPGestSynt.open();return}
+    if(lage==='luftgitarr'){stang(false);window.PPRitPiano&&PPRitPiano.close();window.PPGestSynt&&PPGestSynt.close();window.PPLuftGitarr&&PPLuftGitarr.open();return}
     const vy=api().vy?.()||'trummor';
     const A=lage==='dirigent'||lage==='loopar'?flytA():lage==='platta'?plattaFor(vy):PLATTOR.i;
     if(!A){toast('Det finns ingen effektplatta här');return}
