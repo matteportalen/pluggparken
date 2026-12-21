@@ -1,10 +1,12 @@
-/* ⚡ LUFTGITARR (2 händer i helskärm) för Musiklabbet (dec 2026):
-   Inspirerad av virtuella luftsträngar med gnistor:
-   - SOLO (1 STRÄNG): spänn en glödande sträng mellan vänster och höger hand (nyp).
-     Längden styr tonhöjden (kort = ljus, lång = mörk). Knäpp/svep eller nyp för att spela!
-   - STRÄNGAR (4 ST): 4 glödande strängar spänns mellan händernas fingertoppar (med notnamn).
-     Svep eller nyp över en sträng för gnistor och distad elgitarr / ren / akustisk.
-   Funkar även med 1 hand eller mus/touch om kameran är av.
+/* ⚡ LUFTGITARR (spänn ut egna strängar i luften) för Musiklabbet (dec 2026):
+   Spänn ut hur många glödande strängar du vill – de sitter kvar exakt där du drar dem!
+   - Med händer (kamera):
+     * NYP (tumme + pekfinger) med 1 hand: sätt startpunkt → dra ut → släpp för att spänna fast!
+     * NYP med 2 händer samtidigt i BYGG-läge: spänn strängen direkt mellan händerna → släpp för att fästa!
+     * ÖPPEN HAND (eller SPELA-läge): svep pekfingret över dina strängar för vibrerande våg, gnistor & ljud!
+   - Med mus / touch:
+     * I BYGG: dra för att spänna ut en ny sträng (längden = tonhöjden), släpp för att fästa.
+     * I SPELA: svep/dra över strängarna för att spela dem!
    Kör helt lokalt via /lib/mediapipe (numHands: 2). Ingen bild sparas eller skickas. */
 (()=>{'use strict';
 const LIB='/lib/mediapipe';
@@ -21,45 +23,41 @@ const SOUNDS=[
   {id:'acoustic',n:'🎸 Akustisk'}
 ];
 const HAND_CONNS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-const FINGERTIPS=[8,12,16,20]; // pek, lång, ring, lillfinger
 const MOBIL=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent);
 const REDUCE=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-const MAX_VOICES=6,NYP_PA=.33,NYP_AV=.48;
+const MAX_VOICES=8,NYP_PA=.31,NYP_AV=.46,MIN_LEN_PX=42;
 
-let ov=null,vid=null,cvs=null,hit=null,msgEl=null,noteEl=null,hintEl=null;
+let ov=null,vid=null,cvs=null,hit=null,msgEl=null,noteEl=null,hintEl=null,countEl=null;
 let isOpen=false,camOk=false;
-let mode='solo'; // 'solo' | 'strings'
+let tool='build'; // 'build' (spänn ut + spela med öppen hand) | 'play' (bara spela)
 let soundId='rock';
-let keyIdx=9,scaleIdx=0,snapScale=true; // default A pentatonisk (rockvänlig!)
+let keyIdx=9,scaleIdx=0,snapScale=true; // default A pentatonisk
 let lm2=null,laddar=null,strom=null,raf=0,senast=-1,tvingaCPU=false,felN=0;
 
 // Ljudmotor
 let ac=null,masterGain=null,rockIn=null,cleanIn=null,activeVoices=[];
 
-// Hand- och strängläge
-let lastHands=[],prevHandPts=[],pinchStates=[false,false],soloLastPluck=0,lastFrameTs=0;
-let soloStr={ax:0,ay:0,bx:0,by:0,amp:0,phase:0,freq:220,midi:57,active:false,glow:0,pluckT:.5};
-let strState=[0,1,2,3].map(()=>({amp:0,phase:0,glow:0,lastHit:0,pluckT:.5,ax:0,ay:0,bx:0,by:0,midi:52}));
-let sparks=[];
-let ptrDown=false,ptrId=null,ptrX=0,ptrY=0,ptrPrevX=0,ptrPrevY=0;
-let lastNotePop=0,curNoteText='—';
+// Utspända strängar: {ax,ay,bx,by (normaliserade 0..1), midi, amp, phase, glow, lastHit, pluckT}
+let strings=[];
+// Pågående drag med mus/touch
+let ptrDraft=null; // {ax,ay,bx,by}
+// Pågående drag med händer: 1 hand nyp [0/1] eller 2-hands-brygga
+let handPinch=[false,false];
+let handDraft=[null,null]; // {ax,ay,bx,by} i skärmpixlar
+let prevHandPts=[null,null];
+let lastHands=[];
+
+// Övrigt UI/FX
+let sparks=[],lastFrameTs=0,lastNotePop=0;
+let ptrDown=false,ptrId=null,ptrPrevX=0,ptrPrevY=0;
 
 const midiToFreq=m=>440*Math.pow(2,(m-69)/12);
 const midiName=m=>KEYS[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const chordLabel=m=>soundId==='rock'?KEYS[((m%12)+12)%12]+'5':midiName(m);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
-function scaleNotes(baseMidi,count){
-  const iv=SCALES[scaleIdx].iv,out=[];
-  for(let i=0;i<count;i++){
-    const oct=Math.floor(i/iv.length),deg=i%iv.length;
-    out.push(baseMidi+keyIdx+oct*12+iv[deg]);
-  }
-  return out;
-}
-
 function quantizeMidi(rawMidi){
-  if(!snapScale)return rawMidi;
+  if(!snapScale)return Math.round(rawMidi);
   const iv=SCALES[scaleIdx].iv;
   const rel=rawMidi-keyIdx;
   const oct=Math.floor(rel/12);
@@ -74,12 +72,19 @@ function quantizeMidi(rawMidi){
   return Math.round(keyIdx+best);
 }
 
+// Kort sträng = hög ton, lång sträng = låg ton (normaliserat mot skärmens bredd/minsta dimension)
+function midiFromLength(lenPx,W,H){
+  const ref=Math.min(W,H);
+  const norm=Math.max(0,Math.min(1,(lenPx-ref*.08)/(ref*.85)));
+  const raw=79-norm*32; // ungefär G5 (kort) ner till C3 (lång)
+  return quantizeMidi(raw);
+}
+
 /* ---------- Ljudmotor: Rock (Dist powerchord), Ren elgitarr & Akustisk (Karplus-Strong) ---------- */
 function makeDistCurve(amount){
   const n=1024,curve=new Float32Array(n);
   for(let i=0;i<n;i++){
     const x=i*2/n-1;
-    // Asymmetric tube-like soft clipping for warm guitar grit
     curve[i]=x>=0?Math.tanh(x*amount*1.12):Math.tanh(x*amount*.95);
   }
   return curve;
@@ -98,7 +103,6 @@ function ensureAudio(){
   masterGain.gain.value=.46;
   masterGain.connect(m.master||c.destination);
 
-  // Gemensam slapback-delay (bred livekänsla)
   const delay=c.createDelay(.5);
   delay.delayTime.value=.19;
   const fb=c.createGain();fb.gain.value=.24;
@@ -106,7 +110,6 @@ function ensureAudio(){
   const dwet=c.createGain();dwet.gain.value=.22;
   delay.connect(dlp);dlp.connect(fb);fb.connect(delay);dlp.connect(dwet);dwet.connect(masterGain);
 
-  // Rock-förstärkarkedja: overdrive -> mid presence -> kabinett lågpass
   rockIn=c.createGain();rockIn.gain.value=.9;
   const shaper=c.createWaveShaper();shaper.curve=makeDistCurve(7.5);shaper.oversample='2x';
   const preHp=c.createBiquadFilter();preHp.type='highpass';preHp.frequency.value=95;
@@ -116,7 +119,6 @@ function ensureAudio(){
   rockIn.connect(preHp);preHp.connect(shaper);shaper.connect(mid);mid.connect(cab);cab.connect(rockOut);
   rockOut.connect(masterGain);rockOut.connect(delay);
 
-  // Ren / akustisk kedja
   cleanIn=c.createGain();cleanIn.gain.value=.85;
   const body=c.createBiquadFilter();body.type='peaking';body.frequency.value=220;body.Q.value=1.1;body.gain.value=3;
   const cleanOut=c.createGain();cleanOut.gain.value=.95;
@@ -146,7 +148,6 @@ function makeKSBuffer(c,freq,durSec,damp,bright){
   const len=Math.max(N+1,Math.floor(sr*durSec));
   const buf=c.createBuffer(1,len,sr);
   const data=buf.getChannelData(0);
-  // Burst of filtered noise (plektrum-anslag)
   let prev=0;
   for(let i=0;i<N;i++){
     const raw=Math.random()*2-1;
@@ -159,7 +160,7 @@ function makeKSBuffer(c,freq,durSec,damp,bright){
   return buf;
 }
 
-function playGuitar(midi,vel=.85){
+function playGuitar(midi,vel=.88){
   const c=ensureAudio();if(!c)return;
   stopOldestVoices();
   const now=c.currentTime+.005;
@@ -167,7 +168,6 @@ function playGuitar(midi,vel=.85){
   const v={stop:()=>{}};
 
   if(soundId==='rock'){
-    // Powerchord: grundton + kvint (+ svag oktav) + plektrumklick
     const g=c.createGain();
     g.gain.setValueAtTime(.0001,now);
     g.gain.exponentialRampToValueAtTime(.55*vel,now+.008);
@@ -179,11 +179,8 @@ function playGuitar(midi,vel=.85){
     const gains=[.62,.46,.22];
     const oscs=[];
     ratios.forEach((rat,i)=>{
-      const o=c.createOscillator();
-      const og=c.createGain();
+      const o=c.createOscillator(),og=c.createGain();
       o.type=i===0?'sawtooth':'triangle';
-      o.frequency.setValueAtTime(freq*rat*(1+(Math.random()-.5)*.004),now);
-      // Slight pick attack pitch chirp
       o.frequency.setValueAtTime(freq*rat*1.018,now);
       o.frequency.exponentialRampToValueAtTime(freq*rat,now+.028);
       og.gain.value=gains[i];
@@ -192,7 +189,6 @@ function playGuitar(midi,vel=.85){
       oscs.push(o);
     });
 
-    // Kort plektrum-brus
     const nb=c.createBuffer(1,Math.floor(c.sampleRate*.03),c.sampleRate);
     const nd=nb.getChannelData(0);
     for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*(1-i/nd.length);
@@ -212,7 +208,6 @@ function playGuitar(midi,vel=.85){
       }catch(_){}
     };
   }else{
-    // Karplus-Strong plockad sträng (ren elgitarr eller akustisk)
     const isClean=soundId==='clean';
     const dur=isClean?2.1:1.65;
     const damp=isClean?.996:.991;
@@ -245,54 +240,85 @@ function playGuitar(midi,vel=.85){
 }
 
 function setNoteUI(midi){
-  curNoteText=chordLabel(midi);
   if(noteEl){
-    noteEl.textContent=curNoteText;
+    noteEl.textContent=chordLabel(midi);
     noteEl.classList.add('pop');
     lastNotePop=performance.now();
   }
 }
 
-/* ---------- Gnistor ---------- */
+/* ---------- Gnistor & sträng-hantering ---------- */
 function spawnSparks(x,y,count,col){
-  if(REDUCE)count=Math.min(count,4);
+  if(REDUCE)count=Math.min(count,5);
   for(let i=0;i<count;i++){
     const a=Math.random()*Math.PI*2;
     const spd=1.8+Math.random()*7.5;
     sparks.push({
-      x,y,
-      vx:Math.cos(a)*spd,
-      vy:Math.sin(a)*spd-1.2,
-      life:1,
-      decay:.024+Math.random()*.03,
+      x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-1.2,
+      life:1,decay:.022+Math.random()*.028,
       size:1.5+Math.random()*2.8,
       col:col||(Math.random()<.45?'#fff8e6':Math.random()<.7?'#ffb347':'#ff6a2b')
     });
   }
-  if(sparks.length>260)sparks.splice(0,sparks.length-260);
+  if(sparks.length>320)sparks.splice(0,sparks.length-320);
 }
 
-function pluckSolo(mx,my,midi,vel=.9){
-  soloStr.amp=Math.min(46,24+vel*22);
-  soloStr.glow=1;
-  soloStr.midi=midi;
-  soloStr.freq=midiToFreq(midi);
-  soloStr.pluckT=Math.max(.18,Math.min(.82,.5+(Math.random()-.5)*.2));
-  soloLastPluck=performance.now();
-  spawnSparks(mx,my,soundId==='rock'?28:18,soundId==='clean'?'#9be8ff':null);
-  playGuitar(midi,vel);
+function updateCount(){
+  if(countEl)countEl.textContent=strings.length+' st';
 }
 
-function pluckStringIdx(idx,mx,my,vel=.85){
-  const s=strState[idx];if(!s)return;
+function addStringPx(ax,ay,bx,by,W,H){
+  const len=Math.hypot(bx-ax,by-ay);
+  if(len<MIN_LEN_PX)return null;
+  const midi=midiFromLength(len,W,H);
+  const s={
+    ax:ax/W,ay:ay/H,bx:bx/W,by:by/H,
+    midi,amp:28,phase:0,glow:1,lastHit:performance.now(),pluckT:.5
+  };
+  strings.push(s);
+  updateCount();
+  spawnSparks(ax,ay,10);
+  spawnSparks(bx,by,10);
+  playGuitar(midi,.9);
+  return s;
+}
+
+function pluckString(s,mx,my,vel=.88){
   const now=performance.now();
-  if(now-s.lastHit<115)return;
+  if(now-s.lastHit<130)return;
   s.lastHit=now;
-  s.amp=Math.min(34,18+vel*16);
+  s.amp=Math.min(38,20+vel*18);
   s.glow=1;
-  s.pluckT=.5;
-  spawnSparks(mx,my,soundId==='rock'?24:14,soundId==='clean'?'#9be8ff':null);
+  spawnSparks(mx,my,soundId==='rock'?26:16,soundId==='clean'?'#9be8ff':null);
   playGuitar(s.midi,vel);
+}
+
+/* ---------- Geometri: korsning & avstånd mellan linjesegment ---------- */
+function ptToSegDist(px,py,ax,ay,bx,by){
+  const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy||1;
+  let t=((px-ax)*dx+(py-ay)*dy)/len2;
+  t=Math.max(0,Math.min(1,t));
+  const cx=ax+t*dx,cy=ay+t*dy;
+  return{d:Math.hypot(px-cx,py-cy),cx,cy,t};
+}
+
+function segCross(p1x,p1y,p2x,p2y,ax,ay,bx,by){
+  const d1=(bx-ax)*(p1y-ay)-(by-ay)*(p1x-ax);
+  const d2=(bx-ax)*(p2y-ay)-(by-ay)*(p2x-ax);
+  const d3=(p2x-p1x)*(ay-p1y)-(p2y-p1y)*(ax-p1x);
+  const d4=(p2x-p1x)*(by-p1y)-(p2y-p1y)*(bx-p1x);
+  return ((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0));
+}
+
+function checkSwipe(prevX,prevY,x,y,W,H,vel=.88){
+  for(const s of strings){
+    const ax=s.ax*W,ay=s.ay*H,bx=s.bx*W,by=s.by*H;
+    const hitInfo=ptToSegDist(x,y,ax,ay,bx,by);
+    const crossed=prevX!==null&&segCross(prevX,prevY,x,y,ax,ay,bx,by);
+    if(crossed||hitInfo.d<20){
+      pluckString(s,hitInfo.cx,hitInfo.cy,vel);
+    }
+  }
 }
 
 /* ---------- Kamera & MediaPipe (numHands: 2) ---------- */
@@ -328,27 +354,18 @@ function isPinching(h,wasPinch){
   return nyp<(wasPinch?NYP_AV:NYP_PA);
 }
 
-/* ---------- Geometri-hjälpare ---------- */
-function ptToSegDist(px,py,ax,ay,bx,by){
-  const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy||1;
-  let t=((px-ax)*dx+(py-ay)*dy)/len2;
-  t=Math.max(0,Math.min(1,t));
-  const cx=ax+t*dx,cy=ay+t*dy;
-  return{d:Math.hypot(px-cx,py-cy),cx,cy,t};
-}
-
-/* ---------- Rita glödande vibrerande sträng ---------- */
-function drawGlowString(g,ax,ay,bx,by,amp,phase,glow,label,colCore,colGlow){
+/* ---------- Rita glödande sträng & hand ---------- */
+function drawGlowString(g,ax,ay,bx,by,amp,phase,glow,label,colCore,colGlow,dashed=false){
   const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1;
   const nx=-dy/len,ny=dx/len;
-  const steps=32;
+  const steps=28;
 
   const tracePath=()=>{
     g.beginPath();
     for(let i=0;i<=steps;i++){
       const t=i/steps;
       const env=Math.sin(t*Math.PI);
-      const wave=Math.sin(phase)*env*amp*(1+.18*Math.sin(t*Math.PI*3));
+      const wave=dashed?0:Math.sin(phase)*env*amp*(1+.16*Math.sin(t*Math.PI*3));
       const x=ax+dx*t+nx*wave;
       const y=ay+dy*t+ny*wave;
       if(i===0)g.moveTo(x,y);else g.lineTo(x,y);
@@ -357,33 +374,39 @@ function drawGlowString(g,ax,ay,bx,by,amp,phase,glow,label,colCore,colGlow){
 
   g.save();
   g.lineCap='round';
-  // Yttre glöd
-  g.shadowBlur=16+glow*24;
+  if(dashed)g.setLineDash([7,6]);
+  g.shadowBlur=14+glow*24;
   g.shadowColor=colGlow;
   g.strokeStyle=colGlow;
-  g.lineWidth=3.5+glow*5.5;
-  g.globalAlpha=.42+glow*.48;
+  g.lineWidth=3.2+glow*5;
+  g.globalAlpha=dashed?.72:(.46+glow*.46);
   tracePath();g.stroke();
 
-  // Vitglödgad kärna
-  g.shadowBlur=6+glow*10;
+  g.shadowBlur=5+glow*10;
   g.shadowColor=colCore;
   g.strokeStyle=colCore;
-  g.lineWidth=1.6+glow*2.2;
-  g.globalAlpha=.92;
+  g.lineWidth=1.5+glow*2;
+  g.globalAlpha=.94;
   tracePath();g.stroke();
   g.restore();
 
-  // Notnamn i mitten av strängen
-  if(label){
-    const mx=(ax+bx)/2+nx*18,my=(ay+by)/2+ny*18;
+  // Små glödande fästpunkter
+  [[ax,ay],[bx,by]].forEach(([x,y])=>{
     g.save();
-    g.font='800 12px ui-monospace,"Inter",monospace';
+    g.fillStyle=colCore;g.shadowBlur=10;g.shadowColor=colGlow;
+    g.beginPath();g.arc(x,y,dashed?5:3.8,0,Math.PI*2);g.fill();
+    g.restore();
+  });
+
+  if(label){
+    const mx=(ax+bx)/2+nx*17,my=(ay+by)/2+ny*17;
+    g.save();
+    g.font='800 11.5px ui-monospace,"Inter",monospace';
     g.textAlign='center';g.textBaseline='middle';
-    const tw=g.measureText(label).width+12;
-    g.fillStyle='rgba(10,12,20,.72)';
-    g.beginPath();g.roundRect(mx-tw/2,my-10,tw,20,6);g.fill();
-    g.strokeStyle=colGlow;g.globalAlpha=.55+glow*.4;g.lineWidth=1;g.stroke();
+    const tw=g.measureText(label).width+11;
+    g.fillStyle='rgba(10,12,20,.78)';
+    g.beginPath();g.roundRect(mx-tw/2,my-9.5,tw,19,6);g.fill();
+    g.strokeStyle=colGlow;g.globalAlpha=.6+glow*.4;g.lineWidth=1;g.stroke();
     g.globalAlpha=1;g.fillStyle='#fff6e0';
     g.fillText(label,mx,my+.5);
     g.restore();
@@ -392,7 +415,7 @@ function drawGlowString(g,ax,ay,bx,by,amp,phase,glow,label,colCore,colGlow){
 
 function drawHandSkeleton(g,pts){
   g.save();
-  g.strokeStyle='rgba(255,220,165,.34)';
+  g.strokeStyle='rgba(255,220,165,.32)';
   g.lineWidth=1.5;
   for(const [a,b] of HAND_CONNS){
     g.beginPath();g.moveTo(pts[a].x,pts[a].y);g.lineTo(pts[b].x,pts[b].y);g.stroke();
@@ -400,7 +423,7 @@ function drawHandSkeleton(g,pts){
   for(let i=0;i<pts.length;i++){
     const isTip=i===4||i===8||i===12||i===16||i===20;
     g.fillStyle=isTip?'#fff':'rgba(255,190,110,.7)';
-    g.beginPath();g.arc(pts[i].x,pts[i].y,isTip?4.2:2,0,Math.PI*2);g.fill();
+    g.beginPath();g.arc(pts[i].x,pts[i].y,isTip?4:1.9,0,Math.PI*2);g.fill();
   }
   g.restore();
 }
@@ -431,124 +454,81 @@ function tick(ts){
 
   const colCore=soundId==='clean'?'#f0fbff':soundId==='acoustic'?'#fff6df':'#fff4e0';
   const colGlow=soundId==='clean'?'#38bdf8':soundId==='acoustic'?'#f59e0b':'#ff7a18';
-  const notes4=scaleNotes(52,4);
 
+  // Rita alla utspända strängar (de ligger alltid kvar exakt där man drog dem!)
+  for(const s of strings){
+    s.amp*=Math.pow(.035,dt);
+    s.glow=Math.max(0,s.glow-dt*2.4);
+    s.phase+=dt*(40+s.midi*.42);
+    drawGlowString(g,s.ax*W,s.ay*H,s.bx*W,s.by*H,s.amp,s.phase,s.glow,chordLabel(s.midi),colCore,colGlow,false);
+  }
+
+  // Handhantering
   const screenHands=lastHands.map(h=>h.map(p=>toScreenPt(p,W,H)));
-  // Sortera vänster till höger på skärmen
   screenHands.sort((a,b)=>a[0].x-b[0].x);
   screenHands.forEach(pts=>drawHandSkeleton(g,pts));
 
-  // Uppdatera dämpning
-  soloStr.amp*=Math.pow(.04,dt);
-  soloStr.glow=Math.max(0,soloStr.glow-dt*2.4);
-  soloStr.phase+=dt*(38+soloStr.midi*.45);
-  strState.forEach(s=>{
-    s.amp*=Math.pow(.035,dt);
-    s.glow=Math.max(0,s.glow-dt*2.8);
-    s.phase+=dt*(42+s.midi*.4);
-  });
-
-  if(mode==='solo'){
-    let ax,ay,bx,by,hasTwo=false,pinchTriggered=false;
-    if(screenHands.length>=2){
-      hasTwo=true;
-      const L=screenHands[0],R=screenHands[1];
-      ax=(L[4].x+L[8].x)/2;ay=(L[4].y+L[8].y)/2;
-      bx=(R[4].x+R[8].x)/2;by=(R[4].y+R[8].y)/2;
-
-      const pL=isPinching(lastHands[0],pinchStates[0]);
-      const pR=isPinching(lastHands[1],pinchStates[1]);
-      if((pL&&!pinchStates[0])||(pR&&!pinchStates[1]))pinchTriggered=true;
-      pinchStates[0]=pL;pinchStates[1]=pR;
-
-      // Rörelsehastighet (snabb vertikal rörelse knäpper strängen)
-      if(prevHandPts[0]&&prevHandPts[1]){
-        const vL=Math.hypot(ax-prevHandPts[0].x,ay-prevHandPts[0].y)/dt;
-        const vR=Math.hypot(bx-prevHandPts[1].x,by-prevHandPts[1].y)/dt;
-        if((vL>720||vR>720)&&ts-soloLastPluck>160)pinchTriggered=true;
+  // Spårning av upp till 2 händer
+  for(let hi=0;hi<2;hi++){
+    const pts=screenHands[hi];
+    if(!pts){
+      // Om en hand försvinner under ett nyp-drag, fäst strängen om den är tillräckligt lång
+      if(handDraft[hi]){
+        addStringPx(handDraft[hi].ax,handDraft[hi].ay,handDraft[hi].bx,handDraft[hi].by,W,H);
+        handDraft[hi]=null;
       }
-      prevHandPts=[{x:ax,y:ay},{x:bx,y:by}];
-    }else if(screenHands.length===1){
-      const H0=screenHands[0];
-      const py=(H0[4].y+H0[8].y)/2;
-      ax=W*.12;ay=py;bx=W*.88;by=py;
-      const p0=isPinching(lastHands[0],pinchStates[0]);
-      if(p0&&!pinchStates[0])pinchTriggered=true;
-      pinchStates[0]=p0;pinchStates[1]=false;
-      prevHandPts=[{x:(H0[4].x+H0[8].x)/2,y:py}];
-    }else{
-      // Reservläge (mus / touch): sträng tvärs över mitten
-      ax=W*.1;ay=H*.52;bx=W*.9;by=H*.52;
-      prevHandPts=[];pinchStates=[false,false];
+      handPinch[hi]=false;prevHandPts[hi]=null;
+      continue;
     }
+    const rawH=lastHands[hi];
+    const pinchX=(pts[4].x+pts[8].x)/2,pinchY=(pts[4].y+pts[8].y)/2;
+    const tipX=pts[8].x,tipY=pts[8].y;
+    const wasP=handPinch[hi];
+    const nowP=rawH?isPinching(rawH,wasP):false;
 
-    soloStr.ax=ax;soloStr.ay=ay;soloStr.bx=bx;soloStr.by=by;
-    const len=Math.hypot(bx-ax,by-ay);
-    const normLen=Math.max(0,Math.min(1,(len-W*.1)/(W*.65)));
-    // Kort sträng = hög ton, lång sträng = låg ton
-    const rawMidi=hasTwo?(76-normLen*28):(76-Math.max(0,Math.min(1,ay/H))*28);
-    const midi=quantizeMidi(rawMidi);
-    soloStr.midi=midi;
-
-    if(pinchTriggered){
-      pluckSolo((ax+bx)/2,(ay+by)/2,midi,.9);
-    }
-
-    // Rita ankarpunkter vid händerna
-    [[ax,ay],[bx,by]].forEach(([x,y])=>{
-      g.save();g.fillStyle=colCore;g.shadowBlur=14;g.shadowColor=colGlow;
-      g.beginPath();g.arc(x,y,5+soloStr.glow*4,0,Math.PI*2);g.fill();g.restore();
-    });
-    drawGlowString(g,ax,ay,bx,by,soloStr.amp,soloStr.phase,soloStr.glow,
-      chordLabel(midi),colCore,colGlow);
-  }else{
-    // STRÄNGAR (4 st): mellan vänster & höger hands fingertoppar (eller tvärs över skärmen)
-    for(let i=0;i<4;i++){
-      let ax,ay,bx,by;
-      if(screenHands.length>=2){
-        const tip=FINGERTIPS[i];
-        ax=screenHands[0][tip].x;ay=screenHands[0][tip].y;
-        bx=screenHands[1][tip].x;by=screenHands[1][tip].y;
-      }else{
-        const y=H*(.30+i*.145);
-        ax=W*.12;ay=y;bx=W*.88;by=y;
-      }
-      const s=strState[i];
-      s.ax=ax;s.ay=ay;s.bx=bx;s.by=by;s.midi=notes4[i];
-      drawGlowString(g,ax,ay,bx,by,s.amp,s.phase,s.glow,
-        chordLabel(s.midi),colCore,colGlow);
-
-      // Om bara 1 hand syns: låt pekfingret svepa över strängarna
-      if(screenHands.length===1){
-        const fx=screenHands[0][8].x,fy=screenHands[0][8].y;
-        const hitInfo=ptToSegDist(fx,fy,ax,ay,bx,by);
-        if(hitInfo.d<24)pluckStringIdx(i,hitInfo.cx,hitInfo.cy,.82);
-      }
-    }
-    // Med 2 händer: knytnäve / nyp eller snabb rörelse slår an närmaste sträng
-    if(screenHands.length>=2){
-      screenHands.forEach((pts,hi)=>{
-        const fx=pts[8].x,fy=pts[8].y;
-        const was=pinchStates[hi],nowP=isPinching(lastHands[hi],was);
+    if(tool==='build'){
+      if(nowP&&!wasP){
+        // Starta ny sträng!
+        handDraft[hi]={ax:pinchX,ay:pinchY,bx:pinchX,by:pinchY};
+      }else if(nowP&&handDraft[hi]){
+        handDraft[hi].bx=pinchX;handDraft[hi].by=pinchY;
+      }else if(!nowP&&wasP&&handDraft[hi]){
+        // Släpp -> strängen spänns fast där man drog den!
+        addStringPx(handDraft[hi].ax,handDraft[hi].ay,handDraft[hi].bx,handDraft[hi].by,W,H);
+        handDraft[hi]=null;
+      }else if(!nowP){
+        // Öppen hand -> svep över befintliga strängar för att spela!
         const prev=prevHandPts[hi];
-        const spd=prev?Math.hypot(fx-prev.x,fy-prev.y)/dt:0;
-        if((nowP&&!was)||spd>680){
-          // Slå an strängen närmast nypet/fingret
-          let bestI=0,bestD=999,bestPt={cx:fx,cy:fy};
-          for(let i=0;i<4;i++){
-            const s=strState[i];
-            const info=ptToSegDist(fx,fy,s.ax,s.ay,s.bx,s.by);
-            if(info.d<bestD){bestD=info.d;bestI=i;bestPt=info}
-          }
-          if(bestD<140)pluckStringIdx(bestI,bestPt.cx,bestPt.cy,.9);
-        }
-        pinchStates[hi]=nowP;
-        prevHandPts[hi]={x:fx,y:fy};
-      });
+        checkSwipe(prev?prev.x:null,prev?prev.y:null,tipX,tipY,W,H,.9);
+      }
+    }else{
+      // SPELA-läge: pekfingret spelar alltid strängarna
+      const prev=prevHandPts[hi];
+      checkSwipe(prev?prev.x:null,prev?prev.y:null,tipX,tipY,W,H,.9);
+      if(handDraft[hi])handDraft[hi]=null;
     }
+
+    handPinch[hi]=nowP;
+    prevHandPts[hi]={x:tipX,y:tipY};
   }
 
-  // Rita & uppdatera gnistor
+  // Rita pågående hand-drag (streckad förhandsgranskning + tonnamn)
+  for(let hi=0;hi<2;hi++){
+    const dr=handDraft[hi];
+    if(!dr)continue;
+    const len=Math.hypot(dr.bx-dr.ax,dr.by-dr.ay);
+    const lbl=len>=MIN_LEN_PX?chordLabel(midiFromLength(len,W,H)):'Dra ut…';
+    drawGlowString(g,dr.ax,dr.ay,dr.bx,dr.by,0,0,1,lbl,'#ffffff','#ffd166',true);
+  }
+
+  // Rita pågående mus-/touch-drag
+  if(ptrDraft){
+    const len=Math.hypot(ptrDraft.bx-ptrDraft.ax,ptrDraft.by-ptrDraft.ay);
+    const lbl=len>=MIN_LEN_PX?chordLabel(midiFromLength(len,W,H)):'Dra ut…';
+    drawGlowString(g,ptrDraft.ax,ptrDraft.ay,ptrDraft.bx,ptrDraft.by,0,0,1,lbl,'#ffffff','#ffd166',true);
+  }
+
+  // Gnistor
   for(let i=sparks.length-1;i>=0;i--){
     const sp=sparks[i];
     sp.x+=sp.vx;sp.y+=sp.vy;sp.vy+=.18;sp.life-=sp.decay;
@@ -566,30 +546,12 @@ function tick(ts){
   }
 }
 
-/* ---------- Mus / touch ---------- */
-function handlePointerMove(x,y){
-  if(!ptrDown)return;
-  if(mode==='strings'){
-    for(let i=0;i<4;i++){
-      const s=strState[i];
-      const d=ptToSegDist(x,y,s.ax,s.ay,s.bx,s.by);
-      const pd=ptToSegDist(ptrPrevX,ptrPrevY,s.ax,s.ay,s.bx,s.by);
-      if(d.d<24||((y-s.ay)*(ptrPrevY-s.ay)<0)){
-        pluckStringIdx(i,d.cx,d.cy,.88);
-      }else if(pd.d>28&&d.d<28){
-        pluckStringIdx(i,d.cx,d.cy,.85);
-      }
-    }
-  }
-  ptrPrevX=x;ptrPrevY=y;
-}
-
 /* ---------- UI & livscykel ---------- */
 function updateHint(){
   if(!hintEl)return;
-  hintEl.textContent=mode==='solo'
-    ?'Spänn mellan händerna (längd = ton) · Nyp/knäpp för gnistor · Klicka eller Mellanslag funkar också!'
-    :'4 strängar mellan fingertopparna · Svep eller nyp för gnistor och ackord!';
+  hintEl.textContent=tool==='build'
+    ?'Nyp & dra ut egna strängar (längd = ton) · Släpp för att fästa · Öppen hand spelar!'
+    :'Svep över dina utspända strängar för gnistor och ljud!';
 }
 
 function build(){
@@ -606,14 +568,17 @@ function build(){
     <canvas class="gt-cvs"></canvas>
     <div class="gt-top">
       <div class="gt-group">
-        <div class="gt-seg" role="group" aria-label="Spelläge">
-          <button type="button" data-gtmode="solo" class="on">SOLO (1 STRÄNG)</button>
-          <button type="button" data-gtmode="strings">STRÄNGAR (4 ST)</button>
+        <div class="gt-seg" role="group" aria-label="Verktyg">
+          <button type="button" data-gttool="build" class="on">✏️ SPÄNN</button>
+          <button type="button" data-gttool="play">🔥 SPELA</button>
         </div>
         <select class="gt-sel" id="gtSound" aria-label="Gitarrljud">${SOUNDS.map(s=>`<option value="${s.id}">${s.n}</option>`).join('')}</select>
         <select class="gt-sel" id="gtKey" aria-label="Tonart">${KEYS.map((k,i)=>`<option value="${i}"${i===keyIdx?' selected':''}>${k}</option>`).join('')}</select>
         <select class="gt-sel" id="gtScale" aria-label="Skala">${SCALES.map((s,i)=>`<option value="${i}"${i===scaleIdx?' selected':''}>${s.n}</option>`).join('')}</select>
         <button type="button" class="gt-btn on" id="gtSnap" title="Snäpp tonerna till skalan">SNÄPP</button>
+        <button type="button" class="gt-btn" id="gtUndo" title="Ta bort senaste strängen">↶ ÅNGRA</button>
+        <button type="button" class="gt-btn" id="gtClear" title="Rensa alla strängar">🗑 RENSA</button>
+        <span class="gt-btn" id="gtCount" style="display:inline-flex;align-items:center;pointer-events:none;opacity:.85">0 st</span>
       </div>
       <button type="button" class="gt-x" id="gtClose" aria-label="Stäng luftgitarr" title="Stäng (Esc)">✕</button>
     </div>
@@ -630,13 +595,14 @@ function build(){
   msgEl=ov.querySelector('#gtMsg');
   noteEl=ov.querySelector('#gtNote');
   hintEl=ov.querySelector('#gtHint');
+  countEl=ov.querySelector('#gtCount');
 
   ov.querySelector('#gtClose').onclick=close;
-  ov.querySelectorAll('[data-gtmode]').forEach(b=>{
+  ov.querySelectorAll('[data-gttool]').forEach(b=>{
     b.onclick=()=>{
-      mode=b.dataset.gtmode;
-      ov.querySelectorAll('[data-gtmode]').forEach(x=>x.classList.toggle('on',x.dataset.gtmode===mode));
-      ov.querySelector('#gtSnap').hidden=mode!=='solo';
+      tool=b.dataset.gttool;
+      ov.querySelectorAll('[data-gttool]').forEach(x=>x.classList.toggle('on',x.dataset.gttool===tool));
+      ptrDraft=null;handDraft=[null,null];
       updateHint();
     };
   });
@@ -648,27 +614,43 @@ function build(){
     e.currentTarget.classList.toggle('on',snapScale);
     e.currentTarget.textContent=snapScale?'SNÄPP':'GLID';
   };
+  ov.querySelector('#gtUndo').onclick=()=>{strings.pop();updateCount()};
+  ov.querySelector('#gtClear').onclick=()=>{strings=[];updateCount()};
 
+  // Mus / touch: dra ut nya strängar i SPÄNN, svep & spela i SPELA
   hit.addEventListener('pointerdown',e=>{
-    ptrDown=true;ptrId=e.pointerId;ptrX=ptrPrevX=e.clientX;ptrPrevY=ptrY=e.clientY;
+    ptrDown=true;ptrId=e.pointerId;ptrPrevX=e.clientX;ptrPrevY=e.clientY;
     try{hit.setPointerCapture(e.pointerId)}catch(_){}
-    if(mode==='solo'){
-      const W=cvs.clientWidth||innerWidth,H=cvs.clientHeight||innerHeight;
-      const midi=quantizeMidi(76-Math.max(0,Math.min(1,e.clientY/H))*28);
-      pluckSolo(e.clientX,e.clientY,midi,.9);
+    if(tool==='build'){
+      ptrDraft={ax:e.clientX,ay:e.clientY,bx:e.clientX,by:e.clientY};
     }else{
-      handlePointerMove(e.clientX,e.clientY);
+      const W=cvs.clientWidth||innerWidth,H=cvs.clientHeight||innerHeight;
+      checkSwipe(null,null,e.clientX,e.clientY,W,H,.9);
     }
   });
   hit.addEventListener('pointermove',e=>{
     if(!ptrDown||e.pointerId!==ptrId)return;
-    handlePointerMove(e.clientX,e.clientY);
+    if(tool==='build'&&ptrDraft){
+      ptrDraft.bx=e.clientX;ptrDraft.by=e.clientY;
+    }else{
+      const W=cvs.clientWidth||innerWidth,H=cvs.clientHeight||innerHeight;
+      checkSwipe(ptrPrevX,ptrPrevY,e.clientX,e.clientY,W,H,.9);
+    }
+    ptrPrevX=e.clientX;ptrPrevY=e.clientY;
   });
-  const endPtr=()=>{ptrDown=false;ptrId=null};
+  const endPtr=()=>{
+    if(tool==='build'&&ptrDraft){
+      const W=cvs.clientWidth||innerWidth,H=cvs.clientHeight||innerHeight;
+      addStringPx(ptrDraft.ax,ptrDraft.ay,ptrDraft.bx,ptrDraft.by,W,H);
+      ptrDraft=null;
+    }
+    ptrDown=false;ptrId=null;
+  };
   hit.addEventListener('pointerup',endPtr);
   hit.addEventListener('pointercancel',endPtr);
 
   updateHint();
+  updateCount();
 }
 
 function showMsg(txt){
@@ -680,8 +662,8 @@ function showMsg(txt){
 async function startCam(){
   camOk=false;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    showMsg('Ingen kamera tillgänglig — spela med mus eller touch!');
-    setTimeout(()=>showMsg(''),2600);
+    showMsg('Ingen kamera — dra för att spänna egna strängar!');
+    setTimeout(()=>showMsg(''),2800);
     return;
   }
   showMsg('Startar kamera & handspårning …');
@@ -695,23 +677,23 @@ async function startCam(){
     camOk=true;showMsg('');
   }catch(e){
     if(!isOpen)return;
-    showMsg('Kameran startade inte — du kan fortfarande spela med mus eller touch!');
+    showMsg('Kameran startade inte — dra med mus/finger för att spänna egna strängar!');
     setTimeout(()=>showMsg(''),3200);
   }
 }
 
 function open(){
   build();
-  // Hämta Musiklabbets tonart om den finns
   const m=window.MPTrummaskin;
   if(m&&m.hand&&typeof m.hand.tonart==='function'){
     const tk=m.hand.tonart();
     if(typeof tk==='number'){keyIdx=((tk%12)+12)%12;ov.querySelector('#gtKey').value=String(keyIdx)}
   }
   isOpen=true;ov.hidden=false;
-  sparks=[];lastHands=[];prevHandPts=[];pinchStates=[false,false];lastFrameTs=0;senast=-1;
+  sparks=[];lastHands=[];prevHandPts=[null,null];handPinch=[false,false];handDraft=[null,null];ptrDraft=null;lastFrameTs=0;senast=-1;
   ensureAudio();
   updateHint();
+  updateCount();
   startCam();
   if(!raf)raf=requestAnimationFrame(tick);
 }
@@ -721,7 +703,7 @@ function close(){
   stopAllVoices();
   if(strom){strom.getTracks().forEach(t=>t.stop());strom=null}
   if(vid)vid.srcObject=null;
-  camOk=false;lastHands=[];sparks=[];
+  camOk=false;lastHands=[];sparks=[];ptrDraft=null;handDraft=[null,null];
   if(ov)ov.hidden=true;
 }
 
@@ -731,10 +713,7 @@ document.addEventListener('keydown',e=>{
   if(e.key===' '&&!e.repeat){
     e.preventDefault();
     const W=cvs.clientWidth||innerWidth,H=cvs.clientHeight||innerHeight;
-    if(mode==='solo')pluckSolo(W/2,H*.52,soloStr.midi||57,.9);
-    else{
-      for(let i=0;i<4;i++)setTimeout(()=>isOpen&&pluckStringIdx(i,W*.5,H*(.30+i*.145),.82),i*45);
-    }
+    strings.forEach((s,i)=>setTimeout(()=>isOpen&&pluckString(s,((s.ax+s.bx)/2)*W,((s.ay+s.by)/2)*H,.85),i*55));
   }
 },true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&isOpen)close()});
@@ -743,13 +722,16 @@ window.PPLuftGitarr={
   open,close,
   _test:{
     get isOpen(){return isOpen},
-    get mode(){return mode},
-    get sound(){return soundId},
+    get tool(){return tool},
+    get count(){return strings.length},
     get sparks(){return sparks.length},
-    pluck:(i=0)=>{
+    add:(ax,ay,bx,by)=>{
       const W=cvs?cvs.clientWidth||800:800,H=cvs?cvs.clientHeight||600:600;
-      if(mode==='solo')pluckSolo(W/2,H*.5,57,.9);
-      else pluckStringIdx(i%4,W/2,H*(.3+i*.14),.9);
+      return addStringPx(ax,ay,bx,by,W,H);
+    },
+    pluckAll:()=>{
+      const W=cvs?cvs.clientWidth||800:800,H=cvs?cvs.clientHeight||600:600;
+      strings.forEach(s=>pluckString(s,((s.ax+s.bx)/2)*W,((s.ay+s.by)/2)*H,.9));
     }
   }
 };
