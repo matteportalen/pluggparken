@@ -660,6 +660,12 @@ function openSh(kind){
     sheet.innerHTML=head('Studio & Inställningar')+`
       <div class="mb-sh-sec">Tonart</div><div class="mb-sh-row">${tons}</div>
       <div class="mb-sh-sec">Känsla / Skala</div><div class="mb-sh-row">${scs}</div>
+      <div class="mb-sh-sec">🖐 Spela med händerna</div>
+      <div class="mb-sh-grid">
+        <button type="button" class="mb-sh-card" id="mbMLuftGitarr">🎸 Luftgitarr<small>Strängar & gnistor</small></button>
+        <button type="button" class="mb-sh-card" id="mbMRitPiano">🎨 Ritpiano<small>Rita toner i luften</small></button>
+        <button type="button" class="mb-sh-card" id="mbMGestSynt">🙌 Gestsynt<small>2-hands ackord</small></button>
+      </div>
       <div class="mb-sh-sec">Verktyg</div>
       <div class="mb-sh-grid">
         <button type="button" class="mb-sh-card" id="mbMMix">🎚️ Mixer<small>Volym & EQ</small></button>
@@ -671,6 +677,9 @@ function openSh(kind){
       </div>`;
     sheet.querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{s.key=+b.dataset.tk;H.changed();openSh('mer')});
     sheet.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{s.scale=+b.dataset.ts;H.changed();openSh('mer')});
+    sheet.querySelector('#mbMLuftGitarr').onclick=()=>{closeSh();window.PPSyntHand?PPSyntHand.valj('luftgitarr'):window.PPLuftGitarr?.open()};
+    sheet.querySelector('#mbMRitPiano').onclick=()=>{closeSh();window.PPSyntHand?PPSyntHand.valj('ritpiano'):window.PPRitPiano?.open()};
+    sheet.querySelector('#mbMGestSynt').onclick=()=>{closeSh();window.PPSyntHand?PPSyntHand.valj('gestsynt'):window.PPGestSynt?.open()};
     sheet.querySelector('#mbMMix').onclick=()=>{closeSh();document.getElementById('bMixer')?.click()};
     sheet.querySelector('#mbMUndo').onclick=()=>{document.getElementById('bUndo')?.click();closeSh();render()};
     sheet.querySelector('#mbMSpara').onclick=()=>{document.getElementById('bTopSpara')?.click();closeSh()};
