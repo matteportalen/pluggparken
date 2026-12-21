@@ -489,7 +489,7 @@ function tick(ts){
     if(tool==='build'){
       if(nowP&&!wasP){
         // Starta ny sträng!
-        handDraft[hi]={ax:pinchX,ay:pinchY,bx:pinchX,by:pinchY};
+        handDraft[hi]={ax:pinchX,ay:pinchY,bx:pinchX,by:pinchY,lastMidi:null,lastPlay:0};
       }else if(nowP&&handDraft[hi]){
         handDraft[hi].bx=pinchX;handDraft[hi].by=pinchY;
       }else if(!nowP&&wasP&&handDraft[hi]){
@@ -512,19 +512,37 @@ function tick(ts){
     prevHandPts[hi]={x:tipX,y:tipY};
   }
 
-  // Rita pågående hand-drag (streckad förhandsgranskning + tonnamn)
+  // Rita pågående hand-drag (streckad förhandsgranskning + tonnamn + förhandston vid tonbyte)
   for(let hi=0;hi<2;hi++){
     const dr=handDraft[hi];
     if(!dr)continue;
     const len=Math.hypot(dr.bx-dr.ax,dr.by-dr.ay);
-    const lbl=len>=MIN_LEN_PX?chordLabel(midiFromLength(len,W,H)):'Dra ut…';
+    let lbl='Dra ut…';
+    if(len>=MIN_LEN_PX){
+      const m=midiFromLength(len,W,H);
+      lbl=chordLabel(m);
+      if(m!==dr.lastMidi&&ts-(dr.lastPlay||0)>65){
+        dr.lastMidi=m;dr.lastPlay=ts;
+        playGuitar(m,.6);
+        spawnSparks(dr.bx,dr.by,6,soundId==='clean'?'#9be8ff':null);
+      }
+    }
     drawGlowString(g,dr.ax,dr.ay,dr.bx,dr.by,0,0,1,lbl,'#ffffff','#ffd166',true);
   }
 
-  // Rita pågående mus-/touch-drag
+  // Rita pågående mus-/touch-drag (spelar ny ton varje gång strängen byter ton!)
   if(ptrDraft){
     const len=Math.hypot(ptrDraft.bx-ptrDraft.ax,ptrDraft.by-ptrDraft.ay);
-    const lbl=len>=MIN_LEN_PX?chordLabel(midiFromLength(len,W,H)):'Dra ut…';
+    let lbl='Dra ut…';
+    if(len>=MIN_LEN_PX){
+      const m=midiFromLength(len,W,H);
+      lbl=chordLabel(m);
+      if(m!==ptrDraft.lastMidi&&ts-(ptrDraft.lastPlay||0)>65){
+        ptrDraft.lastMidi=m;ptrDraft.lastPlay=ts;
+        playGuitar(m,.6);
+        spawnSparks(ptrDraft.bx,ptrDraft.by,6,soundId==='clean'?'#9be8ff':null);
+      }
+    }
     drawGlowString(g,ptrDraft.ax,ptrDraft.ay,ptrDraft.bx,ptrDraft.by,0,0,1,lbl,'#ffffff','#ffd166',true);
   }
 
@@ -622,7 +640,7 @@ function build(){
     ptrDown=true;ptrId=e.pointerId;ptrPrevX=e.clientX;ptrPrevY=e.clientY;
     try{hit.setPointerCapture(e.pointerId)}catch(_){}
     if(tool==='build'){
-      ptrDraft={ax:e.clientX,ay:e.clientY,bx:e.clientX,by:e.clientY};
+      ptrDraft={ax:e.clientX,ay:e.clientY,bx:e.clientX,by:e.clientY,lastMidi:null,lastPlay:0};
     }else{
       const W=cvs.clientWidth||innerWidth,H=cvs.clientHeight||innerHeight;
       checkSwipe(null,null,e.clientX,e.clientY,W,H,.9);
