@@ -1,4 +1,4 @@
-/* Resorna genom kroppen. Matens och Syrets resa börjar varje steg på utsidan och dyker sedan in (inne, se inuti.js).
+/* Resorna genom kroppen. Varje steg börjar på utsidan och dyker sedan in (inne, se inuti.js).
    Tid, text och röst per steg.
    Röstfiler: ../ljud/matensresa/s<n>-1.mp3 (s0 inledning, s1–s7 stegen, s8 avslutning). Saknas en fil visas bara texten.
    Manus: manus/matensresa-manus.txt. Höj VER när en röstfil byts ut. */
@@ -6,7 +6,8 @@ import {syreStory} from "./syre.js?v=2";
 import {initInuti, sm} from "./inuti.js?v=1";
 import * as MATV from "./inuti-mat.js?v=1";
 import * as SYREV from "./inuti-syre.js?v=1";
-import {nervStory} from "./nerv.js?v=9";
+import * as NERVV from "./inuti-nerv.js?v=1";
+import {nervStory} from "./nerv.js?v=10";
 const VER="5";
 const FARTER=[1,1.25,1.5,2];
 const MAT_STG=[
@@ -23,7 +24,7 @@ const MAT_SPAR=new Set(["tunga","matstrupe","magsack","tolvfinger","gallblasa","
 const $=id=>document.getElementById(id);
 export function initResa(C){
  const {THREE,S,cam,ctl,grp,all}=C;
- const IN=initInuti({R:C.rit,env:S.environment,VARLDAR:{...MATV,...SYREV}});
+ const IN=initInuti({R:C.rit,env:S.environment,VARLDAR:{...MATV,...SYREV,...NERVV}});
  let VAG=null,R=null,ST=null,STG=MAT_STG,INTRO=MAT_INTRO,FIN=MAT_FIN,SPAR=MAT_SPAR,starts=[];
  const calc=()=>{let t=0;starts=STG.map(s=>{const a=t;t+=s.dur;return a;});};calc();
  const tex=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(.35,"rgba(255,255,255,.55)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);return t;})();
@@ -69,7 +70,7 @@ export function initResa(C){
    m.visible=mat.opacity>.015&&(s!=="organ"||SPAR.has(id)||mat.opacity>.05);mat.depthWrite=mat.opacity>.85;}
   }};
  const SYRE=syreStory({siluett,THREE,all,grp,C,R:()=>R,VAG:()=>VAG,nyPartikel:(...a)=>nyPartikel(...a),tex});SYRE.SPAR=new Set();
- const NERV=nervStory({THREE,all,grp,C,R:()=>R,VAG:()=>VAG,nyPartikel:(...a)=>nyPartikel(...a),tex});
+ const NERV=nervStory({siluett,THREE,all,grp,C,R:()=>R,VAG:()=>VAG,nyPartikel:(...a)=>nyPartikel(...a),tex});
  const STORIES={mat:MAT,syre:SYRE,nerv:NERV};
  function setStory(id){ST=STORIES[id]||MAT;STG=ST.STG;INTRO=ST.INTRO;FIN=ST.FIN;SPAR=ST.SPAR||MAT_SPAR;calc();}
 

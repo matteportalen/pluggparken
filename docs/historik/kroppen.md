@@ -70,3 +70,4 @@ _Historik för `docs/kroppen.md`: hur allt byggdes, med detaljer, mått och tidi
 - **Rättat i modellen:** magsäcken hade ett runt utskuret hål i källan. Det är lagat i steg 2d i `skript/anatomi/ytor.py`.
 - **Förkastat:** grovt cellmönster på alla slemhinnor (såg ut som sprucken sten), kameran framför tuggan i matstrupen (man såg inte vågen bakom), vit fast kula som markör (såg ut som ett hål i organet), orange sken på aktiva organ.
 - Mått på M1 i 1280 × 720: 60 bilder/s inne i världarna, men ett hack på upp till 0,4 s första gången en värld ritas.
+- **Nervresan inifrån** (22 dec 2026): 8–13 ms per bild på M1 i 1440 × 900 @1,5x. Förkastat: signal i vitt (syntes inte mot myelinet), ådror i hjärnbarken som ytmönster (såg ut som sprucken färg, nu egna rör). Grenar nära kameran smalnar av (`SMAL`), annars täckte de bilden.

@@ -49,9 +49,10 @@ Inga stjärnor, inget sparas (utom `pluggparken-anatomi-open` för mobilmenyn oc
 - **Byts en röstfil: höj `VER` i `resa.js`** och `?v=` på importen i `index.html`.
 - Saknas en röstfil visas bara texten (404 i konsolen är då väntat). Resan väntar in rösten.
 - Vägarna är ritade ur modellens egna mittlinjer.
-- **Matens och Syrets resa går in i kroppen.** Varje steg börjar på utsidan (så att man ser var man är), kameran dyker in och kommer ut igen i slutet. Ändtarmen visas bara utifrån. Medan man är inne kan man dra för att titta runt.
-- Insidorna ritas direkt i webbläsaren: `inuti.js` är motorn (material, former, övergång, etiketter), `inuti-mat.js` och `inuti-syre.js` har en funktion per värld. `inne:[[värld, från, till]]` på steget i `resa.js`/`syre.js` styr när. Allt i en värld räknas ur tiden `t`, så att paus, reglage och fart fungerar; lägg inget som minns förra bilden.
+- **Alla tre resorna går in i kroppen.** Varje steg börjar på utsidan (så att man ser var man är), kameran dyker in och kommer ut igen i slutet. Ändtarmen visas bara utifrån. Medan man är inne kan man dra för att titta runt.
+- Insidorna ritas direkt i webbläsaren: `inuti.js` är motorn (material, former, övergång, etiketter), `inuti-mat.js`, `inuti-syre.js` och `inuti-nerv.js` har en funktion per värld. `inne:[[värld, från, till]]` på steget i `resa.js`/`syre.js`/`nerv.js` styr när. Allt i en värld räknas ur tiden `t`, så att paus, reglage och fart fungerar; lägg inget som minns förra bilden.
 - `ytor.js` måste importeras med samma `?v=` i `index.html` och `inuti.js`, annars laddas den två gånger.
+- **Hjärnan och nerverna inifrån:** nervändar i huden, nerven med myelin (signalen hoppar mellan mellanrummen), synapsen i ryggmärgen, nervändarna på muskeln, nervnätet, hjärnbarkens veck, lillhjärnans nervceller. Hjärnstammen visas bara utifrån. Signalen är alltid guldgul; nervcellernas blå, lila och rosa är valda för tydlighet.
 - Färger: syre ljusblått, kväve grått, koldioxid lila, blod klarrött med syre och mörkrött utan. Insidorna är förenklade och storlekarna inte skalenliga.
 - Börja med helheten: kameran visar kroppen först och zoomar in när det behövs (läraren: för inzoomat i början).
 - Fart och röst av/på delas med filmerna (`pluggparken-resa-fart`, `pluggparken-resa-rost`).
