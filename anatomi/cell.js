@@ -25,7 +25,7 @@ export function cell(R, env) {
   const M = o => new Mat(o), inn = (o, sk = true) => { o.castShadow = o.receiveShadow = sk; o.frustumCulled = false; S.add(o); return o; };
 
   /* ljus: varmt huvudljus med skuggor, kallt motljus och rött återsken */
-  const sol = new THREE.DirectionalLight(0xffe2c6, 3.5); sol.position.copy(SOL).multiplyScalar(60); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left:-17, right:17, top:17, bottom:-17, near:20, far:100}); sol.shadow.bias = -.0006; sol.shadow.normalBias = .05; sol.shadow.radius = 5; S.add(sol);
+  const sol = new THREE.DirectionalLight(0xffe2c6, 3.5); sol.position.copy(SOL).multiplyScalar(60); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left:-17, right:17, top:17, bottom:-17, near:20, far:100}); sol.shadow.bias = -.0006; sol.shadow.normalBias = .05; sol.shadow.radius = 5; sol.shadow.autoUpdate = false; let varv = 0; /* skuggorna rör sig långsamt: varannan bild räcker */ S.add(sol);
   const kant = new THREE.DirectionalLight(0xa9b8ff, 2.0); kant.position.set(30, 18, -50); S.add(kant); const under = new THREE.DirectionalLight(0xff5a50, .6); under.position.set(12, -40, 16); S.add(under); S.add(new THREE.HemisphereLight(0xffd9cc, 0x3a1022, .55));
 
   /* packade celler: varje cell är ett mjukt snitt av planen mot grannarna */
@@ -43,7 +43,7 @@ export function cell(R, env) {
   const karna = inn(new THREE.Group()); karna.position.copy(K); const kn = new THREE.Mesh(forma(klot(40), p => p.multiplyScalar(kyta(p))), M({color:0xffffff, farg:KF, genom:1.0, skugga:0})); kn.castShadow = kn.receiveShadow = true; karna.add(kn);
   const NP = 420, ring = new Svarm(new THREE.TorusGeometry(.115, .042, 8, 16), M({color:0x9a6be0, genom:.8, skugga:0, roughness:.3}), NP), hal = new Svarm(new THREE.CircleGeometry(.10, 14), new THREE.MeshBasicMaterial({color:0x12041f}), NP), Q = new THREE.Quaternion(), Z = v3(0, 0, 1);
   for (let i = 0; i < NP; i++) { const y = 1-2*(i+.5)/NP, h = Math.sqrt(1-y*y), a = i*2.39996+ur(-.08, .08), n = v3(Math.cos(a)*h, y, Math.sin(a)*h), R1 = kyta(n); Q.setFromUnitVectors(Z, n); const s = ur(.85, 1.15); ring.satt(i, n.clone().multiplyScalar(R1+.012), s, 0, 0, 0, Q); hal.satt(i, n.clone().multiplyScalar(R1+.018), s, 0, 0, 0, Q); } ring.receiveShadow = true; karna.add(ring, hal);
-  const granne = inn(new Svarm(klot(12), M({color:0xffffff, farg:"float m = B(vP*.075).r, f = B(vP*.26).r; c = mix(vec3(.09,.03,.22), vec3(.27,.12,.46), smoothstep(.28,.72,m*.6+f*.4)); h = f*.06; ru = .45;", genom:.5, skugga:0}), KA.length), false); KA.forEach(([p, s], i) => granne.satt(i, p, 6*s, i, i*2, 0));
+  const granne = inn(new Svarm(klot(12), M({color:0xffffff, farg:"float m = B(vP*.075).r, f = B(vP*.26).r; c = mix(vec3(.09,.03,.22), vec3(.27,.12,.46), smoothstep(.28,.72,m*.6+f*.4)); ru = .5;", genom:.5, skugga:0}), KA.length), false); KA.forEach(([p, s], i) => granne.satt(i, p, 6*s, i, i*2, 0));
 
   /* mitokondrier: räfflade böjda bönor */
   const mito = v => { const L = ur(3.2, 5.2), b = ur(-.9, .9), g = new THREE.SphereGeometry(1, 28, 120), a = g.attributes.position, D = new Float32Array(a.count*4), P = u => v3(u*L/2, b*(u*u-.4), .25*Math.sin(u*2+v));
@@ -100,8 +100,8 @@ export function cell(R, env) {
   const sz = new THREE.Vector2(), pass = (m, ut) => { pl.material = m; R.setRenderTarget(ut); R.render(D2, d2); }, blur = (fr, ut, x, y) => { sud.uniforms.t.value = fr.texture; sud.uniforms.d.value.set(x, y); pass(sud, ut); };
   function rita(t, vx = 0, vy = 0) {
     R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.getDrawingBufferSize(sz); const w = sz.x, h = sz.y; if (A.width !== w || A.height !== h) { A.setSize(w, h); for (const q of [H1, H2]) q.setSize(w>>1, h>>1); for (const q of [H3, H4]) q.setSize(w>>3, h>>3); }
-    cam.aspect = w/h; const hf = 34*Math.PI/180; cam.fov = w > h ? 2*Math.atan(Math.tan(hf/2)/cam.aspect)*180/Math.PI : 34; cam.updateProjectionMatrix(); const F = upp(t, vx, vy);
-    R.setRenderTarget(A); R.render(S, cam); const e = h/720; blur(A, H2, 2*e/w, 0); blur(H2, H1, 0, 2*e/h); blur(H1, H4, 8*e/w, 0); blur(H4, H3, 0, 8*e/h); blur(H3, H4, 12*e/w, 0); blur(H4, H3, 0, 12*e/h);
+    cam.aspect = w/h; const hf = 34*Math.PI/180; cam.fov = w > h ? 2*Math.atan(Math.tan(hf/2)/cam.aspect)*180/Math.PI : 34; cam.updateProjectionMatrix(); if (varv++%2 === 0) sol.shadow.needsUpdate = true; const F = upp(t, vx, vy);
+    R.setRenderTarget(A); R.render(S, cam); const e = h/720; blur(A, H2, 1.2*e/w, 0); blur(H2, H1, 0, 1.2*e/h); blur(H1, H2, 2*e/w, 0); blur(H2, H1, 0, 2*e/h); blur(H1, H4, 8*e/w, 0); blur(H4, H3, 0, 8*e/h); blur(H3, H4, 12*e/w, 0); blur(H4, H3, 0, 12*e/h);
     slutM.uniforms.f.value.set(cam.near, cam.far, F.fokus, F.skarpa); pass(slutM, null);
   }
   const et = [["Cellmembran", () => v3(12.3, 9.3, 4), 45.5, 50], ["Cellkärna", () => K.clone().add(v3(-2.2, 2.6, 4.6)), 46.5, 56], ["Mitokondrie", () => ML[0], 47.5, 54]];
