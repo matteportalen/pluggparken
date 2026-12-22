@@ -260,20 +260,20 @@ body::before{
 .h-kn button.on{border-color:var(--acc);background:var(--acc-bg);color:var(--acc)}
 
 /* Resor-panelen (bevarad helt kompatibel med resa.js) */
-.resa{
+#resa{
   position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:16;
   width:min(660px,calc(100vw - 24px));background:var(--glass-hi);
   -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
   border:1px solid var(--border);border-top:2px solid var(--acc);border-radius:16px;
   padding:14px 16px 12px;box-shadow:0 12px 42px rgba(0,0,0,.55);
 }
-.resa.in{animation:rIn .4s cubic-bezier(.2,.8,.2,1)}
+#resa.in{animation:rIn .4s cubic-bezier(.2,.8,.2,1)}
 @keyframes rIn{from{opacity:.4;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%)}}
 .rtop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .rn{font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);font-weight:700}
 .rtop b{font-size:1.08rem;color:#fff}
 .rtid{margin-left:auto;font-size:.72rem;color:#7fd6e8}
-.resa p{margin:6px 0 10px;color:#b8cbe0;font-size:.88rem;line-height:1.48;min-height:3.8em}
+#resa p{margin:6px 0 10px;color:#b8cbe0;font-size:.88rem;line-height:1.48;min-height:3.8em}
 #rS{width:100%;accent-color:var(--acc);margin:0 0 6px;height:18px}
 .rbar{display:flex;gap:4px}
 .rbar button{
@@ -339,8 +339,8 @@ body.resa #pills,body.resa #dock,body.resa .reg,body.resa .zm,body.resa #kort,bo
   .rctl button{padding:7px 9px;min-width:36px}
   .rbar button{font-size:0;height:20px}
   .rbar button span{display:none}
-  .resa{bottom:10px;padding:12px}
-  .resa p{font-size:.82rem;min-height:0}
+  #resa{bottom:10px;padding:12px}
+  #resa p{font-size:.82rem;min-height:0}
 }
 @media(prefers-reduced-motion:reduce){
   #linP.on,.kort.in,#linR,.puls-prick{animation:none}
@@ -508,6 +508,7 @@ import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {DRACOLoader} from "three/addons/loaders/DRACOLoader.js";
 import {initResa} from "./resa.js?v=12";
+import {YT, YtaMat, typFor, fyllData} from "./ytor.js?v=1";
 
 const $ = id => document.getElementById(id);
 
@@ -545,17 +546,20 @@ const cam = new THREE.PerspectiveCamera(32, 1, .01, 50);
     m.position.set(x, y, z); m.rotation.set(rx, ry, 0); env.add(m);
   };
   box(6, 6, 0xfff6ea, 4, 4, 4, 0, -Math.PI/4);
-  box(6, 5, 0x7dd3fc, -5, 2, -2, 0, Math.PI/2.5);
+  box(6, 5, 0xb9d6ea, -5, 2, -2, 0, Math.PI/2.5);
   box(5, 5, 0xc7d2fe, 0, 6, 0, Math.PI/2, 0);
-  box(6, 4, 0x38bdf8, 0, 1, -5, 0, 0);
+  box(6, 5, 0xe6e2dc, 0, 2, -5, 0, 0);
   S.environment = pmrem.fromScene(env, 0.04).texture;
   pmrem.dispose();
 })();
 
-S.add(new THREE.HemisphereLight(0xeef6ff, 0x162b44, 0.85));
-const d1 = new THREE.DirectionalLight(0xfff7ed, 1.55); d1.position.set(1.8, 2.6, 3.2); S.add(d1);
-const d2 = new THREE.DirectionalLight(0x60d8ff, 1.25); d2.position.set(-2.6, 1.8, -2.2); S.add(d2);
-const d3 = new THREE.DirectionalLight(0x93c5fd, 0.55); d3.position.set(2.4, 0.7, -2.2); S.add(d3);
+/* Ljuset följer med när man går runt kroppen, så att ryggen är lika tydlig som framsidan */
+const rigg = new THREE.Group(); S.add(rigg);
+rigg.add(new THREE.HemisphereLight(0xf2f6ff, 0x2a2430, .62));
+const d1 = new THREE.DirectionalLight(0xfff3e4, 2.15); d1.position.set(1.7, 2.7, 2.9); rigg.add(d1);
+const d2 = new THREE.DirectionalLight(0x8fd0f5, 1.35); d2.position.set(-2.8, 1.6, -2.0); rigg.add(d2);
+const d3 = new THREE.DirectionalLight(0xb9ccff, .75); d3.position.set(2.8, .9, -1.8); rigg.add(d3);
+for (const d of [d1, d2, d3]) rigg.add(d.target);
 
 /* Stilren piedestal under fötterna */
 for (const [r0, r1, o] of [[.44, .452, .45], [.68, .685, .18]]) {
@@ -610,25 +614,13 @@ const xrayMat = new THREE.MeshStandardMaterial({
 let isoId = null;
 
 function skapaMaterial(s, id, c) {
-  const key = s + ":" + (id === "tander" || id === "ogon" ? id : c);
+  const key = s + ":" + typFor(s, id) + ":" + c + (id === "lungartar");
   if (mats[key]) return mats[key];
   let m;
   if (s === "hud") {
-    m = hudM = new THREE.MeshStandardMaterial({color:c, roughness:.62, metalness:0, side:THREE.DoubleSide, transparent:true});
-  } else if (id === "tander") {
-    m = new THREE.MeshStandardMaterial({color:c, roughness:.22, metalness:.04});
-  } else if (id === "ogon") {
-    m = new THREE.MeshStandardMaterial({color:c, roughness:.12, metalness:.08});
-  } else if (s === "skelett") {
-    m = new THREE.MeshStandardMaterial({color:c, roughness:.48, metalness:.02});
-  } else if (s === "organ") {
-    m = new THREE.MeshStandardMaterial({color:c, roughness:.34, metalness:.04});
-  } else if (s === "karl" || s === "ven") {
-    m = new THREE.MeshStandardMaterial({color:c, roughness:.32, metalness:.05});
-  } else if (s === "nerver") {
-    m = new THREE.MeshStandardMaterial({color:c, roughness:.36, metalness:.04, emissive:0x3a2a06, emissiveIntensity:.22});
+    m = hudM = new YtaMat({color:c, metalness:0, side:THREE.DoubleSide, transparent:true, typ:"hud"});
   } else {
-    m = new THREE.MeshStandardMaterial({color:c, roughness:.46, metalness:.02});
+    m = new YtaMat({color:c, metalness:0, typ:typFor(s, id), ven:s === "ven" || id === "lungartar"});
   }
   mats[key] = m;
   return m;
@@ -655,7 +647,8 @@ function bygg(s, g) {
     const mat = skapaMaterial(s, id, m.c);
     o.material = mat;
     o.userData = {s, c:m.c, id, baseMat:mat};
-    o.geometry.computeVertexNormals();
+    fyllData(o.geometry);
+    if (s === "organ" && (id === "ogon" || id === "iris")) { const q = o.geometry.attributes._ao; for (let i = 0; i < q.count; i++) q.setX(i, 1); }
     all.push(o);
   });
   G.add(g.scene);
@@ -667,7 +660,7 @@ function eget() {
   GR.urinledare = {id:"urinledare", s:"organ", sv:"Urinledarna", c:"#e3c25a", t:"Två smala rör som leder urinen från njurarna ner till urinblåsan. Modellen är förenklad."};
   const G = grp.organ;
   const put = (geo, id) => {
-    const c = GR[id].c, mat = skapaMaterial("organ", id, c);
+    const c = GR[id].c, mat = skapaMaterial("organ", id, c); fyllData(geo);
     const m = new THREE.Mesh(geo, mat);
     m.userData = {s:"organ", c, id, baseMat:mat};
     return m;
@@ -758,12 +751,12 @@ function uppdateraPulsUI() {
    4. MARKERING, ISOLERING (RÖNTGEN), INFOKORT & 🔊 UPPLÄSNING
    ========================================================================= */
 const hm = {};
-function hlMat(cHex, tint = "#38bdf8", em = 0x0e7490) {
-  const k = cHex + tint;
+function hlMat(o, tint = "#38bdf8", em = 0x0e7490) {
+  const bas = o.userData.baseMat, k = bas.uuid + tint;
   if (hm[k]) return hm[k];
-  const col = new THREE.Color(cHex).lerp(new THREE.Color(tint), .52).getHex();
-  hm[k] = new THREE.MeshStandardMaterial({color:col, roughness:.32, emissive:em, emissiveIntensity:.42});
-  return hm[k];
+  const m = bas.clone();  /* behåll fibrer och ådror, men färga om delen */
+  m.color.lerp(new THREE.Color(tint), .55); m.emissive.set(em); m.emissiveIntensity = .5;
+  return hm[k] = m;
 }
 
 let sel = null, AN = null, SO = null, HEL = null, fly = null;
@@ -774,7 +767,7 @@ function uppdateraAllaMaterial() {
     if (isoId) {
       o.material = o.userData.id === isoId ? o.userData.baseMat : xrayMat;
     } else if (sel && o.userData.id === sel.userData.id) {
-      o.material = hlMat(o.userData.c);
+      o.material = hlMat(o);
     } else {
       o.material = o.userData.baseMat;
     }
@@ -940,7 +933,7 @@ function hanteraHittaKlick(o) {
   if (cid === malId) {
     hitta.ratt++;
     pling(true);
-    all.forEach(x => { if (x.userData.id === malId) x.material = hlMat(x.userData.c, "#22c55e", 0x15803d); });
+    all.forEach(x => { if (x.userData.id === malId) x.material = hlMat(x, "#22c55e", 0x15803d); });
     $("hMsg").className = "h-msg bra";
     $("hMsg").textContent = `Rätt! ${GR[malId].sv} – ${GR[malId].t.split(".")[0]}.`;
     clearTimeout(hitta.waitT);
@@ -1203,7 +1196,7 @@ async function las() {
   GR = Object.fromEntries((await (await fetch("modell/grupper.json")).json()).map(x => [x.id, x]));
   const FIL = SYS.map(sd => [sd.id, sd.id]).concat([["organ", "organ2"]]);
   for (const [sid, f] of FIL) {
-    await new Promise(res => gl.load(`modell/${f}.glb`, g => { bygg(sid, g); res(); }, null, () => res()));
+    await new Promise(res => gl.load(`modell/${f}.glb?v=2`, g => { bygg(sid, g); res(); }, null, () => res()));
   }
   eget();
   hudUpd();
@@ -1224,19 +1217,52 @@ async function las() {
   const l = $("lad"); l.style.opacity = 0; setTimeout(() => l.remove(), 480);
 }
 
+/* Ögonen hör till organen, men ska synas även när bara huden är på */
+let ogaKopia = null;
+function ogonIHuden() {
+  ogaKopia = new THREE.Group();
+  for (const o of all) if (o.userData.id === "ogon" || o.userData.id === "iris") { const k = new THREE.Mesh(o.geometry, o.userData.baseMat); o.updateWorldMatrix(true, false); k.applyMatrix4(o.matrixWorld); ogaKopia.add(k); }
+  if (grp.hud) grp.hud.add(ogaKopia);
+}
+
+/* Djupskuggor bara från lager som syns, och blodet i takt med hjärtat */
+function uppdateraYtor(dt) {
+  const fri = isoId || document.body.classList.contains("resa"), k = Math.min(1, dt * 7), del = snittLage === "av" ? 1 : .45;
+  const v = YT.uSkym.value, mal = l => (!fri && grp[l] && grp[l].visible ? del : 0);
+  v.x += (mal("skelett") - v.x) * k; v.y += (mal("organ") - v.y) * k; v.z += (mal("muskler") - v.z) * k;
+  if (ogaKopia) ogaKopia.visible = !document.body.classList.contains("resa") && !(grp.organ && grp.organ.visible);
+  YT.uEgen.value += ((document.body.classList.contains("resa") ? .25 : isoId ? .5 : 1) - YT.uEgen.value) * k;
+  YT.uPuls.value = hjartFas;
+  if (levande) YT.uTid.value += dt * (.5 + bpm / 150);
+  YT.uLiv.value += ((levande ? 1 : 0) - YT.uLiv.value) * k;
+}
+
+/* Svaga datorer: sänk upplösningen ett steg i taget när bilden hackar */
+let _tung = 0, _mjuk = 0;
+function anpassaSkarpa(dt) {
+  if (document.hidden || dt > .09 && _tung === 0 && _mjuk === 0) return;
+  _mjuk += (dt - _mjuk) * .06;
+  _tung = _mjuk > .036 ? _tung + dt : 0;
+  if (_tung > 1.6 && R.getPixelRatio() > .75) { R.setPixelRatio(Math.max(.75, R.getPixelRatio() * .8)); _tung = 0; _mjuk = .02; }
+}
+
 let _t0 = performance.now();
 function loop() {
   requestAnimationFrame(loop);
   const _n = performance.now(), _dt = Math.min(0.1, (_n - _t0) / 1000); _t0 = _n;
   flyStep();
   uppdateraLevande(_dt);
+  uppdateraYtor(_dt);
+  anpassaSkarpa(_dt);
   RESA.frame(_dt);
   ctl.update();
+  rigg.rotation.y = Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z);
   linUpd();
   R.render(S, cam);
 }
 
 las().then(() => {
+  ogonIHuden();
   loop();
   const m = (location.hash || "").match(/^#resa-(mat|syre|nerv)$/);
   if (m) setTimeout(() => RESA.start(m[1]), 700);

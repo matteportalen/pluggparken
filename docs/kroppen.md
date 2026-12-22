@@ -8,6 +8,8 @@ _Det som gäller nu för `anatomi/`: modellen, lagren, infokortet och resorna. H
 | --- | --- |
 | `anatomi/index.html` | Sidan: three.js ur `lib/three/`, lagerknappar, områdesknappar, infokort med ledlinje. Eget enkelt sidhuvud, ingen `huvud.js`. |
 | `anatomi/modell/*.glb`, `grupper.json` | Modellen per lager (hud, skelett, muskler, organ, organ2, karl, ven, nerver), ca 60 grupper. |
+| `anatomi/ytor.js` | Ytorna (`YtaMat`): fibrer, senor, ben, organ, hår, ögon, blodflöde och djupskuggor, allt i shadern. `typFor()` väljer yta per del. |
+| `skript/anatomi/ytor.py` | Lagar modellerna och räknar ut djupskuggor, fiberriktning och senor (se nedan). |
 | `anatomi/resa.js` | Motorn för resorna (`STORIES`). Matens resa ligger här, vägen i `modell/vag.json`. |
 | `anatomi/syre.js`, `anatomi/nerv.js` | Syrets resa, Hjärnan och nerverna. |
 | `skript/anatomi/` | Blender-skripten som gör modellen (`spec.py`, `exp2b.py` m.fl.). Källan Z-Anatomy.zip ligger inte i repot. |
@@ -23,6 +25,10 @@ Inga stjärnor, inget sparas (utom `pluggparken-anatomi-open` för mobilmenyn oc
 - **Utelämnat med flit:** könsorgan och könsområdet (därför ett litet hål i ljumsken; ett hål är bättre än en klump), stora nätet, små ansiktsmuskler, inre örat.
 - **Texterna är skrivna av mig och inte granskade av någon med medicinsk kunskap.** Säg det när texter läggs till eller ändras.
 - **Mörk, modern medicinsk glas-stil (uppgraderad 10 dec 2026):** mörk nattblå bakgrund, frostade glaskapslar (`Inter`), egen PMREM studio-IBL med vävnadsanpassade PBR-material (`ACESFilmicToneMapping`). Sidan laddar inte `tema.js`.
+- **Verklighetstrogna ytor (22 dec 2026, lärarens önskan: samma stil som Zooma in och 3D-resan).** Inga bildtexturer: allt räknas ut ur en liten 3D-brusbild. Djupskuggor ligger per punkt i `.glb`-filerna (`_ao`, `_aom`), delade per lager, så att skuggan från ett lager försvinner när lagret släcks. I resorna och röntgenläget är de svagare.
+- **Pulsådrorna** har en ljusvåg från hjärtat i takt med pulsreglaget, venerna strömmar jämnt, nerverna har små signaler. Stilla vid `prefers-reduced-motion` eller paus.
+- **Ljuset följer kameran** (`rigg`), så att ryggen är lika tydlig som framsidan. Hackar det sänks upplösningen av sig själv (`anpassaSkarpa`).
+- **Göra om modellerna:** `ytor.py` ska läsa de *gamla* filerna (`git show 55cefa19:anatomi/modell/<lager>.glb`), aldrig sina egna. Höj sedan `?v=` vid `gl.load`.
 - **Levande kropp:** mjukt bultande hjärta (dubbel-puls) och lugn andning i lungorna (pausas vid `prefers-reduced-motion` eller med reglaget). Pulsreglage **Vila ↔ Springa (55–165 bpm)** med snabbval (Sova, Vila, Springa) och live-visning av slag/min och andetag/min.
 - **Sök & hoppa direkt (`/`):** sök bland alla ca 60 kroppsdelar; klick tänder lagret automatiskt, flyger kameran dit och öppnar infokortet.
 - **Infokortet** hamnar bredvid kroppen med ledlinje och har **🔊 Läs upp** (svensk röst, bara vid tryck), **🩻 Isolera** (röntgen-läge som tonar ner resten av kroppen till svag genomskinlig skugga) och **🔍 Gå nära**.
@@ -58,5 +64,5 @@ Sinnena och Tänderna som frågeövningar. Den vita, kliniska designen. Genomski
 ## Väntar
 
 - Tänderna som interaktiv 3D-modell inne i Människokroppen (hur en tand är byggd, hål, borstning).
-- Håret på huvudet ser ut som en kort rufsig frisyr (inte löst). Modellen är en man; ingen kvinnokropp finns.
+- Finare ansikte (munnen är enkel, frisyren lite kantig). Modellen är en man; ingen kvinnokropp finns.
 - Genomskinlighetsreglage.

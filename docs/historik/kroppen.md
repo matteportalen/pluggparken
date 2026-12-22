@@ -56,3 +56,12 @@ _Historik för `docs/kroppen.md`: hur allt byggdes, med detaljer, mått och tidi
 - **Levande kropp:** bultande hjärta (lub-dub) och andning i lungorna skalade kring respektive organs eget `Box3`-centrum, med puls-popover (**Vila ↔ Springa 55–165 bpm**, snabbval Sova/Vila/Springa, pausknapp; startar pausat vid `prefers-reduced-motion`).
 - **Nya klassrumsverktyg:** **🔍 Sök (`/`)** bland alla ca 60 delar (tänder rätt lager och flyger dit), **🩻 Isolera (röntgen)** + **🔊 Läs upp** + **🔍 Gå nära** i infokortet, **✂️ Genomskärning** (`THREE.Plane` horisontellt/frontalt med reglage), samt **🎯 Hitta i kroppen** (interaktiv 3D-utmaning med Lätt 12 / Alla 24 delar och automatiska 3D-riktningsledtrådar). Alla tre resor (`resa.js`, `syre.js`, `nerv.js`) och djuplänkar är helt bevarade.
 - **Verifierat:** Playwright i 1280 × 800 och 390 × 844 (startbild, Sök + Röntgen-isolering på Hjärtat, Genomskärning, Hitta i kroppen, Matens resa, mobilvy, 0 JS-fel). Skärmbilder granskade och putsade (Hitta-panelen flyttad till högerkant på dator så skallen syns fritt; kompakt mobiltopprad).
+
+## Nya ytor (22 dec 2026)
+- **Orsaken till de kantiga magmusklerna** var inte för få trianglar utan att de inte satt ihop (exporten delade punkterna). Svetsning på 0,12 mm räckte. Dessutom var speglade delar (ena kroppshalvan, bland annat halva hjärnan) vända ut och in; nu vänds varje bit efter volymens tecken, och skriptet varnar (`OLIKA SIDOR`) när vänster och höger får olika skugga. Lever, lungor, aorta med flera är olika på riktigt.
+- **Magen:** sneda magmusklernas senplatta trycks in bakom den raka magmuskeln, och en senstrimma (linea alba) fyller glipan i mitten. Ritad av mig ur musklernas kanter.
+- **Hjärnan** saknar några vindlingar i källan (djupa brunnar från sidan). De är fyllda med en veckad yta, alltså inte riktig anatomi just där.
+- **Huden** var 251 ihopsatta områden med innerväggar. Den är omsmält till en yta (voxel 2,6 mm); öronen är för tunna för det och är originalets. Håret är målat i shadern efter läge. Förkastat: svetsa och släta skarvarna (munnen försvann, hål i pannan).
+- **Senor och fibrer** är uträknade ur musklernas form (längsaxel eller solfjäder mot fästet), inte ur källan. Inte granskat medicinskt.
+- **Gammalt fel rättat:** `.resa{}` träffade även `body.resa`, så resorna visades hoptryckta i 660 px på dator. Nu `#resa`.
+- Mått: modellfilerna 3,2 MB (förut 2,7). Fart på lärarens M1 medan Blender renderade: 28-47 bilder/s, gamla versionen 28-47.
