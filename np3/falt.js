@@ -60,7 +60,7 @@ function parHTML(f,v,vald,las){
   return`<div class="parrut">${f.items.map((x,i)=>`<button type="button" data-par="${i}" ${las?"disabled":""} class="${vald===i?"akt":""}" ${i in nr?`style="background:${PARF[nr[i]]}"`:""}>${x}${i in nr?`<b>${nr[i]+1}</b>`:""}</button>`).join("")}</div>`;
 }
 function stenHTML(v,las){
-  const s=v||[0,0,0];return`<div class="stenlada">${["Hundratal","Tiotal","Ental"].map((n,i)=>`<div><b>${n}</b><div class="hog">${bild("sten","st1").repeat(s[i])}</div>${las?"":`<div class="pm"><button type="button" data-sten="${i},-1" aria-label="Ta bort en sten från ${n.toLowerCase()}">−</button><button type="button" data-sten="${i},1" aria-label="Lägg en sten i ${n.toLowerCase()}">+</button></div>`}</div>`).join("")}</div>`;
+  const s=v||[0,0,0];return`<div class="stenlada">${["Hundratal","Tiotal","Ental"].map((n,i)=>`<div><b>${n}</b><div class="hog">${BRICKA.repeat(s[i])}</div>${las?"":`<div class="pm"><button type="button" data-sten="${i},-1" aria-label="Ta bort en ${BRICKORD} från ${n.toLowerCase()}">−</button><button type="button" data-sten="${i},1" aria-label="Lägg en ${BRICKORD} i ${n.toLowerCase()}">+</button></div>`}</div>`).join("")}</div>`;
 }
 function colHTML(f,i,v,mk,las){
   const w=Math.max(String(f.x).length,String(f.y).length,String(f.a).length),A=digitsArr(f.x,w),B=digitsArr(f.y,w),V=String(v||"").padStart(w," ").slice(-w);
@@ -165,4 +165,4 @@ function pappersFalt(f){
     default:return'<div class="prader"></div>';
   }
 }
-const pappersUppgift=q=>q.html.replace(/@@(\d+)@@/g,(_,i)=>pappersFalt(q.fields[i])).replace(/<p class="tips">.*?<\/p>/g,"").replace(/Dra staplarna till rätt höjd/g,"Rita staplarna till rätt höjd").replace("Vrid linjen så att den blir","Rita en linje som blir").replace("Lägg glasskulorna.","Rita glasskulorna.").replace("Lägg en penna","Rita en penna").replace(/Lägg ett (hjärta|kryss)/g,"Rita ett $1").replace(" Tryck där de två andra hörnen ska vara.","")+(q.calc?'<div class="prakna"></div>':q.visa?'<div class="prakna hog2"></div>':"");
+const pappersUppgift=q=>q.html.replace(/@@(\d+)@@/g,(_,i)=>pappersFalt(q.fields[i])).replace(/<p class="tips">.*?<\/p>/g,"").replace(/Dra staplarna till rätt höjd/g,"Rita staplarna till rätt höjd").replace("Vrid den röda linjen","Vrid linjen").replace("Vrid linjen så att den blir","Rita en linje som blir").replace("Lägg glasskulorna.","Rita glasskulorna.").replace("Lägg en penna","Rita en penna").replace(/Lägg ett (hjärta|kryss)/g,"Rita ett $1").replace(" Tryck där de två andra hörnen ska vara.","")+(q.calc?'<div class="prakna"></div>':q.visa?'<div class="prakna hog2"></div>':"");

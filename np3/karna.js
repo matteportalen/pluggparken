@@ -104,7 +104,9 @@ function clockSVG(h,m,dig){
   for(let i=1;i<=12;i++){const a=i/12*2*Math.PI;s+=`<text x="${(60+40*Math.sin(a)).toFixed(1)}" y="${(60-40*Math.cos(a)+4.5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="#1D2B53">${i}</text>`}
   return s+hand(ha,26,5)+hand(ma,41,3)+`<circle cx="60" cy="60" r="3.8" fill="#1D2B53"/></svg>${dig?`<b>${dig}</b>`:""}</div>`;
 }
-const stenar=n=>`<span class="stenar">${bild("sten","st1").repeat(n)}</span>`;
+/* Den dolda sidan med gamla prov (gamla-prov/) sätter NP3_GAMLA. Där ligger stenarna ur proven, annars egna brickor. */
+const GAMLA=typeof NP3_GAMLA!=="undefined",ROT=GAMLA?NP3_ROT:"../",BRICKA=GAMLA?bild("sten","st1"):'<i class="bricka"></i>',BRICKORD=GAMLA?"sten":"bricka";
+const stenar=n=>`<span class="stenar">${BRICKA.repeat(n)}</span>`;
 const stentab=(h,t,e)=>tab(["Hundratal","Tiotal","Ental"],[[stenar(h),stenar(t),stenar(e)]],"hte");
 /* Figurer på centimeterskala. Tryck på en sida så läggs linjalen där. figs: listor av [x,y] i cm. */
 function linjal(figs,o){
@@ -134,7 +136,7 @@ function rutfig(w,h,figs){
 }
 const rekt=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
 
-const FARG={"Röd":"#EA5547","Blå":"#356FBA","Gul":"#FFF04D","Svart":"#1D1D1B","Päron":"#A3CE6A","Choklad":"#7E4A0D","Hallon":"#E4004F"};
+const FARG={"Röd":"#EA5547","Blå":"#356FBA","Gul":"#FFF04D","Svart":"#1D1D1B","Grön":"#4FA77B","Päron":"#A3CE6A","Choklad":"#7E4A0D","Hallon":"#E4004F"};
 /* Klosstorn på ett bord. rader = antal klossar per rad nerifrån, f = färger nerifrån. */
 function torn(rader,f){
   const W=170,H=rader.length*26+80;let y=H-80,i=0,s="";
@@ -142,6 +144,10 @@ function torn(rader,f){
   y=H-79;return`<svg class="fig" viewBox="0 0 ${W} ${H}" style="max-width:190px" role="img" aria-label="Torn av klossar på ett bord"><g fill="#A8742F" stroke="#1D1D1B"><rect x="42" y="${y}" width="7" height="68"/><rect x="121" y="${y}" width="7" height="68"/><rect x="15" y="${y}" width="140" height="12"/></g>${s}</svg>`;
 }
 const klossrad=f=>`<span class="klossrad">${f.map(x=>`<i style="background:${FARG[x]}"></i>`).join("")}</span>`;
+
+const RFARG=["Röd","Blå","Gul","Svart"];
+
+const kodruta=K=>`<div class="kodruta">${K.map(([c,b])=>`<div><span class="sym">${c}</span> betyder <b>${b}</b></div>`).join("")}</div>`;
 
 /* ---------- uppställning (facit och tom) ---------- */
 function digitsArr(n,w){return String(n).padStart(w," ").split("").map(c=>c===" "?null:+c)}

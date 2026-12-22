@@ -1,9 +1,9 @@
-"""Klipper ut illustrationerna ur de gamla provens PDF:er till np3/bilder/ (webp).
+"""Klipper ut illustrationerna ur de gamla provens PDF:er till np3/gamla-prov/bilder/ (webp).
 Kör: python3 skript/np3-bilder.py  (kräver pdftoppm och Pillow)
 Koordinaterna är mätta på provsidan i 660 enheters bredd, med 30/34 enheter avskurna till vänster/upptill."""
 import subprocess, tempfile, os
 from PIL import Image, ImageChops
-ROT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','np3')
+ROT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','np3','gamla-prov')
 K={ # namn: (prov, sida, x0,y0,x1,y1)
 'troj':('2019-B',7,75,95,140,232),'kaniner':('2019-C',3,428,290,582,372),
 'undulat':('2019-C',4,472,40,535,160),'marsvin':('2019-C',4,432,545,532,612),
