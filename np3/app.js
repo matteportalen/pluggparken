@@ -91,7 +91,7 @@ S1.hem=()=>{
     <a class="stor3" href="#/blandat"><span class="bildruta b"><i style="--c:#FFE98A">${bild("kspindel","")}<em>2023</em></i><i style="--c:#CFE6FA">${bild("vattenflaska","")}<em>2022</em></i><i style="--c:#DDF0CF">${bild("ryggsack","")}<em>2021</em></i><i style="--c:#FBD9E7">${bild("fotboll","")}<em>2020</em></i><i style="--c:#E5DAF7">${bild("undulat","")}<em>2019</em></i></span><b>Blandat prov</b><span>Ett nytt prov varje gång, lottat bland ${n} riktiga uppgifter.</span></a>
     <a class="stor3" href="#/ova"><span class="bildruta c">${clockSVG(P([3,8,10]),P([0,15,30]))}${kort([4,7,2])}<span class="cc">${ST("apple","")}${ST("apple","")}<b>= 10</b></span></span><b>Öva på liknande</b><span>Nya uppgifter som liknar proven. Välj det du vill bli bättre på.</span></a>
   </div>
-  <p class="kalla">Proven för 2019–${AR[0]} kommer från <b>Skolverket</b> och är gjorda av PRIM-gruppen vid Stockholms universitet. Text och bilder i de gamla uppgifterna är deras. Facit och de nya uppgifterna är gjorda här.</p></div>`;
+  <p class="kalla">Proven för ${AR[AR.length-1]}–${AR[0]} kommer från <b>Skolverket</b> och är gjorda av PRIM-gruppen vid Stockholms universitet. Text och bilder i de gamla uppgifterna är deras. Facit är skrivet här och jämfört med de officiella bedömningsanvisningarna. De nya uppgifterna är också gjorda här.</p></div>`;
 };
 S1.prov=()=>{
   app.innerHTML=`<div class="smal bred">${tillbaka("#/","Nationella prov")}<h1>Gamla prov</h1><p class="ing">Välj ett delprov.</p>

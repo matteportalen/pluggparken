@@ -4,6 +4,7 @@
 const PEK=matchMedia("(pointer:coarse)").matches;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const arFarg=x=>x in FARG;
+const tecken=f=>f.opts.every(x=>x.length<2);
 const symb=x=>arFarg(x)?`<i class="farg" style="background:${FARG[x]}"></i>`:x;
 const ren=s=>String(s).replace(/<img[^>]*bilder\/pizza(\d)[^>]*>/g,"pizzabit $1").replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g,"$1 delat med $2").replace(/<[^>]+>/g,"").trim();
 
@@ -31,6 +32,17 @@ function kvalSVG(v){
   const A=KV.p(L0[0]),B=KV.p(L0[1]);s+=`<path d="M${A}L${B}" stroke="#1D2B53" stroke-width="4" stroke-linecap="round"/>`;
   for(let x=-4;x<=6;x++)for(let y=-5;y<=5;y++){const[X,Y]=KV.p([x,y]);if(X<8||X>292||Y<8||Y>232)continue;const on=(v||[]).includes(x+","+y);s+=`<g data-p="${x},${y}"><circle cx="${X}" cy="${Y}" r="17" fill="transparent"/><circle cx="${X}" cy="${Y}" r="${on?7:2.6}" fill="${on?"#3D7BE8":"#8FA3C4"}"/></g>`}
   return s+"</svg>";
+}
+function rutHTML(f,v,vald,las){
+  const pa={};(v||[]).forEach(s=>{const[x,y,t]=s.split(",");pa[x+","+y]=t});let h="";
+  for(let y=f.h-1;y>=0;y--){if(f.ax)h+=`<b>${y+1}</b>`;for(let x=0;x<f.w;x++){const c=x+","+y,g=f.given.includes(c),t=pa[c],n=f.ax?"ABCDEFGH"[x]+(y+1):`rad ${f.h-y}, kolumn ${x+1}`;
+    h+=`<button type="button" data-r="${c}" ${g||las?"disabled":""} class="${g?"g":""}${t?" pa":""}${f.lod===x?" lod":""}${f.vag===y+1?" vag":""}" aria-label="Ruta ${n}${t||g?", ifylld":""}">${t&&f.pal.length>1?t:""}</button>`}}
+  if(f.ax)h+="<b></b>"+[..."ABCDEFGH"].slice(0,f.w).map(x=>`<b>${x}</b>`).join("");
+  return`<div class="rutor${f.ax?" ax":""}" style="--w:${f.w}">${h}</div>`+(las||f.pal.length<2?"":`<div class="palett">${f.pal.map((x,k)=>`<button type="button" data-verk="${k}" class="${vald===k?"akt":""}" aria-pressed="${vald===k}">${x}<span>${f.namn[k]}</span></button>`).join("")}</div>`);
+}
+function vridHTML(f,v,las){
+  const a=v==null?45:+v,r=-a*Math.PI/180,X=78*Math.cos(r),Y=78*Math.sin(r);
+  return`<div class="vrid"><div class="vridbild">${f.bild}${las==="papper"?"":`<svg viewBox="0 0 160 160" aria-hidden="true"><line x1="${(80-X).toFixed(1)}" y1="${(80-Y).toFixed(1)}" x2="${(80+X).toFixed(1)}" y2="${(80+Y).toFixed(1)}" stroke="#D8392F" stroke-width="3.5" stroke-linecap="round" ${v==null?'stroke-dasharray="7 8"':""}/></svg>`}</div>${las?"":`<div class="pm"><button type="button" data-vrid="15" aria-label="Vrid linjen åt vänster">↺</button><button type="button" data-vrid="-15" aria-label="Vrid linjen åt höger">↻</button></div>`}</div>`;
 }
 function slotsHTML(f,i,v,akt,las){
   const c=j=>{const g=f.given[j]!=null,x=g?f.given[j]:v[j];return`<button type="button" class="ruta${g?" given":""}${arFarg(x)?" fargad":""}${!las&&akt===j?" akt":""}" data-c="${j}" ${g||las?"disabled":""} ${arFarg(x)?`style="background:${FARG[x]}"`:""} aria-label="${x==null||x===""?"tom ruta":esc(ren(x))||"ifylld ruta"}">${x==null||arFarg(x)?"":x}</button>`};
@@ -60,7 +72,7 @@ function ritaFalt(f,i,v,o){
   switch(f.k){
     case"num":case"free":case"time":return`<input class="in${kl}" data-f="${i}" ${las} style="width:${f.w*.72+1.3}em" value="${esc(v)}" inputmode="${PEK?"none":"numeric"}" autocomplete="off" placeholder="${f.k==="time"?"":""}" aria-label="${f.k==="time"?"Skriv klockslag, till exempel 10.20":"Skriv svar"}">`;
     case"txt":return`<input class="in txt${kl}" data-f="${i}" ${las} style="width:${f.w*.72+1.3}em" value="${esc(v)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Skriv svar">`;
-    case"sel":return`<select class="in${kl}" data-f="${i}" ${las} aria-label="Välj"><option value="">${f.opts===OPS?"?":"Välj"}</option>${f.opts.map((x,k)=>`<option value="${k}" ${v!=null&&v!==""&&+v===k?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
+    case"sel":return`<select class="in${kl}" data-f="${i}" ${las} aria-label="Välj"><option value="">${tecken(f)?"?":"Välj"}</option>${f.opts.map((x,k)=>`<option value="${k}" ${v!=null&&v!==""&&+v===k?"selected":""}>${esc(x)}</option>`).join("")}</select>`;
     case"mc":h=`<span class="val ${f.layout||""}" role="radiogroup">${f.opts.map((x,k)=>`<button type="button" role="radio" ${las} aria-checked="${v===k}" data-mc="${k}">${x}</button>`).join("")}</span>`;break;
     case"multi":h=`<span class="val flera" role="group" aria-label="Du kan välja flera">${f.opts.map((x,k)=>`<button type="button" role="checkbox" ${las} aria-checked="${(v||[]).includes(k)}" data-mu="${k}">${x}</button>`).join("")}</span>`;break;
     case"slots":h=slotsHTML(f,i,v||[],o.akt,o.las);break;
@@ -69,6 +81,8 @@ function ritaFalt(f,i,v,o){
     case"sten":h=stenHTML(v,o.las);break;
     case"par":h=parHTML(f,v||[],o.vald,o.las);break;
     case"kval":h=kvalSVG(v);break;
+    case"rut":h=rutHTML(f,v,o.verk||0,o.las);break;
+    case"vrid":h=vridHTML(f,v,o.las);break;
     case"col":h=colHTML(f,i,v,o.mk,o.las);break;
     case"self":h=`<textarea data-f="${i}" ${las} rows="3" placeholder="${esc(f.ph)}" aria-label="Skriv din förklaring">${esc(v)}</textarea>`;break;
   }
@@ -93,8 +107,12 @@ function kopplaFalt(rot,q,v,andrat){
     if(d.c!=null){s.akt=+d.c;om(i);return}
     if(d.pal!=null){const a=f.a.map((_,k)=>(v[i]||[])[k]??null);if(s.akt<0)return;a[s.akt]=d.pal==="x"?null:f.pal[d.pal];
       /* i "para ihop" används varje svar bara en gång */
-      if(f.form==="para"&&d.pal!=="x")a.forEach((x,k)=>{if(k!==s.akt&&x===f.pal[d.pal])a[k]=null});
+      if(f.form==="para"&&!f.fler&&d.pal!=="x")a.forEach((x,k)=>{if(k!==s.akt&&x===f.pal[d.pal])a[k]=null});
       satt(i,a);if(d.pal!=="x"){const n=a.length;for(let k=1;k<=n;k++){const j=(s.akt+k)%n;if(f.given[j]==null&&a[j]==null){s.akt=j;break}}}om(i);return}
+    if(d.verk!=null){s.verk=+d.verk;om(i);return}
+    if(d.r!=null){let a=[...(v[i]||[])];const k=s.verk||0,ny=d.r+","+f.pal[k],fanns=a.includes(ny);a=a.filter(x=>!x.startsWith(d.r+",")&&!(f.pal.length>1&&x.endsWith(","+f.pal[k])));if(!fanns)a.push(ny);
+      satt(i,a.length?a:null);if(!fanns&&f.pal.length>1){const n=f.pal.findIndex(t=>!a.some(x=>x.endsWith(","+t)));if(n>=0)s.verk=n}om(i);const c=rot.querySelector(`[data-falt="${i}"] [data-r="${d.r}"]`);c&&c.focus({preventScroll:true});return}
+    if(d.vrid!=null){satt(i,((v[i]==null?45:+v[i])+ +d.vrid+180)%180);om(i);const c=rot.querySelector(`[data-falt="${i}"] [data-vrid="${d.vrid}"]`);c&&c.focus();return}
     if(d.par!=null){const k=+d.par,a=f.items.map((_,j)=>(v[i]||[])[j]??null);if(a[k]!=null){a[a[k]]=null;a[k]=null;s.vald=null}else if(s.vald==null)s.vald=k;else{if(s.vald!==k){a[k]=s.vald;a[s.vald]=k}s.vald=null}satt(i,a);om(i);return}
     if(d.sten!=null){const[k,n]=d.sten.split(",").map(Number),a=[...(v[i]||[0,0,0])];a[k]=Math.max(0,Math.min(9,a[k]+n));satt(i,a);om(i);const c=rot.querySelector(`[data-falt="${i}"] [data-sten="${d.sten}"]`);c&&c.focus();return}
     if(d.stap!=null){const[k,n]=d.stap.split(",").map(Number),a=f.a.map((_,j)=>(v[i]||[])[j]??null);a[k]=Math.max(0,Math.min(f.max,(a[k]||0)+n*f.snap));satt(i,a);om(i);const c=rot.querySelector(`[data-falt="${i}"] [data-stap="${d.stap}"]`);c&&c.focus();return}
@@ -133,7 +151,7 @@ const streck=w=>`<span class="pstreck" style="width:${w}em"></span>`;
 function pappersFalt(f){
   switch(f.k){
     case"num":case"free":case"time":case"txt":return streck(Math.max(3,f.w*.8));
-    case"sel":return f.opts===OPS?'<span class="pruta"></span>':streck(6);
+    case"sel":return tecken(f)?'<span class="pruta"></span>':streck(6);
     case"mc":case"multi":return`<div class="pval ${f.layout==="col"?"col":""}">${f.opts.map(x=>`<span><i class="pkryss"></i>${x}</span>`).join("")}</div>`;
     case"slots":{const g={...f,given:f.given};return slotsHTML(g,0,[],-1,true)+`<p class="pval">Välj bland: ${f.pal.map(x=>`<span>${arFarg(x)?x.toLowerCase():x}</span>`).join("")}</p>`}
     case"line":return`<p>Tal: <b>${f.tal.join(", ")}</b></p>`+linjeSVG(f,[]);
@@ -141,8 +159,10 @@ function pappersFalt(f){
     case"sten":return tab(["Hundratal","Tiotal","Ental"],[["","",""]],"hte");
     case"par":return`<div class="parrut">${f.items.map(x=>`<span>${x}</span>`).join("")}</div>`;
     case"kval":return kvalSVG([]);
+    case"rut":return rutHTML(f,[],-1,true);
+    case"vrid":return vridHTML(f,null,"papper");
     case"col":return'<div class="prakna"></div><p>Svar: '+streck(5)+"</p>";
     default:return'<div class="prader"></div>';
   }
 }
-const pappersUppgift=q=>q.html.replace(/@@(\d+)@@/g,(_,i)=>pappersFalt(q.fields[i])).replace(/<p class="tips">.*?<\/p>/g,"").replace(/Dra staplarna till rätt höjd/g,"Rita staplarna till rätt höjd").replace(" Tryck där de två andra hörnen ska vara.","")+(q.calc?'<div class="prakna"></div>':q.visa?'<div class="prakna hog2"></div>':"");
+const pappersUppgift=q=>q.html.replace(/@@(\d+)@@/g,(_,i)=>pappersFalt(q.fields[i])).replace(/<p class="tips">.*?<\/p>/g,"").replace(/Dra staplarna till rätt höjd/g,"Rita staplarna till rätt höjd").replace("Vrid linjen så att den blir","Rita en linje som blir").replace("Lägg glasskulorna.","Rita glasskulorna.").replace("Lägg en penna","Rita en penna").replace(/Lägg ett (hjärta|kryss)/g,"Rita ett $1").replace(" Tryck där de två andra hörnen ska vara.","")+(q.calc?'<div class="prakna"></div>':q.visa?'<div class="prakna hog2"></div>':"");

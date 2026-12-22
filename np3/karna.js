@@ -40,6 +40,11 @@ const STAP=(lab,fast,a,max,rut,snap)=>({k:"stap",lab,fast,a,max,rut,snap});
 const STEN=(h,t,e)=>({k:"sten",a:[h,t,e]});
 const PAR=(items,a)=>({k:"par",items,a});
 const KVAL=()=>({k:"kval"});
+/* Rutnät att fylla i. a = ["x,y,tecken"] med y nedifrån. En sak i pal: tryck på och av. Flera: välj sak och tryck på en ruta.
+   given = ["x,y"] som redan är ifyllda, ax = bokstäver och siffror på kanterna, lod/vag = symmetrilinje före den kolumnen/raden. */
+const RUT=(w,h,pal,a,o)=>Object.assign({k:"rut",w,h,pal,a:[...a].sort(),given:[]},o||{});
+/* Vrid en linje genom bildens mitt. a = godkända vinklar (0 = vågrät, 90 = lodrät), 15 grader i taget. */
+const VRID=(bild,a)=>({k:"vrid",bild,a});
 
 const tomt=v=>v==null||v===""||(Array.isArray(v)&&v.every(x=>x==null||x===""));
 const lika=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -56,6 +61,8 @@ function checkField(fd,v){
     case"stap":return Array.isArray(v)&&fd.a.every((x,i)=>fd.fast[i]!=null||v[i]===x);
     case"sten":return Array.isArray(v)&&lika(v,fd.a);
     case"par":return Array.isArray(v)&&fd.a.every(([x,y])=>v[x]===y);
+    case"rut":return Array.isArray(v)&&lika([...v].sort(),fd.a);
+    case"vrid":return v!=null&&fd.a.includes(+v);
     case"kval":return Array.isArray(v)&&v.length===2&&["0,2|2,2","0,-2|2,-2"].includes([...v].sort().join("|"));
     default:return false;
   }
@@ -127,7 +134,7 @@ function rutfig(w,h,figs){
 }
 const rekt=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
 
-const FARG={"Röd":"#EA5547","Blå":"#356FBA","Gul":"#FFF04D","Svart":"#1D1D1B"};
+const FARG={"Röd":"#EA5547","Blå":"#356FBA","Gul":"#FFF04D","Svart":"#1D1D1B","Päron":"#A3CE6A","Choklad":"#7E4A0D","Hallon":"#E4004F"};
 /* Klosstorn på ett bord. rader = antal klossar per rad nerifrån, f = färger nerifrån. */
 function torn(rader,f){
   const W=170,H=rader.length*26+80;let y=H-80,i=0,s="";
