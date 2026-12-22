@@ -79,10 +79,10 @@ for s in (-1, 1):
     for n, f in ((7, np.any), (11, np.all)):
         for _ in range(n): q = np.pad(inne, 1); inne = f([q[1:-1,1:-1], q[:-2,1:-1], q[2:,1:-1], q[1:-1,:-2], q[1:-1,2:]], 0)
     hal = inne & (X < m-.013) & (m > .036) & (ZZ[:,None] > 1.605)
-    hal = (jamna(hal.astype(float), 3) > .10) & (Y[None,:] < .066)
+    hal &= (Y[None,:] < .058) & (ZZ[:,None] < 1.676); hf = jamna(hal.astype(float), 6); hal = hf > .02  # kanten dyker in under vindlingarna intill
     tak = X*(X > m-.010)*(X > .015)
     for _ in range(5): q = np.pad(tak, 1, 'edge'); tak = np.max([q[1:-1,1:-1], q[:-2,1:-1], q[2:,1:-1], q[1:-1,:-2], q[1:-1,2:]], 0)*.9985
-    yy, zz = np.meshgrid(Y, ZZ); xx = jamna(tak, 6)-.0022+.0016*np.sin(yy*420+2*np.sin(zz*260))*np.sin(zz*380+2*np.sin(yy*300))
+    yy, zz = np.meshgrid(Y, ZZ); xx = jamna(tak, 6)-.0022+.0016*np.sin(yy*420+2*np.sin(zz*260))*np.sin(zz*380+2*np.sin(yy*300)) - .014*(1-np.clip(hf/.30, 0, 1))**1.5
     vv = {}
     for a in range(len(ZZ)-1):
         for b in range(len(Y)-1):
