@@ -1,4 +1,5 @@
-/* Zooma in: en film i åtta steg (från handen till kvarkarna), helt animerad som en modell (canvas, inga foton).
+/* Zooma in: en film i åtta steg (från handen till kvarkarna), en renderad 3D-modell (inga foton): film/zoomin.mp4, gjord i Blender med
+   skript/zoomin3d/. De ritade nivåerna i 2D (den första versionen) finns kvar som reserv om videon inte går att spela.
    Syskon till zoomfilm.js (Zooma ut i universum): den här slutar med att kameran backar ut till jorden, där Zooma ut tar vid.
    Använder filmmotorn i svarthal.js (MPSvartHal.start med o.def). Röst: ljud/zoomin/s<scen>-<replik>.mp3, manus i manus/zoomin-manus.txt.
    Saknas ljudfilerna visas bara undertexterna. MPZoomInFilm.start(host,{overlay,onClose,extra}).
@@ -6,18 +7,18 @@
    och bildruta: klot och moln bakas en gång till små bilder (boll(), bakaMoln()). Testa med root.__seek(scen,tid). */
 (function(){
 const ROOT=(()=>{try{return new URL("./",document.currentScript.src).href;}catch(e){return "/";}})();
-const TAU=Math.PI*2;
+const TAU=Math.PI*2,FILMVER="2";/* höj när film/zoomin.mp4 eller zoomin-data.json byts */
 
 /* ---------- Manus: åtta scener + utbackning (0 = inledning), undertexter med starttid i sekunder ---------- */
 const SC=[
- {k:"Inledning",d:7,cap:[[0.5,"Följ med på en resa inåt. Vi börjar med din egen hand och zoomar in, steg för steg, tills det inte går att komma längre."]]},
+ {k:"Inledning",d:8.2,cap:[[0.5,"Följ med på en resa inåt. Vi börjar med din egen hand och zoomar in, steg för steg, tills det inte går att komma längre."]]},
  {k:"01 · Handen",d:17,cap:[[0.8,"Det här är en hand, ungefär 10 centimeter bred. Den ser slät ut, men vänta bara."],[8.5,"Vi ska zooma in mer än en biljon gånger. Det är en etta med tolv nollor."]]},
  {k:"02 · Huden",d:17,cap:[[0.8,"Hudens yttersta lager är ungefär en tiondels millimeter tjockt, som ett pappersark. Det är byggt av celler i många lager."],[8.5,"Längst ut ligger döda, platta celler som skyddar dig. Varje minut tappar du tiotusentals av dem."]]},
  {k:"03 · En cell",d:17,cap:[[0.8,"Det här är en enda hudcell. Den är ungefär 3 hundradels millimeter bred, tunnare än ett hårstrå."],[8.5,"Hela din kropp är byggd av ungefär 30 000 miljarder celler. I mitten av cellen ligger cellkärnan."]]},
  {k:"04 · Cellkärnan",d:17,cap:[[0.8,"I cellkärnan ligger 46 kromosomer. De är långa trådar av DNA, hoprullade för att få plats."],[8.5,"Om man drog ut allt DNA i en enda cellkärna skulle tråden bli ungefär 2 meter lång."]]},
- {k:"05 · DNA",d:17,cap:[[0.8,"Det här är DNA. Det ser ut som en vriden stege och är bara 2 miljondels millimeter brett."],[8.5,"Stegpinnarna är fyra sorters byggstenar: A, T, C och G. Ordningen på dem är ritningen till dig, ungefär 3 miljarder bokstäver lång."]]},
+ {k:"05 · DNA",d:20,cap:[[0.8,"Det här är DNA. Det ser ut som en vriden stege och är bara 2 miljondels millimeter brett."],[8.5,"Stegpinnarna är fyra sorters byggstenar: A, T, C och G. Ordningen på dem är ritningen till dig, ungefär 3 miljarder bokstäver lång."]]},
  {k:"06 · En atom",d:17,cap:[[0.8,"Allt är byggt av atomer. Det här är en kolatom. Tio miljoner atomer i rad blir bara en millimeter."],[8.5,"Runt atomen far sex elektroner i ett moln. Nästan allt det andra är tomrum. Längst in finns atomkärnan."]]},
- {k:"07 · Atomkärnan",d:17,cap:[[0.8,"Atomkärnan är tiotusentals gånger mindre än atomen. Om atomen vore en fotbollsarena skulle kärnan vara en ärta på mittpunkten."],[8.5,"Ändå finns nästan all vikt här. Kolets kärna är byggd av sex protoner och sex neutroner."]]},
+ {k:"07 · Atomkärnan",d:17,cap:[[0.8,"Atomkärnan är tiotusentals gånger mindre än atomen. Om atomen vore en fotbollsarena skulle kärnan vara en ärta på mittpunkten."],[9.4,"Ändå finns nästan all vikt här. Kolets kärna är byggd av sex protoner och sex neutroner."]]},
  {k:"08 · Kvarkarna",d:17,cap:[[0.8,"Varje proton är byggd av tre kvarkar, som hålls ihop av gluoner. Gluonerna är naturens starkaste lim."],[8.5,"Ingen har sett en kvark. Bilden är en modell som forskarna har räknat fram. Mindre än så här känner vi inte till något."]]},
  {k:"Tillbaka ut",d:11,cap:[[0.5,"Nu vänder vi. Förbi atomen, cellen och handen, hela vägen ut igen. Härifrån fortsätter resan ut i universum."]]}
 ];
@@ -363,9 +364,10 @@ function scenes(E,hem){
     x.restore();
     if(a>.5){x.save();x.globalAlpha*=a;x.fillStyle="#e5484d";x.beginPath();x.arc(cx,cy-R*.1,R*.07,Math.PI,0);x.lineTo(cx,cy+R*.06);x.closePath();x.fill();x.fillStyle="#fff";x.beginPath();x.arc(cx,cy-R*.1,R*.028,0,TAU);x.fill();x.restore();}};
 
-  const OFF=[];{let s=0;SC.forEach((c,i)=>{OFF[i]=s;s+=c.d;});}
+  // de ritade nivåerna följer den gamla tidslinjen (sju sekunder inledning, 17 per scen); scenernas längd skalas in i den
+  const OFF=SC.map((c,i)=>i?7+17*(i-1):0),GD=i=>i?17:7;
   const TB=6.6,LAMSLUT=LAM(ZF(TVAND));
-  return SC.map((c,i)=>(t,k)=>{const T=OFF[i]+t,x=E.x;
+  const RITAD=SC.map((c,i)=>(t,k)=>{const T=OFF[i]+(i<SC.length-1?t*GD(i)/SC[i].d:t),x=E.x;
     if(i<SC.length-1){x.save();if(i===0)x.globalAlpha=eo(seg(t,0,1.5));rita(T,ZF(T),i,true);x.restore();return;}
     // Tillbaka ut: samma kamera baklänges, med jämn fart genom alla storlekar, sist blir handen en prick på jorden
     if(t<TB){rita(T,ZAV(LAMSLUT*(1-E.ease(t/TB))),i,false);return;}
@@ -375,6 +377,70 @@ function scenes(E,hem){
       if(u>.8){x.save();x.globalAlpha=seg(u,.8,1);tg("Skolgården · härifrån fortsätter resan ut",g.cx,g.cy-R*1.12,"#7fd6ff","center");x.restore();}}
     else{const R=S*.3;jorden(g.cx,g.cy,R*lerp(9,1,u),seg(u,.1,.7));hand(S*lerp(1,.03,u));
       if(u>.8){x.save();x.globalAlpha=seg(u,.8,1);dim(g.cx-R,g.cy+R*1.28,g.cx+R,"12 742 km");tg("Jorden · här börjar resan ut",g.cx,g.cy-R*1.34,"#7fd6ff","center");x.restore();}}});
+
+  /* ---------- Den renderade filmen (Blender, skript/zoomin3d/) ----------
+     Videon ritas på duken och följer filmens klocka (E.si + t), så att röst, paus, hastighet, scenknappar och linjalen fungerar som i alla filmer.
+     Etiketternas punkter och bildens verkliga bredd ligger i film/zoomin-data.json. Går videon inte att spela ritas nivåerna ovan i stället. */
+  const V=document.createElement("video");V.muted=true;V.playsInline=true;V.setAttribute("playsinline","");V.setAttribute("muted","");V.preload="auto";V.disableRemotePlayback=true;
+  let DATA=null,trasig=false,harBild=false,fT=-1,fNu=0,stilla=0,sokt=0,spela=false;const RUTA=document.createElement("canvas"),rx=RUTA.getContext("2d");
+  V.addEventListener("error",()=>{trasig=true;});V.src=ROOT+"film/zoomin.mp4?v="+FILMVER;try{V.load();}catch(e){}
+  fetch(ROOT+"film/zoomin-data.json?v="+FILMVER).then(q=>q.json()).then(d=>{DATA=d;}).catch(()=>{});
+  const VOFF=[];{let s=0;SC.forEach((c,i)=>{VOFF[i]=s;s+=c.d;});}
+  const vakt=setInterval(()=>{if(!E.levande()){clearInterval(vakt);try{V.pause();V.removeAttribute("src");V.load();}catch(e){}}},1500);
+  function synka(T){const nu=performance.now(),dT=T-fT;if(dT>0&&dT<.6)stilla=nu;const gar=nu-stilla<140;fT=T;fNu=nu;
+    const slut=(V.duration||1e9)-.05,mal=Math.min(T,slut),fel=mal-V.currentTime;if(V.readyState<1)return;
+    if(gar&&mal<slut){if(Math.abs(fel)>.45){if(!V.seeking&&nu-sokt>350){sokt=nu;V.currentTime=mal;}}
+      let f=1;try{f=E.fart();}catch(e){}const rt=clamp(f*(1+clamp(fel*.6,-.15,.15)),.25,4);if(Math.abs(V.playbackRate-rt)>.02)V.playbackRate=rt;
+      if(V.paused&&!spela){spela=true;const p=V.play();if(p&&p.then)p.then(()=>{spela=false;},()=>{spela=false;});else spela=false;}}
+    else{if(!V.paused)V.pause();if(Math.abs(fel)>.06&&!V.seeking&&nu-sokt>60){sokt=nu;V.currentTime=mal;}}}
+  // var videobilden ligger: täcker hela ytan i liggande läge, den övre delen i stående (beskuren runt motivet)
+  const yta=()=>{const W=E.W,H=E.H,port=W<H*.9;if(!port){const s=Math.max(W/16,H/9);return{port,w:16*s,h:9*s,x:(W-16*s)*.56,y:(H-9*s)/2};}
+    const h=Math.min(H*.66,W*1.55),w=h*16/9;return{port,w,h,x:W/2-w*.56,y:H*.035};};
+  const punkt=(n,T)=>{const p=DATA&&DATA.p[n];if(!p)return null;const f=(T-p.t)*DATA.hz,m=p.p.length/2-1,q=clamp(f,0,m),i=Math.min(Math.floor(q),Math.max(0,m-1)),u=q-i,j=Math.min(i+1,m);return[p.p[i*2]+(p.p[j*2]-p.p[i*2])*u,p.p[i*2+1]+(p.p[j*2+1]-p.p[i*2+1])*u];};
+  const ENH=[[1e-2,"centimeter"],[1e-3,"millimeter"],[1e-6,"mikrometer"],[1e-9,"nanometer"],[1e-12,"pikometer"],[1e-15,"femtometer"]];
+  function film(T,si){const x=E.x,W=E.W,H=E.H,Y=yta();synka(T);
+    if(V.readyState>=2&&!V.seeking&&V.videoWidth){if(RUTA.width!==V.videoWidth){RUTA.width=V.videoWidth;RUTA.height=V.videoHeight;}rx.drawImage(V,0,0);harBild=true;}
+    x.fillStyle="#05060c";x.fillRect(0,0,W,H);if(!harBild)return Y;
+    x.imageSmoothingQuality="high";x.drawImage(RUTA,Y.x,Y.y,Y.w,Y.h);
+    const ton=(x0,y0,x1,y1,s)=>{const g=x.createLinearGradient(x0,y0,x1,y1);s.forEach(([o,a])=>g.addColorStop(o,`rgba(4,5,11,${a})`));x.fillStyle=g;x.fillRect(0,0,W,H);};
+    if(Y.port){const b=(Y.y+Y.h)/H;ton(0,0,0,H,[[0,1],[Y.y/H,.92],[Math.min(1,Y.y/H+.09),0],[Math.max(0,b-.20),0],[b-.005,1],[1,1]]);}
+    else{ton(0,H*.5,0,H,[[0,0],[.55,.42],[1,.88]]);ton(0,0,0,H*.16,[[0,.6],[1,0]]);const g=x.createRadialGradient(0,H,0,0,H,W*.52);g.addColorStop(0,"rgba(4,5,11,.62)");g.addColorStop(.6,"rgba(4,5,11,.34)");g.addColorStop(1,"rgba(4,5,11,0)");x.fillStyle=g;x.fillRect(0,0,W,H);}
+    const h=x.createRadialGradient(W,Y.port?110:90,0,W,Y.port?110:90,Y.port?190:250);h.addColorStop(0,"rgba(4,5,11,.62)");h.addColorStop(.5,"rgba(4,5,11,.36)");h.addColorStop(1,"rgba(4,5,11,0)");x.fillStyle=h;x.fillRect(0,0,W,H);
+    return Y;}
+  function etiketter(T,Y){if(!DATA)return;const x=E.x,W=E.W,H=E.H,port=Y.port,P=n=>{const p=punkt(n,T);return p&&[Y.x+p[0]*Y.w,Y.y+p[1]*Y.h];},u=Y.h/100,S=Math.min(W,Y.h);
+    const sk=document.querySelector(".skr"),skB=sk?sk.getBoundingClientRect().bottom:0,ryF=Math.max((port?20:E.A().y+18)+(E.overlay?46:0),sk?skB+16:0);
+    // byter punkten sak (en annan kula hamnar närmast) tonas etiketten ut och in i stället för att hoppa
+    const hopp=n=>{const p=DATA.p[n];if(!p.j){p.j=[];for(let i=2;i<p.p.length;i+=2)if(Math.hypot(p.p[i]-p.p[i-2],p.p[i+1]-p.p[i-1])>.045)p.j.push(p.t+(i/2-.5)/DATA.hz);}let d=9;p.j.forEach(q=>{d=Math.min(d,Math.abs(T-q));});return seg(d,.1,.5);};
+    const visa=(a,b,f)=>{const al=Math.min(seg(T,a,a+.7),1-seg(T,b-.6,b));if(al>.01){x.save();x.globalAlpha=al;f();x.restore();}};
+    // etikett vid en punkt, förskjuten (dx,dy) hundradelar av bildhöjden, alltid inom skärmen
+    const e=(n,t,dx,dy,col)=>{const p=P(n);if(!p)return;const lx=clamp(p[0]+dx*u*(port?.62:1),10,W-10),ly=clamp(p[1]+dy*u,port?64:44,Y.y+Y.h*(port?.93:.80));if(p[0]<4||p[0]>W-4)return;x.font=font(600,13);const tw=x.measureText(t).width+12,hog=dx<0?lx:Math.min(lx+tw,W);const y=hog>W-150&&ly<ryF+76?ryF+76:ly;x.save();x.globalAlpha*=hopp(n);pek(t,p[0],p[1],lx,y,dx<0?"right":"left",col);x.restore();};
+    const matt=(a,b,t,dy)=>{const p=P(a),q=P(b);if(!p||!q)return;const x1=clamp(Math.min(p[0],q[0]),12,W-12),x2=clamp(Math.max(p[0],q[0]),12,W-12),y=Math.min((p[1]+q[1])/2+(dy||0)*u,Y.y+Y.h*.9);dim(x1,y,x2,t);};
+    const rub=(t,col)=>port?tg(t,W/2,Y.y+Y.h*.955,col||"#7fd6ff","center"):tg(t,W*.5,Math.max(40,H*.075,skB+16),col||"#7fd6ff","center");
+    visa(2.2,15.5,()=>{const p=P("t1.v"),q=P("t1.h");if(!p||!q)return;const a=Math.atan2(q[1]-p[1],q[0]-p[0]),l=Math.hypot(q[0]-p[0],q[1]-p[1]);x.translate((p[0]+q[0])/2,(p[1]+q[1])/2);let r=a;if(r>Math.PI/2)r-=Math.PI;if(r<-Math.PI/2)r+=Math.PI;x.rotate(r);dim(-l/2,0,l/2,"ungefär 10 cm");});
+    visa(28.8,32,()=>{e("t2.har","Hårstrå",13,-9);e("t2.fara","Hudfåra",15,10);});
+    visa(35.2,39.3,()=>{rub("Hornlagret · döda, platta hudceller","#fff");e("t3.fjall","Död hudcell · utan cellkärna",10,-14);matt("t3.m1","t3.m2","ungefär 0,04 mm",12);});
+    visa(45.4,56.6,()=>{e("t4.karna","Cellkärna",-22,-20);e("t4.mito","Mitokondrie · cellens kraftverk",16,12);e("t4.mem","Cellmembran",port?-6:12,-7);if(!port)matt("t4.m1","t4.m2","ungefär 0,03 mm",0);});
+    visa(61.3,66.8,()=>{e("t5.trad","En av de 46 kromosomerna",12,-16);});
+    visa(73.6,76.2,()=>{e("t6.kula","DNA virat runt en proteinkula",12,-17);});
+    visa(79.6,91.6,()=>{const bw=30,gp=8,y=port?Y.y+Y.h*.80:H*.13,cx=port?W/2:Y.x+Y.w*.70,L=[["A","#35c96a"],["T","#f25555"],["C","#4d9bff"],["G","#ffc53d"]];L.forEach(([b,c],i)=>{const px=cx-(bw*4+gp*5)/2+i*(bw+gp)+(i>1?gp*2:0);x.fillStyle=c;x.beginPath();x.roundRect(px,y,bw,20,7);x.fill();x.fillStyle="#0b1224";x.font=font(800,13);x.textAlign="center";x.fillText(b,px+bw/2,y+14.5);});
+      tx("A sitter alltid ihop med T, och C med G",cx,y+40,"rgba(255,255,255,.92)","center",13);tx("2 miljondels millimeter brett",cx,y+60,"#ffd86b","center",13,700);});
+    visa(98.2,109,()=>{e("t8.karna","Atomkärnan (här inne)",20,-30,"#ffe2a8");e("t8.moln","Elektronmolnet · 6 elektroner",-14,-24);matt("t8.m1","t8.m2","ungefär en tiomiljondels millimeter",port?2:0);});
+    visa(115.2,126.8,()=>{e("t9.proton","Proton",14,15,"#ffc2b5");e("t9.neutron","Neutron",-18,-26,"#dfe6f2");});
+    visa(116.2,122.2,()=>{const ax=port?W*.5:W*.86,ay=port?Y.y+Y.h*.86:H*.70,aw=Math.min(92,S*.2),ah=aw*.42;x.strokeStyle="rgba(127,214,255,.85)";x.lineWidth=1.4;[1,.62].forEach(k=>{x.beginPath();x.ellipse(ax,ay,aw*k,ah*k,0,0,TAU);x.stroke();});line(ax,ay-ah*.62,ax,ay+ah*.62,"rgba(127,214,255,.6)",1);x.fillStyle="#ffd86b";x.beginPath();x.arc(ax,ay,2.2,0,TAU);x.fill();tx("Atomen = en arena",ax,ay-ah-22,"rgba(255,236,170,.95)","center",12);tx("Kärnan = en ärta på mittpunkten",ax,ay-ah-7,"rgba(255,236,170,.95)","center",12);});
+    visa(132.6,146.8,()=>{rub("Modell · ingen har sett en kvark","#ffd86b");e("t10.u","Uppkvark",-15,-13,"#ffd9a0");e("t10.d","Nerkvark",14,-13,"#b8f3ff");e("t10.gl","Gluoner · limmet",16,15);});
+    // förstoringen och en skalstock i hörnet
+    const i=clamp(T*DATA.hz,0,DATA.b.length-1),j=Math.floor(i),lb=DATA.b[j]+((DATA.b[j+1]||DATA.b[j])-DATA.b[j])*(i-j),b0=DATA.b[Math.round(8.2*DATA.hz)],m=Math.pow(10,b0-lb),fa=seg(T,2,3.2);
+    if(fa>0){const a=E.A(),rx_=port?W-14:a.x+a.w-12,ry=ryF;x.save();x.globalAlpha=fa;tg("Förstoring",rx_,ry,"rgba(127,214,255,.95)","right");tx(fmtMag(m),rx_,ry+20,"#ffd86b","right",17,800);
+      const pm=Math.pow(10,lb)/Y.w,mx=Math.min(120,W*.24)*pm,en=ENH.find((q,k)=>(k===1?1e-5:q[0])<=mx*1.0001)||ENH[5],v=+Math.pow(10,Math.floor(Math.log10(mx/en[0])+1e-6)).toPrecision(3),l=v*en[0]/pm;line(rx_-l,ry+36,rx_,ry+36,"rgba(255,255,255,.9)",1.6);line(rx_-l,ry+32,rx_-l,ry+40,"rgba(255,255,255,.9)",1.6);line(rx_,ry+32,rx_,ry+40,"rgba(255,255,255,.9)",1.6);tx((v<1?String(v).replace(".",","):v.toLocaleString("sv-SE"))+" "+en[1],rx_,ry+54,"rgba(255,255,255,.92)","right",11,600);x.restore();}}
+  const MASK=document.createElement("canvas");
+  return SC.map((c,i)=>(t,k)=>{if(trasig){RITAD[i](t,k);return;}const x=E.x,T=VOFF[i]+t;
+    if(i<SC.length-1||t<TB){const Y=film(T,i);etiketter(T,Y);if(i===0&&t<1.4){x.fillStyle=`rgba(3,4,9,${1-eo(t/1.4)})`;x.fillRect(0,0,E.W,E.H);}return;}
+    // handen krymper till en prick på jorden (eller skolgården)
+    synka(VOFF[i]+TB);const Y=yta(),g=G(),S=g.s*(g.port?.92:1),u=eo(seg(t,TB,TB+3.2)),W=E.W,H=E.H;if(V.readyState>=2&&!V.seeking&&V.videoWidth){RUTA.width=V.videoWidth;RUTA.height=V.videoHeight;rx.drawImage(V,0,0);}
+    const R=S*(hem==="skola"?.36:.3);if(hem==="skola")skolgard(g.cx,g.cy,R*lerp(8,1,u),seg(u,.1,.7));else jorden(g.cx,g.cy,R*lerp(9,1,u),seg(u,.1,.7));
+    if(RUTA.width>10&&u<.8){MASK.width=640;MASK.height=360;const m=MASK.getContext("2d");m.drawImage(RUTA,0,0,640,360);m.globalCompositeOperation="destination-in";const q=seg(u,0,.12),gr=m.createRadialGradient(358,170,lerp(420,40,q),358,170,lerp(760,230,q));gr.addColorStop(0,"#000");gr.addColorStop(1,"rgba(0,0,0,0)");m.fillStyle=gr;m.fillRect(0,0,640,360);
+      const s=lerp(1,.03,u),px=lerp(Y.x+Y.w*.56,g.cx,u),py=lerp(Y.y+Y.h*.5,g.cy,u);x.save();x.globalCompositeOperation="lighten";x.globalAlpha=1-seg(u,.3,.8);x.drawImage(MASK,px-Y.w*.56*s,py-Y.h*.5*s,Y.w*s,Y.h*s);x.restore();}
+    if(u>.8){x.save();x.globalAlpha=seg(u,.8,1);if(hem==="skola")tg("Skolgården · härifrån fortsätter resan ut",g.cx,g.cy-R*1.12,"#7fd6ff","center");else{dim(g.cx-R,g.cy+R*1.28,g.cx+R,"12 742 km");tg("Jorden · här börjar resan ut",g.cx,g.cy-R*1.34,"#7fd6ff","center");}x.restore();}});
 }
 
 window.MPZoomInFilm={SC,start(host,o){

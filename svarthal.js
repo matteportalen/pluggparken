@@ -274,7 +274,7 @@ window.MPSvartHal={start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Object.as
     label("?",cx+wTop*.12+18,by+8,"#ffd86b","left",Math.max(26,s*.07));tag("Singulariteten",cx+wTop*.12+18+Math.max(26,s*.07)*.7,by+2,"#ffd86b","left");x.globalAlpha=1;}
   ];
   // hjälpmedel som en ny film (o.def) kan rita med
-  const E={get x(){return x;},get W(){return W;},get H(){return H;},get dpr(){return dpr;},A,hole,planet,arrow,glowDot,label,tag,serif,font,eo,cl,lerp,ease,seg,TAU,get si(){return si;},bg};
+  const E={get x(){return x;},get W(){return W;},get H(){return H;},get dpr(){return dpr;},A,hole,planet,arrow,glowDot,label,tag,serif,font,eo,cl,lerp,ease,seg,TAU,get si(){return si;},get overlay(){return !!o.overlay;},fart,levande:()=>alive,bg};
   const SCN=D?D.scenes(E):SCN0;
   function cleanup(){if(!alive)return;alive=false;cancelAnimationFrame(raf);voiceStop();const L=snd();if(L)matStop(L);document.removeEventListener("keydown",key);document.removeEventListener("visibilitychange",vis);window.removeEventListener("mpfart",fartUI);if(ro)ro.disconnect();root.remove();}
   root.__slut=()=>{if(!started)start();finish();};
