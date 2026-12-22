@@ -101,6 +101,7 @@ Sveriges landskap (frågeövning), Raketbygget och Månbasen. Det gamla Zooma ut
 - **Skalresan** (`skalresa.js`, `MPSkalresa.start("in"|"ut")`): kopplar ihop Zooma in och Zooma ut. En linjal överst i filmen visar alla 17 stegen (kvark till vänster, kosmiska nätet till höger) och är samtidigt reglaget: tryck eller dra för att hoppa till ett steg, även över till den andra filmen. Slutrutan har "🚀 Fortsätt ut i universum" respektive "🔬 Zooma in till atomen". Filmen Zooma ut är inte omgjord än: linjalen läser scenen ur filmens egna prickar (`.sh-dot.done`) och byter scen genom att trycka på dem.
 - Reglaget är **stegvist, inte en obruten zoom** (annars måste filmen Zooma ut byggas om). En egen reglagesida valdes bort: linjalen i filmen gör samma sak.
 - Rymdlabbet startar båda filmerna genom `MPSkalresa` (kort "Zooma in" med egen bild `ovriga/rymdlabbet/zoomin-kort.jpg`, gjord ur filmen). Djuplänkar: `#film-zoomin`, `#film-zoom`. Genväg på NO-sidan och två rader i `sok.js`.
+- **Prov (22 dec 2026):** läraren tycker att den renderade filmen flimrar (8–12 strålar per bildpunkt och nytt brus i varje bild) och har för dåligt flyt (24 bilder/s). Cellen är därför byggd live på prov: `anatomi/prov-cell.html` och `anatomi/cell.js`, olänkad, med knapp för att växla till filmen. Blir det ja görs hela Zooma in om så; blir det nej tas provet bort.
 - **Väntar:** röstfilerna (läraren), Zooma in i Biografen i 3D-världen (kräver en rad för rymdfilmerna där), prov på riktig iPad/Chromebook.
 
 
