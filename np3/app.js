@@ -4,7 +4,7 @@
 const $=s=>document.querySelector(s),app=$("#app");
 const LS={las(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},spara(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 /* np3-resultat {nyckel:{r,t,d}} (nycklar "prov1-C", "blandat", "ova-tid"; gamla prov: "2019-C", "gammalt-blandat"; äldre: "ova-C")
-   np3-omraden {område:{r,t,s:[senaste, 1 = rätt direkt]}}
+   np3-omraden {område:{r,t,s:[senaste, 1 = rätt direkt]}} och {"f:färdighet":{r,t,s,v,d}}, v = behöver övas (se fardigheter.js)
    np3-pagar {nyckel: omgång}, påbörjade omgångar på den här enheten
    np3-svar och np3-rit skrivs inte längre, men gamla svar och ritningar läses */
 const RES="np3-resultat",OMK="np3-omraden",PAG="np3-pagar",SED="np3-sedda",LAGE="np3-lage";
@@ -46,11 +46,11 @@ function sparaOmgang(){
   if(!K)return;const a=LS.las(PAG,{});
   if(K.klar)delete a[K.nyckel];
   else{const s={};K.ids.forEach((id,i)=>{const q=K.q[i];s[i]=(K.svar[i]||[]).map((x,j)=>q.fields[j].k==="self"?null:x)}); /* förklaringar i fri text sparas inte */
-    a[K.nyckel]={typ:K.typ,nyckel:K.nyckel,namn:K.namn,lage:K.lage,ids:K.ids,svar:s,res:K.res,fel1:K.fel1,av:K.av,upp:K.upp,i:K.i,omr:K.omr,n:K.n,d:Date.now()}}
+    a[K.nyckel]={typ:K.typ,nyckel:K.nyckel,namn:K.namn,lage:K.lage,ids:K.ids,svar:s,res:K.res,fel1:K.fel1,av:K.av,upp:K.upp,kan:K.kan,fard:K.fard,i:K.i,omr:K.omr,n:K.n,d:Date.now()}}
   const l=Object.entries(a).sort((x,y)=>y[1].d-x[1].d).slice(0,8);LS.spara(PAG,Object.fromEntries(l));
 }
 /* res[i] = rättad (lista per fält), fel1[i] = blev fel första gången, av[i] = uppgift i som kommer tillbaka från plats av[i] */
-function nyOmgang(o){K={svar:{},res:{},fel1:{},av:{},upp:{},i:0,lage,klar:false,...o};K.n=K.n||K.ids.length;K.q=K.ids.map(hamta);if(K.q.some(q=>!q)){K=null;return false}K.ids.forEach((_,i)=>K.svar[i]=K.svar[i]||K.q[i].fields.map(()=>null));return true}
+function nyOmgang(o){K={svar:{},res:{},fel1:{},av:{},upp:{},kan:[],i:0,lage,klar:false,...o};K.n=K.n||K.ids.length;K.q=K.ids.map(hamta);if(K.q.some(q=>!q)){K=null;return false}K.ids.forEach((_,i)=>K.svar[i]=K.svar[i]||K.q[i].fields.map(()=>null));return true}
 function starta(o){nyOmgang(o);sparaOmgang();ga("#/kor")}
 function fortsatt(k){const a=LS.las(PAG,{})[k];if(a&&nyOmgang(a)){ga("#/kor");return true}return false}
 /* Svar som eleven skrev på den gamla sidan (np3-svar, före dec 2026) */
@@ -81,6 +81,11 @@ function valjNya(n,omr){
   return shuf(ut);
 }
 const startaBlandat=(n,omr)=>{fro(nyttFro());const ids=valjBlandat(n,omr);minnsSedda(ids);starta({typ:"blandat",nyckel:BLANDAT,namn:"Blandat prov",omr,ids})};
+/* Åtta uppgifter på en enda färdighet, det eleven inte sett på längst först */
+function startaFard(id){
+  fro(nyttFro());const F=FARD[id],sedda=LS.las(SED,[]),nr=x=>{const i=sedda.indexOf(x);return i<0?1e9:i},l=shuf(F.sorter).sort((a,b)=>nr(b)-nr(a)),ids=Array.from({length:8},(_,i)=>`g:${l[i%l.length]}:${nyttFro()}`);
+  minnsSedda(ids);starta({typ:"ova",nyckel:"ova-f-"+id,namn:F.namn,omr:[...new Set(l.map(x=>x.split(":")[0]))],fard:id,ids,lage:"ova"});
+}
 const startaOva=(omr)=>{fro(nyttFro());const en=omr.length===1,ids=valjNya(8,omr);minnsSedda(ids);starta({typ:"ova",nyckel:en?"ova-"+omr[0]:"ova-allt",namn:en?OMR[omr[0]][0]:omr.length===OMRN.length?"Blandad övning":"Övning",omr,ids,lage:"ova"})};
 
 /* ---------- små byggdelar ---------- */
@@ -90,6 +95,26 @@ const omrStat=o=>{const s=LS.las(OMK,{})[o];const a=s&&s.s||[];return a.length?{
 const prickar=o=>{const s=(LS.las(OMK,{})[o]||{}).s||[];return s.length?`<span class="prickar" role="img" aria-label="${s.filter(x=>x).length} av de senaste ${s.length} rätt">${s.slice(-10).map(x=>`<i class="${x?"j":""}"></i>`).join("")}</span>`:""};
 const tillbaka=(h,t)=>`<a class="bak" href="${h}">← ${t}</a>`;
 const lagesval=()=>`<div class="lage" role="radiogroup" aria-label="Hur vill du göra?"><button type="button" role="radio" data-lage="ova" aria-checked="${lage==="ova"}"><b>Öva</b><span>Se direkt om det blev rätt. Det du missar kommer tillbaka.</span></button><button type="button" role="radio" data-lage="prov" aria-checked="${lage==="prov"}"><b>Som på riktigt</b><span>Gör hela provet först. Rättas när du lämnar in.</span></button></div>`;
+/* ---------- det här behöver du öva på ----------
+   En färdighet hamnar här när minst 2 av de 4 senaste blev fel på första försöket, och försvinner efter 3 rätt i rad. */
+const FMIN=2,FAV=4,FRAD=3;
+function bokforFard(q,ok){
+  const id=GAMLA?null:FARDAV[q.omr+":"+q.sort];if(!id)return;
+  const a=LS.las(OMK,{}),o=a["f:"+id]||{r:0,t:0,s:[]};o.t++;if(ok)o.r++;o.s=[...(o.s||[]),ok?1:0].slice(-10);o.d=Date.now();
+  if(o.v&&o.s.length>=FRAD&&o.s.slice(-FRAD).every(Boolean)){delete o.v;if(!K.kan.includes(id))K.kan.push(id)}
+  else if(!ok&&o.s.slice(-FAV).filter(x=>!x).length>=FMIN){o.v=1;K.kan=K.kan.filter(x=>x!==id)}
+  a["f:"+id]=o;LS.spara(OMK,a);
+}
+function svaga(){
+  if(GAMLA)return[];const a=LS.las(OMK,{}),fel=o=>(o.s||[]).slice(-FAV).filter(x=>!x).length;
+  return Object.keys(FARD).filter(id=>a["f:"+id]&&a["f:"+id].v).sort((x,y)=>fel(a["f:"+y])-fel(a["f:"+x])||(a["f:"+y].d||0)-(a["f:"+x].d||0)).slice(0,3);
+}
+const gemen=t=>t[0].toLowerCase()+t.slice(1);
+function ovaMer(){
+  const l=svaga();return l.length?`<section class="ovamer"><h2>Öva mer på</h2><div>${l.map(id=>`<button type="button" data-fard="${id}"><i>${OMR[FARD[id].sorter[0].split(":")[0]][1]}</i><b>${FARD[id].namn}</b><span aria-hidden="true">→</span></button>`).join("")}</div></section>`:"";
+}
+const kanNu=()=>(K.kan||[]).map(id=>`<p class="kannu">⭐ Nu går det bra med ${gemen(FARD[id].namn)}!</p>`).join("");
+
 function pagaende(){
   const a=LS.las(PAG,{}),r=LS.las(RES,{}),l=Object.values(a).filter(harHemma).sort((x,y)=>y.d-x.d).slice(0,3).map(o=>{const g=o.lage==="prov"?Object.values(o.svar).filter(v=>v&&v.some(x=>!tomt(x))).length:Object.keys(o.res).filter(i=>i<o.n).length;return`<div class="forts"><button type="button" data-forts="${o.nyckel}"><span class="fi">▶</span><span><b>${o.namn}</b><small>${g} av ${o.n} uppgifter gjorda</small></span></button><button type="button" class="bort" data-bort="${o.nyckel}" aria-label="Ta bort ${o.namn}">✕</button></div>`});
   if(l.length<3)Object.entries(LS.las("np3-svar",{})).filter(([k])=>!a[k]&&!(r[k]&&r[k].v2)&&gammaltSvar(k)).sort((x,y)=>(y[1].t||0)-(x[1].t||0)).slice(0,3-l.length).forEach(([k])=>l.push(`<div class="forts"><button type="button" data-gammal="${k}"><span class="fi">▶</span><span><b>${provNamn(k)}</b><small>Du har svarat på några uppgifter</small></span></button></div>`));
@@ -104,7 +129,7 @@ S1.hem=()=>{
   <p class="mer mitten"><a href="#/prov">📄 Gör ett gammalt prov</a><a href="#/blandat">🎲 Blandat prov av gamla uppgifter</a><a href="../">← Nationella prov</a></p>
   <p class="kalla">Proven för ${AR[AR.length-1]}–${AR[0]} kommer från <b>Skolverket</b> och är gjorda av PRIM-gruppen vid Stockholms universitet. Text och bilder är deras. Facit är skrivet här och jämfört med de officiella bedömningsanvisningarna.</p></div>`;return}
   app.innerHTML=`<div class="hem"><header class="topp"><h1>Nationella prov</h1><p>Matematik, årskurs 3</p></header>
-  ${pagaende()}
+  ${pagaende()}${ovaMer()}
   <div class="val3">
     <a class="stor3" href="#/prov"><span class="bildruta a"><i class="blad">C</i><i class="blad">D</i><i class="blad">B</i></span><b>Gör ett övningsprov</b><span>Fyra prov med sex delprov var, upplagda som de riktiga.</span></a>
     <a class="stor3" href="#/blandat"><span class="bildruta b">${KORTB.map(([c,b,n])=>`<i style="--c:${c}">${ST(b,"")}<em>${n}</em></i>`).join("")}</span><b>Blandat prov</b><span>Ett nytt prov varje gång. Välj hur långt och vad som ska vara med.</span></a>
@@ -201,7 +226,7 @@ function ratta(slut){
     if(!ok||forsok)K.fel1[i]=1;K.res[i]=r;
     const h=$("#uppg");h.innerHTML=ritaUppgift(q,K.svar[i],{las:true,res:r});laggUpp(h,i,true);lossa(h);visaFacit(q,r);if(ok&&!barnSjalv(q))lj("ok");
     if(!barnSjalv(q)&&K.fel1[i]&&K.av[i]==null)laggTillbaka(i);
-    if(K.av[i]==null&&!barnSjalv(q))bokfor(q.omr,!K.fel1[i]);
+    if(K.av[i]==null&&!barnSjalv(q)){bokfor(q.omr,!K.fel1[i]);bokforFard(q,!K.fel1[i])}
     ritaNummer();knappar();sparaOmgang();$("#facit").scrollIntoView({block:"nearest",behavior:"smooth"});const n=$(".knapprad .kn");n&&!PEK&&n.focus({preventScroll:true});
   }else{
     forsok++;K.fel1[i]=1;lj("bad");
@@ -220,7 +245,7 @@ function bokfor(omr,ok){const a=LS.las(OMK,{}),o=a[omr]||{r:0,t:0,s:[]};o.t++;if
 function lamnaIn(){
   const t=K.ids.map((_,i)=>i).filter(i=>!barnSjalv(K.q[i])&&!svarat(i));
   if(t.length&&!K.fragat){K.fragat=true;const r=$(".knapprad");r.innerHTML=`<p class="fraga">${t.length===1?"En uppgift":t.length+" uppgifter"} saknar svar: ${t.map(i=>i+1).join(", ")}.</p><button type="button" class="kn vit" data-ga="${t[0]}">Gå till ${t[0]+1}</button><button type="button" class="kn" data-lamna>Lämna in ändå</button>`;return}
-  K.ids.forEach((_,i)=>{K.res[i]=gradeQ(K.q[i],K.svar[i]);if(!barnSjalv(K.q[i])){if(K.res[i].includes(false))K.fel1[i]=1;bokfor(K.q[i].omr,!K.fel1[i])}});avsluta();
+  K.ids.forEach((_,i)=>{K.res[i]=gradeQ(K.q[i],K.svar[i]);if(!barnSjalv(K.q[i])){if(K.res[i].includes(false))K.fel1[i]=1;bokfor(K.q[i].omr,!K.fel1[i]);if(svarat(i))bokforFard(K.q[i],!K.fel1[i])}});avsluta();
 }
 function avsluta(){
   K.klar=true;const m=[...Array(K.n).keys()].filter(i=>!barnSjalv(K.q[i])),r=m.filter(i=>!K.fel1[i]).length;K.r=r;K.t=m.length;
@@ -232,7 +257,7 @@ S1.resultat=()=>{
   const om=Object.entries(per).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]),alla=K.r===K.t,and=K.r/K.t;
   app.innerHTML=`<div class="smal"><div class="betyg"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="b0"/><circle cx="60" cy="60" r="50" class="b1" stroke-dasharray="${(and*314.2).toFixed(1)} 315"/></svg><div><b>${K.r}</b><span>av ${K.t}</span></div></div>
   <h1 class="mitt">${alla?"Alla rätt!":and>=.8?"Riktigt bra!":and>=.5?"Bra jobbat!":"Bra att du övar!"}</h1><p class="ing mitt">${K.namn}. ${K.r} av ${K.t} uppgifter rätt${K.lage==="ova"?" på första försöket":""}.${K.rekord&&!alla?" Bättre än förra gången!":""}</p>
-  <h2>Så gick det</h2><div class="omrres">${om.map(([o,[r,t]])=>`<div><span class="or1">${OMR[o][1]} <b>${OMR[o][0]}</b></span><span class="stapel1"><i style="width:${r/t*100}%"></i></span><span class="or2">${r} av ${t}</span>${r<t?`<button type="button" class="kn liten" data-ova="${o}">Öva mer</button>`:`<span class="ok1">✓</span>`}</div>`).join("")}</div>
+  ${kanNu()}${ovaMer()}<h2>Så gick det</h2><div class="omrres">${om.map(([o,[r,t]])=>`<div><span class="or1">${OMR[o][1]} <b>${OMR[o][0]}</b></span><span class="stapel1"><i style="width:${r/t*100}%"></i></span><span class="or2">${r} av ${t}</span>${r<t?`<button type="button" class="kn liten" data-ova="${o}">Öva mer</button>`:`<span class="ok1">✓</span>`}</div>`).join("")}</div>
   <h2>Alla uppgifter</h2><p class="ing">Tryck på en uppgift för att se svaret.</p><div class="gen">${m.map(i=>`<details><summary class="${barnSjalv(K.q[i])?"":K.fel1[i]?"fel":"ratt"}"><i>${barnSjalv(K.q[i])?"💬":K.fel1[i]?"✗":"✓"}</i><span>${i+1}. ${OMR[K.q[i].omr][0]}</span></summary><div class="papper" data-gen="${i}"></div></details>`).join("")}</div>
   <div class="slutkn">${K.typ==="prov"?`<button type="button" class="kn vit" data-start="${K.nyckel}">Gör provet igen</button>`:K.typ==="blandat"?`<button type="button" class="kn" data-igen>Lotta ett nytt prov</button>`:`<button type="button" class="kn" data-igen>8 nya uppgifter</button>`}<a class="kn vit" href="#/">Till startsidan</a></div></div>`;
   app.querySelectorAll("details").forEach(d=>d.ontoggle=()=>{const e=d.querySelector("[data-gen]");if(!d.open||e.innerHTML)return;const i=+e.dataset.gen,q=K.q[i];e.innerHTML=`<div class="uppg">${ritaUppgift(q,K.svar[i],{las:true,res:K.res[i]})}</div><div class="facit info"><b>Facit</b><div>${q.facit}</div></div>`;laggUpp(e.querySelector(".uppg"),i,true);lossa(e.querySelector(".uppg"))});
@@ -372,9 +397,10 @@ document.addEventListener("click",e=>{
   if(d.bort){const a=LS.las(PAG,{});delete a[d.bort];LS.spara(PAG,a);if(K&&K.nyckel===d.bort)K=null;return S1.hem()}
   if(d.skrivprov)return skrivUt(provNamn(d.skrivprov)+" · Delprov "+delAv(d.skrivprov)[1],EXAMS[d.skrivprov].map(q=>hamta(q.id)));
   if(d.ova&&GAMLA){location.href="../#/ova"+(d.ova==="allt"?"":"/"+d.ova);return}
+  if(d.fard)return startaFard(d.fard);
   if(d.ova)return startaOva(d.ova==="allt"?OMRN:[d.ova]);
   if(d.skriv==="ova"){const o=$("#uomr").value;fro(nyttFro());return skrivUt(o==="allt"?"Lite av allt":OMR[o][0],valjNya(8,o==="allt"?OMRN:[o]).map(hamta))}
-  if("igen"in d)return K.typ==="blandat"?(lage=K.lage,startaBlandat(K.n,K.omr)):startaOva(K.omr);
+  if("igen"in d)return K.typ==="blandat"?(lage=K.lage,startaBlandat(K.n,K.omr)):K.fard?startaFard(K.fard):startaOva(K.omr);
   if(!K||K.klar)return;
   if("uoppna"in d||d.uop||"urakna"in d||"uandra"in d||d.ux!=null)return uppKlick(d);
   if("las"in d)return las($("#uppg"));
