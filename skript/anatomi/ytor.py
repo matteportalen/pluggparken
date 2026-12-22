@@ -92,6 +92,30 @@ for s in (-1, 1):
     print('hud: hjärnfyllning', len(vv), 'punkter')
 bm.to_mesh(o.data); bm.free(); o.data.shade_smooth()
 
+# 2d. magsäcken: modellen har ett runt fönster uppskuret rakt igenom. Fyll det med en kupa som följer ytan runt om
+o = hitta('magsack'); bm = bmesh.new(); bm.from_mesh(o.data); kvar = {e for e in bm.edges if e.is_boundary}
+while kvar:
+    e = kvar.pop(); ring = [e.verts[0], e.verts[1]]
+    while True:
+        n = next((k for k in ring[-1].link_edges if k in kvar), None)
+        if n is None: break
+        kvar.remove(n); q = n.other_vert(ring[-1])
+        if q is ring[0]: break
+        ring.append(q)
+    P = np.array([q.co for q in ring]); c = P.mean(0); no = np.linalg.svd(P-c, full_matrices=False)[2][2]; r = np.linalg.norm(P-c, axis=1).mean(); print('magsack: öppning', len(ring), 'radie', round(r, 4), 'riktning', np.round(no, 2))
+    if r < .02: continue
+    vn = np.array([q.normal for q in ring]); no = no*np.sign((vn@no).mean()); ut_ = (P-c)/np.linalg.norm(P-c, axis=1)[:,None]; h = np.clip((vn*ut_).sum(1).mean()/max((vn@no).mean(), .2), 0, 1.2)*r/2
+    K = 10; fore = ring; nya = []; riktn = next(f for f in ring[0].link_faces if ring[1] in f.verts); vv = list(riktn.verts); fram = vv[(vv.index(ring[0])+1) % len(vv)] is ring[1]
+    for k in range(1, K):
+        ro = 1-k/K; rad = [bm.verts.new(c+(p-c)*ro+no*h*(1-ro*ro)) for p in P]; nya += rad
+        for i in range(len(ring)):
+            j = (i+1) % len(ring); f = (fore[i], rad[i], rad[j], fore[j]); bm.faces.new(f if fram else f[::-1])
+        fore = rad
+    m = bm.verts.new(c+no*h); nya.append(m)
+    for i in range(len(ring)): f = (fore[i], m, fore[(i+1) % len(ring)]); bm.faces.new(f if fram else f[::-1])
+    for _ in range(12): bmesh.ops.smooth_vert(bm, verts=nya+ring, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3]); bm.to_mesh(o.data); bm.free(); o.data.shade_smooth()
+
 if not BARA or 'hud' in BARA:
   # 2c. huden: smält ihop hudområdena till en enda yta, ta bort det som inte syns utifrån, mjuka bort hårets taggar
   o = hitta('hud')

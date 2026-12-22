@@ -65,3 +65,8 @@ _Historik för `docs/kroppen.md`: hur allt byggdes, med detaljer, mått och tidi
 - **Senor och fibrer** är uträknade ur musklernas form (längsaxel eller solfjäder mot fästet), inte ur källan. Inte granskat medicinskt.
 - **Gammalt fel rättat:** `.resa{}` träffade även `body.resa`, så resorna visades hoptryckta i 660 px på dator. Nu `#resa`.
 - Mått: modellfilerna 3,2 MB (förut 2,7). Fart på lärarens M1 medan Blender renderade: 28-47 bilder/s, gamla versionen 28-47.
+
+## Resorna inifrån (22 dec 2026)
+- **Rättat i modellen:** magsäcken hade ett runt utskuret hål i källan. Det är lagat i steg 2d i `skript/anatomi/ytor.py`.
+- **Förkastat:** grovt cellmönster på alla slemhinnor (såg ut som sprucken sten), kameran framför tuggan i matstrupen (man såg inte vågen bakom), vit fast kula som markör (såg ut som ett hål i organet), orange sken på aktiva organ.
+- Mått på M1 i 1280 × 720: 60 bilder/s inne i världarna, men ett hack på upp till 0,4 s första gången en värld ritas.

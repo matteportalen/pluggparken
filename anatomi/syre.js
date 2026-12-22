@@ -2,13 +2,13 @@
    Röstfiler: ../ljud/syretsresa/s<n>-1.mp3 (s0 inledning, s1–s7 stegen, s8 avslutning). Manus: manus/syretsresa-manus.txt.
    Vägarna är räknade ur modellens egna kärl (medelpunkter av kärlens hörn på olika höjder). */
 const STG=[
- {id:"luft",namn:"Luften in",tid:"ca 2 sekunder",dur:14,c:0xbfeaff,hl:["luftstrupe","lungor"],t:"Du andas in genom näsan eller munnen. Luften åker ner genom luftstrupen och grenar sig in i lungorna. Ungefär en femtedel av luften är syre."},
- {id:"lungan",namn:"Syret går över i blodet",tid:"mindre än en sekund",dur:13.5,c:0xff4a4a,hl:["lungor","lungvener"],t:"Längst ut i lungorna finns miljontals små luftblåsor. Deras väggar är så tunna att syret kan ta sig igenom och in i blodet, som blir klarrött. Sedan åker blodet till hjärtat."},
- {id:"hjarta",namn:"Hjärtat pumpar",tid:"ett slag tar under en sekund",dur:14,c:0xff3b3b,hl:["hjarta","aorta","kranskarl"],t:"Hjärtat är en stark muskel som slår ungefär 70 gånger i minuten. Varje slag skjuter ut blodet i aorta, kroppens största pulsåder."},
- {id:"kroppen",namn:"Ut i kroppen",tid:"några sekunder",dur:17.5,c:0xff3b3b,hl:["aorta","armben_art"],t:"Pulsådrorna grenar sig och blir smalare och smalare. Ute i fötterna och musklerna släpper blodet ifrån sig syret, som musklerna behöver för att få energi. Blodet blir mörkare."},
- {id:"hem",namn:"Tillbaka mot hjärtat",tid:"ett helt varv tar ungefär en minut",dur:18.5,c:0x5b6bd8,hl:["benvener","halven"],t:"Blodet tar med sig koldioxid, ett avfall som cellerna gör. Venerna för det mörka blodet tillbaka uppåt. I benen hjälper musklerna till att pressa blodet uppåt."},
- {id:"lungorna",namn:"Till lungorna igen",tid:"några sekunder",dur:12.5,c:0x5b6bd8,hl:["lungartar","lungor","hjarta"],t:"Hjärtat pumpar det mörka blodet vidare till lungorna. Där lämnar blodet koldioxiden och hämtar nytt syre. Sedan börjar varvet om."},
- {id:"ut",namn:"Ut med luften",tid:"ca 2–3 sekunder",dur:11,c:0xc3b4ff,hl:["luftstrupe","lungor"],t:"När du andas ut lämnar koldioxiden kroppen genom luftstrupen och munnen. Så fortsätter det hela livet: ungefär 20 000 andetag om dagen."}];
+ {id:"luft",inne:[["luftIn",2.8,13.2]],namn:"Luften in",tid:"ca 2 sekunder",dur:14,c:0xbfeaff,hl:["luftstrupe","lungor"],t:"Du andas in genom näsan eller munnen. Luften åker ner genom luftstrupen och grenar sig in i lungorna. Ungefär en femtedel av luften är syre."},
+ {id:"lungan",inne:[["blasa",1.6,7.9],["blodSyre",7.2,12.8]],namn:"Syret går över i blodet",tid:"mindre än en sekund",dur:13.5,c:0xff4a4a,hl:["lungor","lungvener"],t:"Längst ut i lungorna finns miljontals små luftblåsor. Deras väggar är så tunna att syret kan ta sig igenom och in i blodet, som blir klarrött. Sedan åker blodet till hjärtat."},
+ {id:"hjarta",mitt:.3,inne:[["kammare",2.6,10.4],["aorta",9.7,13.4]],namn:"Hjärtat pumpar",tid:"ett slag tar under en sekund",dur:14,c:0xff3b3b,hl:["hjarta","aorta","kranskarl"],t:"Hjärtat är en stark muskel som slår ungefär 70 gånger i minuten. Varje slag skjuter ut blodet i aorta, kroppens största pulsåder."},
+ {id:"kroppen",mitt:.42,inne:[["muskel",4.2,16.4]],namn:"Ut i kroppen",tid:"några sekunder",dur:17.5,c:0xff3b3b,hl:["aorta","armben_art"],t:"Pulsådrorna grenar sig och blir smalare och smalare. Ute i fötterna och musklerna släpper blodet ifrån sig syret, som musklerna behöver för att få energi. Blodet blir mörkare."},
+ {id:"hem",mitt:.22,inne:[["ven",2.6,13.8]],namn:"Tillbaka mot hjärtat",tid:"ett helt varv tar ungefär en minut",dur:18.5,c:0x5b6bd8,hl:["benvener","halven"],t:"Blodet tar med sig koldioxid, ett avfall som cellerna gör. Venerna för det mörka blodet tillbaka uppåt. I benen hjälper musklerna till att pressa blodet uppåt."},
+ {id:"lungorna",inne:[["byte",3.2,11.8]],namn:"Till lungorna igen",tid:"några sekunder",dur:12.5,c:0x5b6bd8,hl:["lungartar","lungor","hjarta"],t:"Hjärtat pumpar det mörka blodet vidare till lungorna. Där lämnar blodet koldioxiden och hämtar nytt syre. Sedan börjar varvet om."},
+ {id:"ut",inne:[["luftUt",1.4,8.6]],namn:"Ut med luften",tid:"ca 2–3 sekunder",dur:11,c:0xc3b4ff,hl:["luftstrupe","lungor"],t:"När du andas ut lämnar koldioxiden kroppen genom luftstrupen och munnen. Så fortsätter det hela livet: ungefär 20 000 andetag om dagen."}];
 const INTRO="Följ med syret på en resa genom kroppen. Det börjar med ett andetag och slutar med att du andas ut. Tiderna i rutan är ungefärliga, och här går allt mycket snabbare än i verkligheten.";
 const FIN="Nu har du följt syret ett helt varv. Du kan se resan igen, eller dra i reglaget för att titta närmare på ett steg.";
 const P=[
@@ -45,10 +45,10 @@ export function syreStory(H){
   o.grpR.add(pts);o.fl={NF,pos,cl,sd,g,pts,rings,beat:0,ri:0,tt:0};}
  function ring(o,colr,sc){const f=o.fl,r=f.rings[f.ri++%3];r.t=0;r.sc=sc||1;r.sp.material.color.setHex(colr);r.sp.position.set(...HEART);}
  return {namn:"Syrets resa",rost:"syretsresa",STG,INTRO,FIN,SPAR:new Set(),orbit:.22,
-  dd:[.3,.26,.24,.55,.55,.3,.3],
+  dd:[.55,.42,.40,.75,.75,.5,.5],
   ladda:async()=>({kurvor:P.map(a=>new THREE.CatmullRomCurve3(a.map(p=>new THREE.Vector3(...p)),false,"centripetal"))}),
-  setup(){for(const k of Object.keys(grp))grp[k].visible=GRP.has(k);
-   for(const o of all){const s=o.userData.s;if(!GRP.has(s))continue;const m=o.material.clone();m.transparent=true;m.opacity=s==="skelett"?.045:0;if(m.emissive)m.emissive.set(s==="muskler"?0xff7a2e:0xff9a3c);m.emissiveIntensity=0;o.material=m;o.visible=s==="skelett";}},
+  setup(){for(const k of Object.keys(grp))grp[k].visible=GRP.has(k)||k==="hud";
+   for(const o of all){const s=o.userData.s;if(s==="hud")H.siluett(o);if(!GRP.has(s))continue;const m=o.material.clone();m.transparent=true;m.opacity=s==="skelett"?.045:0;if(m.emissive)m.emissive.set(s==="muskler"?0xff7a2e:0xff9a3c);m.emissiveIntensity=0;o.material=m;o.visible=s==="skelett";}},
   kern:(i,u)=>.0085*(1+.1*Math.sin(performance.now()/180)),
   farg:(i,u)=>blod(i,u).getHex(),
   sprut(dt,i,bol,u){const R=H.R();if(!R)return;const o=R.ob;if(!o.fl)bygg(o);const f=o.fl,cur=H.VAG().kurvor[i];f.tt+=dt;
@@ -76,12 +76,13 @@ export function syreStory(H){
    for(const m of all){const s=m.userData.s;if(!GRP.has(s))continue;const id=m.userData.id,mat=m.material;if(!mat.transparent)continue;
     let tgt=0,em=0;
     if(s==="skelett")tgt=.045;
-    else if(s==="muskler"){if(MUS.has(id)){tgt=(i===3||i===4)?.3:.07;em=i===3?puls*(m.userData.u||1)*.9:0;}}
+    else if(s==="muskler"){if(MUS.has(id)){tgt=(i===3||i===4)?.3:.07;em=i===3?puls*(m.userData.u||1)*.12:0;}}
     else if(VIS[id]!==undefined){tgt=VIS[id];}
-    if(act.includes(id)){em=Math.max(em,puls);tgt=Math.min(1,tgt+.12);}
-    if(id==="hjarta"){em=.12+(i===2?.9:.35)*env;}
-    if((id==="aorta"||id==="armben_art"||id==="kranskarl")&&i>=2&&i<=3){em=Math.max(em,.12+.5*env*(1-Math.min(1,.0)));}
-    if(id==="lungor"){em=Math.max(em,.08+.3*breath*(i===0||i===1||i===5||i===6?1:.3));}
+    if(id==="lungor"&&i>=2&&i<=4)tgt=i===2?.10:.2;if(id==="hjarta"&&i>=2)tgt=1;
+    if(act.includes(id)){em=Math.max(em,puls*.12);tgt=Math.min(1,tgt+.12);}
+    if(id==="hjarta"){em=.02+(i===2?.16:.06)*env;}
+    if((id==="aorta"||id==="armben_art"||id==="kranskarl")&&i>=2&&i<=3){em=Math.max(em,.02+.12*env);}
+    if(id==="lungor"){em=Math.max(em,.02+.05*breath);}
     mat.opacity+=(tgt-mat.opacity)*Math.min(1,dt*5);if(mat.emissive)mat.emissiveIntensity+=(em-mat.emissiveIntensity)*Math.min(1,dt*7);
     m.visible=mat.opacity>.015;mat.depthWrite=mat.opacity>.85;}}
  };}

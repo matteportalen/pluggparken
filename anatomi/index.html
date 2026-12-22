@@ -287,8 +287,24 @@ body::before{
 .rctl{display:flex;gap:6px;margin-top:9px;align-items:center}
 .rctl button{border:1px solid var(--border);background:rgba(9,24,40,.7);color:#d3ecf6;border-radius:10px;padding:7px 12px;font-size:.82rem;min-width:42px}
 .rctl button:hover{border-color:var(--acc);color:#fff}
-.rctl .rxb{margin-left:auto;letter-spacing:.06em;text-transform:uppercase;font-size:.7rem;font-weight:700}
+.rctl .rxb{margin-left:auto;white-space:nowrap;letter-spacing:.06em;text-transform:uppercase;font-size:.7rem;font-weight:700}
 
+/* Etiketter inne i kroppen */
+#inEt{position:fixed;inset:0;z-index:12;pointer-events:none;overflow:hidden}
+#inEt div{position:absolute;left:0;top:0;width:max-content;margin-top:-52px;opacity:0;padding:5px 11px;border-radius:999px;background:rgba(8,14,26,.78);border:1px solid rgba(255,255,255,.26);color:#fff;font-size:.84rem;font-weight:600;line-height:1.25;translate:-50% 0;will-change:transform}
+#inEt div::after{content:"";position:absolute;left:calc(50% + var(--x,0px));top:100%;width:2px;height:20px;background:linear-gradient(#fff,rgba(255,255,255,.15))}
+#inTips{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:13;padding:8px 14px;border-radius:999px;background:rgba(8,14,26,.72);color:#dff3ff;font-size:.84rem;font-weight:600;opacity:0;transition:opacity .5s;pointer-events:none;white-space:nowrap}
+#inTips.pa{opacity:1}
+@media(min-width:761px){
+  #resa{width:min(940px,calc(100vw - 24px));bottom:14px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;padding:12px 18px}
+  #resa[hidden]{display:none}
+  #resa .rtop,#resa p{grid-column:1/-1}
+  #resa p{min-height:2.96em;margin:4px 0 6px;font-size:.94rem;color:#d5e3f2}
+  #resa .rctl{grid-column:1;grid-row:3/5;margin:0}
+  #resa #rS{grid-column:2;grid-row:3;margin:0 0 2px}
+  #resa .rbar{grid-column:2;grid-row:4}
+}
+@media(max-width:760px){#inEt div{font-size:.78rem;padding:4px 9px}#inTips{top:62px}}
 body.resa #pills,body.resa #dock,body.resa .reg,body.resa .zm,body.resa #kort,body.resa #lin,body.resa #topM,body.resa #topH,body.resa #isoBar,body.resa #hittaBar,body.resa .pop{display:none!important}
 
 /* Laddskärm */
@@ -508,8 +524,8 @@ import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {DRACOLoader} from "three/addons/loaders/DRACOLoader.js";
-import {initResa} from "./resa.js?v=12";
-import {YT, YtaMat, typFor, fyllData} from "./ytor.js?v=1";
+import {initResa} from "./resa.js?v=13";
+import {YT, YtaMat, typFor, fyllData} from "./ytor.js?v=2";
 
 const $ = id => document.getElementById(id);
 
@@ -1179,7 +1195,7 @@ addEventListener("resize", size); size();
    7. LADDNING, RESOR & LOOP
    ========================================================================= */
 const RESA = initResa({
-  THREE, S, cam, ctl, grp, all, hudUpd,
+  THREE, S, cam, ctl, grp, all, hudUpd, rit: R,
   flyHome: () => { if (HEL) flyTo(HEL.t, HEL.d); }
 });
 
@@ -1232,7 +1248,7 @@ async function las() {
   GR = Object.fromEntries((await (await fetch("modell/grupper.json")).json()).map(x => [x.id, x]));
   const FIL = SYS.map(sd => [sd.id, sd.id]).concat([["organ", "organ2"]]);
   for (const [sid, f] of FIL) {
-    await new Promise(res => gl.load(`modell/${f}.glb?v=3`, g => { bygg(sid, g); res(); }, null, () => res()));
+    await new Promise(res => gl.load(`modell/${f}.glb?v=${f === "organ" ? 4 : 3}`, g => { bygg(sid, g); res(); }, null, () => res()));
   }
   eget();
   hudUpd();
@@ -1295,7 +1311,7 @@ function loop() {
   ctl.update();
   rigg.rotation.y = Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z);
   linUpd();
-  R.render(S, cam);
+  if (!RESA.rita()) R.render(S, cam);
 }
 
 las().then(() => {

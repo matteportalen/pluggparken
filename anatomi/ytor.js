@@ -40,6 +40,8 @@ function brus() {
 /* Gemensamma värden. skym: hur mycket skelett, organ och muskler skymmer (0 när lagret är släckt) */
 export const YT = {uBrus:{value:null}, uSkym:{value:new THREE.Vector3(1, 1, 0)}, uEgen:{value:1}, uPuls:{value:0}, uTid:{value:0}, uLiv:{value:0}};
 
+export function brusBild() { return YT.uBrus.value || (YT.uBrus.value = brus()); }
+
 const TYPER = {
   hud:`
     float por = B(vP*95.).g, fl = B(vP*5.).r;
@@ -124,7 +126,7 @@ export class YtaMat extends THREE.MeshStandardMaterial {
   copy(s) { super.copy(s); this.typ = s.typ; this.ven = s.ven; return this; }
   customProgramCacheKey() { return "yta" + this.typ + this.ven; }
   onBeforeCompile(sh) {
-    if (!YT.uBrus.value) YT.uBrus.value = brus();
+    brusBild();
     Object.assign(sh.uniforms, YT);
     const m = this.typ === "muskel";
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
