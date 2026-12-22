@@ -65,7 +65,8 @@ Lärarens önskan: "flaggskepp" av **filmen Zooma ut** (scenerna 6–9: Vinterga
 ## 3D-resan i ny stil (dec 2026)
 Lärarens önskan: samma "extrema visuella stil" som nya Zooma in, men **fortfarande vridbar**. Gäller `ovriga/solsystemet/index.html`. (Det gamla beslutet att Zooma ut inte får röras är upphävt av läraren.)
 - **Vintergatan, Andromeda och Triangulum** är lysande volymer (strålföljare i shadern, `VG`, `granne()`), ritade ur kartor i `ovriga/solsystemet/bilder/`. Kartorna räknas fram av `skript/galax3d/karta.py` (Vintergatan) och `bilder.py` (allt annat). **Uträknade modeller, inga foton.**
-- Orionnebulosan, Plejaderna, Magellanska molnen, små galaxer och universums kant är också uträknade bilder. Galaxpunkter som blir stora på skärmen visas som små galaxer och glesas ut (`GAL` i `gMat`), annars blir hoparna vita klumpar.
+- **Orionnebulosan, dimman runt Sjustjärnorna och Magellanska molnen är riktiga 3D-moln** (`nebulosor.js`, kopplas in av `moln3d()`): de ser olika ut från alla håll och stjärnorna ligger inne i gasen. Formen är inspirerad av foton, djupet är påhittat. De platta bilderna ligger kvar som reserv när WebGL2 saknas eller farten inte räcker (`SOL.MOLN.aktiv=false` visar reserven).
+- Små galaxer och universums kant är uträknade bilder. Galaxpunkter som blir stora på skärmen visas som små galaxer och glesas ut (`GAL` i `gMat`), annars blir hoparna vita klumpar.
 - Solen, planeterna, jorden och Saturnus ringar har egna shaders (korona, luft, solglitter, skuggor). Kameran landar på planetens dagsida.
 - **Svaga enheter:** färre steg och punkter (`low`), och gasens upplösning sänks av sig själv om det går trögt (`VG.sk`). Inte provat på skol-iPad eller Chromebook.
 - `?gammal` i adressen visar den tidigare galaxversionen (för jämförelse, och den används när WebGL2 saknas).

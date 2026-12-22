@@ -222,6 +222,7 @@ setTimeout(()=>{if(!window.SOL_OK)document.getElementById('loadTxt').textContent
    Storlekar och avstånd är ihoptryckta så att allt syns (står i ℹ️). Jorden lutar 23,4°. */
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {initMoln} from './nebulosor.js?v=1';
 window.SOL_OK=true;
 const $=id=>document.getElementById(id);
 const SYN=29.530588,NEW0=5.26; // nymåne 2000-01-06 18:14 UTC (dygn efter J2000)
@@ -750,6 +751,25 @@ const MKS=[];
 const BT={};
 function bildSpr(grp,mats,namn,sc,x,y,z,op,cell){const k=namn+(cell===undefined?'':cell);if(!BT[k]){const q=new THREE.TextureLoader().load('bilder/'+namn+'.jpg');q.colorSpace=THREE.SRGBColorSpace;if(cell!==undefined){q.repeat.set(.25,.25);q.offset.set(cell%4*.25,Math.floor(cell/4)*.25);}BT[k]=q;}
   const m=new THREE.SpriteMaterial({map:BT[k],blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op,rotation:cell===undefined?0:grnd()*TAU2}),o=new THREE.Sprite(m);o.scale.setScalar(sc);o.position.set(x,y,z);grp.add(o);mats.push([m,op]);return o;}
+/* nebulosorna och Magellanska molnen som 3D-moln (nebulosor.js). De platta bilderna ligger kvar som reserv för svaga datorer. */
+let MOLN=null;
+function moln3d(g,mats,k,u){if(!MOLN)MOLN=initMoln({renderer,scene,camera,low});let fr=k==='neb'?4711:k==='plej'?811:2203;const rn=()=>(fr=fr*16807%2147483647)/2147483647,gs=()=>(rn()+rn()+rn()+rn()-2)/.58;
+  const platta=g.children.slice(),delar=[];
+  const nytt=(R,x,y,z,sort,S,ljus,stoft)=>{const o=new THREE.Object3D();o.lookAt(GDES);o.position.set(x,y,z);o.scale.setScalar(R);g.add(o);delar.push(MOLN.nytt(sort,o,S,ljus,stoft));return o;};
+  const stj=(o,kind,f,s,p,op)=>{const q=spr(o,mats,kind,f,s,p[0],p[1],p[2],op);q.renderOrder=1;return q;};
+  const pkt=(o,R,L)=>{const n=L.length,p=new Float32Array(n*3),c=new Float32Array(n*3),s=new Float32Array(n);L.forEach((v,i)=>{p.set(v.slice(0,3),i*3);c.set(v[3],i*3);s[i]=v[4]*R;});const P=gPts(p,c,s,THREE.AdditiveBlending,0,1);o.add(P);mats.push([{set opacity(v){P.material.uniforms.op.value=v;}},.9]);};
+  const ton=()=>{const a=.35+.65*Math.pow(rn(),2),t=rn();return(t<.62?[.74,.84,1]:t<.85?[1,.94,.86]:[1,.74,.52]).map(v=>v*a);};
+  if(k==='neb'){const R=u*4.6,o=nytt(R,0,0,0,0,null,2.3,1.25);[[.02,-.02,.04,.085],[.065,.005,.08,.065],[-.012,.03,.075,.06],[.035,-.06,.055,.065],[-.30,.47,.10,.075]].forEach(([x,y,z,s])=>stj(o,'spike',0xe4eeff,s*1.5,[x,y,z],.95));
+    for(let i=0;i<13;i++)stj(o,'spike',0xcfe0ff,.05+rn()*.075,[gs()*.36,gs()*.36,gs()*.36],.9);
+    const L=[];for(let i=0;i<(low?260:520);i++){const h=i<220?.15:.42;L.push([gs()*h,gs()*h,gs()*h,ton(),.006+.016*Math.pow(rn(),6)]);}pkt(o,R,L);}
+  if(k==='plej'){const R=u*3.9,S=[[-.16,-.02,.10,1.25],[.10,.10,-.16,1.1],[.22,-.16,.22,1.2],[-.30,.18,-.20,.85],[0,-.24,.05,.8],[.42,.02,-.05,.75],[-.38,-.16,.26,.65]],o=nytt(R,0,0,0,1,S.map(([x,y,z,s])=>[x,y,z,s*.8]),2.4,1);S.forEach(([x,y,z,s])=>{stj(o,'spike',0xb8d0ff,s*.25,[x,y,z],.95);stj(o,'soft',0xffffff,s*.030,[x,y,z],.9);});
+    const L=[];for(let i=0;i<200;i++)L.push([gs()*.34,gs()*.30,gs()*.34,ton(),.007+.018*Math.pow(rn(),5)]);pkt(o,R,L);}
+  if(k==='mag'){const T=(o,R,n,f)=>{const L=[];for(let i=0;i<n;i++){const v=f(i/n);if(Math.hypot(v[0],v[1],v[2])<.98)L.push([...v,ton(),.0065+.016*Math.pow(rn(),7)]);}pkt(o,R,L);};
+    const K=[[-.42,.01,-.14,.085],[-.33,0,-.20,.05],[.36,.02,.12,.055],[.10,-.02,.36,.045],[-.12,.01,.30,.05],[.46,0,-.10,.04],[.02,.02,-.34,.045]],R=u*2.5,o=nytt(R,0,0,0,2,K,2.5,1);o.rotateX(.95);o.rotateY(.5);
+    T(o,R,low?700:1700,q=>q<.38?[gs()*.20+.05,gs()*.035,gs()*.055]:[gs()*.30,gs()*.045,gs()*.30]);K.forEach(k=>{for(let i=0;i<2;i++)stj(o,'soft',0xe8d8ff,.03+rn()*.03,[k[0]+gs()*.03,k[1]+gs()*.03,k[2]+gs()*.03],.8);});
+    const K2=[[-.24,-.20,.10,.05],[-.10,-.12,-.20,.045],[.20,.12,.24,.045],[.30,.22,-.10,.04]],R2=u*1.5,o2=nytt(R2,u*3.6,-u*1.4,-u*.9,3,K2,1.0,1);
+    T(o2,R2,low?300:650,()=>{const a=gs()*.23,b=gs()*.10;return[a*.82-b*.57,a*.57+b*.82,gs()*.20];});}
+  return{delar,platta,k:-1};}
 function buildMarkers(){
   const def={'Voyager 1':['dot',.3],'Alfa Centauri':['duo',.2,.1],'Sirius':['sirius',.9],'Sjustjärnorna':['plej',2.2],'Orionnebulosan':['neb',5.7],'Magellanska molnen':['mag',2.4],'Virgohopen':['clus',-.4],'Den stora attraktorn':['attr',-1.7],'Sloanmuren':['wall',1.2]};
   STOP.forEach(t=>{if(!t.k)return;
@@ -775,7 +795,8 @@ function buildMarkers(){
     else if(k==='attr'){spr(g,mats,'soft',0xb88cff,u*12,0,0,0,.28);spr(g,mats,'soft',0xffd070,u*5,0,0,0,.6);for(let i=0;i<40;i++){const r=u*(1+grnd()*4),q=grnd()*TAU2;spr(g,mats,'soft',0xffe6b8,u*(.2+grnd()*.3),Math.cos(q)*r,Math.sin(q)*r*.6,(grnd()-.5)*u*2,.9);}}
     else if(k==='wall'){for(let i=0;i<70;i++){const x=(grnd()-.5)*u*9;spr(g,mats,'soft',0xffe2b0,u*(.25+grnd()*.35),x,(grnd()-.5)*u*.9+Math.sin(x/u)*.35*u,(grnd()-.5)*u*.8,.9);}spr(g,mats,'soft',0xb0c8ff,u*3,0,0,0,.2);}
     const halo=spr(g,[],'soft',k==='neb'?0xff90c8:k==='sirius'?0x9cc2ff:0xffe0a0,k==='dot'?16:u*(k==='neb'?16:k==='clus'||k==='attr'||k==='wall'||k==='mag'?14:k==='plej'?12:7),0,0,0,0);halo.renderOrder=-1;
-    scene.add(g);t.obj={g,mats,halo,f:0};t.tgt=()=>g.position.clone();MKS.push(t);});
+    const m3=VG&&(k==='neb'||k==='plej'||k==='mag')?moln3d(g,mats,k,u):null;
+    scene.add(g);t.obj={g,mats,halo,m3,f:0};t.tgt=()=>g.position.clone();MKS.push(t);});
   mkHw();
 }
 let hlTime=0,pingStop=null,pingT=0;const PING=new THREE.Sprite(new THREE.SpriteMaterial({map:(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d'),g=x.createRadialGradient(64,64,34,64,64,62);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.55,'rgba(255,240,200,.95)');g.addColorStop(1,'rgba(255,240,200,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(cv);})(),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));PING.visible=false;PING.renderOrder=5;
@@ -810,9 +831,10 @@ $('gFotoX').onclick=e=>{e.stopPropagation();fotoDold=fotoNu;fotoEl.classList.rem
 function lbOpen(){const f=FOTON[fotoNu||fotoDold];if(!f)return;const L=$('gLb');L.querySelector('img').src=f[0];L.querySelector('b').textContent=f[1];L.querySelector('.ft').textContent=f[2];
   L.querySelector('.fk').textContent='Bild: '+f[3]+' · '+f[4]+(f[5]==='konst'?' · konstnärlig bild':f[5]==='sim'?' · beräknad karta':'');L.querySelector('a').href='https://commons.wikimedia.org/wiki/File:'+f[6];L.hidden=false;}
 $('gFotoI').onclick=lbOpen;$('gLb').onclick=e=>{if(e.target.tagName!=='A')$('gLb').hidden=true;};
-function mkFrame(dt){hlTime+=dt;pingFrame(dt);fotoFrame();MKS.forEach(t=>{const nara=VG&&(t.k==='Sirius'||t.k==='Sjustjärnorna'||t.k==='Orionnebulosan'),o=1-sst(nara?.006:.012,nara?.0165:.055,Math.abs(zC-t.z)),G=t.obj;G.g.visible=o>.01&&mode==='galaxy';if(!G.g.visible)return;G.mats.forEach(([m,b])=>m.opacity=b*o);
+function mkFrame(dt){hlTime+=dt;pingFrame(dt);fotoFrame();MKS.forEach(t=>{const nara=VG&&(t.k==='Sirius'||t.k==='Sjustjärnorna'||t.k==='Orionnebulosan'),o=1-sst(nara?.006:.012,nara?.0165:.055,Math.abs(zC-t.z)),G=t.obj;G.g.visible=o>.01&&mode==='galaxy';if(G.m3)G.m3.delar.forEach(v=>v.op=G.g.visible?o:0);if(!G.g.visible)return;
+  if(G.m3&&G.m3.k!==MOLN.aktiv){G.m3.k=MOLN.aktiv;G.m3.platta.forEach(c=>{if(c!==G.halo)c.visible=!MOLN.aktiv;});G.m3.delar.forEach(v=>v.obj.visible=MOLN.aktiv);}G.mats.forEach(([m,b])=>m.opacity=b*o);
   const want=showNames&&((tour&&tour.hl===t)||(!tour&&Math.abs(zC-t.z)<.02))?1:0;G.f+=(want-G.f)*Math.min(1,dt*1.8);
-  if(G.halo)G.halo.material.opacity=G.f*o*(.2+.05*Math.sin(hlTime*2.2));if(t.line)t.line.material.opacity=G.f*o*.55;
+  if(G.halo)G.halo.material.opacity=(G.m3&&MOLN.aktiv?.22:1)*G.f*o*(.2+.05*Math.sin(hlTime*2.2));if(t.line)t.line.material.opacity=G.f*o*.55;
   G.g.children.forEach(c=>{if(c.userData.spin)c.material.rotation+=dt*.35;});});}
 function stepNu(){const l=Math.log(dOf(zC));let k=0,bd=1e9;GSTEG.forEach((s,i)=>{const dd=Math.abs(Math.log(s.d)-l);if(dd<bd){bd=dd;k=i;}});return k;}
 let gMin=innerWidth<700||innerHeight<=520;   // infokortet är hhopfällt som standard på smala skärmar
@@ -979,7 +1001,7 @@ function frame(now){
   const W=innerWidth,H=innerHeight;
   // i jordvyn ligger knapparna längst ner: flytta upp bilden en bit så att månens bana syns
   if(mode==='earth'||mode==='galaxy'){const oy=Math.round(H*(mode==='galaxy'?(W<700?.17:.05):(W<700?.1:.07))*((xf&&fly&&fly.log)?(fly.k||0):xin?1-xin.q:1));if(camera.view?.offsetY!==oy)camera.setViewOffset(W,H,0,oy,W,H);}else if(camera.view)camera.clearViewOffset();
-  renderer.setScissorTest(false);vgFrame(dt);renderer.setViewport(0,0,W,H);renderer.render(scene,camera);
+  renderer.setScissorTest(false);vgFrame(dt);if(MOLN)MOLN.rita(dt,VG.sk);renderer.setViewport(0,0,W,H);renderer.render(scene,camera);
   if(mode==='earth'&&!xin){
     // rutan: månen som vi ser den från jorden (kameran står vid jordens yta och tittar på månen, norr uppåt)
     const ins=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--ins'))||120,top=$('phase').getBoundingClientRect().top;
@@ -1004,7 +1026,7 @@ if(location.hash==='#jorden'){if(window.MPS)MPS.start('earth');openEarth();}
 if(location.hash==='#vintergatan'){if(window.MPS)MPS.start('galaxy');openGalaxy(true);$('gBack').textContent='← Rymdlabbet';$('gBack').onclick=toLab;}
 requestAnimationFrame(frame);
 // för test
-window.SOL={get STOP(){return STOP},get MKS(){return MKS},get LAY(){return LAY},get fly(){return fly},get ov(){return ov},get zC(){return zC},get galaxy(){return galaxy},openGalaxy,goGalZoom,set zT(v){zT=v},get t(){return t},set t(v){t=v},openPlanet,openEarth,goHome,PL,SUN,phaseInfo,get mode(){return mode},camera,controls,setAge};
+window.SOL={get MOLN(){return MOLN},get STOP(){return STOP},get MKS(){return MKS},get LAY(){return LAY},get fly(){return fly},get ov(){return ov},get zC(){return zC},get galaxy(){return galaxy},openGalaxy,goGalZoom,set zT(v){zT=v},get t(){return t},set t(v){t=v},openPlanet,openEarth,goHome,PL,SUN,phaseInfo,get mode(){return mode},camera,controls,setAge};
 </script>
 </body>
 </html>

@@ -132,3 +132,8 @@ Validering: `skript/test-illustrationer.cjs` passerar på 390×844 och 1200×844
 - Sirius, Sjustjärnorna och Orionnebulosan har smalare fönster på reglaget, eftersom de låg ovanpå varandra. Landmärkena göms utanför resan (Sirius sken hängde kvar i jordvyn).
 - Månrutan i jordvyn ritas utan atmosfär och korona (kameran står inne i luftskalet och blev blå). Skalstrecket ligger nere till vänster på skärmar över 600 px (doldes förut bakom fotokortet).
 - Mätt på lärarens M1 (1280 x 720, medan Blender arbetade): 38-62 bilder/s, gamla versionen 38-62.
+
+### 3D-molnen (22 dec 2026)
+- De platta bilderna vände sig alltid mot kameran och såg ut som en stillbild när man vred. Varje moln bakas nu till en 3D-textur (160³, 96³ på svaga enheter), några skivor per bildruta, sammanlagt cirka 0,1 s på M1.
+- Mjukt brus gav bara färgad dimma. Slöjorna kom först med åsbrus upphöjt till 3 och två varv förvridning. En gemensam ljus gammakurva gjorde allt blekt och togs bort.
+- 64 steg i halv upplösning gav 50–55 bilder/s på 1440 × 900 @2x; 48 steg i 0,36 gav 56–61 utan synlig skillnad. Inte provat på skol-iPad eller Chromebook.
