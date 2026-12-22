@@ -3,7 +3,7 @@
 _Under bygge (nov 2026). Överlämning: den som tar över läser bara den här filen och `sjon/index.html`. Läs inte `docs/historik/`._
 
 ## Beslut (lärarens, 12 nov 2026)
-- Nytt NO-flaggskepp: eleven jobbar **helt själv**, ingen fyra-knappar-quiz. Kort under 🔬 NO i `fler/index.html`.
+- Nytt NO-flaggskepp: eleven jobbar **helt själv**, ingen fyra-knappar-quiz. Kort i `no/index.html`.
 - **Figurerna är rasterbilder med mörka konturer och rena färgfält** (lärarens val 27 nov 2026, samma stil som äpplet och skeden). Åtta bilder i `sjon/bilder/`, solen återanvänds ur `bilder/illustrationer/`. SVG-symbolerna är behållare för bilderna; scen, rörelser och diagram är fortsatt SVG.
 - **Nivå 1 och 2 först.** Nivå 3 (gissa först, sedan simulering) väntar tills läraren provat sjön.
 - Starkt förenklad modell. Texterna är skrivna av Claude och inte granskade av en biolog. Säg det på sidan.
@@ -38,7 +38,7 @@ Fel: första felet markerar fel och ger en ledtråd, andra felet visar svaret.
 
 ## Tekniska regler
 - `sjon/index.html` med lokala bilder i `sjon/bilder/`, inga bibliotek. localStorage `mattespel-sjon-v1` = {stars:{1,2}}.
-- Inkopplingar (kryssa av): kort i `fler/index.html`, `sok.js`, `sitemap.xml`, `konto.js` (`PKEYS`), startsidans stjärnor + `snap` i `index.html`, `STJ` i `huvud.js`, portal i `varlden/index.html`, rad i `docs/`-tabellen i `CLAUDE.md`.
+- Inkopplingen följer "Ny sida" i `docs/plattform.md`. Kortet ligger i `no/index.html`.
 - Testa med Playwright i 390 × 844, 375 × 667 och 1200 × 760 (utan scroll). Kör `node --check` på skriptet.
 
 ## Modellen (färdig och verifierad, byt inte utan ny sökning)

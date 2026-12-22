@@ -3,7 +3,7 @@
 _Under bygge (nov 2026). Den som tar över läser bara den här filen och `kontinentdrift/index.html`._
 
 ## Beslut (lärarens, 12 nov 2026)
-- Tredje flaggskeppet efter Sjön och Elkretsen. Samma recept: eleven styr själv, gissar först, ser resultatet. Kort under 🔬 NO i `fler/index.html`.
+- Tredje flaggskeppet efter Sjön och Elkretsen. Samma recept: eleven styr själv, gissar först, ser resultatet. Kort i `no/index.html`.
 - **En 3D-glob (three.js) där jordens plattor rör sig tillbaka i tiden (250 miljoner år) och fram till nu.** Riktig jordtextur (Solar System Scope, CC BY 4.0, `ovriga/solsystemet/bilder/2k_earth_daymap.jpg`) delad i plattor som flyttas som stela kroppar. Inga riktiga rekonstruktionsdata (GPlates) finns offline: **rörelserna är anpassade för hand och med en liten optimering så att kontinenterna passar ihop i Pangaea**. Starkt förenklat, det ska stå på sidan. Texterna är inte granskade av en geolog.
 - Spara tokens: små tester, få skärmbilder, en incheckning per steg, uppdatera Status.
 
@@ -20,7 +20,7 @@ _Under bygge (nov 2026). Den som tar över läser bara den här filen och `konti
 - Plattor: Nordamerika (med Grönland), Sydamerika, Afrika (med Arabien och Madagaskar), Eurasien, Indien, Australien (med Nya Guinea och Nya Zeeland), Antarktis.
 
 ## Inkopplingar (kryssa av)
-Kort i `fler/index.html` (NO), `sok.js`, `sitemap.xml`, `konto.js` (`PKEYS`), `STJ` i `huvud.js`, stjärnor och `snap` i `index.html`, rad i `CLAUDE.md`.
+Inkopplingen följer "Ny sida" i `docs/plattform.md`. Kortet ligger i `no/index.html`.
 
 ## Hur plattornas rörelser togs fram (viktigt, byt inte utan ny passning)
 - Land per platta klassas ur jordtexturen med `plateOf(lon,lat)` (polygoner för Arabien och Indien, lat/lon-regler för resten; finns i sidans skript). Hav: `b>r+12 && b>=g-8 && r<120`.

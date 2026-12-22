@@ -1,6 +1,6 @@
 # Idéer som väntar
 
-_Sparade idéer och diskussioner som inte är byggda. Detaljerad historik och beslut. Sammanfattning och arbetsregler finns i `CLAUDE.md`. Nya anteckningar läggs sist här._
+_Sparade idéer och diskussioner som inte är byggda._
 
 ## Idéer som väntar
 

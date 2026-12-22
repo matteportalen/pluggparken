@@ -1,6 +1,6 @@
 # Matematik
 
-_Det som gäller nu för matteövningarna, verktygen och Nationella prov. De pedagogiska grundbesluten står i `CLAUDE.md` och gäller före allt här. Hur varje övning byggdes, alla nivåer och tal står i `docs/historik/matematik.md` (sök där med `grep -n "ord" docs/historik/matematik.md`, läs inte hela)._
+_Det som gäller nu för matteövningarna, verktygen och Nationella prov. Orden vi använder (addition, tiokompisar, klockans uttryck) står i `CLAUDE.md`. Hur varje övning byggdes, alla nivåer och tal står i `docs/historik/matematik.md` (sök där med `grep -n "ord" docs/historik/matematik.md`, läs inte hela)._
 
 ## Var ligger vad
 
@@ -31,7 +31,7 @@ _Det som gäller nu för matteövningarna, verktygen och Nationella prov. De ped
 | `taluppfattning/` | Bedömningsstöd åk 1 och 2 | `mattespel-taluppfattning-v1` |
 | `np3/` | Nationella prov åk 3 | `np3-resultat`, `np3-svar`, `np3-rit`, `np3-direkt`, `np3-zoom` |
 
-Delade ritningar i roten, inga kopior i sidorna: `klocka.js`, `vag.js`, `brak.js`, `klossar.js`, `bitar.js`, `film.js`, `djur.js`.
+Delade ritningar (`klocka.js`, `vag.js`, `brak.js`, `klossar.js`, `bitar.js`) beskrivs i `docs/delade-moduler.md`.
 
 ## Regler som gäller alla matteövningar
 
@@ -58,7 +58,11 @@ Delade ritningar i roten, inga kopior i sidorna: `klocka.js`, `vag.js`, `brak.js
 - **Diagramverkstan nivå 2 = Räkna och måla** (18 nov 2026, lärarens önskan efter Favorit matematik 1A: inga streck; senare samma dag: **räkna och måla på samma bild**, bildfältet bredvid diagrammet på dator, ovanför på mobil; **inget separat moment för att skriva antalet**, det kändes onödigt): bilderna ligger huller om buller (4 sorter, 2–12 av varje, högst 30), ett tryck bockar av en bild om man vill, eleven målar rutorna i ett rutdiagram 0–12 (tryck på rutan där stapeln ska sluta, samma ruta igen suddar) och trycker Klar. Första felet: fel sorter bockas ur, "Räkna X en gång till". Andra felet: facit visas och bilderna av fel sort lyser. Sedan en fråga. Bara teman med saker (`saker:true`). **Strecken och det skrivna antalet är borta med flit.** Stjärnorna för nivå 2 ligger kvar. Sidan blir bredare (`body.bred`, 1040 px) bara på dator när bildfältet visas.
 - **Diagramverkstan, 🛠️ Gör ditt eget diagram** (diagrammaskinen, 18 nov 2026, lärarens önskan): kort under nivåerna, inga stjärnor. Rubrik och 1–6 rader (bild ur en lista, namn, antal 0–999), staplar eller rutor (rutor bara upp till 20), stående eller liggande, Visa talen (av från början, så att klassen kan läsa av själv), helskärm och utskrift (bara diagrammet skrivs ut). Sparas i `data.egen` i samma nyckel. Axeln väljs själv (10, 12, 20, sedan jämna steg). **Cirkel** (18 nov 2026, lärarens önskan): tredje valet vid Staplar och Rutor; en tårtbit per rad medurs från toppen (nollor får ingen bit, en enda bit blir en hel cirkel), bilden i biten och förklaring under; Visa talen skriver talen i bitarna och i förklaringen. Stående/liggande döljs.
 - **Kulramen:** noll = alla kulor till vänster, de röda flyttas först (lärarens val, tvärtom mot vanliga kulramar).
-- **Uppställning:** se `CLAUDE.md`. Subtraktion med växling visar en liten bildruta om att man trycker på siffran till vänster.
+- **Tiotalsövergång, ord:** "Addera först tiokompisen. Addera sedan resten." och "Subtrahera först ner till tio. Subtrahera sedan resten." Korta instruktioner, siffrorna visas i bilden.
+- **Uppställning, subtraktion med växling (svenskt sätt):** siffran man växlar från **stryks bara över**, inget nytt tal skrivs ovanför (det hålls i minnet). En liten **10** skrivs ovanför kolumnen som får, och eleven räknar *10 + 2 − 7*. Vid växling över noll (402 − 157) skrivs 10 ovanför nollan och stryks sedan över när man växlar vidare. En liten bildruta visar att man trycker på siffran till vänster.
+- **Uppställning, addition:** eleven skriver alltid själv minnessiffran. Rutorna för minnessiffror och växling finns ovanför alla kolumner i alla uppgifter, så att de inte avslöjar något.
+- **Uppställning, Själv-läget** ger inga tips under räknandet. Tips finns bara i Steg för steg.
+- **Samlingarna** (Godisskålen, Receptboken, Hönsgårdens djur) visar vad eleven kan *nu* och kan därför krympa. Läraren har valt det. Busslinjen bygger på stjärnor och krymper aldrig.
 - **Lilla plus & minus och Multiplikation, Öva:** en rad överst fylls med ett ägg (äggkartong) eller en kaka (plåt) för varje avklarad uppgift. Raden visar bara hur långt man kommit, aldrig svaret. Uppgiftens ägg visas efter ett fel, eller när eleven själv trycker på **🥚 Visa med ägg** (lärarens ja nov 2026; bara i Öva, inte på "Stämmer det?"). Har man tittat på äggen räknas uppgiften inte som "kan".
 - **⭐ Stjärnor i Lilla plus & minus** (18 nov 2026, lärarens önskan): upp till tre per räknesätt (Addition, Subtraktion, Blandat), efter hur många uppgifter man *kan* (rätt två gånger i rad, samma räkning som Hönsgården): en tredjedel = ⭐, två tredjedelar = ⭐⭐, 90 % = ⭐⭐⭐ (`giveStars()`, `data.stars` {plus,minus,mix}). Stjärnorna **sparas och försvinner aldrig**, även om man senare svarar fel (till skillnad från Hönsgården, som kan krympa). De visas överst i rutan Hönsgården med en rad om nästa mål, en toast och konfetti när en ny kommer, och räknas i totalen (`STJ` i huvud.js, startsidans summa). Snabbkort ger inga stjärnor (lärarens beslut).
 - **🃏 Snabbkort i Lilla plus & minus och Tiotalsövergång** (`snabbkort.js`, `MPSnabbkort`; inga kopior i sidorna; 18 nov 2026, lärarens idé och namn; Tiotalsövergång följer valt talområde och räknesätt med nivå 3:s uppgifter, alltid med tiotalsövergång; "flash cards" valdes bort för att sajten är på svenska): uppgiften blinkar fram 1, 2, 3 eller 5 s (förval 2, sparas som `skTid`), klassen säger tal och svar, Visa svaret, Nästa. Tio kort per runda. Ingen inmatning, inga stjärnor och ingen statistik (ingen svarar i appen). 👀 Visa igen räknas inte. Helskärm (⛶) och mellanslag/Enter/→/PageDown för helklass och klicker. Ingen uppläsning.
@@ -83,7 +87,7 @@ Delade ritningar i roten, inga kopior i sidorna: `klocka.js`, `vag.js`, `brak.js
 
 ## Borttaget med flit (bygg inte igen)
 
-**Spegelbilder** (välj rätt bild av fyra; Symmetri och Spegelmåla i Geometri gör samma sak bättre; `spegelbilder/` är bara en omdirigering till Geometri och nyckeln `mattespel-spegelbilder-v1` ligger kvar i stjärnräkningen och `PKEYS`), Bygg bilden i Geometri, Lätt-nivån i Tangram, mönsterbitar och fritt tangram i Verktygslådan, "Rita ovanpå", nivå 3 i Dela upp och dela, knappen "＋ Ny del", Lär-steget i Multiplikation, den stora Spegelmåla-bannern, kortet för Tiobas på startsidan, 100 överst i Hundrarutan. Se även listan i `CLAUDE.md`.
+**Spegelbilder** (välj rätt bild av fyra; Symmetri och Spegelmåla i Geometri gör samma sak bättre; `spegelbilder/` är bara en omdirigering till Geometri och nyckeln `mattespel-spegelbilder-v1` ligger kvar i stjärnräkningen och `PKEYS`), Bygg bilden i Geometri, Lätt-nivån i Tangram, mönsterbitar och fritt tangram i Verktygslådan, "Rita ovanpå", nivå 3 i Dela upp och dela, knappen "＋ Ny del", Lär-steget i Multiplikation, den stora Spegelmåla-bannern, kortet för Tiobas på startsidan, 100 överst i Hundrarutan. **Tänk addition** som strategi för subtraktion (kan förvirra), **Känguruhoppet**, **Grannar** och pilar i Trasig hundraruta, **Lägesord** i Geometri.
 
 ## Väntar
 

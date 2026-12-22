@@ -3,7 +3,7 @@
 _Under bygge (nov 2026). Den som tar över läser bara den här filen och `elkrets/index.html`._
 
 ## Beslut (lärarens, 12 nov 2026)
-- Näst flaggskepp efter Sjön, samma recept: **Bygg → Laborera → Gissa först.** Eleven jobbar själv, inget fyra-knappar-quiz. Kort under 🔬 NO i `fler/index.html`.
+- Näst flaggskepp efter Sjön, samma recept: **Bygg → Laborera → Gissa först.** Eleven jobbar själv, inget fyra-knappar-quiz. Kort i `no/index.html`.
 - Figurerna (batteri, lampa, brytare, motstånd) är ritade i SVG (lärarens ok för flaggskeppen). Starkt förenklad modell; texterna är inte granskade av en lärare i fysik.
 - Spara tokens: små tester, få skärmbilder, en incheckning per steg, uppdatera Status längst ner.
 
@@ -19,7 +19,7 @@ _Under bygge (nov 2026). Den som tar över läser bara den här filen och `elkre
 - **Motorn** (12 Ω, 81 % fart vid 0,24 A) ritas som en fläkt med tre blad som snurrar med strömmen. Rotationsriktningen = strömmens tecken i kantens egen riktning (positivt = medurs), så den vänder när batteriet vänds. Förenklad: ingen startström, ingen belastning (sägs på sidan).
 
 ## Inkopplingar (kryssa av)
-Kort i `fler/index.html` (NO), `sok.js`, `sitemap.xml`, `konto.js` (`PKEYS`), `STJ` i `huvud.js` (+ sidnamnet i regexen för "fler"), stjärnor och `snap` i `index.html`, rad i `CLAUDE.md`.
+Inkopplingen följer "Ny sida" i `docs/plattform.md`. Kortet ligger i `no/index.html`.
 
 ## Status
 - [x] Simulator verifierad i Node (en lampa 92 %, två i serie 24 %, två parallellt 85–87 %, kortslutning flaggas över 3 A)

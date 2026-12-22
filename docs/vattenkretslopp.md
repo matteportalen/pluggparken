@@ -3,7 +3,7 @@
 _Under bygge (nov 2026). Den som tar över läser bara den här filen och `vattenkretslopp/index.html`._
 
 ## Beslut (lärarens, 12 nov 2026)
-- Fjärde flaggskeppet, **för de yngsta (åk 1–3)**: samma recept som Sjön, Elkretsen och Kontinentaldrift (bygga, laborera, gissa först), men med enkla ord och handgripliga knappar. Kort under 🔬 NO i `fler/index.html`.
+- Fjärde flaggskeppet, **för de yngsta (åk 1–3)**: samma recept som Sjön, Elkretsen och Kontinentaldrift (bygga, laborera, gissa först), men med enkla ord och handgripliga knappar. Kort i `no/index.html`.
 - Ritat i kod (canvas): hav, sol, berg, moln, flod. Figurerna är lärarens ok (SVG/canvas för flaggskeppen). Starkt förenklat, det ska stå på sidan.
 - Spara tokens: små tester, få skärmbilder, en incheckning per steg, uppdatera Status.
 
@@ -15,7 +15,7 @@ _Under bygge (nov 2026). Den som tar över läser bara den här filen och `vatte
 - Nyckel `mattespel-vattenkretslopp-v1` = {stars:{1,3}}.
 
 ## Inkopplingar (kryssa av)
-Kort i `fler/index.html` (NO), `sok.js`, `sitemap.xml`, `konto.js` (`PKEYS`), `STJ` i `huvud.js`, stjärnor och `snap` i `index.html`, rad i `CLAUDE.md`.
+Inkopplingen följer "Ny sida" i `docs/plattform.md`. Kortet ligger i `no/index.html`.
 
 ## Status
 - [x] Sidan byggd (simulering, nivå 1–3). Värmeberoende `varme(T)` justerat så att "mycket varmare" ger tydligt mer regn; kör om facit (12 körningar per fråga) om simuleringen ändras

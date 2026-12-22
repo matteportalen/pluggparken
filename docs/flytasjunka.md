@@ -3,7 +3,7 @@
 _Under bygge (12 nov 2026). Den som tar över läser bara den här filen och `flytasjunka/index.html`. Läs inte `docs/historik/`._
 
 ## Beslut (lärarens, 12 nov 2026)
-- Nytt NO-flaggskepp för åk 1–3 (och uppåt), fyller Lgr22-luckan *Material och ämnen* (se `docs/lgr22.md`). Samma recept som Sjön/Kretsloppet: gissa först, riktig fysik, ingen mallad flervalsövning. Kort under 🔬 NO i `fler/index.html`.
+- Nytt NO-flaggskepp för åk 1–3 (och uppåt), fyller Lgr22-luckan *Material och ämnen* (se `docs/lgr22.md`). Samma recept som Sjön/Kretsloppet: gissa först, riktig fysik, ingen mallad flervalsövning. Kort i `no/index.html`.
 - Föremål är **rasterbilder med tydliga mörka konturer**, enligt lärarens godkända äpple och sked (26 nov 2026). Delas via `illustrationer.js` och `bilder/illustrationer/`. Båtens skrov ritas fortfarande av fysikmodellen. Sparnyckel `mattespel-flytasjunka-v1` = {stars:{1,2,3}}.
 - Spara tokens: små tester, få skärmbilder.
 
@@ -18,7 +18,7 @@ _Under bygge (12 nov 2026). Den som tar över läser bara den här filen och `fl
 3. **Gissa först:** fem frågor (ägg i saltvatten, isbit, lerskål, flisa av trä, Döda havet). Facit räknas av samma fysik (`ans`). Stjärnor: högst 1 fel = 3, högst 2 = 2.
 
 ## Inkopplingar
-`fler/index.html` (NO-kort), `sok.js`, `sitemap.xml`, `konto.js` (`PKEYS`), `huvud.js` (`STJ` + fler-regex), `index.html` (stjärnor + `snap`), rad i `CLAUDE.md`, rad i `docs/lgr22.md` (Material och ämnen, åk 1–3).
+Inkopplingen följer "Ny sida" i `docs/plattform.md`. Kortet ligger i `no/index.html`.
 
 ## Status
 - [x] Sidan byggd

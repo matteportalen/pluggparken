@@ -1,6 +1,6 @@
 # Instagram
 
-_Lokal mapp `instagram/` med klipp, bildtexter och plan. Detaljerad historik och beslut. Sammanfattning och arbetsregler finns i `CLAUDE.md`. Nya anteckningar läggs sist här._
+_Lokal mapp `instagram/` med klipp, bildtexter och plan._
 
 - **Instagram för Pluggparken** (nov 2026, lärarens önskan: "gör det mesta åt mig"): allt ligger i mappen `instagram/`, som är **gitignorerad** (bara lokalt, publiceras inte): `START-HAR.md` (profiltext, bio, länk med UTM, bildtexter för fem inlägg, fyra veckors plan, regler: inga elever, inget medicinskt råd, Instagram är för vuxna), `profilbild.png` (loggan 1080 × 1080), `reels/reel-nerv-reflex.mp4`, `reel-syre.mp4`, `reel-mat.mp4` (stående 9:16, 38–45 s, uppskalade från 540 × 960 till 1080 × 1920, med berättarrösten och hook-text, vattenstämpel och slutkort) och `rec.mjs`, skriptet som spelar in filmerna i headless Chromium via CDP-screencast och lägger rösten med ffmpeg (`node rec.mjs nerv|syre|mat`; kräver `playwright-core` och `ffmpeg-static` i en mapp, den lokala webbservern på port 8765 och Chrome for Testing; Playwrights egen videoinspelning fungerade inte här). Jag kan inte skapa konton eller lägga upp på Instagram; läraren gör det själv. Nya klipp: lägg en post i `CFG` i `rec.mjs` (vilka steg och röstfiler).
 
