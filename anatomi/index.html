@@ -386,7 +386,7 @@ body.resa #pills,body.resa #dock,body.resa .reg,body.resa .zm,body.resa #kort,bo
 <!-- Mobil-piller -->
 <div id="pills">
   <button type="button" id="menyb" class="kapsel" aria-expanded="false" aria-controls="dock">Lager <b id="menyn">5</b></button>
-  <button type="button" id="resb" class="kapsel" aria-expanded="false" aria-controls="resor">Resor <b>3</b></button>
+  <button type="button" id="resb" class="kapsel" aria-expanded="false" aria-controls="resor">Resor <b>4</b></button>
 </div>
 
 <!-- Vänster panel: Lager + Resor -->
@@ -401,6 +401,7 @@ body.resa #pills,body.resa #dock,body.resa .reg,body.resa .zm,body.resa #kort,bo
       <button type="button" data-resa="mat" style="--c:#f0b24a"><i></i><span>🍽 Matens resa<small>Från munnen till ändtarmen</small></span></button>
       <button type="button" data-resa="syre" style="--c:#38bdf8"><i></i><span>🫁 Syrets resa<small>Andning, hjärta och blod</small></span></button>
       <button type="button" data-resa="nerv" style="--c:#ffd84a"><i></i><span>🧠 Hjärnan &amp; nerverna<small>Signal från finger till hjärna</small></span></button>
+      <button type="button" data-film="zoomin" style="--c:#34d399"><i></i><span>🔬 Cell &amp; atomer<small>Film: hand, DNA &amp; kvark</small></span></button>
     </div>
   </div>
 </div>
@@ -1159,6 +1160,7 @@ $("resb").onclick = () => { document.body.classList.remove("open"); document.bod
 
 /* Tangentbord */
 addEventListener("keydown", e => {
+  if (filmOppen) return;
   if (e.key === "Escape") {
     stangAllaPop();
     if (isoId) sattIsolering(null);
@@ -1181,6 +1183,37 @@ const RESA = initResa({
   flyHome: () => { if (HEL) flyTo(HEL.t, HEL.d); }
 });
 
+let filmOppen = false, ziLoad = null;
+function oppnaZoomIn(btn) {
+  document.body.classList.remove("openr", "open");
+  stangAllaPop();
+  if (isoId) sattIsolering(null);
+  if (hitta.pa) stoppaHitta();
+  if (snittLage !== "av") { snittLage = "av"; uppdateraSnitt(); $("btnSnitt").classList.remove("on"); }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  const las = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  ziLoad = ziLoad || (async () => {
+    if (!window.MPSvartHal) await las("../svarthal.js?v=3");
+    if (!window.MPZoomInFilm) await las("../zoominfilm.js?v=2");
+  })();
+  ziLoad.then(() => {
+    if (!window.MPZoomInFilm) return;
+    filmOppen = true;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.MPZoomInFilm.start(document.body, {
+      overlay: true,
+      onClose: () => {
+        filmOppen = false;
+        document.body.style.overflow = prev;
+        _t0 = performance.now();
+        if (btn && btn.focus) btn.focus();
+      },
+      extra: [{ t: "🚀 Fortsätt ut i universum", go: () => { location.href = "../ovriga/rymdlabbet/#film-zoom"; } }]
+    });
+  }).catch(() => { ziLoad = null; });
+}
+
 document.querySelectorAll("#resor [data-resa]").forEach(b => {
   b.onclick = () => {
     document.body.classList.remove("openr", "open");
@@ -1190,6 +1223,9 @@ document.querySelectorAll("#resor [data-resa]").forEach(b => {
     if (snittLage !== "av") { snittLage = "av"; uppdateraSnitt(); $("btnSnitt").classList.remove("on"); }
     RESA.start(b.dataset.resa);
   };
+});
+document.querySelectorAll("#resor [data-film='zoomin']").forEach(b => {
+  b.onclick = () => oppnaZoomIn(b);
 });
 
 async function las() {
@@ -1249,6 +1285,7 @@ function anpassaSkarpa(dt) {
 let _t0 = performance.now();
 function loop() {
   requestAnimationFrame(loop);
+  if (filmOppen) return;
   const _n = performance.now(), _dt = Math.min(0.1, (_n - _t0) / 1000); _t0 = _n;
   flyStep();
   uppdateraLevande(_dt);

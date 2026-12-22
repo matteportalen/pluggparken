@@ -43,7 +43,7 @@ Inga stjärnor, inget sparas (utom `pluggparken-anatomi-open` för mobilmenyn oc
 
 ## Resorna
 
-- Tre resor i menyn Resor: **Matens resa**, **Syrets resa**, **Hjärnan och nerverna** (åk 4–6). De har djuplänkar: `anatomi/#resa-mat`, `#resa-syre`, `#resa-nerv`.
+- Tre resor i menyn Resor: **Matens resa**, **Syrets resa**, **Hjärnan och nerverna** (åk 4–6). De har djuplänkar: `anatomi/#resa-mat`, `#resa-syre`, `#resa-nerv`. Dessutom ligger filmen **Cell & atomer** (Zooma in: hand, cell, DNA och kvark) som en fjärde rad i Resor-menyn; den laddar `svarthal.js` och `zoominfilm.js` först vid klick och pausar 3D-loopen medan den är öppen, med en knapp på slutskärmen vidare till `ovriga/rymdlabbet/#film-zoom`.
 - **Rösten spelar läraren in själv** i ElevenLabs (Tommy Thunström). Jag skriver manuset; filerna paras ihop efter ordning och längd.
 - **Stegens längd (`dur`) sätts efter röstfilerna**, så att rörelsen pågår medan rösten pratar. Bygg inte filmen klar före filerna finns.
 - **Byts en röstfil: höj `VER` i `resa.js`** och `?v=` på importen i `index.html`.
