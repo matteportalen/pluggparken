@@ -291,7 +291,7 @@ function uppHTML(u,las){
   const pad=t=>t.padStart(UW," ").split(""),ruta=(cl,rad,j,v,namn)=>`<td><input class="siff ${cl}" data-u="${rad}" data-j="${j}" value="${v===" "?"":esc(v||"")}" ${las?"disabled":""} inputmode="${PEK?"none":"numeric"}" autocomplete="off" aria-label="${namn}, ${UN[j].toLowerCase()}"></td>`;
   const tal=(rad,t,namn)=>pad(t).map((d,j)=>ruta("",rad,j,d,namn)).join(""),mk=u.m.map((d,j)=>ruta("mk","m",j,d,"Minnessiffra")).join(""),op=u.op||"";
   if(las||u.r)return`<table class="stall"><tr><td></td>${mk}</tr><tr><td></td>${pad(u.a).map((d,j)=>`<td><button type="button" class="stryk${u.x[j]?" pa":""}" ${las||op==="+"||d===" "?"disabled":""} data-ux="${j}" aria-label="${d===" "?"":op==="+"?d:"Stryk siffran "+d}">${d}</button></td>`).join("")}</tr><tr class="ln"><td>${op}</td>${pad(u.b).map(d=>`<td>${d}</td>`).join("")}</tr><tr><td>=</td>${u.s.map((d,j)=>ruta("","s",j,d,"Svar i uppställningen")).join("")}</tr></table>${las?"":`<div class="uval"><button type="button" class="t" data-uandra>Ändra talen</button></div>`}`;
-  return`<div class="uval" role="group" aria-label="Räknesätt">${["+","−"].map(x=>`<button type="button" class="t" data-uop="${x}" aria-pressed="${op===x}" aria-label="${x==="+"?"Addition":"Subtraktion"}">${x}</button>`).join("")}</div><table class="stall"><tr><td></td>${tal("a",u.a,"Första talet")}</tr><tr class="ln"><td>${op}</td>${tal("b",u.b,"Andra talet")}</tr></table><div class="uval"><button type="button" class="t mork" data-urakna ${u.a&&u.b&&op?"":"disabled"}>Räkna</button></div>`;
+  return`<div class="uval" role="group" aria-label="Räknesätt">${["+","−"].map(x=>`<button type="button" class="t" data-uop="${x}" aria-pressed="${op===x}" aria-label="${x==="+"?"Addition":"Subtraktion"}">${x}</button>`).join("")}</div><table class="stall"><tr><td></td>${tal("a",u.a,"Första talet")}</tr><tr class="ln"><td>${op}</td>${tal("b",u.b,"Andra talet")}</tr></table><div class="uval"><button type="button" class="t mork" data-urakna ${helt(u.a)&&helt(u.b)&&op?"":"disabled"}>Räkna</button></div>`;
 }
 function laggUpp(rot,i,las){
   const q=K.q[i],u=K.upp[i];if(!harUpp(q)||las&&!(u&&u.r))return;
@@ -302,8 +302,9 @@ function ritaUpp(){const u=K.upp[K.i],e=$("#uppg .egenupp");if(!e)return;const o
 const uRuta=(rad,j=UW-1)=>$(`#uppg [data-u="${rad}"][data-j="${j}"]`);
 function uppNasta(el){
   const u=K.upp[K.i],rad=el.dataset.u;
+  if((rad==="a"||rad==="b")&&u[rad]&&!helt(u[rad])){uRuta(rad,UW-u[rad].length+u[rad].indexOf(" ")).focus();return} /* en ruta mitt i talet är tom */
   if(rad==="a"&&u.a){uRuta("b").focus();return}
-  if(rad==="b"&&u.a&&u.b&&u.op){uppRakna();return}
+  if(rad==="b"&&helt(u.a)&&helt(u.b)&&u.op){uppRakna();return}
   el.blur();gomSats();
 }
 function uppRakna(){const u=K.upp[K.i];u.r=1;ritaUpp();sparaSnart();uRuta("s").focus()}
@@ -321,12 +322,25 @@ function uppKlick(d){
   else if(d.ux!=null){u.x[d.ux]=u.x[d.ux]?0:1;$(`#uppg [data-ux="${d.ux}"]`).classList.toggle("pa")}
   sparaSnart();
 }
+/* Siffran stannar i rutan man valt, och markören går sedan till nästa tomma ruta åt höger. Står man på entalen och
+   fortsätter skriva flyttas det man skrev nyss ett steg åt vänster: 5 och sedan 1 blir 51.
+   Talet sparas som text där mellanslag är tomma rutor: "5 " är en femma på tiotalet. */
+let fyller=false;
+const helt=t=>/^\d+$/.test(t);
+function talIn(c,j,t){
+  const n=c.length-1,g=[...t.padStart(c.length," ")],ny=c[j].value.slice(-1);let nu=j;
+  if(ny&&!/\d/.test(ny))c[j].value=g[j].trim();
+  else if(ny){if(j===n&&fyller&&g[n]!==" "){if(g[0]===" "){g.shift();g.push(ny)}}else g[j]=ny;fyller=j===n;if(j<n&&g[j+1]===" ")nu=j+1}
+  else if(j===n&&fyller){g.pop();g.unshift(" ")}
+  else g[j]=" ";
+  g.forEach((d,k)=>c[k].value=d.trim());if(nu!==j)c[nu].focus();
+  return g.join("").trimStart();
+}
 function uppSkriv(t){
   const u=K.upp[K.i],rad=t.dataset.u,j=+t.dataset.j,v=t.value.replace(/\D/g,"");
   if(rad==="m"){t.value=u.m[j]=v.slice(0,2)}
   else if(rad==="s"){t.value=u.s[j]=v.slice(-1);uppSvar();if(t.value&&j&&!u.s[j-1])uRuta("s",j-1).focus()}
-  /* talen fylls på från höger, så att entalen alltid hamnar under entalen */
-  else{u[rad]=v?(u[rad]+v.slice(-1)).slice(0,UW):u[rad].slice(0,-1);[...u[rad].padStart(UW," ")].forEach((d,k)=>uRuta(rad,k).value=d.trim());const e=uRuta(rad);if(document.activeElement!==e)e.focus();$("#uppg [data-urakna]").disabled=!(u.a&&u.b&&u.op)}
+  else{u[rad]=talIn([0,1,2].map(k=>uRuta(rad,k)),j,u[rad]);$("#uppg [data-urakna]").disabled=!(helt(u.a)&&helt(u.b)&&u.op)}
   sparaSnart();
 }
 
@@ -381,13 +395,14 @@ let okNed=false;
 document.addEventListener("click",e=>{if(!okNed)return;okNed=false;if(!e.target.closest("[data-k]")){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("pointerdown",e=>{const k=e.target.closest("[data-k]");okNed=!!k&&k.dataset.k==="ok";if(k){e.preventDefault();k.classList.add("ner");setTimeout(()=>k.classList.remove("ner"),110);tryck(k.dataset.k)}});
 /* siffran markeras, så att en ny siffra alltid ersätter den gamla */
-document.addEventListener("focusin",e=>{const s=e.target;if(!PEK&&s.matches(".siff:not([data-fri])"))setTimeout(()=>document.activeElement===s&&s.select(),0)});
-document.addEventListener("click",e=>{if(!PEK&&e.target.matches(".siff:not([data-fri])"))e.target.select()});
+document.addEventListener("focusin",e=>{const s=e.target;if(!PEK&&s.matches(".siff"))setTimeout(()=>document.activeElement===s&&s.select(),0)});
+document.addEventListener("click",e=>{if(!PEK&&e.target.matches(".siff"))e.target.select()});
 document.addEventListener("focusin",e=>{if(e.target.matches(".kor input:not(.txt)"))visaSats(e.target);else if(e.target.matches("textarea,input,select"))gomSats()});
-document.addEventListener("input",e=>{const t=e.target;if(t.dataset.u)return uppSkriv(t);if(!t.matches("[data-fri]"))return;t.value=t.value.replace(/\D/g,"");const r=t.closest("tr"),a=[...r.querySelectorAll("input")],i=a.indexOf(t);
-  if(t.classList.contains("sv")){if(t.value)a[i-1]&&!a[i-1].value&&a[i-1].focus()}
-  /* talen fylls på från höger, så att entalen alltid hamnar under entalen */
-  else if(t.classList.contains("tl")){let n=r.dataset.n||"";n=t.value?(n+t.value.slice(-1)).slice(0,4):n.slice(0,-1);r.dataset.n=n;a.forEach((x,j)=>x.value=n.padStart(4," ")[j].trim());a[3].focus();a[3].setSelectionRange(2,2)}});
+document.addEventListener("focusin",()=>{fyller=false});
+document.addEventListener("pointerdown",e=>{if(e.target.matches(".siff"))fyller=false});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.u)return uppSkriv(t);if(!t.matches("[data-fri]"))return;const r=t.closest("tr"),a=[...r.querySelectorAll("input")],i=a.indexOf(t);
+  if(t.classList.contains("tl")){r.dataset.n=talIn(a,i,r.dataset.n||"");return}
+  t.value=t.value.replace(/\D/g,"");if(t.classList.contains("sv")){t.value=t.value.slice(-1);if(t.value)a[i-1]&&!a[i-1].value&&a[i-1].focus()}});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.u){e.preventDefault();return uppNasta(e.target)}if(e.key!=="Enter"||!K||K.klar||!document.body.classList.contains("korlage")||e.target.matches("button,textarea,select"))return;
   const a=[...$("#papper").querySelectorAll("input.in:not([disabled])")],n=a[a.indexOf(e.target)+1];if(e.target.matches("input.in")&&n&&!n.value){n.focus();return}const b=$(".knapprad .kn:last-child");if(b&&!b.disabled){e.preventDefault();b.click()}});
 if(K===null)visa();
