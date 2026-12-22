@@ -15,7 +15,7 @@ _Det som gäller nu för `anatomi/`: modellen, lagren, infokortet och resorna. H
 | `skript/anatomi/` | Blender-skripten som gör modellen (`spec.py`, `exp2b.py` m.fl.). Källan Z-Anatomy.zip ligger inte i repot. |
 | `manus/matensresa-manus.txt`, `syretsresa-`, `nervresan-` | Rösttexterna. Röstfiler i `ljud/matensresa/`, `ljud/syretsresa/`, `ljud/nervresan/`. |
 
-Inga stjärnor, inget sparas (utom `pluggparken-anatomi-open` för mobilmenyn och resornas fart och röst). Kortet ligger under 🔬 NO i `fler/index.html`.
+Inga stjärnor, inget sparas (utom `pluggparken-anatomi-open` för mobilmenyn och resornas fart och röst). Kortet ligger i `no/index.html`.
 
 ## Regler
 
