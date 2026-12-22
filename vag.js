@@ -1,9 +1,10 @@
 /* Balansvågen (MPVag): ritas i SVG och används av Vågen (vagen/).
    En vågskål är en lista med klossgrupper:
      {t:"n", n, c, rods, ghost, tag}  n klossar i färgen c: små tal i staplar om fem, tiotal som stavar (rods),
-                                       ghost = så många av de sista som är streckade (subtraktion), tag = emoji ovanför
+                                       ghost = så många av de sista som är streckade (subtraktion), tag = emoji ovanför,
+                                       minus = text ovanför när det som tas bort är okänt ("−?")
      {t:"m", a, b, c}                  a grupper med b klossar (multiplikation)
-     {t:"q"}                           streckad ruta med ?
+     {t:"q", minus}                    streckad ruta med ?, minus = det som tas bort ("−4")
      {t:"s", e, c}                     en gömd sak: ruta med emoji, kanten i färgen c */
 (function(){
   const COLS=["#3D8BFD","#FF9F43","#7B61FF","#17AFC4"];
@@ -18,7 +19,7 @@
     else if(c.t==="s"){c.w=2.4;c.h=2.4;}
     else{c.w=3;c.h=3;}});return cl;}
   const panW=cl=>prep(cl).reduce((s,c)=>s+c.w,0)+Math.max(0,cl.length-1)*.7;
-  const panH=cl=>Math.max(1,...prep(cl).map(c=>c.h+(c.ghost||c.tag?1.6:0)));
+  const panH=cl=>Math.max(1,...prep(cl).map(c=>c.h+(c.ghost||c.tag||c.minus?1.6:0)));
   function cube(x,y,u,col,ghost){const s=u-1.4,r=Math.max(1.5,u*.18);
     return ghost?`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${r}" fill="#fff" fill-opacity=".6" stroke="${col}" stroke-width="1.3" stroke-dasharray="2.5 2"/>`
                :`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${r}" fill="${col}"/><rect x="${x+1.2}" y="${y+1.2}" width="${s-2.4}" height="${s*.32}" rx="${r*.6}" fill="#fff" opacity=".28"/>`;}
@@ -34,6 +35,7 @@
       else if(c.t==="m"){for(let a=0;a<c.a;a++){const gx=x+a*1.3*u;for(let b=0;b<c.b;b++)h+=cube(gx,-(b+1)*u,u,c.c);}}
       else if(c.t==="s"){const s=c.w*u-2,y=-c.h*u;h+=`<rect x="${x+1}" y="${y+1}" width="${s-2}" height="${s-2}" rx="${u*.45}" fill="#fff" stroke="${c.c}" stroke-width="2.4"/><text x="${x+s/2}" y="${y+s*.72}" text-anchor="middle" font-size="${u*1.55}">${c.e}</text>`;}
       else{const s=3*u-2,y=-3*u;h+=`<rect x="${x+1}" y="${y+1}" width="${s-2}" height="${s-2}" rx="${u*.5}" fill="#EEF2FF" stroke="#3D5AFE" stroke-width="2" stroke-dasharray="5 4"/><text x="${x+s/2}" y="${y+s*.7}" text-anchor="middle" font-size="${u*2}" font-weight="800" fill="#3D5AFE" ${FONT}>?</text>`;}
+      if(c.minus)h+=`<text x="${x+c.w*u/2}" y="${-c.h*u-5}" text-anchor="middle" font-size="${Math.max(13,u*1.2)}" font-weight="800" fill="#B8323A" ${FONT}>${c.minus}</text>`;
       x+=(c.w+.7)*u;});
     return h;}
   // klossarnas storlek: samma för alla vågskålar som skickas in, så att storleken inte hoppar när ett svar visas

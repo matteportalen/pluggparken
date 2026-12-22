@@ -97,6 +97,11 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 .yn .nej{background:#E5484D;box-shadow:0 5px 0 #B8323A}
 .yn button:active{transform:translateY(3px)}
 .yn small{display:block;font-size:.85rem;font-weight:700;opacity:.92}
+.tk3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tk3 button{min-height:84px;padding:8px 4px;border-radius:18px;background:var(--card);font-weight:800;font-size:2.4rem;line-height:1;box-shadow:0 5px 0 var(--line)}
+.tk3 button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.tk3 small{display:block;margin-top:6px;font-size:.9rem;font-weight:700;color:var(--muted)}
+.slot.tk{min-width:1.45em}
 .go{display:block;width:100%;padding:14px 16px;border-radius:18px;background:var(--good);color:#fff;box-shadow:0 5px 0 var(--good-dark);font-weight:800;font-size:1.35rem;margin-top:6px}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--good-dark)}
 .result{text-align:center;padding-top:20px}
@@ -128,6 +133,7 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
   <div class="stage" id="stage"><div id="scale"></div><div class="eq" id="eq" aria-live="polite"></div></div>
   <div class="feedback" id="feedback" aria-live="polite"></div>
   <div class="yn" id="yn" hidden><button class="ja" data-a="1">Ja<small>det stämmer</small></button><button class="nej" data-a="0">Nej<small>det stämmer inte</small></button></div>
+  <div class="tk3" id="tk" hidden><button data-t="&lt;">&lt;<small>mindre än</small></button><button data-t="=">=<small>lika med</small></button><button data-t="&gt;">&gt;<small>större än</small></button></div>
   <div class="pad" id="pad">
     <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
     <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
@@ -154,6 +160,7 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const KEY="mattespel-vagen-v1";
 const data=(()=>{try{return Object.assign({stars:{}},JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){return{stars:{}}}})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
@@ -191,6 +198,15 @@ function gen(level){
       ()=>({L:[N(a),N(b,"+")],R:[N(a+k),Q("+")],ans:b-k,hint:`${a+k} är ${k} mer än ${a}. Då måste det andra talet vara ${k} mindre än ${b}.`}),
       ()=>({L:[N(a),N(b,"+")],R:[Q(),N(b+k,"+")],ans:a-k,hint:`${b+k} är ${k} mer än ${b}. Då måste det första talet vara ${k} mindre än ${a}.`}),
       ()=>({L:[N(a),N(b,"+")],R:[N(b),Q("+")],ans:a,hint:`Titta på talen. Samma tal fast i en annan ordning?`})])();}
+  // nivå 7: det okända talet i en subtraktion, 12 − _ = 5 och _ − 4 = 9
+  if(level===7){const c=rnd(6,20),b=rnd(2,c-2),a=c-b,bort=Math.random()<.5;
+    const sub=bort?[N(c),Q("−")]:[Q(),N(b,"−")],t={L:sub,R:[N(a)],ans:bort?b:c,sub:bort?"bort":"start",a,b,c};
+    if(Math.random()<.4)[t.L,t.R]=[t.R,t.L];return t;}
+  // nivå 8: talet som fattas upp till 100, 60 = 24 + _
+  if(level===8){const r=Math.random(),c=r<.55?rnd(4,10)*10:rnd(35,99);let a;do{a=r<.2?rnd(1,c/10-1)*10:rnd(12,c-6);}while(r>=.2&&a%10===0);
+    const b=c-a,t={L:Math.random()<.5?[N(a),Q("+")]:[Q(),N(a,"+")],R:[N(c)],ans:b,till:c,fran:a};
+    if(Math.random()<.5)[t.L,t.R]=[t.R,t.L];return t;}
+  if(level===9)return genTecken(pickOne(["<",">","="]));
   // nivå 6: multiplikation
   const f=[
     ()=>{const p=pickOne([12,12,16,18,20,24,24,30,36,40]),pairs=[];for(let c=2;c<=10;c++)if(p%c===0&&p/c>=2&&p/c<=10)pairs.push([c,p/c]);
@@ -200,6 +216,17 @@ function gen(level){
     ()=>{const a=rnd(2,6),b=rnd(2,6),p=a*b,c=rnd(1,p-1);return{L:[M(a,b)],R:[N(c),Q("+")],ans:p-c,hint:`${a} · ${b} = ${p}. Hur mycket fattas från ${c} till ${p}?`};},
     ()=>{const f2=rnd(2,5),g=rnd(2,5),s=f2*g,c=rnd(1,s-1);return{L:[N(c),N(s-c,"+")],R:[M(f2,null)],ans:g,hint:`Vänster sida väger ${s}. ${f2} gånger vad blir ${s}?`};}];
   const t=pickOne(f)();if(Math.random()<.3)[t.L,t.R]=[t.R,t.L];t.mul=true;return t;}
+
+/* nivå 9: vilket tecken ska stå mellan sidorna? Skillnaden är liten, så att man behöver räkna. */
+function genTecken(tecken){for(;;){
+  const s=rnd(6,18),a=rnd(2,s-2),d=tecken==="="?0:pickOne([1,1,2,2,3])*(tecken==="<"?1:-1),r=s+d,f=rnd(1,4);let L=[N(a),N(s-a,"+")],R;
+  if(r<4||r>20)continue;
+  if(f===1)R=[N(r)];
+  else if(f===2){const c=rnd(1,r-1);if(c===a)continue;R=[N(c),N(r-c,"+")];}
+  else if(f===3){const c=rnd(r+1,Math.min(20,r+9));if(c<=r)continue;R=[N(c),N(c-r,"−")];}
+  else{const c=rnd(s+1,Math.min(20,s+9));L=[N(c),N(c-s,"−")];R=[N(r)];}
+  if(weight(L)<weight(R)!==(tecken==="<")||weight(L)===weight(R)!==(tecken==="="))continue;
+  return{L,R,yn:true,tecken};}}
 
 function genYN(){const truth=Math.random()<.5;let L,R,ok;
   const off=v=>{let d=pickOne([-2,-1,1,2]);if(v+d<0)d=-d;return v+d;};
@@ -230,14 +257,15 @@ const sideSay=s=>s.map((it,i)=>(i?(it.op==="−"?" minus ":" plus "):"")+itemSay
 const COLS=MPVag.COLS;
 function clusters(side,x,ansCol,rods){const out=[];let ci=0;
   side.forEach((it,i)=>{
-    if(i&&it.op==="−"&&out.length&&out[out.length-1].t==="n"){const p=out[out.length-1];p.ghost=Math.min(it.v,p.n);return;}
-    if(it.k==="n")out.push({t:"n",n:it.v,c:COLS[ci++%4],rods:rods||it.v>=20});
-    else if(it.k==="q")out.push(x==null?{t:"q"}:{t:"n",n:x,c:ansCol,rods:rods||x>=20});
+    if(i&&it.op==="−"&&out.length&&out[out.length-1].t==="n"){const p=out[out.length-1];const v=it.k==="q"?x:it.v;if(v==null)p.minus="−?";else p.ghost=Math.min(v,p.n);return;}
+    if(i&&it.op==="−"&&out.length&&out[out.length-1].t==="q"){out[out.length-1].minus="−"+it.v;return;}
+    if(it.k==="n")out.push({t:"n",n:it.v,c:COLS[ci++%4],rods:rods||it.v>20});
+    else if(it.k==="q")out.push(x==null?{t:"q"}:{t:"n",n:x,c:ansCol,rods:rods||x>20});
     else{const a=it.a??x,b=it.b??x;out.push(a==null||b==null?{t:"q"}:{t:"m",a,b,c:it.a==null||it.b==null?ansCol:COLS[ci++%4]});}});
   return out;}
 const SC=MPVag.spring(()=>drawScale());
 const scaleTo=t=>SC.to(t);
-function drawScale(){if(!G)return;const t=G.t,x=G.reveal,col=G.state==="done"?"#2BB673":"#E5484D",rods=G.level===4;
+function drawScale(){if(!G)return;const t=G.t,x=G.reveal,col=G.state==="done"?"#2BB673":"#E5484D",rods=G.level===4||G.level===8;
   const L=clusters(t.L,x,col,rods),R=clusters(t.R,x,col,rods);
   // samma klossar som med rätt svar, så att storleken inte hoppar när svaret visas
   const all=[L,R];if(!t.yn)all.push(clusters(t.L,t.ans,col,rods),clusters(t.R,t.ans,col,rods));
@@ -248,6 +276,9 @@ function drawScale(){if(!G)return;const t=G.t,x=G.reveal,col=G.state==="done"?"#
 const LEVELS=[
   {n:1,name:"Stämmer det?",desc:"Är det lika mycket på båda sidor?",ex:"7 = 3 + 4 ?",c:"#2BB673"},
   {n:2,name:"Talet som fattas",desc:"Rutan kan stå var som helst",ex:"9 = __ + 4",c:"#3D8BFD"},
+  {n:7,name:"Subtraktion",desc:"Talet fattas i en subtraktion",ex:"13 − __ = 9",c:"#F2994A"},
+  {n:8,name:"Fattas till 100",desc:"Talet som fattas, med större tal",ex:"60 = 24 + __",c:"#7B61FF"},
+  {n:9,name:"Större eller mindre?",desc:"Välj tecknet: mindre än, lika med eller större än",ex:"8 + 4 ⬚ 13",c:"#E0569B"},
   {n:3,name:"Båda sidorna",desc:"Räkna på båda sidorna",ex:"8 + 4 = __ + 5",c:"#FF9F43"},
   {n:4,name:"Tänk smart",desc:"Jämför talen i stället för att räkna allt",ex:"27 + 15 = 26 + __",c:"#17AFC4"},
   {n:6,name:"Multiplikation",desc:"Lika mycket med gånger",ex:"3 · 4 = 2 · __",c:"#E5484D"}];
@@ -263,22 +294,31 @@ function openHome(){G=null;if("speechSynthesis" in window)speechSynthesis.cancel
 function start(level){const tasks=[],seen=new Set();
   while(tasks.length<ROUND){const t=gen(level),k=sideTxt(t.L)+"="+sideTxt(t.R);if(seen.has(k))continue;seen.add(k);tasks.push(t);}
   if(level===1&&!tasks.some(t=>!t.truth)){tasks[rnd(1,6)]=(()=>{let t;do{t=genYN();}while(t.truth);return t;})();}
+  if(level===9){const v=shuffle(["<","<",">",">","=","=",pickOne(["<",">"]),pickOne(["<",">","="])]);tasks.length=0;seen.clear();
+    while(tasks.length<ROUND){const t=genTecken(v[tasks.length]),k=sideTxt(t.L)+"|"+sideTxt(t.R);if(!seen.has(k)){seen.add(k);tasks.push(t);}}}
   G={level,tasks,i:0,err:0,done:0,requeued:0};show("game");next();}
 
 function next(){if(G.i>=G.tasks.length)return finish();
   const t=G.tasks[G.i];G.t=t;G.inp="";G.tries=0;G.missed=false;G.reveal=null;G.state="ask";G.unlocked=false;G.slotCls="";G.shownAns=null;
   dots();
-  $("next").hidden=true;fb("");$("yn").hidden=!t.yn;$("pad").hidden=!!t.yn;
-  G.say=t.yn?"Stämmer det? Är det lika mycket på båda sidor?":G.level===4?"Tänk smart! Vilket tal ska stå i rutan för att vågen ska väga jämnt?":"Vilket tal ska stå i rutan för att vågen ska väga jämnt?";
+  $("next").hidden=true;fb("");$("yn").hidden=!t.yn||!!t.tecken;$("tk").hidden=!t.tecken;$("pad").hidden=!!t.yn;
+  G.say=t.tecken?"Vilket tecken ska stå i rutan?":t.yn?"Stämmer det? Är det lika mycket på båda sidor?":G.level===4?"Tänk smart! Vilket tal ska stå i rutan för att vågen ska väga jämnt?":"Vilket tal ska stå i rutan för att vågen ska väga jämnt?";
   // hela instruktionen bara i första uppgiften; sedan räcker 🔊
   $("instr").textContent=G.i===0?G.say:"";$("stage").classList.remove("ok");
   SC.reset();drawEq();drawScale();}
-function drawEq(){const t=G.t;$("eq").classList.toggle("long",t.L.length+t.R.length>5);$("eq").innerHTML=`${sideHtml(t.L)}<span class="is">=</span>${sideHtml(t.R)}`;
+function drawEq(){const t=G.t;$("eq").classList.toggle("long",t.L.length+t.R.length>5);$("eq").innerHTML=`${sideHtml(t.L)}${t.tecken?`<span class="slot tk ${G.slotCls}">${G.state==="done"?t.tecken:" "}</span>`:`<span class="is">=</span>`}${sideHtml(t.R)}`;
 }
 function dots(){$("dots").innerHTML=Array.from({length:ROUND},(_,i)=>`<i class="${i<G.done?"done":i===G.done?"on":""}"></i>`).join("");}
 function fb(msg,hint){const f=$("feedback");f.textContent=msg;f.className="feedback"+(hint?" hint":"");}
 
 /* ---------- Svara ---------- */
+const TK={"<":"är mindre än","=":"är lika mycket som",">":"är större än"};
+function answerTecken(v){if(!G||G.state!=="ask"||!G.t.tecken)return;const t=G.t,l=weight(t.L),r=weight(t.R),right=v===t.tecken;
+  G.unlocked=true;G.state="done";G.slotCls=right?"ok":"shown";$("tk").hidden=true;drawEq();drawScale();scaleTo(MPVag.tilt(l,r));
+  const why=`${l} ${TK[t.tecken]} ${r}.`,gap=t.tecken==="="?"":" Tecknet gapar mot det större talet.";
+  if(right){window.Ljud&&Ljud.ok&&Ljud.ok();$("stage").classList.add("ok");fb("Rätt! "+why);}
+  else{G.err++;G.missed=true;window.Ljud&&Ljud.bad&&Ljud.bad();fb(`Titta på vågen. ${why}${gap}`,true);}
+  finishTask();}
 function answerYN(yes){if(!G||G.state!=="ask")return;const t=G.t,l=weight(t.L),r=weight(t.R),right=(yes===t.truth);
   G.unlocked=true;G.state="done";$("yn").hidden=true;scaleTo(MPVag.tilt(l,r));
   const desc=(s,w,side)=>s.length===1?`${side} sida är ${w}`:`${sideTxt(s)} är ${w}`;
@@ -293,7 +333,11 @@ function key(k){if(!G||G.t.yn||G.state==="done")return;
   if(G.state==="wrong"){resetTry();G.inp="";}
   if(G.inp.length<3){G.inp=(G.inp==="0"?"":G.inp)+k;drawEq();}}
 function resetTry(){G.state="ask";G.reveal=null;G.slotCls="";fb("");scaleTo(0);drawScale();}
-function check(){const t=G.t,v=+G.inp;G.reveal=v;const l=weight(t.L,v),r=weight(t.R,v);
+function check(){const t=G.t,v=+G.inp;
+  // man kan inte ta bort mer än det som finns: vågen kan inte visa det
+  if(t.sub&&(t.sub==="bort"?v>t.c:v<t.b)&&!G.tries){G.err++;G.missed=true;G.tries++;window.Ljud&&Ljud.bad&&Ljud.bad();G.state="wrong";G.slotCls="bad";drawEq();
+    fb(t.sub==="bort"?`Du kan inte ta bort ${v} från ${t.c}. Hur många ska bort så att det blir ${t.a} kvar?`:`Du kan inte ta bort ${t.b} från ${v}. Talet i rutan ska vara störst.`,true);return;}
+  G.reveal=v;const l=weight(t.L,v),r=weight(t.R,v);
   if(v===t.ans){G.state="done";G.slotCls="ok";drawEq();drawScale();scaleTo(0);
     window.Ljud&&Ljud.chime?Ljud.chime():window.Ljud&&Ljud.ok&&Ljud.ok();
     $("stage").classList.add("ok");fb((G.missed?"Nu väger vågen jämnt! ":pickOne(["Rätt! ","Precis! ","Snyggt! "]))+`Båda sidorna är ${l}.`);finishTask();return;}
@@ -306,6 +350,10 @@ function proof(x){const t=G.t,w=weight(t.L,x);
   return `${sideTxt(t.L,x)} = ${sideTxt(t.R,x)}. Båda sidorna är ${w}.`;}
 function wrongMsg(t,v,l,r){
   // summorna står på vågskålarna, så texten kan vara kort
+  if(t.sub==="bort")return `${t.c} − ${v} är ${t.c-v}, men det ska vara ${t.a} kvar. Ta bort ${v>t.b?"färre":"fler"}.`;
+  if(t.sub==="start")return `${v} − ${t.b} är ${v-t.b}, men det ska vara ${t.a} kvar. ${v===t.a-t.b?`Lägg tillbaka de ${t.b} som togs bort.`:`Talet i rutan ska vara ${v<t.c?"större":"mindre"}.`}`;
+  if(t.till){const s=v+t.fran,tio=Math.ceil(t.fran/10)*10;
+    return `${t.fran} + ${v} är ${s}, men det ska vara ${t.till}. `+(s-t.till===10?"Det blev ett tiotal för mycket.":t.till-s===10?"Det fattas ett tiotal.":tio>t.fran&&tio<t.till?`Hur långt är det från ${t.fran} till ${tio}, och sedan till ${t.till}?`:`Hur långt är det från ${t.fran} till ${t.till}?`);}
   let msg=`${l>r?"Vänster":"Höger"} sida väger mer.`;
   if(t.hint)return msg+" "+t.hint;
   const qs=t.L.some(it=>it.k==="q")?t.L:t.R,os=qs===t.L?t.R:t.L,known=qs.filter(it=>it.k==="n");
@@ -320,9 +368,11 @@ function finishTask(){
   setTimeout(()=>{if(G&&G.state==="done"){$("next").hidden=false;$("next").focus({preventScroll:true});}},450);}
 $("next").onclick=()=>{if(!G)return;G.i++;if(G.tasks[G.i]&&G.tasks[G.i].again)toast("Den här kommer tillbaka. Prova igen!");next();};
 document.querySelectorAll("#pad button").forEach(b=>b.onclick=()=>key(b.dataset.k));
+document.querySelectorAll("#tk button").forEach(b=>b.onclick=()=>answerTecken(b.dataset.t));
 document.querySelectorAll("#yn button").forEach(b=>b.onclick=()=>answerYN(b.dataset.a==="1"));
 document.addEventListener("keydown",e=>{if(!G||$("game").hidden)return;
   if(G.state==="done"){if(e.key==="Enter"&&!$("next").hidden){e.preventDefault();$("next").click();}return;}
+  if(G.t.tecken){if(/^[<>=]$/.test(e.key))answerTecken(e.key);return;}
   if(G.t.yn){if(/^[jJ]$/.test(e.key))answerYN(true);else if(/^[nN]$/.test(e.key))answerYN(false);return;}
   if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==="Backspace"){e.preventDefault();key("del");}else if(e.key==="Enter"){e.preventDefault();key("ok");}});
 
@@ -341,7 +391,7 @@ let toastT;function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;c
 function speak(text){if(!("speechSynthesis" in window))return toast("Uppläsning fungerar inte i den här webbläsaren.");loadVoices();
   if(!svVoice&&speechSynthesis.getVoices().length)return toast("Den här datorn har ingen svensk röst för uppläsning.");
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="sv-SE";if(svVoice)u.voice=svVoice;u.rate=.9;speechSynthesis.speak(u);}
-$("spk").onclick=()=>{if(!G)return;const t=G.t;speak(`${G.say} ${sideSay(t.L)} är lika med ${sideSay(t.R)}.`);};
+$("spk").onclick=()=>{if(!G)return;const t=G.t;speak(`${G.say} ${sideSay(t.L)} ${t.tecken?(G.state==="done"?TK[t.tecken]:", tom ruta,"):"är lika med"} ${sideSay(t.R)}.`);};
 
 function confetti(){
   if(reduced())return;
