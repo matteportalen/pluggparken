@@ -121,7 +121,7 @@ window.MPSvartHal={start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Object.as
   sndIcon();
   const fartUI=()=>{if(!alive)return;$('[data-a="fart"]').textContent=fartTxt();if(V.a)rate(V.a);};fartUI();window.addEventListener("mpfart",fartUI);
   function loop(now){if(!alive)return;raf=requestAnimationFrame(loop);const dt=Math.min(.12,(now-last)/1000)*fart();last=now;
-    if(playing){const s=SC[si],nxt=s.cap[capShown+1];
+    if(playing&&!(D&&D.vanta&&D.vanta())){const s=SC[si],nxt=s.cap[capShown+1];
       // filmen väntar in rösten: tiden står still vid nästa text och vid scenens slut tills repliken är klar
       const hold=V.on&&V.busy&&((nxt&&st+dt>=nxt[0])||(!nxt&&st+dt>=s.d));
       if(!hold){st+=dt;if(nxt&&st>=nxt[0])showCap(capShown+1);

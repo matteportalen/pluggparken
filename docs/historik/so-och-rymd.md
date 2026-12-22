@@ -116,6 +116,8 @@ Lärarens idé: en zoomresa inåt som kopplas ihop med Zooma ut. Beslut under pl
 - Fel som syntes först i full storlek: ett protein flög rakt in i kameran vid 70 s och gav ett lila blink i tre rutor (kulor i kamerans väg krymper nu bort, `VAG` i `t5_karna.py`). Hittades genom att mäta skillnaden mellan rutorna, inte genom att titta på enstaka bilder. Blender lägger filmens innehållsförteckning sist; `koda.py` flyttar den först så att filmen startar innan allt är hämtat.
 - Python-servern `http.server` klarar inte att hoppa i en video (saknar Range): prova linjalen med en server som gör det.
 
+- **Zooma in ritad direkt i webbläsaren** (22 dec 2026). Mått på M1: 1440 × 900 @2x omkring 55–60 bilder/s. Lärdomar: att kopiera WebGL-bilden till filmens duk varje bild gav 25 bilder/s (därför ligger 3D-duken bakom). Hudens fåror räknade i varje bild tog 60 ms, bakade en gång 11 ms. Oskärpa måste vägas efter hur oskarp varje punkt är, annars får allt skarpt en ljus gloria. Skillnad mellan rutorna i lugna partier är lägre än i Blender-filmen (cellen 1,6 mot 2,1).
+
 
 ## 26 november 2026 – tydliga rasterbilder
 

@@ -1,5 +1,5 @@
-/* Zooma in: en film i åtta steg (från handen till kvarkarna), en renderad 3D-modell (inga foton): film/zoomin.mp4, gjord i Blender med
-   skript/zoomin3d/. De ritade nivåerna i 2D (den första versionen) finns kvar som reserv om videon inte går att spela.
+/* Zooma in: en film i åtta steg (från handen till kvarkarna) i 3D, ritad direkt i webbläsaren (film/zoomin3d/) så att man kan dra för att titta runt.
+   Reserv 1 (gamla eller långsamma datorer): samma film renderad i Blender, film/zoomin.mp4 (skript/zoomin3d/). Reserv 2: de ritade nivåerna i 2D.
    Syskon till zoomfilm.js (Zooma ut i universum): den här slutar med att kameran backar ut till jorden, där Zooma ut tar vid.
    Använder filmmotorn i svarthal.js (MPSvartHal.start med o.def). Röst: ljud/zoomin/s<scen>-<replik>.mp3, manus i manus/zoomin-manus.txt.
    Saknas ljudfilerna visas bara undertexterna. MPZoomInFilm.start(host,{overlay,onClose,extra}).
@@ -7,7 +7,7 @@
    och bildruta: klot och moln bakas en gång till små bilder (boll(), bakaMoln()). Testa med root.__seek(scen,tid). */
 (function(){
 const ROOT=(()=>{try{return new URL("./",document.currentScript.src).href;}catch(e){return "/";}})();
-const TAU=Math.PI*2,FILMVER="2";/* höj när film/zoomin.mp4 eller zoomin-data.json byts */
+const TAU=Math.PI*2,FILMVER="2",VER3="1";/* höj när film/zoomin.mp4 eller zoomin-data.json byts */
 
 /* ---------- Manus: åtta scener + utbackning (0 = inledning), undertexter med starttid i sekunder ---------- */
 const SC=[
@@ -378,15 +378,42 @@ function scenes(E,hem){
     else{const R=S*.3;jorden(g.cx,g.cy,R*lerp(9,1,u),seg(u,.1,.7));hand(S*lerp(1,.03,u));
       if(u>.8){x.save();x.globalAlpha=seg(u,.8,1);dim(g.cx-R,g.cy+R*1.28,g.cx+R,"12 742 km");tg("Jorden · här börjar resan ut",g.cx,g.cy-R*1.34,"#7fd6ff","center");x.restore();}}});
 
-  /* ---------- Den renderade filmen (Blender, skript/zoomin3d/) ----------
-     Videon ritas på duken och följer filmens klocka (E.si + t), så att röst, paus, hastighet, scenknappar och linjalen fungerar som i alla filmer.
-     Etiketternas punkter och bildens verkliga bredd ligger i film/zoomin-data.json. Går videon inte att spela ritas nivåerna ovan i stället. */
+  /* ---------- 3D-bilden (film/zoomin3d/) ----------
+     En ram bakom filmens duk ritar filmen i 3D ur filmens klocka (E.si + t) och duken är genomskinlig där (att kopiera bilden till duken är för långsamt), så att röst, paus, hastighet, scenknappar och linjalen
+     fungerar som i alla filmer. Går 3D inte att visa (ingen WebGL 2, för långsamt) spelas den renderade videon på samma sätt, med etiketternas
+     punkter i film/zoomin-data.json, och går inte den heller ritas nivåerna ovan. Prova reserverna med ?film=video och ?film=2d i adressen. */
+  let Z=null,z3=/film=(video|2d)/.test(location.href)?"nej":"laddar",klara=0,ram3=null,q3=0,lag=0,snitt=16,nuF=0;const born=performance.now();
   const V=document.createElement("video");V.muted=true;V.playsInline=true;V.setAttribute("playsinline","");V.setAttribute("muted","");V.preload="auto";V.disableRemotePlayback=true;
-  let DATA=null,trasig=false,harBild=false,fT=-1,fNu=0,stilla=0,sokt=0,spela=false;const RUTA=document.createElement("canvas"),rx=RUTA.getContext("2d");
-  V.addEventListener("error",()=>{trasig=true;});V.src=ROOT+"film/zoomin.mp4?v="+FILMVER;try{V.load();}catch(e){}
-  fetch(ROOT+"film/zoomin-data.json?v="+FILMVER).then(q=>q.json()).then(d=>{DATA=d;}).catch(()=>{});
+  let DATA=null,trasig=/film=2d/.test(location.href),harBild=false,fT=-1,fNu=0,stilla=0,sokt=0,spela=false;const RUTA=document.createElement("canvas"),rx=RUTA.getContext("2d");
+  const video=()=>{if(V.src)return;V.addEventListener("error",()=>{trasig=true;});V.src=ROOT+"film/zoomin.mp4?v="+FILMVER;try{V.load();}catch(e){}
+    fetch(ROOT+"film/zoomin-data.json?v="+FILMVER).then(q=>q.json()).then(d=>{DATA=d;}).catch(()=>{});};
+  const stada3=()=>{try{if(Z)Z.bort();}catch(e){}Z=null;if(ram3)ram3.remove();ram3=null;};
+  const ge3upp=varfor=>{if(z3==="nej")return;console.warn("Zooma in: spelar den renderade filmen i stället ("+varfor+")");z3="nej";stada3();harBild=false;video();};
+  (async()=>{await null;if(z3==="nej"){video();return;}
+    const p=document.createElement("canvas").getContext("webgl2");if(!p){ge3upp("ingen WebGL 2");return;}
+    const di=p.getExtension("WEBGL_debug_renderer_info"),namn=di?String(p.getParameter(di.UNMASKED_RENDERER_WEBGL)):"";const le=p.getExtension("WEBGL_lose_context");if(le)le.loseContext();
+    if(/swiftshader|llvmpipe|basic render|software/i.test(namn)){ge3upp("inget grafikkort");return;}
+    ram3=document.createElement("iframe");ram3.src=ROOT+"film/zoomin3d/index.html?v="+VER3;ram3.setAttribute("aria-hidden","true");ram3.tabIndex=-1;ram3.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;visibility:hidden";DUK.parentNode.insertBefore(ram3,DUK);DUK.style.position="absolute";
+    const t0=performance.now();while(ram3){const w=ram3.contentWindow;let fel=null;try{fel=w.zoomin3dFel;if(w.zoomin3d){Z=w.zoomin3d;break;}}catch(e){fel=e;}if(fel){ge3upp(fel);return;}if(performance.now()-t0>25000){ge3upp("laddade för länge");return;}await new Promise(r=>setTimeout(r,60));}
+    if(!Z)return;Z.canvas.addEventListener("webglcontextlost",()=>{if(z3!=="nej"&&E.levande())ge3upp("grafiken gav upp");});
+    try{for(let i=0;i<10;i++){if(!Z||z3==="nej")return;await Z.forbered(i);klara=i+1;await new Promise(r=>setTimeout(r,16));}}catch(e){ge3upp(e);return;}z3="klar";})().catch(ge3upp);
+  setTimeout(()=>{if(z3==="laddar"&&E.levande()&&performance.now()-born>40000)ge3upp("byggde för länge");},41000);
+  /* dra i bilden för att titta runt. Efter en stund glider blicken tillbaka till filmens väg */
+  const D3={x:0,y:0,mx:0,my:0,drar:false,slappt:0,anv:false},DUK=E.x.canvas;DUK.style.touchAction="none";
+  DUK.addEventListener("pointerdown",e=>{if(z3!=="klar")return;D3.drar=true;D3.px=e.clientX;D3.py=e.clientY;try{DUK.setPointerCapture(e.pointerId);}catch(x){}DUK.style.cursor="grabbing";});
+  DUK.addEventListener("pointermove",e=>{if(!D3.drar)return;const k=5.2/Math.max(500,E.W);D3.mx=clamp(D3.mx-(e.clientX-D3.px)*k,-3,3);D3.my=clamp(D3.my+(e.clientY-D3.py)*k*.8,-1.3,1.3);if(Math.abs(D3.mx)+Math.abs(D3.my)>.12)D3.anv=true;D3.px=e.clientX;D3.py=e.clientY;});
+  const slapp=()=>{if(!D3.drar)return;D3.drar=false;D3.slappt=performance.now();DUK.style.cursor="grab";};DUK.addEventListener("pointerup",slapp);DUK.addEventListener("pointercancel",slapp);
+  let QV=null,ivF=-1;
+  /* ritar en 3D-bild. Varje nivå har sin egen skärpa, som sänks steg för steg om datorn inte hinner med */
+  function rita3(T,Y){const nu=performance.now(),dt=nu-nuF;nuF=nu;if(!QV){const q=clamp(window.devicePixelRatio||1,1,1.25);QV=Array(10).fill(q);}
+    const iv=Z.M.nu||0;if(iv!==ivF){ivF=iv;lag=0;snitt=Math.min(snitt,17);}q3=QV[iv];
+    if(dt<250){snitt+=(dt-snitt)*.08;if(snitt>19.5&&T!==fT)lag+=dt;else lag=Math.max(0,lag-dt*.5);if(lag>(q3>.85?600:1500)){const ner=snitt>24?.6:.85;if(q3>ner+.01){q3=QV[iv]=Math.max(ner,q3*(snitt>30?.78:.88));lag=0;snitt=16.7;}else if(snitt>50&&lag>5000){ge3upp("för långsamt");return false;}}}fT=T;
+    if(!D3.drar&&nu-D3.slappt>2600){const k=1-Math.exp(-Math.min(dt,60)/1100);D3.mx-=D3.mx*k;D3.my-=D3.my*k;}const g=1-Math.exp(-Math.min(dt,60)/110);D3.x+=(D3.mx-D3.x)*g;D3.y+=(D3.my-D3.y)*g;if(Math.abs(D3.x)+Math.abs(D3.y)<.0008&&!D3.mx)D3.x=D3.y=0;Z.M.vy.x=D3.x;Z.M.vy.y=D3.y;
+    const w=Math.round(E.W*q3),hv=Math.min(E.H,Y.y+Y.h),h=Math.round(hv*q3);Z.rita(T,{x:Y.x*q3,y:Y.y*q3,w:Y.w*q3,h:Y.h*q3},w,h);
+    if(CH!==hv){CH=hv;Z.canvas.style.cssText=`width:100%;height:${hv}px`;}visa3(true);E.x.clearRect(0,0,E.W,E.H);harBild=true;return true;}
+  let CH=0;const visa3=v=>{if(ram3&&ram3._s!==v){ram3._s=v;ram3.style.visibility=v?"visible":"hidden";}};
   const VOFF=[];{let s=0;SC.forEach((c,i)=>{VOFF[i]=s;s+=c.d;});}
-  const vakt=setInterval(()=>{if(!E.levande()){clearInterval(vakt);try{V.pause();V.removeAttribute("src");V.load();}catch(e){}}},1500);
+  const vakt=setInterval(()=>{if(!E.levande()){clearInterval(vakt);z3="nej";stada3();try{V.pause();V.removeAttribute("src");V.load();}catch(e){}}},1500);
   function synka(T){const nu=performance.now(),dT=T-fT;if(dT>0&&dT<.6)stilla=nu;const gar=nu-stilla<140;fT=T;fNu=nu;
     const slut=(V.duration||1e9)-.05,mal=Math.min(T,slut),fel=mal-V.currentTime;if(V.readyState<1)return;
     if(gar&&mal<slut){if(Math.abs(fel)>.45){if(!V.seeking&&nu-sokt>350){sokt=nu;V.currentTime=mal;}}
@@ -396,24 +423,29 @@ function scenes(E,hem){
   // var videobilden ligger: täcker hela ytan i liggande läge, den övre delen i stående (beskuren runt motivet)
   const yta=()=>{const W=E.W,H=E.H,port=W<H*.9;if(!port){const s=Math.max(W/16,H/9);return{port,w:16*s,h:9*s,x:(W-16*s)*.56,y:(H-9*s)/2};}
     const h=Math.min(H*.66,W*1.55),w=h*16/9;return{port,w,h,x:W/2-w*.56,y:H*.035};};
-  const punkt=(n,T)=>{const p=DATA&&DATA.p[n];if(!p)return null;const f=(T-p.t)*DATA.hz,m=p.p.length/2-1,q=clamp(f,0,m),i=Math.min(Math.floor(q),Math.max(0,m-1)),u=q-i,j=Math.min(i+1,m);return[p.p[i*2]+(p.p[j*2]-p.p[i*2])*u,p.p[i*2+1]+(p.p[j*2+1]-p.p[i*2+1])*u];};
+  const HP={};
+  const punkt=(n,T)=>{if(z3==="klar"){const p=Z.punkt(n);if(!p)return null;const u=[(p[0]/q3-YN.x)/YN.w,(p[1]/q3-YN.y)/YN.h],h=HP[n]||(HP[n]={p:u,t:-1e9}),nu=performance.now();if(Math.hypot(u[0]-h.p[0],u[1]-h.p[1])>.03&&!D3.drar)h.t=nu;h.p=u;return u;}
+    const p=DATA&&DATA.p[n];if(!p)return null;const f=(T-p.t)*DATA.hz,m=p.p.length/2-1,q=clamp(f,0,m),i=Math.min(Math.floor(q),Math.max(0,m-1)),u=q-i,j=Math.min(i+1,m);return[p.p[i*2]+(p.p[j*2]-p.p[i*2])*u,p.p[i*2+1]+(p.p[j*2+1]-p.p[i*2+1])*u];};
   const ENH=[[1e-2,"centimeter"],[1e-3,"millimeter"],[1e-6,"mikrometer"],[1e-9,"nanometer"],[1e-12,"pikometer"],[1e-15,"femtometer"]];
-  function film(T,si){const x=E.x,W=E.W,H=E.H,Y=yta();synka(T);
+  let YN={x:0,y:0,w:16,h:9};
+  function film(T,si){const x=E.x,W=E.W,H=E.H,Y=yta();YN=Y;
+    if(z3==="laddar"){x.fillStyle="#05060c";x.fillRect(0,0,W,H);if(document.querySelector(".sh-start"))return null;const mx_=W/2,my=Y.port?H*.35:H*.46,b=Math.min(220,W*.5);tx("Bygger 3D-modellen …",mx_,my-16,"rgba(255,255,255,.85)","center",14,600);x.fillStyle="rgba(255,255,255,.16)";x.beginPath();x.roundRect(mx_-b/2,my,b,6,3);x.fill();x.fillStyle="#ffd86b";x.beginPath();x.roundRect(mx_-b/2,my,Math.max(6,b*(klara+.3)/10.3),6,3);x.fill();return null;}
+    if(z3==="klar"&&rita3(T,Y)){}else{synka(T);
     if(V.readyState>=2&&!V.seeking&&V.videoWidth){if(RUTA.width!==V.videoWidth){RUTA.width=V.videoWidth;RUTA.height=V.videoHeight;}rx.drawImage(V,0,0);harBild=true;}
     x.fillStyle="#05060c";x.fillRect(0,0,W,H);if(!harBild)return Y;
-    x.imageSmoothingQuality="high";x.drawImage(RUTA,Y.x,Y.y,Y.w,Y.h);
+    x.imageSmoothingQuality="high";x.drawImage(RUTA,Y.x,Y.y,Y.w,Y.h);}
     const ton=(x0,y0,x1,y1,s)=>{const g=x.createLinearGradient(x0,y0,x1,y1);s.forEach(([o,a])=>g.addColorStop(o,`rgba(4,5,11,${a})`));x.fillStyle=g;x.fillRect(0,0,W,H);};
     if(Y.port){const b=(Y.y+Y.h)/H;ton(0,0,0,H,[[0,1],[Y.y/H,.92],[Math.min(1,Y.y/H+.09),0],[Math.max(0,b-.20),0],[b-.005,1],[1,1]]);}
     else{ton(0,H*.5,0,H,[[0,0],[.55,.42],[1,.88]]);ton(0,0,0,H*.16,[[0,.6],[1,0]]);const g=x.createRadialGradient(0,H,0,0,H,W*.52);g.addColorStop(0,"rgba(4,5,11,.62)");g.addColorStop(.6,"rgba(4,5,11,.34)");g.addColorStop(1,"rgba(4,5,11,0)");x.fillStyle=g;x.fillRect(0,0,W,H);}
     const h=x.createRadialGradient(W,Y.port?110:90,0,W,Y.port?110:90,Y.port?190:250);h.addColorStop(0,"rgba(4,5,11,.62)");h.addColorStop(.5,"rgba(4,5,11,.36)");h.addColorStop(1,"rgba(4,5,11,0)");x.fillStyle=h;x.fillRect(0,0,W,H);
     return Y;}
-  function etiketter(T,Y){if(!DATA)return;const x=E.x,W=E.W,H=E.H,port=Y.port,P=n=>{const p=punkt(n,T);return p&&[Y.x+p[0]*Y.w,Y.y+p[1]*Y.h];},u=Y.h/100,S=Math.min(W,Y.h);
+  function etiketter(T,Y){const tre=z3==="klar";if(!Y||!tre&&!DATA)return;const x=E.x,W=E.W,H=E.H,port=Y.port,P=n=>{const p=punkt(n,T);return p&&[Y.x+p[0]*Y.w,Y.y+p[1]*Y.h];},u=Y.h/100,S=Math.min(W,Y.h);
     const sk=document.querySelector(".skr"),skB=sk?sk.getBoundingClientRect().bottom:0,ryF=Math.max((port?20:E.A().y+18)+(E.overlay?46:0),sk?skB+16:0);
     // byter punkten sak (en annan kula hamnar närmast) tonas etiketten ut och in i stället för att hoppa
-    const hopp=n=>{const p=DATA.p[n];if(!p.j){p.j=[];for(let i=2;i<p.p.length;i+=2)if(Math.hypot(p.p[i]-p.p[i-2],p.p[i+1]-p.p[i-1])>.045)p.j.push(p.t+(i/2-.5)/DATA.hz);}let d=9;p.j.forEach(q=>{d=Math.min(d,Math.abs(T-q));});return seg(d,.1,.5);};
+    const hopp=n=>{if(tre)return HP[n]?seg(performance.now()-HP[n].t,60,480):1;const p=DATA.p[n];if(!p.j){p.j=[];for(let i=2;i<p.p.length;i+=2)if(Math.hypot(p.p[i]-p.p[i-2],p.p[i+1]-p.p[i-1])>.045)p.j.push(p.t+(i/2-.5)/DATA.hz);}let d=9;p.j.forEach(q=>{d=Math.min(d,Math.abs(T-q));});return seg(d,.1,.5);};
     const visa=(a,b,f)=>{const al=Math.min(seg(T,a,a+.7),1-seg(T,b-.6,b));if(al>.01){x.save();x.globalAlpha=al;f();x.restore();}};
     // etikett vid en punkt, förskjuten (dx,dy) hundradelar av bildhöjden, alltid inom skärmen
-    const e=(n,t,dx,dy,col)=>{const p=P(n);if(!p)return;const lx=clamp(p[0]+dx*u*(port?.62:1),10,W-10),ly=clamp(p[1]+dy*u,port?64:44,Y.y+Y.h*(port?.93:.80));if(p[0]<4||p[0]>W-4)return;x.font=font(600,13);const tw=x.measureText(t).width+12,hog=dx<0?lx:Math.min(lx+tw,W);const y=hog>W-150&&ly<ryF+76?ryF+76:ly;x.save();x.globalAlpha*=hopp(n);pek(t,p[0],p[1],lx,y,dx<0?"right":"left",col);x.restore();};
+    const e=(n,t,dx,dy,col)=>{const p=P(n);if(!p)return;const lx=clamp(p[0]+dx*u*(port?.62:1),10,W-10),ly=clamp(p[1]+dy*u,port?64:66,Y.y+Y.h*(port?.93:.80));if(p[0]<4||p[0]>W-4)return;x.font=font(600,13);const tw=x.measureText(t).width+12,hog=dx<0?lx:Math.min(lx+tw,W);const y=hog>W-150&&ly<ryF+76?ryF+76:ly;x.save();x.globalAlpha*=hopp(n);pek(t,p[0],p[1],lx,y,dx<0?"right":"left",col);x.restore();};
     const matt=(a,b,t,dy)=>{const p=P(a),q=P(b);if(!p||!q)return;const x1=clamp(Math.min(p[0],q[0]),12,W-12),x2=clamp(Math.max(p[0],q[0]),12,W-12),y=Math.min((p[1]+q[1])/2+(dy||0)*u,Y.y+Y.h*.9);dim(x1,y,x2,t);};
     const rub=(t,col)=>port?tg(t,W/2,Y.y+Y.h*.955,col||"#7fd6ff","center"):tg(t,W*.5,Math.max(40,H*.075,skB+16),col||"#7fd6ff","center");
     visa(2.2,15.5,()=>{const p=P("t1.v"),q=P("t1.h");if(!p||!q)return;const a=Math.atan2(q[1]-p[1],q[0]-p[0]),l=Math.hypot(q[0]-p[0],q[1]-p[1]);x.translate((p[0]+q[0])/2,(p[1]+q[1])/2);let r=a;if(r>Math.PI/2)r-=Math.PI;if(r<-Math.PI/2)r+=Math.PI;x.rotate(r);dim(-l/2,0,l/2,"ungefär 10 cm");});
@@ -428,15 +460,18 @@ function scenes(E,hem){
     visa(115.2,126.8,()=>{e("t9.proton","Proton",14,15,"#ffc2b5");e("t9.neutron","Neutron",-18,-26,"#dfe6f2");});
     visa(116.2,122.2,()=>{const ax=port?W*.5:W*.86,ay=port?Y.y+Y.h*.86:H*.70,aw=Math.min(92,S*.2),ah=aw*.42;x.strokeStyle="rgba(127,214,255,.85)";x.lineWidth=1.4;[1,.62].forEach(k=>{x.beginPath();x.ellipse(ax,ay,aw*k,ah*k,0,0,TAU);x.stroke();});line(ax,ay-ah*.62,ax,ay+ah*.62,"rgba(127,214,255,.6)",1);x.fillStyle="#ffd86b";x.beginPath();x.arc(ax,ay,2.2,0,TAU);x.fill();tx("Atomen = en arena",ax,ay-ah-22,"rgba(255,236,170,.95)","center",12);tx("Kärnan = en ärta på mittpunkten",ax,ay-ah-7,"rgba(255,236,170,.95)","center",12);});
     visa(132.6,146.8,()=>{rub("Modell · ingen har sett en kvark","#ffd86b");e("t10.u","Uppkvark",-15,-13,"#ffd9a0");e("t10.d","Nerkvark",14,-13,"#b8f3ff");e("t10.gl","Gluoner · limmet",16,15);});
+    // en gång i början: visa att man kan dra i bilden
+    if(tre&&!D3.anv)visa(9.4,15.6,()=>{DUK.style.cursor="grab";const t="Dra i bilden för att titta runt",y=port?Y.y+Y.h*.95:H*.13;x.font=font(600,14);const w=x.measureText(t).width+58,px=W/2-w/2+Math.sin(T*2.4)*4;x.fillStyle="rgba(8,12,24,.62)";x.beginPath();x.roundRect(px,y-19,w,38,19);x.fill();x.strokeStyle="rgba(255,255,255,.28)";x.lineWidth=1;x.stroke();x.textAlign="left";x.textBaseline="middle";x.fillStyle="#fff";x.fillText("👆",px+14,y+1);x.fillText(t,px+40,y+1);x.textBaseline="alphabetic";});
     // förstoringen och en skalstock i hörnet
-    const i=clamp(T*DATA.hz,0,DATA.b.length-1),j=Math.floor(i),lb=DATA.b[j]+((DATA.b[j+1]||DATA.b[j])-DATA.b[j])*(i-j),b0=DATA.b[Math.round(8.2*DATA.hz)],m=Math.pow(10,b0-lb),fa=seg(T,2,3.2);
+    let lb,b0;if(tre){lb=Z.bredd(T);b0=Z.bredd(8.2);}else{const i=clamp(T*DATA.hz,0,DATA.b.length-1),j=Math.floor(i);lb=DATA.b[j]+((DATA.b[j+1]||DATA.b[j])-DATA.b[j])*(i-j);b0=DATA.b[Math.round(8.2*DATA.hz)];}const m=Math.pow(10,b0-lb),fa=seg(T,2,3.2);
     if(fa>0){const a=E.A(),rx_=port?W-14:a.x+a.w-12,ry=ryF;x.save();x.globalAlpha=fa;tg("Förstoring",rx_,ry,"rgba(127,214,255,.95)","right");tx(fmtMag(m),rx_,ry+20,"#ffd86b","right",17,800);
       const pm=Math.pow(10,lb)/Y.w,mx=Math.min(120,W*.24)*pm,en=ENH.find((q,k)=>(k===1?1e-5:q[0])<=mx*1.0001)||ENH[5],v=+Math.pow(10,Math.floor(Math.log10(mx/en[0])+1e-6)).toPrecision(3),l=v*en[0]/pm;line(rx_-l,ry+36,rx_,ry+36,"rgba(255,255,255,.9)",1.6);line(rx_-l,ry+32,rx_-l,ry+40,"rgba(255,255,255,.9)",1.6);line(rx_,ry+32,rx_,ry+40,"rgba(255,255,255,.9)",1.6);tx((v<1?String(v).replace(".",","):v.toLocaleString("sv-SE"))+" "+en[1],rx_,ry+54,"rgba(255,255,255,.92)","right",11,600);x.restore();}}
+  let slutB=null;E.vanta=()=>z3==="laddar";
   const MASK=document.createElement("canvas");
   return SC.map((c,i)=>(t,k)=>{if(trasig){RITAD[i](t,k);return;}const x=E.x,T=VOFF[i]+t;
-    if(i<SC.length-1||t<TB){const Y=film(T,i);etiketter(T,Y);if(i===0&&t<1.4){x.fillStyle=`rgba(3,4,9,${1-eo(t/1.4)})`;x.fillRect(0,0,E.W,E.H);}return;}
+    if(z3==="laddar"){film(T,i);return;}if(i<SC.length-1||t<TB){const Y=film(T,i);etiketter(T,Y);if(i===0&&t<1.4){x.fillStyle=`rgba(3,4,9,${1-eo(t/1.4)})`;x.fillRect(0,0,E.W,E.H);}return;}
     // handen krymper till en prick på jorden (eller skolgården)
-    synka(VOFF[i]+TB);const Y=yta(),g=G(),S=g.s*(g.port?.92:1),u=eo(seg(t,TB,TB+3.2)),W=E.W,H=E.H;if(V.readyState>=2&&!V.seeking&&V.videoWidth){RUTA.width=V.videoWidth;RUTA.height=V.videoHeight;rx.drawImage(V,0,0);}
+    const Y=yta();if(z3==="klar"){visa3(false);if(!slutB||slutB.z!==Z){Z.M.vy.x=Z.M.vy.y=D3.x=D3.y=D3.mx=D3.my=0;Z.M.stilla=true;Z.rita(VOFF[i]+TB,{x:0,y:0,w:1280,h:720},1280,720);Z.M.stilla=false;RUTA.width=1280;RUTA.height=720;rx.drawImage(Z.canvas,0,0);slutB={z:Z};}}else synka(VOFF[i]+TB);const g=G(),S=g.s*(g.port?.92:1),u=eo(seg(t,TB,TB+3.2)),W=E.W,H=E.H;if(z3!=="klar"&&V.readyState>=2&&!V.seeking&&V.videoWidth){RUTA.width=V.videoWidth;RUTA.height=V.videoHeight;rx.drawImage(V,0,0);}
     const R=S*(hem==="skola"?.36:.3);if(hem==="skola")skolgard(g.cx,g.cy,R*lerp(8,1,u),seg(u,.1,.7));else jorden(g.cx,g.cy,R*lerp(9,1,u),seg(u,.1,.7));
     if(RUTA.width>10&&u<.8){MASK.width=640;MASK.height=360;const m=MASK.getContext("2d");m.drawImage(RUTA,0,0,640,360);m.globalCompositeOperation="destination-in";const q=seg(u,0,.12),gr=m.createRadialGradient(358,170,lerp(420,40,q),358,170,lerp(760,230,q));gr.addColorStop(0,"#000");gr.addColorStop(1,"rgba(0,0,0,0)");m.fillStyle=gr;m.fillRect(0,0,640,360);
       const s=lerp(1,.03,u),px=lerp(Y.x+Y.w*.56,g.cx,u),py=lerp(Y.y+Y.h*.5,g.cy,u);x.save();x.globalCompositeOperation="lighten";x.globalAlpha=1-seg(u,.3,.8);x.drawImage(MASK,px-Y.w*.56*s,py-Y.h*.5*s,Y.w*s,Y.h*s);x.restore();}
@@ -444,6 +479,6 @@ function scenes(E,hem){
 }
 
 window.MPZoomInFilm={SC,start(host,o){
-  return MPSvartHal.start(host,Object.assign({},o||{},{def:{SC,meta:META,ljud:"zoomin",scenes:E=>scenes(E,o&&o.hem)}}));
+  let e=null;return MPSvartHal.start(host,Object.assign({},o||{},{def:{SC,meta:META,ljud:"zoomin",vanta:()=>!!(e&&e.vanta&&e.vanta()),scenes:E=>{e=E;return scenes(E,o&&o.hem);}}}));
 }};
 })();
