@@ -118,3 +118,11 @@ Lärarens idé: en zoomresa inåt som kopplas ihop med Zooma ut. Beslut under pl
 Ordgömman: rasterbilder i temakort och bakgrunder, fullt bildstöd för djur, frukt/grönsaker och kropp. Ordlister och pusselgenerator oförändrade. Testat start av alla tre teman. Gemensamt bibliotek: 52 WebP-bilder i `bilder/illustrationer/`, källor och fulla promptar i `PROMPTS.md`; `illustrationer.js/css` kopplar bild till föremål. Användarens godkända äpple och sked är stilreferenser.
 
 Validering: `skript/test-illustrationer.cjs` passerar på 390×844 och 1200×844; bildladdning, skärmbilder och skriptsyntax kontrollerade. Scrolljämförelse mot HEAD med samma slumpfrö i 375×667 och 1200×760: oförändrad höjd på alla fyra sidor, ingen horisontell overflow. Engelska/Flyta 0/0 px, Bråk 155/40 px, Ordgömman 163/30 px.
+
+## 3D-resan i ny stil (dec 2026)
+- **Volymen:** kartan går från -1,08 till 1,08 galaxradier. Shadern går 20 steg (12 på `low`) genom en tunn skiva (`HT` stjärnor/gas, `HD` stoft) och räknar höjdprofilens medelvärde exakt per steg (`medel`), så att det tunna stoftet aldrig missas. Mittens klot läggs in analytiskt. Ritas till en mindre bild (`VG.rt`, 0,8 av skärmen, 0,45 på `low`) som läggs additivt bakom allt (`VG.bak`). Flera galaxer delar samma bild (`VG.V`).
+- **Vintergatans karta:** stav 27 grader från linjen mot solen, armarna vid solen efter Reid m.fl. 2019 (avrundat: Norma 4,0, Scutum-Centaurus 5,0, Sagittarius 6,7, Orion 8,3, Perseus 10,0 kpc), stigning 12,2 grader, armarna lindas som sedda från galaxens nordsida.
+- **Stjärnpunkter** (`stjarnor`) dras ur samma karta och tonas ner på långt håll, annars blir galaxen en vit klump. Triangulum flyttades (`TRI`) så att den inte ligger framför Andromeda.
+- Sirius, Sjustjärnorna och Orionnebulosan har smalare fönster på reglaget, eftersom de låg ovanpå varandra. Landmärkena göms utanför resan (Sirius sken hängde kvar i jordvyn).
+- Månrutan i jordvyn ritas utan atmosfär och korona (kameran står inne i luftskalet och blev blå). Skalstrecket ligger nere till vänster på skärmar över 600 px (doldes förut bakom fotokortet).
+- Mätt på lärarens M1 (1280 x 720, medan Blender arbetade): 38-62 bilder/s, gamla versionen 38-62.

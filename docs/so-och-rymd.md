@@ -62,6 +62,14 @@ Lärarens önskan: "flaggskepp" av **filmen Zooma ut** (scenerna 6–9: Vinterga
 - **Inte gjort / inte provat:** Vintergatan, Lokala gruppen och universums kant i 3D-modellen är orörda (de var redan bra). Inte provat på gammal iPad eller Chromebook (punktantal och tid per bildruta), inte lyssnat på rösten mot de nya bilderna. Strömlinjerna i 3D-modellen syns svagt; pulsstyrkan i shadern (`PULS`) kan höjas.
 - Skärmbildstest: `__seek(scen, sekund)` på filmens rot, `#gZoom` (0–1000) i 3D-modellen.
 
+## 3D-resan i ny stil (dec 2026)
+Lärarens önskan: samma "extrema visuella stil" som nya Zooma in, men **fortfarande vridbar**. Gäller `ovriga/solsystemet/index.html`. (Det gamla beslutet att Zooma ut inte får röras är upphävt av läraren.)
+- **Vintergatan, Andromeda och Triangulum** är lysande volymer (strålföljare i shadern, `VG`, `granne()`), ritade ur kartor i `ovriga/solsystemet/bilder/`. Kartorna räknas fram av `skript/galax3d/karta.py` (Vintergatan) och `bilder.py` (allt annat). **Uträknade modeller, inga foton.**
+- Orionnebulosan, Plejaderna, Magellanska molnen, små galaxer och universums kant är också uträknade bilder. Galaxpunkter som blir stora på skärmen visas som små galaxer och glesas ut (`GAL` i `gMat`), annars blir hoparna vita klumpar.
+- Solen, planeterna, jorden och Saturnus ringar har egna shaders (korona, luft, solglitter, skuggor). Kameran landar på planetens dagsida.
+- **Svaga enheter:** färre steg och punkter (`low`), och gasens upplösning sänks av sig själv om det går trögt (`VG.sk`). Inte provat på skol-iPad eller Chromebook.
+- `?gammal` i adressen visar den tidigare galaxversionen (för jämförelse, och den används när WebGL2 saknas).
+
 ## Ordgömman
 
 - Varje ordgömma genereras, aldrig samma. **Inga ord baklänges**, ingen nivåväljare.
@@ -89,8 +97,8 @@ Sveriges landskap (frågeövning), Raketbygget och Månbasen. Det gamla Zooma ut
 
 - **Filmen Zooma in** (`zoominfilm.js`, `MPZoomInFilm`): åtta steg från handen till kvarkarna (hand, hud, cell, cellkärna, DNA, atom, atomkärna, kvarkar) och en nionde scen där kameran backar ut till jorden. **Helt animerad som en modell, inga foton** (lärarens beslut för just den här filmen; kvarkscenen märks "Modell · ingen har sett en kvark"). Samma nivå, röst och motor som Zooma ut. Manus: `manus/zoomin-manus.txt` (med faktalista), röst i `ljud/zoomin/` (19 filer, inspelade 17 nov 2026 med rösten Bertil).
 - **Zooma in är en enda obruten kamerarörelse** (lärarens önskan 17 nov 2026: "sömlös, inte olika scener som tar ut varandra"). Varje nivå ligger inuti den förra och växer fram ur den; kameran stannar aldrig och inga bilder tonas över i varandra. Tolv nivåer: hand, hudens yta, hornlagret, levande celler, cell, cellkärna, kromosomtråd, nukleosom, DNA, atom, atomkärna, proton. Förstoringen visas i hörnet (×1 till ×74 biljoner). Ändra kamerans väg i `ZF` (nyckelpunkter), nivåernas plats i `LINK`, när de syns i `IN`/`UT`.
-- **Skalresan** (`skalresa.js`, `MPSkalresa.start("in"|"ut")`): kopplar ihop Zooma in och Zooma ut. En linjal överst i filmen visar alla 17 stegen (kvark till vänster, kosmiska nätet till höger) och är samtidigt reglaget: tryck eller dra för att hoppa till ett steg, även över till den andra filmen. Slutrutan har "🚀 Fortsätt ut i universum" respektive "🔬 Zooma in till atomen". **Zooma ut är inte ändrad**: linjalen läser scenen ur filmens egna prickar (`.sh-dot.done`) och byter scen genom att trycka på dem.
-- Reglaget är **stegvist, inte en obruten zoom** (annars måste Zooma ut byggas om, och den får inte röras). En egen reglagesida valdes bort: linjalen i filmen gör samma sak.
+- **Skalresan** (`skalresa.js`, `MPSkalresa.start("in"|"ut")`): kopplar ihop Zooma in och Zooma ut. En linjal överst i filmen visar alla 17 stegen (kvark till vänster, kosmiska nätet till höger) och är samtidigt reglaget: tryck eller dra för att hoppa till ett steg, även över till den andra filmen. Slutrutan har "🚀 Fortsätt ut i universum" respektive "🔬 Zooma in till atomen". Filmen Zooma ut är inte omgjord än: linjalen läser scenen ur filmens egna prickar (`.sh-dot.done`) och byter scen genom att trycka på dem.
+- Reglaget är **stegvist, inte en obruten zoom** (annars måste filmen Zooma ut byggas om). En egen reglagesida valdes bort: linjalen i filmen gör samma sak.
 - Rymdlabbet startar båda filmerna genom `MPSkalresa` (kort "Zooma in" med egen bild `ovriga/rymdlabbet/zoomin-kort.jpg`, gjord ur filmen). Djuplänkar: `#film-zoomin`, `#film-zoom`. Genväg på NO-sidan och två rader i `sok.js`.
 - **Väntar:** röstfilerna (läraren), Zooma in i Biografen i 3D-världen (kräver en rad för rymdfilmerna där), prov på riktig iPad/Chromebook.
 

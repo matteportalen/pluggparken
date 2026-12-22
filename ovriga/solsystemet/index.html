@@ -131,6 +131,7 @@ dialog small{color:var(--muted)}
 #resaVal .rvx{min-height:44px;padding:6px 18px;border:0;background:none;color:#CBD5F5;font:700 1rem 'Baloo 2',system-ui,sans-serif;cursor:pointer}
 #mpsOv.zi .top,#mpsOv.zi .bot,#mpsOv.zi #mpsCard{opacity:0!important;transition:opacity .5s}
 @keyframes ziIn{from{opacity:0}}
+@media (min-width:601px){#galaxy .scl{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
 </style>
 <script type="importmap">{"imports":{"three":"/lib/three/build/three.module.min.js","three/addons/":"/lib/three/examples/jsm/"}}</script>
 </head>
@@ -272,11 +273,28 @@ scene.add(new THREE.PointLight(0xffffff,3.2,0,0));
 scene.add(new THREE.AmbientLight(0x404a66,.25));
 
 // solen med glöd
-const sun=new THREE.Mesh(new THREE.SphereGeometry(SUN.r,SEG,SEG/2),new THREE.MeshBasicMaterial({map:tex('2k_sun.jpg')}));
+const SOLT={value:0};
+const sun=new THREE.Mesh(new THREE.SphereGeometry(SUN.r,SEG,SEG/2),new THREE.ShaderMaterial({uniforms:{map:{value:tex('2k_sun.jpg')},t:SOLT},
+  vertexShader:'varying vec2 u;varying vec3 n,v,o;void main(){u=uv;o=position;n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);v=-p.xyz;gl_Position=projectionMatrix*p;}',
+  fragmentShader:`uniform sampler2D map;uniform float t;varying vec2 u;varying vec3 n,v,o;
+    float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+    float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+    void main(){float m=max(0.,dot(normalize(n),normalize(v)));vec2 w=vec2(ns(o*1.6+t*.25),ns(o*1.6+9.-t*.2))-.5;float g=texture2D(map,u+w*.012).g*.8+texture2D(map,u*vec2(2.,1.)+w*.02+.3).g*.35;
+      g+=(ns(o*9.+vec3(0.,t*.6,0.))-.5)*.22+(ns(o*24.+t*.5)-.5)*.16+(ns(o*55.-t*.4)-.5)*.10+(ns(o*3.-t*.2)-.5)*.25;g=clamp(g,0.,1.3);
+      vec3 c=mix(vec3(.50,.07,.0),vec3(1.,.36,.03),smoothstep(.12,.50,g));c=mix(c,vec3(1.,.80,.34),smoothstep(.45,.95,g));
+      c*=mix(vec3(.62,.36,.20),vec3(1.22,1.16,1.08),pow(m,.55));c+=vec3(1.,.42,.10)*pow(1.-m,3.5)*.75;gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }`}));
 sun.userData=SUN;scene.add(sun);
 function glowTex(inner,outer){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),gr=g.createRadialGradient(128,128,0,128,128,128);
   gr.addColorStop(0,inner);gr.addColorStop(.25,inner);gr.addColorStop(1,outer);g.fillStyle=gr;g.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
-const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(255,210,120,.9)','rgba(255,120,0,0)'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+// koronan: en skiva som alltid är vänd mot kameran, med mjuka strålar som rör sig långsamt (räknas i shadern, så inga ringar syns)
+const glow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{t:SOLT},
+  vertexShader:'varying vec2 u;varying float rs;void main(){u=position.xy*2.;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);float s=length(modelMatrix[0].xyz)*1.7,D=length(p.xyz),R=.226*s*.5;rs=.226*D/sqrt(max(D*D-R*R,D*D*.05));vec3 z=-p.xyz/D,x=normalize(cross(vec3(0.,1.,0.),z)),y=cross(z,x);p.xyz+=(x*position.x+y*position.y)*s;gl_Position=projectionMatrix*p;}',
+  fragmentShader:`varying vec2 u;varying float rs;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
+    float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    void main(){float r=length(u);if(r>1.)discard;vec2 d=u/max(r,1e-4);float s=ns(d*3.+vec2(t*.10,-t*.07)+7.)*.6+ns(d*9.+vec2(-t*.13,t*.09)+3.)*.4,q=max(0.,r-rs);
+      float a=exp(-q*7.5)*.62+exp(-q*(3.4+3.*(1.-s)))*.42*(.35+s);a*=1.-smoothstep(.55,1.,r);vec3 c=mix(vec3(1.,.30,.04),vec3(1.,.72,.34),exp(-q*9.));gl_FragColor=vec4(c*a+(h(gl_FragCoord.xy)-.5)/200.*step(.01,a),1.);}`}));glow.frustumCulled=false;glow.raycast=()=>{};
 glow.scale.set(26,26,1);sun.add(glow);
 
 // banor
@@ -288,19 +306,23 @@ const earthSys=new THREE.Group();scene.add(earthSys);          // flyttar runt s
 const earthTilt=new THREE.Group();earthTilt.rotation.z=-23.44*DEG;earthSys.add(earthTilt); // lutningen pekar alltid åt samma håll i rymden
 const earthMat=new THREE.ShaderMaterial({
   uniforms:{day:{value:tex('2k_earth_daymap.jpg')},night:{value:tex('2k_earth_nightmap.jpg')},sunDir:{value:new THREE.Vector3(1,0,0)}},
-  vertexShader:`varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform vec3 sunDir;varying vec2 vUv;varying vec3 vN;
-    void main(){float d=dot(normalize(vN),sunDir);float k=smoothstep(-.12,.22,d);
-      vec3 dc=texture2D(day,vUv).rgb*(.04+1.05*max(d,0.));vec3 nc=texture2D(night,vUv).rgb*vec3(1.,.85,.6)*1.4+texture2D(day,vUv).rgb*.035;
-      gl_FragColor=vec4(mix(nc,dc,k),1.);
+  vertexShader:`varying vec2 vUv;varying vec3 vN,vW;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=cameraPosition-w.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D day;uniform sampler2D night;uniform vec3 sunDir;varying vec2 vUv;varying vec3 vN,vW;
+    void main(){vec3 N=normalize(vN),V=normalize(vW);float d=dot(N,sunDir);float k=smoothstep(-.12,.22,d);
+      vec3 dc=texture2D(day,vUv).rgb*(.04+1.05*max(d,0.));vec3 nc=texture2D(night,vUv).rgb*vec3(1.,.80,.50)*1.9+texture2D(day,vUv).rgb*.03;
+      // solglitter i haven, varmt ljus längs gränsen mellan dag och natt, blå luft mot kanten
+      vec3 dm=texture2D(day,vUv).rgb;float hav=smoothstep(.0,.05,dm.b-dm.r*1.15);dc+=vec3(1.,.88,.68)*hav*pow(max(0.,dot(N,normalize(sunDir+V))),70.)*.55*k;
+      vec3 c=mix(nc,dc,k);c*=mix(vec3(1.),vec3(1.25,.82,.62),smoothstep(-.1,.08,d)*(1.-smoothstep(.08,.35,d))*.6);float rim=pow(1.-max(0.,dot(N,V)),3.);c+=vec3(.16,.38,.95)*rim*smoothstep(-.18,.35,d)*.85;
+      gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`});
 const earth=new THREE.Mesh(new THREE.SphereGeometry(1,SEG,SEG/2),earthMat);earth.userData=PL[2];earthTilt.add(earth);
 const clouds=new THREE.Mesh(new THREE.SphereGeometry(1.012,SEG,SEG/2),new THREE.MeshStandardMaterial({alphaMap:TL.load('bilder/2k_earth_clouds.jpg'),color:0xffffff,transparent:true,depthWrite:false,roughness:1}));
 earthTilt.add(clouds);
 const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.06,SEG,SEG/2),new THREE.ShaderMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.BackSide,
-  vertexShader:`varying vec3 vN;varying vec3 vP;void main(){vN=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);vP=p.xyz;gl_Position=projectionMatrix*p;}`,
-  fragmentShader:`varying vec3 vN;varying vec3 vP;void main(){float f=pow(clamp(1.-abs(dot(vN,normalize(-vP))),0.,1.),2.2);gl_FragColor=vec4(.35,.6,1.,1.)*f*.9;}`}));
+  uniforms:{sunDir:earthMat.uniforms.sunDir},
+  vertexShader:`varying vec3 vN,vP,vG;void main(){vN=normalize(normalMatrix*normal);vG=normalize(mat3(modelMatrix)*normal);vec4 p=modelViewMatrix*vec4(position,1.);vP=p.xyz;gl_Position=projectionMatrix*p;}`,
+  fragmentShader:`uniform vec3 sunDir;varying vec3 vN,vP,vG;void main(){float x=abs(dot(normalize(vN),normalize(-vP))),f=pow(smoothstep(0.,.36,x),1.8),s=smoothstep(-.35,.45,dot(normalize(vG),sunDir));gl_FragColor=vec4(mix(vec3(.9,.42,.2),vec3(.30,.58,1.),smoothstep(.1,.6,s))*f*(.05+s)*.95,1.);}`}));
 earthTilt.add(atmo);
 // månen
 const moonPivot=new THREE.Group();earthSys.add(moonPivot);
@@ -312,16 +334,38 @@ const rays=new THREE.Group();earthSys.add(rays);rays.visible=false;
 [-2.4,-1.2,0,1.2,2.4].forEach((o,i)=>{const a=new THREE.ArrowHelper(new THREE.Vector3(-1,0,0),new THREE.Vector3(9.5,0,o),i%2?3.2:4.2,0xFFD23F,.55,.35);a.userData.o=o;rays.add(a);});
 const rayAnchor=new THREE.Object3D();rays.add(rayAnchor);rayAnchor.position.set(6.4,.9,0);
 
+/* Planetskal: solljus från mitten, mjuk gräns mot natten, luftens sken mot kanten (färg och styrka per planet) och för Saturnus ringarnas skugga på klotet */
+const LUFT={venus:[.98,.82,.52,.55],mars:[.95,.55,.35,.22],jupiter:[.95,.78,.58,.28],saturnus:[.95,.84,.60,.28],uranus:[.55,.90,.95,.50],neptunus:[.35,.55,1.,.65]};
+const RINGT={value:null};
+function planetMat(map,id,ring){const l=LUFT[id]||[0,0,0,0];return new THREE.ShaderMaterial({uniforms:{map:{value:map},luft:{value:new THREE.Vector4(...l)},mitt:{value:new THREE.Vector3()},upp:{value:new THREE.Vector3(0,1,0)},rr:{value:new THREE.Vector2(1,2)},ringT:RINGT},defines:ring?{RING:1}:{},
+  vertexShader:'varying vec2 u;varying vec3 n,w;void main(){u=uv;n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+  fragmentShader:`uniform sampler2D map,ringT;uniform vec4 luft;uniform vec3 mitt,upp;uniform vec2 rr;varying vec2 u;varying vec3 n,w;
+    void main(){vec3 N=normalize(n),L=normalize(-w),V=normalize(cameraPosition-w);float d=dot(N,L),k=mix(max(d,0.),smoothstep(-.10,1.,d),.25+luft.a*.4),m=max(0.,dot(N,V));
+      #ifdef RING
+        {float a=dot(L,upp),q=dot(mitt-w,upp)/(abs(a)<1e-4?1e-4:a);if(q>0.){float r=length(w+L*q-mitt),s=(r-rr.x)/(rr.y-rr.x);if(s>0.&&s<1.)k*=1.-.80*texture2D(ringT,vec2(s,.5)).a;}}
+      #endif
+      vec3 c=texture2D(map,u).rgb*(k*1.12+.022);c*=mix(1.,.72+.28*m,.6);c+=luft.rgb*luft.a*pow(1.-m,3.)*smoothstep(-.15,.5,d);gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }`});}
 // övriga planeter
 const bodies=[];
 PL.forEach(p=>{
   if(p.id==='jorden'){p.obj=earthSys;p.mesh=earth;}
   else{const g=new THREE.Group(),tilt=new THREE.Group();tilt.rotation.z=-(p.tilt||0)*DEG;g.add(tilt);
-    const m=new THREE.Mesh(new THREE.SphereGeometry(p.r,SEG,SEG/2),new THREE.MeshStandardMaterial({map:tex(p.tex),roughness:1,metalness:0}));
+    const m=new THREE.Mesh(new THREE.SphereGeometry(p.r,SEG,SEG/2),planetMat(tex(p.tex),p.id,p.ring));
     m.userData=p;tilt.add(m);
     if(p.ring){const ri=p.r*1.25,ro=p.r*2.3,rg=new THREE.RingGeometry(ri,ro,128,1),pos=rg.attributes.position,uv=rg.attributes.uv,v=new THREE.Vector3();
       for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);uv.setXY(i,(v.length()-ri)/(ro-ri),.5);}
-      const ring=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({map:tex('2k_saturn_ring_alpha.png'),transparent:true,side:THREE.DoubleSide,roughness:1,depthWrite:false}));
+      RINGT.value=tex('2k_saturn_ring_alpha.png');
+      // ringarna: planetens skugga faller över dem, och de lyser svagt även från skuggsidan (isen släpper igenom ljus)
+      const rm=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false,uniforms:{map:RINGT,mitt:m.material.uniforms.mitt,upp:m.material.uniforms.upp,rad:{value:p.r}},
+        vertexShader:'varying vec2 u;varying vec3 w;void main(){u=uv;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+        fragmentShader:`uniform sampler2D map;uniform vec3 mitt,upp;uniform float rad;varying vec2 u;varying vec3 w;void main(){vec4 q=texture2D(map,u);vec3 L=normalize(-mitt),d=w-mitt;float b=dot(d,L),r=length(d-L*b),sk=b<0.?smoothstep(rad*.97,rad*1.03,r):1.;
+          float sida=dot(cameraPosition-w,upp)*dot(L,upp);vec3 c=q.rgb*vec3(1.05,.98,.86)*(sida>0.?1.05:.42)*mix(.04,1.,sk);gl_FragColor=vec4(c,q.a);
+          #include <colorspace_fragment>
+        }`});
+      p.ringU={m:m.material.uniforms,r:rm.uniforms,ri,ro};
+      const ring=new THREE.Mesh(rg,rm);
       ring.rotation.x=-Math.PI/2;tilt.add(ring);}
     scene.add(g);p.obj=g;p.mesh=m;}
   p.line=orbitLine(p.a,.28);scene.add(p.line);bodies.push(p.mesh);
@@ -348,6 +392,7 @@ function place(dt){
   // månen: vinkeln från solens riktning växer med månens ålder; samma sida vänd mot jorden
   const mA=eA+Math.PI+moonAge()/SYN*Math.PI*2;
   moon.position.copy(at(MOON_A,mA));moon.rotation.y=mA+Math.PI;
+  PL.forEach(p=>{if(!p.ringU)return;const q=p.ringU,s=p.obj.scale.x;q.m.mitt.value.copy(p.obj.position);q.m.upp.value.set(0,1,0).applyQuaternion(p.mesh.parent.quaternion);q.m.rr.value.set(q.ri*s,q.ro*s);q.r.rad.value=p.r*s;});
   earthMat.uniforms.sunDir.value.copy(earthSys.position).multiplyScalar(-1).normalize();
   rays.rotation.y=eA+Math.PI; // pilarnas +x pekar mot solen
   sun.rotation.y+=dt*.03;
@@ -391,7 +436,9 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!
 function goHome(){focus=null;show('home');controls.maxDistance=220;ovHide();flyTo(null,95,.5);controls.minDistance=8;}
 function openPlanet(p){
   if(p.id==='jorden')return openEarth();
-  focus=p===SUN?sun:p.mesh;show('planet');controls.minDistance=p.r*1.6;const pd=p.r*(p.ring?6:4.2)+(p===SUN?14:0);controls.maxDistance=pd*2.3;flyTo(focus,pd,.25);
+  focus=p===SUN?sun:p.mesh;show('planet');controls.minDistance=p.r*1.6;const pd=p.r*(p.ring?6:4.2)+(p===SUN?14:0);controls.maxDistance=pd*2.3;
+  // kameran landar snett framför dagsidan, så att man ser planeten belyst med en skuggad kant (och för Saturnus ringarnas solsida)
+  if(p===SUN)flyTo(focus,pd,.25);else{const s=p.obj.position.clone().negate().normalize(),nu=camera.position.clone().sub(controls.target),v=(s.x*nu.z-s.z*nu.x>0?-1:1)*50*DEG,sol=p.ring?Math.sign(s.dot(new THREE.Vector3(0,1,0).applyQuaternion(p.mesh.parent.quaternion)))||1:1;flyTo(focus,pd,p.ring?.30*sol:.22,s.applyAxisAngle(new THREE.Vector3(0,1,0),v));}
   $('pCard').hidden=false;$('pCard').innerHTML=`<button class="cx" id="pX" aria-label="Stäng rutan" title="Stäng">✕</button><h2>${p===SUN?'☀️':'🪐'} ${p.n}</h2><ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul>`;window.Ljud&&Ljud.pop&&Ljud.pop(3);$('pX').onclick=()=>{$('pCard').hidden=true};
 }
 function openEarth(){focus=earth;show('earth');controls.minDistance=1.6;
@@ -465,21 +512,38 @@ const GD0=95,DMAX=3e10,GL=Math.log(DMAX/GD0),GR=11640,GX=-6050;   // kamerans av
 const dOf=z=>GD0*Math.exp(z*GL),zOf=d=>Math.log(d/GD0)/GL,sst=(a,b,v)=>{const q=Math.max(0,Math.min(1,(v-a)/(b-a)));return q*q*(3-2*q);};
 const lq=(d0,d1,d)=>sst(Math.log(d0),Math.log(d1),Math.log(d));      // mjuk övergång i logaritmisk skala
 const P31=new THREE.Vector3(.6,.3,-.75).normalize().multiplyScalar(582000);   // Andromeda: ca 2,5 miljoner ljusår bort i modellen
+const TRI=new THREE.Vector3(430000,-190000,120000);   // Triangulum, från Andromeda räknat
 const GDIR=new THREE.Vector3(0,.5,.866).normalize(),GDES=new THREE.Vector3(0,.88,.48).normalize();
 const LANA=new THREE.Vector3(-1.2e7,.4e7,.6e7);
 let galaxy=null,LAY=null,zC=0,zT=0,gAuto=null,galPtr=0,gStep=-1;
 const GPX={value:700},GT={value:0};
 let gseed=12345;const grnd=()=>{gseed=(gseed*16807)%2147483647;return(gseed-1)/2147483646;};const ggauss=()=>{let u=0;for(let i=0;i<4;i++)u+=grnd();return(u-2)/.58;};
 const glerp=(a,b,t)=>a+(b-a)*t,TAU2=Math.PI*2;
-function gMat(blend,op,puls){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:blend,uniforms:{pxScale:GPX,op:{value:op},tt:GT},defines:puls?{PULS:1}:{},
-  vertexShader:`attribute float size;attribute vec3 color;attribute float ph;uniform float tt;varying vec3 vC;uniform float pxScale;void main(){vC=color;
-#ifdef PULS
-if(ph>=0.){float d=fract(ph-tt);vC*=.4+2.4*exp(-d*12.);}
+/* bilder/galaxer.jpg: 4 x 4 små galaxer. Punkter som blir större än några bildpunkter visas som en riktig liten galax (GAL) */
+const GALT={value:null},galTex=()=>GALT.value||(GALT.value=(()=>{const q=new THREE.TextureLoader().load('bilder/galaxer.jpg');q.generateMipmaps=true;return q;})());
+function gMat(blend,op,puls,gal){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:blend,uniforms:{pxScale:GPX,op:{value:op},tt:GT,gt:GALT},defines:{...(puls?{PULS:1}:{}),...(gal?{GAL:1}:{})},
+  vertexShader:`attribute float size;attribute vec3 color;attribute float ph;uniform float tt;varying vec3 vC,vS;uniform float pxScale;void main(){vC=color;vS=vec3(0.);
+float gk=0.;
+#ifdef GAL
+gk=1.;
 #endif
-vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(size*pxScale/max(1.,-mv.z),1.1,34.);gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`varying vec3 vC;uniform float op;void main(){vec2 p=gl_PointCoord-.5;float d=length(p)*2.;if(d>1.)discard;float a=pow(1.-d,2.2)*op;gl_FragColor=vec4(vC,a);}`});}
+#ifdef PULS
+if(ph>=0.){float d=fract(ph-tt);vC*=.4+2.4*exp(-d*12.);gk=0.;}
+#endif
+vec4 mv=modelViewMatrix*vec4(position,1.);float px=size*pxScale/max(1.,-mv.z);float hh=fract(sin(dot(position.xyz*1e-6,vec3(12.99,78.23,37.7)))*43758.5);
+// ju närmare man kommer, desto färre men större galaxer (annars blir hoparna en vit klump)
+float rak=px;px=clamp(px*(1.+gk*1.6),1.1,mix(34.,64.,gk));gl_PointSize=px;vS=vec3(gk*smoothstep(5.,11.,px),floor(hh*16.),fract(hh*97.)*6.283);gl_Position=projectionMatrix*mv;
+#ifdef GAL
+float tat=vC.r>.99&&vC.b<.75?.30:1.,kvar=tat*pow(clamp(2.6/max(rak,.1),.16,1.),1.6);if(fract(hh*631.)>max(kvar,.012)&&gk>.0)gl_Position=vec4(2.,2.,2.,1.);
+#endif
+}`,
+  fragmentShader:`varying vec3 vC,vS;uniform float op;uniform sampler2D gt;void main(){vec2 p=gl_PointCoord-.5;float d=length(p)*2.;if(d>1.)discard;float a=pow(1.-d,2.2)*op;gl_FragColor=vec4(vC,a);
+#ifdef GAL
+if(vS.x>0.){float c=cos(vS.z),s=sin(vS.z);vec2 q=mat2(c,s,-s,c)*p*.97+.5;vec3 g=texture2D(gt,(vec2(mod(vS.y,4.),floor(vS.y/4.))+clamp(q,.02,.98))/4.).rgb;gl_FragColor=mix(vec4(vC,a),vec4(g*mix(vec3(1.),vC*1.15,.55),op),vS.x);}
+#endif
+}`});}
 function gResize(){GPX.value=innerHeight*renderer.getPixelRatio()/(2*Math.tan(camera.fov*DEG/2));}
-function gPts(pos,col,siz,blend,op,order,ph){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('size',new THREE.BufferAttribute(siz,1));if(ph)g.setAttribute('ph',new THREE.BufferAttribute(ph,1));const p=new THREE.Points(g,gMat(blend,op,!!ph));p.frustumCulled=false;p.renderOrder=order||0;p.userData.op=op;return p;}
+function gPts(pos,col,siz,blend,op,order,ph,gal){if(gal)galTex();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('size',new THREE.BufferAttribute(siz,1));if(ph)g.setAttribute('ph',new THREE.BufferAttribute(ph,1));const p=new THREE.Points(g,gMat(blend,op,!!ph,gal));p.frustumCulled=false;p.renderOrder=order||0;p.userData.op=op;return p;}
 /* en spiralgalax: 4 logaritmiska armar, utbuktning, dammband och dis (full = med allt) */
 function mkGalaxy(R,N,full){const grp=new THREE.Group(),SZ=R/6000,pos=new Float32Array(N*3),col=new Float32Array(N*3),siz=new Float32Array(N),k=1/Math.tan(12*DEG),r0=R*.06,h=R*.32;
   for(let i=0;i<N;i++){let x,y,z,c,s;const u=grnd();
@@ -499,14 +563,69 @@ function mkGalaxy(R,N,full){const grp=new THREE.Group(),SZ=R/6000,pos=new Float3
   grp.add(gPts(hp,hc,hs,THREE.AdditiveBlending,.11,0));
   grp.add(gPts(new Float32Array([0,0,0]),new Float32Array([1,.8,.55]),new Float32Array([2300*SZ]),THREE.AdditiveBlending,.55,0));
   return grp;}
+/* Vintergatan som lysande volym (dec 2026). Kartan bilder/vintergatan.jpg (ljus) och -stoft.jpg (skymmande stoft) är uträknad av skript/galax3d/karta.py: en modell, inget foto.
+   En strålföljare i shadern går genom skivan (tjocka gamla stjärnor, tunt stoft, klotformad mitt) och ritar till en mindre bild (VG.sk av skärmen), som läggs bakom allt annat.
+   Skarpa stjärnpunkter läggs ovanpå, dragna ur samma karta. Håller datorn inte farten sänks upplösningen (vgFart). Utan stöd: gamla prickgalaxen. */
+let VG=null;
+/* skarpa stjärnpunkter, lagda där kartan lyser */
+function stjarnor(namn,R,N,k,grp,op,klar){const im=new Image();im.onload=()=>{const S=512,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,S,S);const d=g.getImageData(0,0,S,S).data,p=new Float32Array(N*3),co=new Float32Array(N*3),s=new Float32Array(N);let n=0,f=0;
+    while(n<N&&f++<N*40){const x=grnd(),y=grnd(),i=((y*S|0)*S+(x*S|0))*4,l=(d[i]+d[i+1]+d[i+2]*1.4)/867;if(grnd()>l*l*1.6)continue;const X=(x-.5)*2.16,Z=(y-.5)*2.16,r=Math.hypot(X,Z);if(r<.10&&grnd()<.8)continue;
+      p[n*3]=X*R;p[n*3+1]=ggauss()*R*(.006+.016*Math.exp(-r/.18));p[n*3+2]=Z*R;const bl=d[i+2]/(d[i]+1),w=grnd(),het=bl>.9?w<.8:w<.3,st=.35+.65*Math.pow(grnd(),2.5);co.set((het?[.70,.83,1]:[1,.80,.58]).map(v=>v*st),n*3);s[n]=(11+46*Math.pow(grnd(),10))*k*R/6000;n++;}
+    const P=gPts(p.slice(0,n*3),co.slice(0,n*3),s.slice(0,n),THREE.AdditiveBlending,op,1);grp.add(P);klar&&klar(P);};im.src='bilder/'+namn+'.jpg';}
+/* en granngalax i samma volymteknik: läggs i Lokala gruppen */
+function granne(namn,R,N,klot,stoft){const g=new THREE.Group(),q=new THREE.Mesh(VG.tri,VG.vol(namn,klot,stoft));q.frustumCulled=false;q.visible=false;VG.sc.add(q);VG.V.push({grp:g,R,q,op:0,lg:true});stjarnor(namn,R,N,12,g,.55);return g;}
+function buildVintergatan(){if(!renderer.capabilities.isWebGL2||/[?&]gammal/.test(location.search))return false;
+  const L=new THREE.TextureLoader(),tx=f=>{const q=L.load('bilder/'+f);q.minFilter=THREE.LinearMipmapLinearFilter;q.wrapS=q.wrapT=THREE.ClampToEdgeWrapping;q.anisotropy=low?2:4;return q;};
+  const steg=low?12:20,m=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{kL:{value:null},kS:{value:null},inv:{value:new THREE.Matrix4()},ip:{value:new THREE.Matrix4()},cw:{value:new THREE.Matrix4()},op:{value:0},fr:{value:0},kl:{value:1},sto:{value:1}},
+   vertexShader:'varying vec2 u;void main(){u=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+   fragmentShader:`#define N ${steg}
+precision highp float;varying vec2 u;uniform sampler2D kL,kS;uniform mat4 inv,ip,cw;uniform float op,fr,kl,sto;
+const float HT=.0042,HD=.0026,YM=.024;
+// medelvärdet av exp(-|y|/h) mellan två höjder: exakt, så att det tunna stoftet aldrig missas mellan två steg
+float F(float y,float h){return sign(y)*h*(1.-exp(-abs(y)/h));}
+float medel(float a,float b,float h){float d=b-a;return abs(d)<1e-5?exp(-abs(a)/h):(F(b,h)-F(a,h))/d;}
+float brus(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+void main(){vec4 v=ip*vec4(u,1.,1.);vec3 rd=(cw*vec4(v.xyz/v.w,0.)).xyz,ro=(inv*vec4(cameraPosition,1.)).xyz;rd=normalize(mat3(inv)*rd);
+ float a=0.,b=1e9;if(abs(rd.y)<1e-5){if(abs(ro.y)>YM)b=-1.;}else{float t1=(-YM-ro.y)/rd.y,t2=(YM-ro.y)/rd.y;a=max(a,min(t1,t2));b=min(b,max(t1,t2));}
+ float A=dot(rd.xz,rd.xz),B=dot(ro.xz,rd.xz),D=B*B-A*(dot(ro.xz,ro.xz)-1.12);if(D<0.)b=-1.;else{D=sqrt(D);a=max(a,(-B-D)/A);b=min(b,(-B+D)/A);}
+ vec3 col=vec3(0.),T=vec3(1.);
+ // mittens klot och ett svagt sken runt hela galaxen, uträknat längs strålen
+ float tc=max(0.,-dot(ro,rd));vec3 pc=ro+rd*tc;float dc=length(pc*vec3(1.,1.35,1.));
+ vec3 klot=vec3(1.,.80,.54)*(.50*exp(-dc*dc/.0045)+.34*exp(-dc/.07))+vec3(.55,.60,.75)*.030*exp(-dc/.42);klot*=kl;
+ if(b>a){float ds=(b-a)/float(N),j=brus(gl_FragCoord.xy+fr*5.588);bool klart=false;
+  // inne i skivan ligger stegen tätare nära kameran
+  float inne=step(a,1e-4),t0=a;for(int i=0;i<N;i++){float q=(float(i)+1.)/float(N);q=mix(q,q*q,inne);float t2=a+(b-a)*q,tm=mix(t0,t2,j);vec3 p=ro+rd*tm;float y0=ro.y+rd.y*t0,y1=ro.y+rd.y*t2,dt=t2-t0;
+   if(!klart&&tm>tc){col+=T*klot;klart=true;}
+   vec2 w=p.xz/2.16+.5;float lod=clamp(log2(max(1.,dt*length(rd.xz)*300.))-2.2,0.,4.);vec3 e=textureLod(kL,w,lod).rgb;e=e*e*1.8;e=max(vec3(0.),mix(vec3(dot(e,vec3(.33))),e,1.75));float s=textureLod(kS,w,max(0.,lod-1.)).r;s=s*s*2.;
+   float mt=medel(y0,y1,HT),md=medel(y0,y1,HD);col+=T*e*mt*dt*60.;T*=exp(-vec3(1.,1.5,2.15)*s*md*dt*185.*sto);t0=t2;}
+  if(!klart)col+=T*klot;}else col+=klot;
+ col*=op;col=1.-exp(-col*2.3);col=pow(col,vec3(.76));gl_FragColor=vec4(col+(j_(gl_FragCoord.xy)-.5)/255.,1.);}`.replace('void main(){vec4 v','float j_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nvoid main(){vec4 v')});
+  const vol=(namn,klot,stoft)=>{const c=m.clone();c.uniforms.kL.value=tx(namn+'.jpg');c.uniforms.kS.value=tx(namn+'-stoft.jpg');c.uniforms.kl.value=klot;c.uniforms.sto.value=stoft;c.blending=THREE.AdditiveBlending;c.transparent=true;return c;};
+  const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
+  const sc=new THREE.Scene(),q=new THREE.Mesh(tri,vol('vintergatan',1,1));q.frustumCulled=false;sc.add(q);
+  const rt=new THREE.WebGLRenderTarget(4,4,{depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+  const bak=new THREE.Mesh(tri,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{k:{value:rt.texture}},vertexShader:'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,.99999,1.);}',fragmentShader:'varying vec2 u;uniform sampler2D k;void main(){gl_FragColor=vec4(texture2D(k,u).rgb,1.);}'}));
+  bak.frustumCulled=false;bak.renderOrder=-10;bak.visible=false;scene.add(bak);
+  VG={V:[{grp:galaxy,R:GR,q,op:0}],vol,tri,sc,rt,bak,sk:low?.45:.8,ms:16,n:0,stj:null,cam:new THREE.Camera()};
+  stjarnor('vintergatan',GR,low?16000:42000,1,galaxy,.8,s=>{VG.stj=s;});
+  return true;}
+const vgV=new THREE.Vector2(),vgM=new THREE.Matrix4();
+function vgFrame(dt){if(!VG)return;const d=camera.position.length(),dz=mode==='galaxy'&&!fly?dOf(zC):d,mw=galaxy&&galaxy.visible?lq(500,2600,dz)*(1-lq(8e6,1.5e8,d))*(.16+.84*lq(4000,15000,dz)):0;let nagon=false;
+  VG.V.forEach(v=>{v.op=v.lg?(LAY.lg.visible?VG.lgf:0):mw;v.q.visible=v.op>.004;if(v.q.visible)nagon=true;});VG.bak.visible=nagon;if(!nagon)return;
+  // långsam dator: sänk gasens upplösning i steg (den är mjuk, så det syns knappt)
+  VG.ms+=(Math.min(200,dt*1000)-VG.ms)*.04;if(++VG.n>90){if(VG.ms>30&&VG.sk>.26){VG.sk=Math.max(.25,VG.sk*.8);VG.n=0;}}
+  renderer.getDrawingBufferSize(vgV);const w=Math.max(4,Math.round(vgV.x*VG.sk)),h=Math.max(4,Math.round(vgV.y*VG.sk));if(VG.rt.width!==w||VG.rt.height!==h)VG.rt.setSize(w,h);
+  camera.updateMatrixWorld();VG.V.forEach(v=>{if(!v.q.visible)return;v.grp.updateWorldMatrix(true,false);const U=v.q.material.uniforms,k=1/v.R;U.inv.value.makeScale(k,k,k).multiply(vgM.copy(v.grp.matrixWorld).invert());U.ip.value.copy(camera.projectionMatrixInverse);U.cw.value.copy(camera.matrixWorld);U.op.value=v.op;});
+  VG.cam.matrixWorld.copy(camera.matrixWorld);VG.cam.matrixAutoUpdate=false;VG.cam.matrixWorldAutoUpdate=false;
+  renderer.setRenderTarget(VG.rt);renderer.render(VG.sc,VG.cam);renderer.setRenderTarget(null);}
 function buildGalaxy(){
   LAY={};
   // Vintergatan, med stjärnor nära solen (så att den syns som ett band när man är inne i den)
   galaxy=new THREE.Group();galaxy.position.set(GX,0,0);galaxy.visible=false;scene.add(galaxy);
-  galaxy.add(mkGalaxy(GR,low?60000:110000,true));setTimeout(buildMarkers,0);
+  if(!buildVintergatan())galaxy.add(mkGalaxy(GR,low?60000:110000,true));setTimeout(buildMarkers,0);
   {const SZ=GR/6000,Q=4200,QR=420*SZ,qp=new Float32Array(Q*3),qc=new Float32Array(Q*3),qs=new Float32Array(Q);
    for(let i=0;i<Q;i++){const r=(.3+.7*Math.sqrt(grnd()))*QR,a=grnd()*TAU2;qp[i*3]=Math.cos(a)*r;qp[i*3+1]=ggauss()*26*SZ;qp[i*3+2]=Math.sin(a)*r;const w=grnd();qc.set([.75+.25*w,.85+.1*w,1-.3*w],i*3);qs[i]=(.8+grnd()*(i<120?3:1.2))*SZ;}
-   const near=gPts(qp,qc,qs,THREE.AdditiveBlending,.95,3);near.position.set(-GX,0,0);galaxy.add(near);}
+   const near=gPts(qp,qc,qs,THREE.AdditiveBlending,.95,3);near.position.set(-GX,0,0);near.userData.near=true;galaxy.add(near);}
   // Oortmolnet: ett klot av isiga kroppar runt solsystemet (finns bara i modeller)
   {const N=low?3500:7000,p=new Float32Array(N*3),c=new Float32Array(N*3),s=new Float32Array(N);
    for(let i=0;i<N;i++){const inner=grnd()<.45,r=inner?70+grnd()*60:110+grnd()*110;let th=grnd()*TAU2,ph=Math.acos(2*grnd()-1);if(inner){ph=Math.PI/2+ggauss()*.28;}
@@ -514,9 +633,9 @@ function buildGalaxy(){
    LAY.oort=gPts(p,c,s,THREE.AdditiveBlending,.9,1);scene.add(LAY.oort);}
   // Andromeda, Triangulum och en dvärggalax-svärm: Lokala gruppen
   LAY.lg=new THREE.Group();scene.add(LAY.lg);
-  {const m31=mkGalaxy(GR*1.35,low?30000:55000,false);m31.position.copy(P31);m31.scale.setScalar(12);m31.rotation.set(-1.0,.5,.3);LAY.lg.add(m31);
-   const tri=mkGalaxy(GR*.55,low?7000:14000,false);tri.position.copy(P31).add(new THREE.Vector3(150000,90000,-120000));tri.scale.setScalar(9);tri.rotation.set(.6,0,.4);LAY.lg.add(tri);
-   [m31,tri].forEach(G=>G.children.forEach(ch=>{const A=ch.geometry.attributes.size;for(let i=0;i<A.array.length;i++)A.array[i]*=2.6;A.needsUpdate=true;}));
+  {const m31=VG?granne('andromeda',GR*1.35,low?7000:16000,1.15,1):mkGalaxy(GR*1.35,low?30000:55000,false);m31.position.copy(P31);m31.scale.setScalar(12);m31.rotation.set(-1.0,.5,.3);LAY.lg.add(m31);
+   const tri=VG?granne('triangulum',GR*.55,low?2500:6000,.12,.8):mkGalaxy(GR*.55,low?7000:14000,false);tri.position.copy(P31).add(TRI);tri.scale.setScalar(9);tri.rotation.set(VG?-.75:.6,VG?.2:0,VG?-.35:.4);LAY.lg.add(tri);
+   if(!VG)[m31,tri].forEach(G=>G.children.forEach(ch=>{const A=ch.geometry.attributes.size;for(let i=0;i<A.array.length;i++)A.array[i]*=2.6;A.needsUpdate=true;}));
    const N=70,p=new Float32Array(N*3),c=new Float32Array(N*3),s=new Float32Array(N);for(let i=0;i<N;i++){const o=i<N/2?new THREE.Vector3(GX,0,0):P31.clone(),r=GR*(2+grnd()*5),a=grnd()*TAU2,b=Math.acos(2*grnd()-1);p[i*3]=o.x+r*Math.sin(b)*Math.cos(a);p[i*3+1]=o.y+r*Math.cos(b);p[i*3+2]=o.z+r*Math.sin(b)*Math.sin(a);c.set([.85,.88,1],i*3);s[i]=2500+grnd()*5000;}
    LAY.lg.add(gPts(p,c,s,THREE.AdditiveBlending,.9,2));}
   // Laniakea och det kosmiska nätet ur kosmos.js (samma generatorer som i filmen: strömlinjer med ljuspulser mot Den stora attraktorn, nät av böjda trådar). Faller tillbaka på de gamla enkla om kosmos.js saknas.
@@ -524,9 +643,12 @@ function buildGalaxy(){
   if(KO){KO.kvalitet=low?.5:1;
     const mk=(typ,R,sz,flip,op,ord)=>{const d=KO.data(typ),N=d.n,p=new Float32Array(N*3),c=new Float32Array(N*3),sc=new Float32Array(N),ph=new Float32Array(N);let har=false;
       for(let i=0;i<N;i++){p[i*3]=(flip?-1:1)*d.p[i*3]*R;p[i*3+1]=d.p[i*3+1]*R;p[i*3+2]=d.p[i*3+2]*R;c[i*3]=d.c[i*3];c[i*3+1]=d.c[i*3+1];c[i*3+2]=d.c[i*3+2];sc[i]=d.s[i*2]*sz;ph[i]=d.s[i*2+1];if(ph[i]>=0)har=true;}
-      return{pts:gPts(p,c,sc,THREE.AdditiveBlending,op,ord,har?ph:null),ank:d.ank};};
+      return{pts:gPts(p,c,sc,THREE.AdditiveBlending,op,ord,har?ph:null,!!VG),ank:d.ank,p,c,N};};
     const L=mk('laniakea',2.2e7,1.1e5,true,.8,2);LAY.lan=L.pts;scene.add(LAY.lan);LANA.set(-L.ank.A[0]*2.2e7,L.ank.A[1]*2.2e7,L.ank.A[2]*2.2e7);
     const W=mk('nat',2.7e8,8e5,false,.75,2);LAY.web=W.pts;scene.add(LAY.web);
+    // ett mjukt dis längs trådarna (gas och mörk materia), så att nätet hänger ihop
+    if(VG){const dis=(X,st,sz,op,flt)=>{const n=Math.floor(X.N/st),p=new Float32Array(n*3),c=new Float32Array(n*3),s=new Float32Array(n);for(let i=0;i<n;i++){const j=i*st;p.set(X.p.subarray(j*3,j*3+3),i*3);const l=(X.c[j*3]+X.c[j*3+1]+X.c[j*3+2])/3;c.set(X.c[j*3]>.95?[1.*l,.62*l,.36*l]:[.34*l,.42*l,1.*l],i*3);s[i]=sz*(.6+grnd()*.9);}return gPts(p,c,s,THREE.AdditiveBlending,op,1);};
+      LAY.webD=dis(W,low?60:26,1.5e7,.085);LAY.web.add(LAY.webD);LAY.lanD=dis(L,low?16:8,2.2e6,.05);LAY.lan.add(LAY.lanD);}
   }else{
   {const N=low?4000:9000,p=new Float32Array(N*3),c=new Float32Array(N*3),s=new Float32Array(N),R2=3.1e7,att=new THREE.Vector3(-1.2e7,.4e7,.6e7),fil=[];
    for(let f=0;f<14;f++){const a=grnd()*TAU2,b=Math.acos(2*grnd()-1);fil.push(new THREE.Vector3(Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)).multiplyScalar(R2*(.8+.4*grnd())));}
@@ -542,7 +664,12 @@ function buildGalaxy(){
    LAY.web=gPts(p.slice(0,n*3),c.slice(0,n*3),s.slice(0,n),THREE.AdditiveBlending,.85,2);scene.add(LAY.web);}
   }
   // det observerbara universums kant: ett skal av bakgrundsstrålning (det äldsta ljuset)
-  {const N=low?25000:45000,p=new Float32Array(N*3),c=new Float32Array(N*3),s=new Float32Array(N),RU=1.08e10;
+  if(VG){const q=new THREE.TextureLoader().load('bilder/cmb.jpg');q.wrapS=THREE.RepeatWrapping;q.anisotropy=4;
+   LAY.cmb=new THREE.Mesh(new THREE.SphereGeometry(1.08e10,96,64),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{k:{value:q},op:{value:0}},
+     vertexShader:'varying vec2 u;varying vec3 n,v;void main(){u=uv;n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);v=-p.xyz;gl_Position=projectionMatrix*p;}',
+     fragmentShader:'varying vec2 u;varying vec3 n,v;uniform sampler2D k;uniform float op;void main(){float m=abs(dot(normalize(n),normalize(v)));vec3 c=texture2D(k,u).rgb;float r=pow(1.-m,2.2);gl_FragColor=vec4((c*(gl_FrontFacing?.19+.9*r:.08)+vec3(1.,.62,.34)*pow(1.-m,7.)*.8)*op,1.);}'}));
+   LAY.cmb.frustumCulled=false;LAY.cmb.renderOrder=2;scene.add(LAY.cmb);}
+  else{const N=low?25000:45000,p=new Float32Array(N*3),c=new Float32Array(N*3),s=new Float32Array(N),RU=1.08e10;
    for(let i=0;i<N;i++){const a=grnd()*TAU2,b=Math.acos(2*grnd()-1),x=Math.sin(b)*Math.cos(a),y=Math.cos(b),z=Math.sin(b)*Math.sin(a);p[i*3]=x*RU;p[i*3+1]=y*RU;p[i*3+2]=z*RU;
      const nz=.5+.25*Math.sin(x*6+1)+.25*Math.sin(y*9+z*5)+.2*Math.sin(z*14-x*7)*Math.sin(y*11),m=Math.max(0,Math.min(1,nz));c.set([glerp(.25,1,m),glerp(.35,.55,m),glerp(.9,.25,m)],i*3);s[i]=1.1e8;}
    LAY.cmb=gPts(p,c,s,THREE.AdditiveBlending,.7,2);scene.add(LAY.cmb);}
@@ -619,16 +746,27 @@ function sptex(kind){if(SPT[kind])return SPT[kind];const cv=document.createEleme
   return SPT[kind]=new THREE.CanvasTexture(cv);}
 function spr(grp,mats,kind,col,sc,x,y,z,op){const m=new THREE.SpriteMaterial({map:sptex(kind),color:col,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op});const o=new THREE.Sprite(m);o.scale.setScalar(sc);o.position.set(x||0,y||0,z||0);grp.add(o);mats.push([m,op]);return o;}
 const MKS=[];
+/* uträknade bilder (skript/galax3d/bilder.py) som lysande skyltar: nebulosor, Magellanska molnen och små galaxer ur bilder/galaxer.jpg */
+const BT={};
+function bildSpr(grp,mats,namn,sc,x,y,z,op,cell){const k=namn+(cell===undefined?'':cell);if(!BT[k]){const q=new THREE.TextureLoader().load('bilder/'+namn+'.jpg');q.colorSpace=THREE.SRGBColorSpace;if(cell!==undefined){q.repeat.set(.25,.25);q.offset.set(cell%4*.25,Math.floor(cell/4)*.25);}BT[k]=q;}
+  const m=new THREE.SpriteMaterial({map:BT[k],blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op,rotation:cell===undefined?0:grnd()*TAU2}),o=new THREE.Sprite(m);o.scale.setScalar(sc);o.position.set(x,y,z);grp.add(o);mats.push([m,op]);return o;}
 function buildMarkers(){
   const def={'Voyager 1':['dot',.3],'Alfa Centauri':['duo',.2,.1],'Sirius':['sirius',.9],'Sjustjärnorna':['plej',2.2],'Orionnebulosan':['neb',5.7],'Magellanska molnen':['mag',2.4],'Virgohopen':['clus',-.4],'Den stora attraktorn':['attr',-1.7],'Sloanmuren':['wall',1.2]};
   STOP.forEach(t=>{if(!t.k)return;
     if(t.k==='Andromeda'){t.hw=.09;t.tgt=()=>P31.clone().multiplyScalar(.23*Math.max(1,Math.pow(dOf(zC)/34000,.6)));return;}
     if(t.k==='Sagittarius A*'){t.tgt=()=>galaxy.position.clone();
-      const mats=[],g=new THREE.Group();spr(g,mats,'soft',0xff9a3c,GR*.5,0,0,0,.8);spr(g,mats,'soft',0xffd9a0,GR*.16,0,0,0,.95);spr(g,mats,'spike',0xffffff,GR*.2,0,0,0,.9);galaxy.add(g);t.obj={g,mats,galaxy:true,f:0};MKS.push(t);return;}
+      const mats=[],g=new THREE.Group();spr(g,mats,'soft',0xff9a3c,GR*.5,0,0,0,VG?.12:.8);spr(g,mats,'soft',0xffd9a0,GR*(VG?.07:.16),0,0,0,VG?.7:.95);spr(g,mats,'spike',0xffffff,GR*.2,0,0,0,.9);galaxy.add(g);t.obj={g,mats,galaxy:true,f:0};MKS.push(t);return;}
     const D=def[t.k];if(!D)return;const dd=t.d||dOfLy(t.ly),u=dd*.1,mats=[],g=new THREE.Group(),a=STOP.indexOf(t)*.7+.4,pos=new THREE.Vector3(Math.cos(a),.12+.15*Math.sin(a*2),Math.sin(a)).multiplyScalar(dd*.3);
     const k=D[0];if(k==='dot')pos.setLength(PL.find(p=>p.id==='neptunus').a*1.9);g.position.copy(pos);
     if(k==='dot'){const pr=spr(g,mats,'probe',0xffffff,9,0,0,0,1);pr.userData.spin=1;const pts=[],cols=[];for(let i=0;i<=40;i++){const q=.62+.38*i/40,w=Math.pow(i/40,1.6);pts.push(new THREE.Vector3(pos.x*q,pos.y*q,pos.z*q));cols.push(1*w,.85*w,.5*w);}const lg=new THREE.BufferGeometry().setFromPoints(pts);lg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(cols),3));const ln=new THREE.Line(lg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));ln.frustumCulled=false;scene.add(ln);t.line=ln;}
     else if(k==='duo'){spr(g,mats,'spike',0xffc27a,u*1.5,-u*.28,0,0,1);spr(g,mats,'spike',0xfff0c8,u*1.2,u*.3,u*.05,0,1);spr(g,mats,'soft',0xff5a3c,u*.5,u*.9,u*.5,0,.9);}
+    else if(VG&&k==='sirius'){spr(g,mats,'soft',0x6f9fff,u*4,0,0,0,.28);spr(g,mats,'spike',0xd6e6ff,u*3.2,0,0,0,.95);spr(g,mats,'soft',0xffffff,u*.55,0,0,0,.9);spr(g,mats,'spike',0xffffff,u*.35,u*.55,-u*.28,0,.9);}
+    else if(VG&&k==='plej'){bildSpr(g,mats,'plejad',u*7.5,0,0,0,.75);[[-.16,.02,1.25],[.10,-.10,1.1],[.22,.16,1.2],[-.30,-.18,.85],[0,.24,.8],[.42,-.02,.75],[-.38,.16,.65]].forEach(([x,y,s])=>spr(g,mats,'spike',0xb8d0ff,u*s,x*u*3.75,-y*u*3.75,0,.95));for(let i=0;i<14;i++){const r=u*(.4+grnd()*2.6),q=grnd()*TAU2;spr(g,mats,'soft',0xc8dcff,u*(.10+grnd()*.12),Math.cos(q)*r,Math.sin(q)*r*.7,(grnd()-.5)*u,.9);}}
+    else if(VG&&k==='neb'){bildSpr(g,mats,'orion',u*8.5,0,0,0,.85);[[0,0,.55],[.22,.12,.4],[-.18,.16,.38],[.06,-.2,.42]].forEach(([x,y,s])=>spr(g,mats,'spike',0xe8f0ff,u*s,(x-.35)*u,(y+.1)*u,0,.95));for(let i=0;i<9;i++){const r=u*(1+grnd()*2.6),q=grnd()*TAU2;spr(g,mats,'spike',0xcfe0ff,u*(.18+grnd()*.3),Math.cos(q)*r,Math.sin(q)*r*.8,(grnd()-.5)*u,.9);}}
+    else if(VG&&k==='mag'){bildSpr(g,mats,'magellan-stora',u*4.6,0,0,0,1);bildSpr(g,mats,'magellan-lilla',u*2.6,u*3.6,-u*1.4,0,1);}
+    else if(VG&&(k==='clus'||k==='attr'||k==='wall')){const n=k==='clus'?52:k==='attr'?50:70;spr(g,mats,'soft',k==='attr'?0x9a78ff:0xffc890,u*(k==='wall'?5:9),0,0,0,.14);
+      for(let i=0;i<n;i++){const mitt=i<n*.12,q=grnd()*TAU2,b=Math.acos(2*grnd()-1),r=u*(k==='attr'?4.2:2.9)*Math.pow(grnd(),.62)*(mitt?.55:1);let x=r*Math.sin(b)*Math.cos(q),y=r*Math.cos(b)*(k==='attr'?.6:.85),z=r*Math.sin(b)*Math.sin(q);if(k==='wall'){x=(grnd()-.5)*u*9;y=(grnd()-.5)*u*.9+Math.sin(x/u)*.35*u;z=(grnd()-.5)*u*.8;}
+        bildSpr(g,mats,'galaxer',u*(mitt?.6+grnd()*.5:.26+Math.pow(grnd(),2.5)*.7),x,y,z,k==='wall'?.7:.85,mitt?[1,4,7,9,12,14][i%6]:Math.floor(grnd()*16));}}
     else if(k==='sirius'){spr(g,mats,'soft',0x9cc2ff,u*5,0,0,0,.45);spr(g,mats,'spike',0xe6f0ff,u*3.4,0,0,0,1);spr(g,mats,'soft',0xffffff,u*1.1,0,0,0,1);}
     else if(k==='plej'){spr(g,mats,'soft',0x6f9cff,u*8,0,0,0,.25);for(let i=0;i<9;i++){const r=u*(.4+grnd()*1.8),q=grnd()*TAU2;spr(g,mats,'spike',0xa8c8ff,u*(.5+grnd()*.9),Math.cos(q)*r,Math.sin(q)*r*.7,(grnd()-.5)*u,1);}}
     else if(k==='neb'){const C=[0xff5fa0,0xb060ff,0x5fb4ff,0xff8a70];spr(g,mats,'soft',0x7a3cff,u*9,0,0,0,.3);for(let i=0;i<16;i++){const r=u*grnd()*2.4,q=grnd()*TAU2;spr(g,mats,'soft',C[i%4],u*(1.6+grnd()*2.4),Math.cos(q)*r,Math.sin(q)*r*.8,(grnd()-.5)*u,.28+grnd()*.2);}spr(g,mats,'soft',0xffffff,u*1.6,0,0,0,.9);spr(g,mats,'spike',0xffffff,u*1.1,0,0,0,1);for(let i=0;i<10;i++){const r=u*(.3+grnd()*2.8),q=grnd()*TAU2;spr(g,mats,'spike',0xcfe0ff,u*(.3+grnd()*.4),Math.cos(q)*r,Math.sin(q)*r*.8,0,1);}}
@@ -672,7 +810,7 @@ $('gFotoX').onclick=e=>{e.stopPropagation();fotoDold=fotoNu;fotoEl.classList.rem
 function lbOpen(){const f=FOTON[fotoNu||fotoDold];if(!f)return;const L=$('gLb');L.querySelector('img').src=f[0];L.querySelector('b').textContent=f[1];L.querySelector('.ft').textContent=f[2];
   L.querySelector('.fk').textContent='Bild: '+f[3]+' · '+f[4]+(f[5]==='konst'?' · konstnärlig bild':f[5]==='sim'?' · beräknad karta':'');L.querySelector('a').href='https://commons.wikimedia.org/wiki/File:'+f[6];L.hidden=false;}
 $('gFotoI').onclick=lbOpen;$('gLb').onclick=e=>{if(e.target.tagName!=='A')$('gLb').hidden=true;};
-function mkFrame(dt){hlTime+=dt;pingFrame(dt);fotoFrame();MKS.forEach(t=>{const o=1-sst(.012,.055,Math.abs(zC-t.z)),G=t.obj;G.g.visible=o>.01&&mode==='galaxy';if(!G.g.visible)return;G.mats.forEach(([m,b])=>m.opacity=b*o);
+function mkFrame(dt){hlTime+=dt;pingFrame(dt);fotoFrame();MKS.forEach(t=>{const nara=VG&&(t.k==='Sirius'||t.k==='Sjustjärnorna'||t.k==='Orionnebulosan'),o=1-sst(nara?.006:.012,nara?.0165:.055,Math.abs(zC-t.z)),G=t.obj;G.g.visible=o>.01&&mode==='galaxy';if(!G.g.visible)return;G.mats.forEach(([m,b])=>m.opacity=b*o);
   const want=showNames&&((tour&&tour.hl===t)||(!tour&&Math.abs(zC-t.z)<.02))?1:0;G.f+=(want-G.f)*Math.min(1,dt*1.8);
   if(G.halo)G.halo.material.opacity=G.f*o*(.2+.05*Math.sin(hlTime*2.2));if(t.line)t.line.material.opacity=G.f*o*.55;
   G.g.children.forEach(c=>{if(c.userData.spin)c.material.rotation+=dt*.35;});});}
@@ -690,7 +828,7 @@ function gDist(){const l=Math.log(dOf(zC));let i=0;while(i<GSTEG.length-2&&l>Mat
   const r=ly<1000?10:ly<20000?500:5000;return'ca '+(Math.round(ly/r)*r).toLocaleString('sv-SE')+' ljusår från solen';}
 // namnlappar
 const GLB=[['☀️ Du är här','here',()=>new THREE.Vector3(0,0,0),d=>d>700,0,-34],['Oortmolnet','',()=>new THREE.Vector3(0,215,0),d=>d>250&&d<3500,0,-6],['Orionarmen','',()=>new THREE.Vector3(0,0,0),d=>d>4500&&d<60000,70,10],['Mitten: ett jättelikt svart hål','',()=>new THREE.Vector3(GX,0,0),d=>d>14000&&d<150000,0,-8],
-  ['Vintergatan','',()=>new THREE.Vector3(GX,0,0),d=>d>400000&&d<9e6,0,-14],['Andromeda','',()=>P31.clone(),d=>d>600000&&d<2.5e7,0,-14],['Triangulum','',()=>P31.clone().add(new THREE.Vector3(150000,90000,-120000)),d=>d>1e6&&d<6e6,0,-10],
+  ['Vintergatan','',()=>new THREE.Vector3(GX,0,0),d=>d>400000&&d<9e6,0,-14],['Andromeda','',()=>P31.clone(),d=>d>600000&&d<2.5e7,0,-14],['Triangulum','',()=>P31.clone().add(TRI),d=>d>1e6&&d<6e6,0,-10],
   ['Vintergatan (och vi)','',()=>new THREE.Vector3(0,0,0),d=>d>2e7&&d<3e9,0,-14],['Den stora attraktorn','',()=>LANA.clone(),d=>d>2e7&&d<4e8,0,-10],['Laniakea','',()=>new THREE.Vector3(0,3.2e7,0),d=>d>3e7&&d<9e8,0,0],
   ['Det kosmiska nätet','',()=>new THREE.Vector3(0,3e8,0),d=>d>2e8&&d<5e9,0,0],['Det observerbara universums kant','',()=>new THREE.Vector3(1.08e10*.7,1.08e10*.7,0),d=>d>8e9,0,0]].map(([t,c,fn,vis,ox,oy])=>{const e=document.createElement('div');e.className='lbl g '+c;e.textContent=t;$('labels').appendChild(e);return{e,fn,vis,ox,oy};});
 const hereRing=document.createElement('div');hereRing.className='rw';hereRing.innerHTML='<div class="ring"></div>';$('labels').appendChild(hereRing);
@@ -708,18 +846,18 @@ function galFrame(now,dt){const inG=mode==='galaxy';
       if(galPtr===0&&dz<2e5){const dn=off.clone().normalize();dn.lerp(dz>3000?GDES:GDIR,Math.min(1,dt*.7)).normalize();off.copy(dn);}
       off.setLength(dz);camera.position.copy(controls.target).add(off);camera.lookAt(controls.target);}
     $('gZoom').value=Math.round(zC*1000);gCardUpd();gUpd(dt);mkFrame(dt);
-  }else{controls.enableZoom=true;if(!fly&&mode==='home'&&controls.maxDistance!==220)controls.maxDistance=220;}
+  }else{MKS.forEach(m=>{m.obj.g.visible=false;if(m.line)m.line.material.opacity=0;});controls.enableZoom=true;if(!fly&&mode==='home'&&controls.maxDistance!==220)controls.maxDistance=220;}
   const d=inG&&!fly?dOf(zC):camera.position.length();   // i zoomen styr reglaget (inte avståndet till solen, kameran kan titta mot ett landmärke); annars avstånd till solen: solen och planeterna krymper till ingenting när man zoomar ut
   const fz=1-sst(250,5000,d)*.97,k1=Math.max(1,d/223*fz),k2=Math.max(1,d/330*fz);
   sun.scale.setScalar(k1);glow.scale.setScalar(Math.max(.01,26*(1-sst(300,4000,d))));
   PL.forEach(p=>{p.obj.scale.setScalar(k2);p.line.material.opacity=.28*(1-sst(250,900,d));});moonOrbit.material.opacity=mode==='earth'?.55:.25*(1-sst(250,900,d));
   if(galaxy){const on=inG||d>1500,gk=Math.max(1,Math.pow(d/34000,.6));galaxy.visible=on&&d<4e8;galaxy.scale.setScalar(1);
-    const fl=fadeB(d,0,1,6e7,6e8);galaxy.children.forEach(g=>{if(g.isPoints)g.material.uniforms.op.value=g.userData.op*(g===galaxy.children[0]?1:1);});
+    const fl=fadeB(d,0,1,6e7,6e8);galaxy.children.forEach(g=>{if(g.isPoints)g.material.uniforms.op.value=g.userData.op*(!VG?1:g.userData.near?1-lq(7000,20000,d):g===VG.stj?1-.93*lq(5e4,5e5,d):1);});
     if(LAY){const gS=gk;galaxy.position.set(GX*gS,0,0);galaxy.scale.setScalar(gS);
       LAY.oort.visible=on&&(f=>f>.01)(fadeB(d,150,420,2500,9000));LAY.oort.material.uniforms.op.value=.9*fadeB(d,150,420,2500,9000);
-      const lgf=fadeB(d,9e4,6e5,2e8,1e9);LAY.lg.visible=on&&lgf>.01;LAY.lg.scale.setScalar(gS*.23);LAY.lg.position.set(0,0,0);LAY.lg.children.forEach(g=>{if(g.isPoints)g.material.uniforms.op.value=.9*lgf;else g.children.forEach(h=>h.material.uniforms.op.value=h.userData.op*lgf);});
-      const lf=fadeB(d,2e6,2e7,1e9,6e9);LAY.lan.visible=on&&lf>.01;LAY.lan.material.uniforms.op.value=.9*lf;
-      const wk=Math.max(1,d/7e8),wf=fadeB(d,6e7,4e8,1e12,2e12);LAY.web.visible=on&&wf>.01;LAY.web.scale.setScalar(wk);LAY.web.material.uniforms.op.value=.85*wf;
+      const lgf=fadeB(d,9e4,6e5,2e8,1e9);LAY.lg.visible=on&&lgf>.01;if(VG)VG.lgf=lgf;LAY.lg.scale.setScalar(gS*.23);LAY.lg.position.set(0,0,0);LAY.lg.children.forEach(g=>{if(g.isPoints)g.material.uniforms.op.value=.9*lgf;else g.children.forEach(h=>h.material.uniforms.op.value=h.userData.op*lgf*(VG?1-.93*lq(1.5e6,1.2e7,d):1));});
+      const lf=fadeB(d,2e6,2e7,1e9,6e9);LAY.lan.visible=on&&lf>.01;LAY.lan.material.uniforms.op.value=(VG?.62*(1-.68*lq(2.5e7,9e7,d)):.9)*lf;if(LAY.lanD)LAY.lanD.material.uniforms.op.value=.05*lf;
+      const wk=Math.max(1,d/7e8),wf=fadeB(d,6e7,4e8,1e12,2e12);LAY.web.visible=on&&wf>.01;LAY.web.scale.setScalar(wk);LAY.web.material.uniforms.op.value=(VG?.36:.85)*wf;if(LAY.webD)LAY.webD.material.uniforms.op.value=.10*wf;
       const cf=fadeB(d,2e9,1.2e10,1e12,2e12);LAY.cmb.visible=on&&cf>.01;LAY.cmb.material.uniforms.op.value=.7*cf;}}
   const b=1-sst(300,1000,d);sky.visible=b>.02;sky.material.color.setRGB(.53*b,.56*b,.66*b);sky.position.copy(camera.position);
   const nr=Math.max(.05,Math.min(4e7,d/600)),fr=d>1200?Math.max(2e6,d*40):2000;if(Math.abs(camera.near-nr)>nr*.02||camera.far!==fr){camera.near=nr;camera.far=fr;camera.updateProjectionMatrix();}
@@ -841,7 +979,7 @@ function frame(now){
   const W=innerWidth,H=innerHeight;
   // i jordvyn ligger knapparna längst ner: flytta upp bilden en bit så att månens bana syns
   if(mode==='earth'||mode==='galaxy'){const oy=Math.round(H*(mode==='galaxy'?(W<700?.17:.05):(W<700?.1:.07))*((xf&&fly&&fly.log)?(fly.k||0):xin?1-xin.q:1));if(camera.view?.offsetY!==oy)camera.setViewOffset(W,H,0,oy,W,H);}else if(camera.view)camera.clearViewOffset();
-  renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);renderer.render(scene,camera);
+  renderer.setScissorTest(false);vgFrame(dt);renderer.setViewport(0,0,W,H);renderer.render(scene,camera);
   if(mode==='earth'&&!xin){
     // rutan: månen som vi ser den från jorden (kameran står vid jordens yta och tittar på månen, norr uppåt)
     const ins=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--ins'))||120,top=$('phase').getBoundingClientRect().top;
@@ -849,10 +987,10 @@ function frame(now){
     moonCam.position.copy(ep).add(dir.clone().multiplyScalar(1.02));moonCam.up.set(0,1,0);moonCam.lookAt(mp);
     const dist=moonCam.position.distanceTo(mp);moonCam.fov=2*Math.atan(MOON_R*1.25/dist)/DEG;moonCam.aspect=1;moonCam.updateProjectionMatrix();
     const x=W-10-ins,y=H-top-ins;renderer.setScissorTest(true);renderer.setScissor(x,y,ins,ins);renderer.setViewport(x,y,ins,ins);
-    moonOrbit.visible=false;rays.visible=false;renderer.render(scene,moonCam);moonOrbit.visible=true;rays.visible=true;renderer.setScissorTest(false);
+    moonOrbit.visible=rays.visible=atmo.visible=glow.visible=false;renderer.render(scene,moonCam);moonOrbit.visible=rays.visible=atmo.visible=glow.visible=true;renderer.setScissorTest(false);
     if(now-uiT>120){uiT=now;updatePhase();}
   }else if(now-uiT>250){uiT=now;$('date').textContent=dateTxt(false);}
-  GT.value=(now*.00018)%1;renderLabels();
+  SOLT.value=now*.001%3600;GT.value=(now*.00018)%1;renderLabels();
   requestAnimationFrame(frame);
 }
 show('home');controls.minDistance=8;place(0);controls.update();setPlayBtns();
