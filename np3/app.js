@@ -58,8 +58,10 @@ function gammaltSvar(k){const a=(LS.las("np3-svar",{})[k]||{}).a;if(!GAMLA||!a||
 function startaProv(k,om){const l=EXAMS[k];const o={typ:"prov",nyckel:k,namn:provNamn(k),ids:l.map(q=>q.id)};if(om)o.svar=gammaltSvar(k)||{};starta(o)}
 
 /* Blandat prov av egna uppgifter: sorter som inte varit med på länge först, aldrig samma sort två gånger om det går. */
+const sorter=o=>{const sedda=LS.las(SED,[]),ny=x=>{const i=sedda.indexOf(x);return i<0?1e9:i};return shuf(Object.keys(OMR[o][3]).map(s=>o+":"+s)).sort((a,b)=>ny(b)-ny(a))};
+const minnsSedda=ids=>{const m=[...new Set(ids.map(x=>x.replace(/^g:(\w+:\w+):.*/,"$1")))];LS.spara(SED,[...m,...LS.las(SED,[]).filter(x=>!m.includes(x))].slice(0,600))};
 function valjEget(n,omr){
-  const sedda=LS.las(SED,[]),ny=x=>{const i=sedda.indexOf(x);return i<0?1e9:i},grupp={};omr.forEach(o=>grupp[o]=shuf(Object.keys(OMR[o][3]).map(s=>o+":"+s)).sort((a,b)=>ny(b)-ny(a)));
+  const grupp={};omr.forEach(o=>grupp[o]=sorter(o));
   const tur=shuf(omr.flatMap(o=>["rakna","prob"].includes(o)?[o,o]:[o])),val=[];let tomma=0;
   for(let k=0;val.length<n&&tomma<tur.length;k++){const x=grupp[tur[k%tur.length]].shift();if(!x){tomma++;continue}tomma=0;val.push(x)}
   return shuf(val).map(x=>`g:${x}:${nyttFro()}`);
@@ -74,12 +76,12 @@ function valjBlandat(n,omr){
   return shuf(val);
 }
 function valjNya(n,omr){
-  const s=omr.flatMap(o=>Object.keys(OMR[o][3]).map(x=>[o,x])),per={};omr.forEach(o=>per[o]=shuf(s.filter(x=>x[0]===o)));const ut=[];const tur=shuf(omr);
-  for(let k=0;ut.length<n;k++){const o=tur[k%tur.length];if(!per[o].length)per[o]=shuf(s.filter(x=>x[0]===o));const[,x]=per[o].shift();ut.push(`g:${o}:${x}:${nyttFro()}`)}
-  return ut;
+  const per={},ut=[],tur=shuf(omr);omr.forEach(o=>per[o]=sorter(o));
+  for(let k=0;ut.length<n;k++){const o=tur[k%tur.length];if(!per[o].length)per[o]=sorter(o);ut.push(`g:${per[o].shift()}:${nyttFro()}`)}
+  return shuf(ut);
 }
-const startaBlandat=(n,omr)=>{fro(nyttFro());const ids=valjBlandat(n,omr),m=ids.map(x=>x.replace(/^g:(\w+:\w+):.*/,"$1"));LS.spara(SED,[...m,...LS.las(SED,[]).filter(x=>!m.includes(x))].slice(0,300));starta({typ:"blandat",nyckel:BLANDAT,namn:"Blandat prov",omr,ids})};
-const startaOva=(omr)=>{fro(nyttFro());const en=omr.length===1;starta({typ:"ova",nyckel:en?"ova-"+omr[0]:"ova-allt",namn:en?OMR[omr[0]][0]:omr.length===OMRN.length?"Blandad övning":"Övning",omr,ids:valjNya(8,omr),lage:"ova"})};
+const startaBlandat=(n,omr)=>{fro(nyttFro());const ids=valjBlandat(n,omr);minnsSedda(ids);starta({typ:"blandat",nyckel:BLANDAT,namn:"Blandat prov",omr,ids})};
+const startaOva=(omr)=>{fro(nyttFro());const en=omr.length===1,ids=valjNya(8,omr);minnsSedda(ids);starta({typ:"ova",nyckel:en?"ova-"+omr[0]:"ova-allt",namn:en?OMR[omr[0]][0]:omr.length===OMRN.length?"Blandad övning":"Övning",omr,ids,lage:"ova"})};
 
 /* ---------- små byggdelar ---------- */
 const datum=d=>new Date(d).toLocaleDateString("sv-SE",{day:"numeric",month:"long"});
@@ -160,7 +162,7 @@ S1.kor=()=>{
   app.innerHTML=`<div class="kor"><div class="kortopp"><button type="button" class="rund" data-ut aria-label="Spara och avsluta">✕</button><div class="kornamn"><b>${K.namn}</b><span>${K.lage==="prov"?"Som på riktigt":"Öva"}</span></div><nav class="nummer" aria-label="Uppgifter"></nav><button type="button" class="rund verk" data-verktyg aria-label="Kladdpapper och uppställning" aria-expanded="false">✏️</button></div>
   <div class="korkropp"><main class="papper" id="papper"></main><aside class="verktyg" id="verktyg"></aside></div>
   <div class="korbotten"><div class="knappsats" hidden></div><div class="knapprad"></div></div></div>`;
-  byggVerktyg();visaUppgift();
+  byggVerktyg();visaUppgift();new ResizeObserver(matBotten).observe($(".korbotten"));
 };
 const lossa=(rot)=>{rot.onpointerdown=rot.oninput=rot.onchange=null;rot.onclick=e=>{const s=e.target.closest("[data-sida]");if(s){const[x,y,a]=s.dataset.sida.split(","),g=s.closest("svg").querySelector(".lin");g.removeAttribute("hidden");g.setAttribute("transform",`translate(${x} ${y}) rotate(${a})`);g.classList.toggle("upp",Math.abs(a)>91)}}};
 function ritaNummer(){
@@ -239,12 +241,21 @@ S1.resultat=()=>{
 /* ---------- knappsats (pekskärm) ---------- */
 let mal=null;
 function visaSats(el){
-  const s=$(".knappsats");if(!s||!PEK)return;mal=el;const f=K.q[K.i].fields[+el.dataset.f],t=f&&f.k==="time";
+  const s=$(".knappsats");if(!s||!PEK)return;mal=el;const f="fri"in el.dataset?null:K.q[K.i].fields[+el.dataset.f],t=f&&f.k==="time";
   s.innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-k="${n}">${n}</button>`).join("")+`<button type="button" data-k="x" aria-label="Sudda">⌫</button><button type="button" data-k="0">0</button><button type="button" data-k="ok" class="ok">OK</button>`+(t?`<button type="button" data-k="." class="kolon" aria-label="Punkt mellan timmar och minuter">10<b>.</b>20 &ensp;Tryck för punkt</button>`:"");
   s.hidden=false;app.querySelectorAll(".pekad").forEach(x=>x.classList.remove("pekad"));el.classList.add("pekad");
-  setTimeout(()=>{const h=innerHeight-$(".korbotten").offsetHeight,r=el.getBoundingClientRect();if(r.bottom>h-16||r.top<80)scrollBy({top:r.bottom-h+90,behavior:"smooth"})},40);
+  const fri="fri"in el.dataset;document.body.classList.add("sats");document.body.classList.toggle("satsfri",fri);matBotten();
+  if(!fri)setTimeout(()=>visaOvanfor(el),40);
 }
-function gomSats(){const s=$(".knappsats");if(s)s.hidden=true;app.querySelectorAll(".pekad").forEach(x=>x.classList.remove("pekad"));mal=null}
+/* Sidan får alltid lika mycket luft nederst som knappsatsen är hög, annars går det inte att skrolla fram svaret */
+function matBotten(){const b=$(".korbotten");if(b)document.documentElement.style.setProperty("--botten",b.offsetHeight+"px")}
+/* Hela uppställningen ska synas ovanför knappsatsen om den får plats, annars rutan man skriver i */
+function visaOvanfor(el){
+  if(!el.isConnected||!$(".korbotten"))return;const upp=$(".kortopp").getBoundingClientRect().bottom+8,ner=$(".korbotten").getBoundingClientRect().top-12,t=el.closest("table.stall");
+  let r=el.getBoundingClientRect();if(t){const q=t.getBoundingClientRect();if(q.height<=ner-upp)r=q}
+  const d=r.bottom>ner?r.bottom-ner:r.top<upp?r.top-upp:0;if(d)scrollBy({top:d,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+}
+function gomSats(){const s=$(".knappsats");if(s)s.hidden=true;document.body.classList.remove("sats","satsfri");matBotten();app.querySelectorAll(".pekad").forEach(x=>x.classList.remove("pekad"));mal=null}
 function tryck(k){
   if(!mal||!mal.isConnected)return gomSats();const siff=mal.classList.contains("siff");
   if(k==="ok"){const a=[...$("#papper").querySelectorAll("input.in:not(.txt):not([disabled])")],n=a.slice(a.indexOf(mal)+1).find(x=>!x.value);if(!siff&&n)n.focus();else{mal.blur();gomSats()}return}
@@ -313,7 +324,13 @@ document.addEventListener("click",e=>{
   if("angra"in d){(kladd[K.i]||[]).pop();return ritaKladd()}if("rensa"in d){kladd[K.i]=[];return ritaKladd()}
   if("op"in d)return friUpp($(".stall.fri").dataset.op==="+"?"−":"+");if("nyupp"in d)return friUpp($(".stall.fri").dataset.op);
 });
-document.addEventListener("pointerdown",e=>{const k=e.target.closest("[data-k]");if(k){e.preventDefault();k.classList.add("ner");setTimeout(()=>k.classList.remove("ner"),110);tryck(k.dataset.k)}});
+/* OK stänger knappsatsen redan när fingret går ner. Då kan Rätta hamna under fingret, så det trycket får inte räknas en gång till. */
+let okNed=false;
+document.addEventListener("click",e=>{if(!okNed)return;okNed=false;if(!e.target.closest("[data-k]")){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener("pointerdown",e=>{const k=e.target.closest("[data-k]");okNed=!!k&&k.dataset.k==="ok";if(k){e.preventDefault();k.classList.add("ner");setTimeout(()=>k.classList.remove("ner"),110);tryck(k.dataset.k)}});
+/* siffran markeras, så att en ny siffra alltid ersätter den gamla */
+document.addEventListener("focusin",e=>{const s=e.target;if(!PEK&&s.matches(".siff:not([data-fri])"))setTimeout(()=>document.activeElement===s&&s.select(),0)});
+document.addEventListener("click",e=>{if(!PEK&&e.target.matches(".siff:not([data-fri])"))e.target.select()});
 document.addEventListener("focusin",e=>{if(e.target.matches(".kor input:not(.txt)"))visaSats(e.target);else if(e.target.matches("textarea,input,select"))gomSats()});
 document.addEventListener("input",e=>{const t=e.target;if(!t.matches("[data-fri]"))return;t.value=t.value.replace(/\D/g,"");const r=t.closest("tr"),a=[...r.querySelectorAll("input")],i=a.indexOf(t);
   if(t.classList.contains("sv")){if(t.value)a[i-1]&&!a[i-1].value&&a[i-1].focus()}
