@@ -1,267 +1,315 @@
-// Facit och svarsrutor till de gamla proven.
-// Varje delprov: lista av [sidnummer, [frågor]]. Varje fråga: [nummer, f => ({html, facit, check})].
-// Facit är gjort av Claude utifrån uppgifterna, inte Skolverkets officiella bedömningsanvisningar.
+/* Gamla nationella prov i matematik, åk 3. Texten är avskriven från proven (np3/prov/*.pdf), bilderna är utklippta
+   med skript/np3-bilder.py. Källa: Skolverket / PRIM-gruppen, Stockholms universitet.
+   Facit är gjort av oss utifrån uppgifterna (kontrollräknat dec 2026), inte Skolverkets bedömningsanvisningar.
 
-const SELF=()=>({k:"self"});
-const SEL=(opts,a)=>({k:"sel",opts,a});
-const MULTI=(opts,a)=>({k:"multi",opts,a});
-const toF=v=>parseFloat(String(v==null?"":v).replace(",",".").replace(/[^0-9.]/g,""));
-const kg=()=>T(["kg","kilo","kilogram"],4),gr=()=>T(["g","gram"],4),dl=()=>T(["dl","deciliter"],4),li=()=>T(["l","liter"],5);
-const ORD=w=>T([w],8);
-
-// Q(nummer, delar, facit, check). En del = [etikett, text före, fält (eller lista av fält), text efter]
-function Q(n,parts,facit,check){
-  return[n,f=>({html:parts.map(([l,pre,fd,post])=>{
-    const fs=fd==null?"":(Array.isArray(fd)?fd.map(x=>f(x)).join(" "):f(fd));
-    const x=`${pre||""} ${fs} ${post||""}`;
-    return l!=null?`<div class="sub"><span class="lbl">${l}</span><span class="sc">${x}</span></div>`:`<div class="sub"><span class="sc">${x}</span></div>`;
-  }).join(""),facit,check})];
+   U(nummer, sida, område, likhet, html, fält, facit, extra)
+     html: {0}, {1} … är fälten. likhet: uppgifter med samma ord är (nästan) samma uppgift i olika prov och kommer aldrig i samma blandade prov.
+     extra: b = bild till höger, calc = "Gör en beräkning", visa = "Visa hur du löser", check = egen rättning, ny = fälten är ändrade sedan 2026-10 (gamla sparade svar läses inte).
+   Nytt prov: lägg till en rad i PROV och en lista i EXAMS. */
+"use strict";
+const PROV={
+  2019:{B:"Tal och tallinjer",C:"Räknehändelser",D:"Tid och volym",E:"Problemlösning",F:"Uppställning",G:"Mönster och huvudräkning"},
+  2020:{B:"Tabeller och diagram",C:"Räknehändelser",D:"Former, omkrets och area",E:"Problemlösning",F:"Uppställning",G:"Delar och huvudräkning"},
+  2021:{B:"Mönster och koder",C:"Räknehändelser",D:"Tid, vikt och läge",E:"Problemlösning",F:"Tal och uppställning",G:"Ordning och huvudräkning"},
+  2022:{B:"Diagram och chans",C:"Räknehändelser",D:"Tid och volym",E:"Problemlösning",F:"Uppställning",G:"Tal och huvudräkning"},
+  2023:{B:"Mönster och likheter",C:"Räknehändelser",D:"Former och mätning",E:"Problemlösning",F:"Uppställning",G:"Delar och huvudräkning"}
+};
+function U(nr,sida,omr,lik,html,fields,facit,x){
+  x=x||{};let h=html.replace(/\{(\d+)\}/g,"@@$1@@");
+  if(x.calc)h=h.replace(/(<div class="svar">|$)/,`<p>${GOR}</p>$1`);
+  if(x.visa)h=h.replace(/(<div class="svar">(?![\s\S]*<div class="svar">)|$)/,`<p>${VISA}</p>$1`);
+  if(x.b)h=bild(x.b,"sida")+h;
+  return{nr,sida,omr,lik:lik||null,html:h,fields,facit,check:x.check,ny:!!x.ny,calc:!!x.calc,visa:!!x.visa};
 }
-const SVAR=(n,fd,facit,unit)=>Q(n,[[null,"Svar:",fd,unit||""]],facit);
-const CALC=(n,a,op,b)=>{const r=op==="+"?a+b:a-b,o=op==="+"?"+":"−";return[n,f=>({html:`<div class="sub"><span class="sc">${a} ${o} ${b} = ${f(N(r,5))}</span></div>`,facit:`<pre class="col">${colForm(a,b,o,r)}</pre>`})]};
+const S=(n,e)=>svar(`{${n||0}} ${e||""}`);
+const p=(...a)=>a.map(x=>`<p>${x}</p>`).join("");
+/* Räknehändelse med ett svar */
+const RH=(nr,sida,lik,text,a,enhet,facit,b,omr)=>U(nr,sida,omr||"rakna",lik,p(text)+S(0,enhet),[N(a)],facit,{calc:1,b});
+const PL=(nr,sida,lik,text,a,enhet,facit,b)=>U(nr,sida,"prob",lik,p(text)+S(0,enhet),[N(a)],facit,{visa:1,b});
+/* Uppställning */
+const UP=(nr,sida,a,op,b)=>U(nr,sida,"stall",`up${a}${op}${b}`,p(it("Använd en skriftlig räknemetod och skriv svar."),`<span class="calc">${a} ${op==="+"?"+":"−"} ${b} =</span>`)+"{0}",[COL(a,b,op)],colFormHTML(a,b,op==="+"?"+":"−",op==="+"?a+b:a-b));
+const UT=(nr,sida,lik,text,a,op,b,enhet)=>U(nr,sida,"stall",lik,p(it("Använd en skriftlig räknemetod och skriv svar."),text)+S(0,enhet),[N(op==="+"?a+b:a-b,5)],colFormHTML(a,b,op==="+"?"+":"−",op==="+"?a+b:a-b),{ny:1});
 
-// ---- återkommande uppgifter ----
-const SYMS=["✕ △ ✕","✕ ✕ △","△ △ ✕","△ ✕ △","✕ △ △"]; // U O S L M
-const qSymbols=n=>Q(n,[["a)","✕ △ △",T("m",2)],["","✕ △ ✕",T("u",2)],["","△ △ ✕",T("s",2)],
-  ["b)","S =",MC(SYMS,2)],["","O =",MC(SYMS,1)],["","L =",MC(SYMS,3)]],
-  "a) M, U, S<br>b) S = △ △ ✕, O = ✕ ✕ △, L = △ ✕ △");
-const qAABC=n=>Q(n,[[null,"Vilken rad är ordnad som A A B C?",MC(["Raden med moln och hjärtan","Raden med fyrkanter","Raden med stjärnor"],2)]],
-  "Raden med stjärnor: stjärna, stjärna, måne, sol. Två lika, sedan två olika, precis som A A B C.");
-const qRepeat=(n,txt)=>Q(n,[[null,"Rita på papper.",SELF()]],txt);
-const qTalOrdning=n=>Q(n,[["a)","",[N(14,3),N(15,3),N(40,3),N(41,3),N(50,3)]],["b)","",[N(158,4),N(185,4),N(510,4),N(815,4),N(851,4)]]],"a) 14, 15, 40, 41, 50<br>b) 158, 185, 510, 815, 851");
-const qPlats=n=>Q(n,[["a)","Svar:",N(627)],["b)","Svar:",N(430)],["c)","Svar:",N(805)],["d)","Svar:",N(139)],["e)","Svar:",N(204)]],"a) 627&nbsp; b) 430&nbsp; c) 805&nbsp; d) 139&nbsp; e) 204");
-const O4=["643","784","430","207"];
-const qStreck=n=>Q(n,[[null,"Talet har inga ental:",MC(O4,2)],[null,"Dubbelt så många tiotal som ental:",MC(O4,1)],[null,"Fler ental än hundratal:",MC(O4,3)],[null,"Hälften så många ental som hundratal:",MC(O4,0)]],
-  "Inga ental: 430. Dubbelt så många tiotal som ental: 784 (8 tiotal, 4 ental). Fler ental än hundratal: 207. Hälften så många ental som hundratal: 643 (6 hundratal, 3 ental).");
-const qLinje1=n=>Q(n,[[null,"Dra strecken på papper.",SELF()]],"Varje streck är 5 steg: 5, 10, 15, 20, 25, 30, 35. 15 hör till det tredje strecket och 30 till det näst sista.");
-const qLinje2=n=>Q(n,[[null,"Dra strecken på papper.",SELF()]],"Varje litet streck är 2 steg. 4 är det andra lilla strecket efter 0. 16 är det tredje lilla strecket efter 10. 23 ligger mitt emellan strecken för 22 och 24.");
-const cardOK=(v,list)=>list.includes(String(toNum(v)));
-const qKort=n=>Q(n,[["a)","Udda tal:",FREE(4)],["b)","Jämnt tal:",FREE(4)]],"a) 305 eller 503<br>b) 350 eller 530",v=>[cardOK(v[0],["305","503"]),cardOK(v[1],["350","530"])]);
-const pG7=(a,b,c)=>[7,[Q("9",[["a)","",N(a[0],5)],["b)","",N(a[1])],["c)","",N(a[2])],["d)","",N(a[3])]],`a) ${a[0]}&nbsp; b) ${a[1]}&nbsp; c) ${a[2]}&nbsp; d) ${a[3]}`),
-  Q("10",[["a)","",N(b[0])],["b)","",N(b[1])],["c)","",N(b[2])],["d)","",N(b[3])]],`a) ${b[0]}&nbsp; b) ${b[1]}&nbsp; c) ${b[2]}&nbsp; d) ${b[3]}`),
-  Q("11",[["a)","",N(c[0])],["b)","",N(c[1])],["c)","",N(c[2])],["d)","",N(c[3])]],`a) ${c[0]}&nbsp; b) ${c[1]}&nbsp; c) ${c[2]}&nbsp; d) ${c[3]}`)]];
-const muffins=n=>Q(n,[[null,"Nova hade",FREE(),"muffins."],[null,"Troj hade",FREE(),"muffins."]],"Nova ska ha 2 fler än Troj. T.ex. Nova 7 och Troj 5. Då har båda 6 efteråt.",
-  v=>{const a=toNum(v[0]),b=toNum(v[1]);const ok=b>=0&&a===b+2;return[ok,ok]});
-const SF=["Sant","Falskt"];
-const OPS=["−","+","·","="];
-function signOK(a,b,c,i1,i2){if(i1==null||i2==null)return false;const s1=OPS[i1],s2=OPS[i2],ap=(x,o,y)=>o==="+"?x+y:o==="−"?x-y:x*y;
-  if(s1==="="&&s2!=="=")return a===ap(b,s2,c);if(s2==="="&&s1!=="=")return ap(a,s1,b)===c;return false}
+/* ---- uppgifter som återkommer i flera prov ---- */
+const uOrdning=(nr,s)=>U(nr,s,"tal","ordning",p("Skriv talen i storleksordning. Börja med det minsta talet.")+sub(0,moln([41,50,40,15,14])+`<div class="rad5">{0} {1} {2} {3} {4}</div>`)+sub(1,moln([510,815,158,185,851])+`<div class="rad5">{5} {6} {7} {8} {9}</div>`),
+  [14,15,40,41,50,158,185,510,815,851].map(x=>N(x,x>99?4:3)),"a) 14, 15, 40, 41, 50<br>b) 158, 185, 510, 815, 851");
+const uPlats=(nr,s)=>U(nr,s,"tal","plats",["Vilket tal har 6 hundratal, 2 tiotal och 7 ental?","Vilket tal har 4 hundratal och 3 tiotal?","Vilket tal har 8 hundratal och 5 ental?","Vilket tal är 3 ental större än 136?","Vilket tal är 1 tiotal mindre än 214?"].map((t,i)=>sub(i,t+S(i))).join(""),
+  [627,430,805,139,204].map(x=>N(x)),"a) 627&ensp; b) 430&ensp; c) 805&ensp; d) 139&ensp; e) 204");
+const uStreck=(nr,s)=>U(nr,s,"tal","streck",p("Vilket tal passar till varje påstående?")+"{0}",
+  [SLOTS(["643","784","430","207"],["430","784","207","643"],{form:"para",lab:["Talet har inga ental.","Talet har dubbelt så många tiotal som ental.","Talet har fler ental än hundratal.","Talet har hälften så många ental som hundratal."]})],
+  "Inga ental: 430.<br>Dubbelt så många tiotal som ental: 784 (8 tiotal och 4 ental).<br>Fler ental än hundratal: 207 (7 ental och 2 hundratal).<br>Hälften så många ental som hundratal: 643 (3 ental och 6 hundratal).",{ny:1});
+const uLinje1=(nr,s)=>U(nr,s,"tal","linje1",p("Sätt talen på rätt plats på tallinjen.")+"{0}",[LINE(5,35,5,[5,20,35],[15,30])],"Varje streck är 5 steg: 5, 10, 15, 20, 25, 30, 35. 15 hör till det tredje strecket och 30 till det näst sista.",{ny:1});
+const uLinje2=(nr,s)=>U(nr,s,"tal","linje2",p("Sätt talen på rätt plats på tallinjen.")+"{0}",[LINE(0,30,2,[0,10,20,30],[4,16,23])],"Varje litet streck är 2 steg. 4 är det andra strecket efter 0. 16 är det tredje strecket efter 10. 23 ligger mitt emellan 22 och 24.",{ny:1});
+const uMitt=(nr,s,a,b)=>U(nr,s,"tal","mitt",p("Vilket tal ska stå vid pilen?")+nline({min:a,max:b,ticks:[a,(a+b)/2,b],labels:[a,b],arrow:(a+b)/2})+S(),[N((a+b)/2)],`${(a+b)/2} ligger mitt emellan ${a} och ${b}.`);
+const uKort=(nr,s)=>U(nr,s,"tal","kort",`<div class="exempel"><b>Exempel</b>${p("Troj har tre sifferkort.")}<div class="fl">${bild("troj","liten")}${kort([4,7,2])}</div>${p("Han använder alla sifferkorten och skriver det största tal han kan: <b>742</b>")}</div>`+p("Här är tre andra sifferkort.")+kort([3,0,5])+sub(0,"Använd alla sifferkorten och skriv ett udda tal."+S(0))+sub(1,"Använd alla sifferkorten och skriv ett jämnt tal."+S(1)),
+  [FREE(4),FREE(4)],"a) 305 eller 503<br>b) 350 eller 530",{check:v=>[["305","503"].includes(norm(v[0])),["350","530"].includes(norm(v[1]))]});
+const uMatcha=(nr,s,A,B)=>U(nr,s,"rakna","matcha",sub(0,"Vilket uttryck passar till varje räknehändelse? Ett uttryck blir över.{0}")+sub(1,"Skriv en räknehändelse till det uttryck som blir över.{1}"),
+  [SLOTS(["10 · 5","10 + 5","10 − 5",frac(10,5)],["10 − 5","10 · 5",frac(10,5)],{form:"para",lab:[`${A} har 10 klubbor. ${B} har 5 klubbor. Hur många fler klubbor har ${A}?`,"Troj har 10 påsar med äpplen. Det är 5 äpplen i varje påse. Hur många äpplen har Troj?","Nova har 10 kulor och 5 burkar. Hon lägger lika många kulor i varje burk. Hur många kulor är det i varje burk?"]}),SELF("Till exempel: Lisa har …")],
+  `a) ${A}: 10 − 5. Troj: 10 · 5. Nova: ${frac(10,5)}.<br>b) 10 + 5 blir över. Till exempel: Lisa har 10 kulor och får 5 till. Hur många kulor har hon nu?`,{ny:1});
+const uUpprepa1=(nr,s)=>U(nr,s,"monst","upprepa1",p("Upprepa mönstret.")+"{0}",[SLOTS(["△","○","✕","□"],["△","○","✕","△","○","✕","△","○","✕"],{given:["△","○","✕",null,null,null,null,null,null],grp:3,farg:"#D8ECF9"})],"△ ○ ✕ kommer en gång till i varje ruta.",{ny:1});
+const uUpprepa2=(nr,s)=>U(nr,s,"monst","upprepa2",p("Här är ett annat mönster. Det läses uppifrån och ner. Upprepa det mönstret.")+"{0}",[SLOTS(["□","✕","○","△"],["□","✕","○","□","✕","○","□","✕","○","□","✕","○"],{given:[null,null,null,"□","✕","○",null,null,null,null,null,null],grp:3,farg:"#FADCE8",form:"kol"})],"□ ✕ ○ kommer en gång i varje ruta.",{ny:1});
+const KOD=[["✕ △ ✕","U"],["✕ ✕ △","O"],["△ △ ✕","S"],["△ ✕ △","L"],["✕ △ △","M"]];
+const kodruta=K=>`<div class="kodruta">${K.map(([c,b])=>`<div><span class="sym">${c}</span> betyder <b>${b}</b></div>`).join("")}</div>`;
+const uKod=(nr,s)=>U(nr,s,"monst","kod",p("Nova och Troj har hittat på ett hemligt språk med symboler i stället för bokstäver.")+kodruta(KOD)+sub(0,`Skriv rätt bokstav efter symbolerna.<div class="kodsvar"><span class="sym">✕ △ △</span>{0}<span class="sym">✕ △ ✕</span>{1}<span class="sym">△ △ ✕</span>{2}</div>`)+sub(1,"Skriv ordet <b>SOL</b> med symbolerna.{3}"),
+  [T("m",3),T("u",3),T("s",3),SLOTS(["✕","△"],["△","△","✕","✕","✕","△","△","✕","△"],{grp:3,under:["S","O","L"]})],"a) M, U, S<br>b) S = △ △ ✕&ensp; O = ✕ ✕ △&ensp; L = △ ✕ △",{ny:1});
+const uAABC=(nr,s)=>U(nr,s,"monst","aabc",p("Titta på raden med bokstäver. Bokstäverna är ordnade efter ett visst mönster.",`<span class="stor">A A B C A A B C</span>`,"Här är tre andra mönster. Ett av dem är ordnat på samma sätt som bokstäverna. Vilket?")+"{0}",
+  [MC([`<span class="mrad" style="--c:#8CC6EA">☁ ♥ ♥ ✚ ☁ ♥ ♥ ✚</span>`,`<span class="mrad" style="--c:#E0B400">■ ● ■ ▲ ■ ● ■ ▲</span>`,`<span class="mrad" style="--c:#D98B7B">★ ★ ☾ ☀ ★ ★ ☾ ☀</span>`],2,"col")],"Raden med stjärnor: två lika (A A), sedan två olika (B C).");
+const RFARG=["Röd","Blå","Gul","Svart"];
+const uRing=(nr,s,lik,cells,a,form,fac)=>U(nr,s,"monst",lik,p("Här är ett mönster. I de vita fälten har färgerna försvunnit. Fyll i de färger som saknas.")+"{0}",[SLOTS(RFARG,a,{form:"ring",given:cells,oval:form})],fac,{ny:1});
+const uHuvud1=(nr,s)=>U(nr,s,"huvud","huv1",rutnat2(["200 + 600 = {0}","14 + 7 = {1}","{2} = 8 + 9","12 + 50 = {3}"]),[N(800),N(21),N(17),N(62)],"a) 800&ensp; b) 21&ensp; c) 17&ensp; d) 62");
+const uDela=(nr,s)=>U(nr,s,"huvud","dela",rutnat2([`${frac(8,2)} = {0}`,`${frac(20,4)} = {1}`,`${frac(18,3)} = {2}`,`${frac(100,10)} = {3}`]),[N(4),N(5),N(6),N(10)],"a) 4&ensp; b) 5&ensp; c) 6&ensp; d) 10");
+const uSakna=(nr,s,r)=>U(nr,s,"huvud","sakna",p("Skriv talet som saknas.")+rutnat2([`${r[0]} = {0} + ${r[1]}`,`${r[2]} + ${r[3]} = {1} + ${r[4]}`,`${r[5]} − {2} = 10`,`${r[6]} = {3} − 5`]),[r[0]-r[1],r[2]+r[3]-r[4],r[5]-10,r[6]+5].map(x=>N(x)),`a) ${r[0]-r[1]}&ensp; b) ${r[2]+r[3]-r[4]}&ensp; c) ${r[5]-10}&ensp; d) ${r[6]+5}`);
+const uGanger=(nr,s)=>U(nr,s,"huvud","ganger",rutnat2(["2 · 8 = {0}","3 · 4 = {1}","6 · 3 = {2}","2 · 40 = {3}"]),[N(16),N(12),N(18),N(80)],"a) 16&ensp; b) 12&ensp; c) 18&ensp; d) 80");
+const uMinus=(nr,s,a,b,c,d,e,g)=>U(nr,s,"huvud","subhuv",rutnat2([`${a} − ${b} = {0}`,"102 − 99 = {1}",`${c} − ${d} = {2}`,`{3} = ${e} − ${g}`]),[a-b,3,c-d,e-g].map(x=>N(x)),`a) ${a-b}&ensp; b) 3 (från 99 till 102 är det 3 steg)&ensp; c) ${c-d}&ensp; d) ${e-g}`);
+const uTecken=(nr,s)=>{const r=[[6,2,12],[12,4,8],[9,3,3],[4,2,2]];return U(nr,s,"huvud","tecken",p("Fyll i rätt tecken så att du får en beräkning som stämmer. Välj bland − + · =")+`<div class="exempel"><b>Exempel</b>&ensp; 7 <b>+</b> 8 <b>=</b> 15 &emsp; 17 <b>=</b> 14 <b>+</b> 3</div>`+r.map((q,i)=>sub(i,`<span class="tkn">${q[0]} {${2*i}} ${q[1]} {${2*i+1}} ${q[2]}</span>`)).join(""),
+  r.flatMap(()=>[SEL(OPS,-1),SEL(OPS,-1)]),"a) 6 · 2 = 12<br>b) 12 − 4 = 8 eller 12 = 4 + 8<br>c) 9 = 3 · 3<br>d) 4 = 2 + 2, 4 = 2 · 2 eller 4 − 2 = 2",{check:v=>r.flatMap((q,i)=>{const ok=signOK(q[0],q[1],q[2],v[2*i],v[2*i+1]);return[ok,ok]})})};
+const uMuffins=(nr,s)=>U(nr,s,"prob","muffins",p("Nova och Troj har bakat muffins. Nova ger en av sina muffins till Troj. Då har de lika många.","Hur många muffins kan Nova och Troj ha haft från början? Ge ett förslag.")+p("Nova hade {0} muffins från början.","Troj hade {1} muffins från början."),[FREE(),FREE()],"Nova ska ha 2 fler än Troj. Till exempel Nova 7 och Troj 5. Då har båda 6 efteråt.",{check:v=>{const a=toNum(v[0]),b=toNum(v[1]),ok=b>=0&&a===b+2;return[ok,ok]}});
+const uFakta=(nr,s)=>U(nr,s,"tid","fakta",p("Fyll i de tal som saknas.","Ett år är {0} månader.","En vecka är {1} dagar.","En timme är {2} minuter."),[N(12),N(7),N(60)],"Ett år är 12 månader, en vecka är 7 dagar och en timme är 60 minuter.");
+const uGlas=(nr,s)=>U(nr,s,"geo","glas",bild("glas","mellan")+p("Det är saft i två glas. Ett påstående är sant. Vilket?")+"{0}"+p(it("Förklara varför."))+"{1}",[MC(["Det är lika mycket saft i båda glasen.","Det är mest saft i glas A.","Det är mest saft i glas B."],1,"col"),SELF()],"Det är mest saft i glas A. Saften står lika högt i båda glasen, men glas A är bredare.");
+const uEnhet=(nr,s,lik,enh,rows,fac)=>U(nr,s,"geo",lik,p(`Välj den enhet (${enh.join(" eller ")}) som passar.`)+`<div class="enh">${rows.map((r,i)=>`<span>${r[0]}</span><b>${r[1]}</b>{${i}}`).join("")}</div>`,rows.map(r=>MC(enh,r[2])),fac,{ny:1});
+const uHopp=(nr,s,A,B)=>U(nr,s,"data","hopptab",p("Eleverna hoppar längdhopp. Gör färdigt tabellen.")+tab(["Elev","Första hoppet","Andra hoppet","Tredje hoppet"],[[A,"148 cm","156 cm","163 cm"],[B,"109 cm","179 cm","{2} cm"],["Ahmed","{0} cm","{1} cm","152 cm"]])+sub(0,"Ahmeds första hopp var 105 cm.")+sub(1,"Ahmeds andra hopp var 59 cm längre än hans första hopp.")+sub(2,`${B}s tredje hopp var 4 cm längre än ${A}s tredje hopp.`),[N(105),N(164),N(167)],"a) 105 cm<br>b) 105 + 59 = 164 cm<br>c) 163 + 4 = 167 cm");
+const uHopp2=(nr,s,A,B)=>U(nr,s,"data","hoppfraga",bild("langdhopp","sida bred")+p("Använd tabellen och svara på frågorna.")+tab(["Elev","Första hoppet","Andra hoppet","Tredje hoppet"],[[A,"148 cm","156 cm","163 cm"],[B,"109 cm","179 cm","167 cm"],["Ahmed","105 cm","164 cm","152 cm"]])+sub(0,`Hur långt hoppade ${A} i sitt tredje hopp?`+S(0,"cm"))+sub(1,`Hur stor var skillnaden mellan ${B}s första hopp och andra hopp?`+S(1,"cm"))+sub(2,`Hur stor var skillnaden mellan ${A}s andra hopp och ${B}s andra hopp?`+S(2,"cm")),[N(163),N(70),N(23)],"a) 163 cm<br>b) 179 − 109 = 70 cm<br>c) 179 − 156 = 23 cm");
+const fTre=(nr,s,lik,intro,punkter,fraga,rubr,a,fac,b)=>U(nr,s,"prob",lik,p(intro)+lista(punkter)+p(fraga+" Fyll i tabellen.")+tab(["",...rubr.slice(1)],[[rubr[0],"{0}","{1}","{2}"]]),a.map(x=>N(x)),fac,{b});
+
+const GRA=[[2,0],[2,1],[6,1],[1,2],[2,2],[3,2],[4,2],[5,2],[6,2],[7,2],[1,3],[4,3],[1,4]],SAK={"2,0":"ballong","6,1":"krona","4,3":"blomma","1,4":"boll"};
+const karta=`<div class="karta" style="--k:8">${[0,1,2,3,4].map(y=>[0,1,2,3,4,5,6,7].map(x=>`<span class="${GRA.some(g=>g[0]===x&&g[1]===y)?"g":""}">${SAK[x+","+y]?bild(SAK[x+","+y],""):""}</span>`).join("")).join("")}</div>`;
+const pilrad=s=>`<div class="pilrad">${[...s].map(x=>`<span>${x}</span>`).join("")}</div>`;
+const VIKT=[["ryggsack","ryggsäck"],["tofflor","tofflor"],["gem","gem"],["biljett","biobiljett"],["juice","juicepaket"],["bok","bok"]];
+const former4=`<div class="fyra">${[["1",'<polygon points="16,60 84,60 104,20 36,20"/>'],["2",'<rect x="38" y="18" width="44" height="44"/>'],["3",'<polygon points="12,22 108,62 12,62"/>'],["4",'<polygon points="60,8 42,72 78,72"/>']].map(([n,s])=>`<div><svg viewBox="0 0 120 80" fill="#fff" stroke="#1D2B53" stroke-width="2.4">${s}</svg><b>Figur ${n}</b></div>`).join("")}</div>`;
+const former3=[["#8CC24A",'<circle cx="60" cy="60" r="44"/>'],["#8CC24A",'<polygon points="50,12 14,58 96,108"/>'],["#8CC24A",'<polygon points="12,62 86,18 108,58 34,104"/>'],["#8CC24A",'<polygon points="60,14 106,30 90,108 40,108 16,42"/>']].map(([c,s])=>`<svg viewBox="0 0 120 120" fill="${c}" stroke="#1D2B53" stroke-width="2">${s}</svg>`);
+const sexTri=`<svg class="fig" viewBox="0 0 260 140" style="max-width:300px" fill="#ACD67A" stroke="#1D2B53" stroke-width="2" font-size="22"><polygon points="12,70 40,22 96,22 124,70 96,118 40,118"/><polygon points="236,12 156,88 204,132"/><g fill="#1D2B53" stroke="none" text-anchor="middle"><text x="68" y="78">A</text><text x="200" y="88">B</text></g></svg>`;
+const cirkeldia=`<svg class="fig" viewBox="0 0 220 220" style="max-width:230px" stroke="#1D2B53" stroke-width="2"><path d="M110 110V10A100 100 0 0 1 110 210Z" fill="#E5342B"/><path d="M110 110H10A100 100 0 0 1 110 10Z" fill="#A3D3F0"/><path d="M110 110L39.3 180.7A100 100 0 0 1 10 110Z" fill="#FFEC00"/><path d="M110 110V210A100 100 0 0 1 39.3 180.7Z" fill="#83378C"/></svg>`;
+const ruta=c=>`<i class="fprov" style="background:${c}"></i>`;
+const RAST=["Mål","Klubbor","Hopprep","Bollar","Styltor","Rockringar"];
+const rasttab=a=>tab(["Saker","Antal"],RAST.map((s,i)=>[s,tally(a[i])]));
 
 const EXAMS={
-"2019-B":[
-  [3,[qTalOrdning("1"),qPlats("2")]],
-  [4,[qStreck("3")]],
-  [5,[qLinje1("4"),qLinje2("5"),SVAR("6",N(2),"2, mitt emellan 0 och 4"),SVAR("7",N(5),"5, mitt emellan 3 och 7")]],
-  [6,[(()=>{const o=["10 · 5","10 + 5","10 − 5",frac(10,5)];return Q("8",[["a)","Sara (klubbor):",MC(o,2)],["","Troj (äpplen):",MC(o,0)],["","Nova (kulor):",MC(o,3)],["b)","Skriv en räknehändelse på papper.",SELF()]],
-    "a) Sara: 10 − 5. Troj: 10 · 5. Nova: 10/5. Uttrycket 10 + 5 blir över.<br>b) T.ex. Amir har 10 kulor och får 5 till. Hur många kulor har han nu?")})()]],
-  [7,[qKort("9")]]],
+"2019-B":[uOrdning("1",3),uPlats("2",3),uStreck("3",4),uLinje1("4",5),uLinje2("5",5),uMitt("6",5,0,4),uMitt("7",5,3,7),uMatcha("8",6,"Sara","Amir"),uKort("9",7)],
 "2019-C":[
-  [3,[SVAR("1",N(42),"25 + 17 = 42 poäng","poäng"),SVAR("2",N(24),"56 − 32 = 24 bruna kaniner"),SVAR("3",N(17),"25 − 8 = 17 cm","cm")]],
-  [4,[SVAR("4",N(22),"28 − 6 = 22 fåglar"),SVAR("5",N(16),"29 − 13 = 16 färre vita möss"),SVAR("6",N(6),"18 / 3 = 6 burar","burar")]],
-  [5,[SVAR("7",N(16),"En kanin har 4 ben. 4 · 4 = 16 ben","ben"),SVAR("8",N(15),"30 / 2 = 15 kronor","kr")]]],
+  RH("1",3,"poang","Troj spelar ett spel. Han har 25 poäng. Han får 17 poäng till.<br>Hur många poäng har han sammanlagt?",42,"poäng","25 + 17 = 42 poäng"),
+  RH("2",3,"resten","Det är 56 kaniner med i en tävling. Av kaninerna är det 32 som är vita och resten är bruna.<br>Hur många av kaninerna är bruna?",24,"","56 − 32 = 24 bruna kaniner","kaniner"),
+  RH("3",3,"hogre","Victors kanin hoppar 25 cm högt. Det är 8 cm högre än vad Saras kanin hoppar.<br>Hur högt hoppar Saras kanin?",17,"cm","25 − 8 = 17 cm. Saras kanin hoppar lägre."),
+  RH("4",4,"borjan","I en bur finns det fåglar. Nova släpper in 6 fåglar till. Nu är det 28 fåglar i buren.<br>Hur många fåglar var det från början?",22,"fåglar","28 − 6 = 22 fåglar","undulat"),
+  RH("5",4,"farre","Det finns 13 vita möss och 29 bruna möss.<br>Hur många färre vita möss finns det?",16,"","29 − 13 = 16 färre vita möss"),
+  RH("6",4,"grupper","Affären har 18 marsvin i olika burar. I varje bur finns det 3 marsvin.<br>Hur många burar är det?",6,"burar",`${frac(18,3)} = 6 burar`,"marsvin"),
+  RH("7",5,"kaninben","I affären finns 4 kaniner.<br>Hur många ben har de tillsammans?",16,"ben","En kanin har 4 ben. 4 · 4 = 16 ben","brunkanin"),
+  RH("8",5,"delalika","Nova och Troj ska dela lika på 30 kronor.<br>Hur många kronor får de var?",15,"kronor",`${frac(30,2)} = 15 kronor`)],
 "2019-D":[
-  [3,[SVAR("1",TM(620),"09.00 + 1 timme = 10.00. Plus 20 minuter = 10.20"),SVAR("2",TM(705),"En kvart är 15 minuter. 11.30 + 15 min = 11.45"),
-    Q("3",[[null,"",MC(["10 sekunder","20 minuter","10 timmar"],1)]],"20 minuter"),Q("4",[[null,"",MC(["5 sekunder","5 minuter","5 timmar"],1)]],"5 minuter")]],
-  [4,[Q("5",[[null,"Ett år är",N(12),"månader."],[null,"En vecka är",N(7),"dagar."],[null,"En timme är",N(60),"minuter."]],"12 månader, 7 dagar, 60 minuter"),
-    Q("6",[["a)","Svar:",T("januari",9)],["b)","Svar:",T("juni",9)]],"a) Januari (två månader före mars)<br>b) Juni (tre månader efter mars)")]],
-  [5,[Q("7",[[null,"",MC(["Lika mycket i båda glasen","Mest saft i glas A","Mest saft i glas B"],1)],[null,"Förklara på papper.",SELF()]],"Mest saft i glas A. Saften står lika högt i båda glasen, men glas A är bredare."),
-    Q("8",[[null,"En mugg 2",dl()],[null,"En kanna saft 1",li()],[null,"En stor hink 10",li()],[null,"En burk läsk 3",dl()]],"Mugg 2 dl, kanna 1 liter, hink 10 liter, burk läsk 3 dl")]],
-  [6,[Q("9",[["a)","Svar:",N(12),"dl"],["b)","",MC(["1 liter","2 liter","4 liter","12 liter"],0)]],"a) 4 · 3 = 12 dl<br>b) 10 dl är 1 liter, så 12 dl är ungefär 1 liter."),
-    SVAR("10",N(20),"10 + 10 + ... = 200. 20 hinkar (20 · 10 = 200)","hinkar")]]],
+  U("1",3,"tid","bussen",clockSVG(9,0,"9.00")+p("Nova och Troj åker buss till djuraffären. De börjar sin bussresa klockan 09.00. Bussresan tar 1 timme och 20 minuter.","Hur mycket är klockan när de går av bussen?")+S(),[TM(620)],"09.00 och 1 timme är 10.00. 20 minuter till är 10.20."),
+  U("2",3,"tid","kvart",clockSVG(11,30,"11.30")+p("Nova matar djuren. Hon börjar klockan 11.30 och är färdig efter en kvart.","Hur mycket är klockan då?")+S(),[TM(705)],"En kvart är 15 minuter. 11.30 och 15 minuter är 11.45."),
+  U("3",3,"tid","ungefar1",p("Victor är i djuraffären och ska först välja några fiskar och sedan betala.","Ungefär hur lång tid kan det ta?")+"{0}",[MC(["10 sekunder","20 minuter","10 timmar"],1)],"20 minuter. 10 sekunder är för kort och 10 timmar är en hel dag."),
+  U("4",3,"tid","ungefar2",p("Sara står i kö och det är två personer före som ska handla.","Ungefär hur lång tid får Sara vänta?")+"{0}",[MC(["5 sekunder","5 minuter","5 timmar"],1)],"5 minuter."),
+  uFakta("5",4),
+  U("6",4,"tid","manad",`<div class="fl prat">${bild("nova","liten")}<span class="bubbla">Idag är det den första mars.</span>${bild("kalender1","liten")}</div>`+sub(0,"För precis två månader sedan fyllde Nova år. Vilken månad fyller Nova år?"+S(0))+sub(1,"Om precis tre månader fyller Troj år. Vilken månad fyller Troj år?"+S(1)),[T(["januari","jan"],9),T(["juni","jun"],9)],"a) Januari (mars → februari → januari)<br>b) Juni (mars → april → maj → juni)"),
+  uGlas("7",5),
+  uEnhet("8",5,"dl1",["dl","liter"],[["En mugg","2",0],["En kanna saft","1",1],["En stor hink","10",1],["En burk läsk","3",0]],"En mugg 2 dl, en kanna saft 1 liter, en stor hink 10 liter, en burk läsk 3 dl."),
+  U("9",6,"geo","deciliter",p("I en påse är det 3 deciliter (dl) fågelfrö.")+sub(0,"Hur många deciliter är det i 4 påsar fågelfrö?"+S(0,"dl"))+sub(1,"Ungefär hur många liter är det?{1}"),[N(12),MC(["1 liter","2 liter","4 liter","12 liter"],0)],"a) 4 · 3 = 12 dl<br>b) 10 dl är 1 liter, så 12 dl är ungefär 1 liter.",{b:"fagelfro"}),
+  U("10",6,"geo","hinkar",`<div class="fl">${bild("akvarietom","mellan")}${bild("hink10","liten")}</div>`+p("Akvariet rymmer 200 liter vatten. Nova har en hink som rymmer 10 liter.","Hur många hinkar med vatten måste hon hälla i för att akvariet ska bli fullt?")+S(0,"hinkar"),[N(20)],"20 · 10 = 200, alltså 20 hinkar.",{visa:1})],
 "2019-E":[
-  [3,[SVAR("1",N(12),"3 · 4 = 12 fiskar","fiskar"),
-    Q("2",[[null,"Nova har",FREE(),"fiskar."],[null,"Melvin har",FREE(),"fiskar."],[null,"Troj har",FREE(),"fiskar."]],"Det finns flera svar: 1, 1, 6 eller 2, 2, 4 eller 3, 3, 2.",
-      v=>{const n=v.map(toNum);const ok=n.every(x=>x>=1)&&n[0]===n[1]&&n[0]+n[1]+n[2]===8;return[ok,ok,ok]})]],
-  [4,[Q("3",[["a)","Svar:",N(7),"ben"],["b)","Svar:",N(3),"påsar"]],"a) En vecka har 7 dagar, alltså 7 ben.<br>b) 14 ben behövs. 2 påsar är 10 ben och räcker inte. 3 påsar är 15 ben och räcker."),
-    SVAR("4",N(80),"50 + 10 + 20 = 80 kr","kr")]],
-  [5,[Q("5",[["a)","",N(6),"hopp"],["b)","",N(12),"hopp"],["c)","",N(5),"hopp"]],"a) 6&nbsp; b) 12&nbsp; c) 5"),
-    Q("6",[[null,"Växter:",FREE(),"st"],[null,"Fiskar:",FREE(),"st"]],"Det ska kosta mer än 95 kr och högst 120 kr. T.ex. 2 växter och 2 fiskar (100 kr), 1 växt och 4 fiskar (110 kr), 3 växter och 1 fisk (110 kr), 2 växter och 3 fiskar (120 kr).",
-      v=>{const a=toNum(v[0]),b=toNum(v[1]),c=30*a+20*b;const ok=a>=1&&b>=1&&c>95&&c<=120;return[ok,ok]})]],
-  [6,[SVAR("7",N(21),"Sara köpte 12 fiskar. 6 + 12 + 3 = 21 fiskar","fiskar")]]],
-"2019-F":[
-  [2,[CALC("1",96,"+",87),CALC("2",138,"+",56),CALC("3",141,"+",59)]],
-  [3,[CALC("4",68,"+",107),CALC("5",124,"+",78)]],
-  [4,[CALC("6",90,"-",23),CALC("7",77,"-",29),CALC("8",200,"-",64)]],
-  [5,[CALC("9",127,"-",68),CALC("10",178,"-",39)]]],
-"2019-G":[
-  [2,[qRepeat("1","△ ○ ✕ ska ritas i båda tomma rutorna."),qRepeat("2","□ ✕ ○ ska ritas i alla tomma rutor.")]],
-  [3,[qSymbols("3")]],
-  [4,[qAABC("4"),Q("5",[[null,"Fyll i på papper.",SELF()]],"Mönstret är svart, röd, blå, gul om och om igen. De vita fälten blir, medurs från det övre till höger: röd, gul, svart, blå, röd.")]],
-  [5,[Q("6",[["a)","🐟 =",N(3)],["b)","🐭 =",N(5)],["c)","🐱 =",N(10)]],"Fisken är 3 (3 + 3 = 6). Musen är 5 (5 + 3 = 8). Katten är 10 (10 + 3 = 13)."),
-    Q("7",[[null,"🦜 =",N(12)]],"Kaninen är 6 (6 + 6 + 6 = 18). Papegojan är 12 (6 + 12 = 18).")]],
-  [6,[Q("8",[["a)","🍏 =",N(5)],["b)","🥕 =",N(2)],["c)","🦴 =",N(7)]],"Äpplet är 5 (5 + 5 = 10). Moroten är 2 (2 + 3 = 5). Benet är 2 + 5 = 7.")]],
-  pG7([800,21,17,62],[4,5,6,10],[5,3,7,17])],
+  PL("1",3,"sorter","Sara ska köpa fiskar till klassens akvarium. Det finns 3 olika sorters fiskar. Hon köper 4 fiskar av varje sort.<br>Hur många fiskar köper Sara?",12,"fiskar","3 · 4 = 12 fiskar","fiskar"),
+  U("2",3,"prob","trefiskar",p("Nova, Melvin och Troj har 8 fiskar tillsammans. Alla har minst en fisk var. Nova och Melvin har lika många fiskar.","Hur många fiskar kan var och en ha? Ge ett förslag.","Nova har {0} fiskar.","Melvin har {1} fiskar.","Troj har {2} fiskar."),[FREE(),FREE(),FREE()],"Det finns tre svar: 1, 1 och 6 eller 2, 2 och 4 eller 3, 3 och 2.",{check:v=>{const n=v.map(toNum),ok=n.every(x=>x>=1)&&n[0]===n[1]&&n[0]+n[1]+n[2]===8;return[ok,ok,ok]}}),
+  U("3",4,"prob","pasar",p("Novas hund äter 1 ben varje dag.")+sub(0,"Hur många ben äter hunden på en vecka?"+S(0,"ben"))+sub(1,"Benen ligger i påsar. I varje påse finns det 5 ben. Hur många påsar måste Nova köpa för att benen ska räcka i 14 dagar?"+S(1,"påsar")),[N(7),N(3)],"a) En vecka har 7 dagar, alltså 7 ben.<br>b) Det behövs 14 ben. 2 påsar är bara 10 ben. 3 påsar är 15 ben och räcker.",{b:"ben",visa:1}),
+  PL("4",4,"kvarkr","Ludvig köper en påse med hundmat för 50 kr och en leksak för 10 kr till sin hund. Nu har han 20 kronor kvar.<br>Hur mycket pengar hade han från början?",80,"kr","50 + 10 + 20 = 80 kr"),
+  U("5",5,"prob","kaninhopp",bild("kaninhopp","bred2")+p("När kaninmamman hoppar 1 hopp måste kaninungen hoppa 3 hopp.")+sub(0,"När mamman hoppar 2 hopp måste ungen hoppa {0} hopp.")+sub(1,"När mamman hoppar 4 hopp måste ungen hoppa {1} hopp.")+sub(2,"När mamman hoppar {2} hopp måste ungen hoppa 15 hopp."),[N(6),N(12),N(5)],"Ungen hoppar 3 gånger så många hopp.<br>a) 2 · 3 = 6&ensp; b) 4 · 3 = 12&ensp; c) 5 · 3 = 15"),
+  U("6",5,"prob","vaxter",`<div class="prislista"><b>Prislista</b>Växter 30 kr/styck<br>Fiskar 20 kr/styck</div>`+p("Hanna har 120 kr och köper både växter och fiskar till sitt akvarium. Hon köper för mer än 95 kronor.","Hur många växter och hur många fiskar kan Hanna ha köpt?","Växter: {0} st","Fiskar: {1} st"),[FREE(),FREE()],"Det ska kosta mer än 95 kr och högst 120 kr. Till exempel 2 växter och 2 fiskar (60 + 40 = 100 kr) eller 2 växter och 3 fiskar (60 + 60 = 120 kr).",{visa:1,check:v=>{const a=toNum(v[0]),b=toNum(v[1]),c=30*a+20*b,ok=a>=1&&b>=1&&c>95&&c<=120;return[ok,ok]}}),
+  PL("7",6,"dubbelkvar","Amir har köpt 6 fiskar och Sara har köpt dubbelt så många. Nu finns det 3 fiskar kvar i akvariet.<br>Hur många fiskar fanns det från början i akvariet?",21,"fiskar","Sara köpte 2 · 6 = 12 fiskar. 6 + 12 + 3 = 21 fiskar","akvarium")],
+"2019-F":[UP("1",2,96,"+",87),UP("2",2,138,"+",56),UP("3",2,141,"+",59),UP("4",3,68,"+",107),UT("5",3,"tillsammanskr","Troj har 124 kronor och Nova har 78 kronor.<br>Hur många kronor har de tillsammans?",124,"+",78,"kronor"),
+  UP("6",4,90,"-",23),UP("7",4,77,"-",29),UP("8",4,200,"-",64),UP("9",5,127,"-",68),UT("10",5,"bilder","Hanna har 178 bilder på djur. Hon ger bort 39 stycken.<br>Hur många bilder har hon kvar?",178,"-",39,"bilder")],
+"2019-G":[uUpprepa1("1",2),uUpprepa2("2",2),uKod("3",3),uAABC("4",4),
+  uRing("5",4,"ring1",["Röd","Blå","Gul","Svart",null,"Blå",null,null,"Röd",null,"Gul","Svart",null,"Blå","Gul","Svart"],["Röd","Blå","Gul","Svart","Röd","Blå","Gul","Svart","Röd","Blå","Gul","Svart","Röd","Blå","Gul","Svart"],"bred","Mönstret är röd, blå, gul, svart om och om igen."),
+  U("6",5,"monst","varde1",bild("ekv6","ekv")+p("Vad är varje sak värd?")+sub(0,ikon("fisk")+" = {0}")+sub(1,ikon("mus")+" = {1}")+sub(2,ikon("katt")+" = {2}"),[N(3),N(5),N(10)],"Fisken är 3 (3 + 3 = 6). Musen är 5 (5 + 3 = 8). Katten är 10 (10 + 3 = 13)."),
+  U("7",5,"monst","varde2",bild("ekv7","ekv")+p("Vad är papegojan värd?")+p(ikon("papegoja")+" = {0}"),[N(12)],"Kaninen är 6 (6 + 6 + 6 = 18). Papegojan är 12 (6 + 12 = 18)."),
+  U("8",6,"monst","varde3",bild("ekv8","ekv")+p("Vad är varje sak värd?")+sub(0,ikon("apple")+" = {0}")+sub(1,ikon("morot")+" = {1}")+sub(2,ikon("benikon")+" = {2}"),[N(5),N(2),N(7)],"Äpplet är 5 (5 + 5 = 10). Moroten är 2 (2 + 3 = 5). Benet är 2 + 5 = 7."),
+  uHuvud1("9",7),uDela("10",7),uSakna("11",7,[14,9,8,2,7,17,12])],
 "2020-B":[
-  [3,[Q("1",[["a)","Hur hög ska stapeln för mål vara?",N(3)],["","Bollar?",N(6)],["","Rockringar?",N(12)],["b)","Svar:",N(11)],["c)","Svar:",N(2)],["d)","",MULTI(["Mål","Klubbor","Hopprep","Bollar","Styltor","Rockringar"],[1,3])]],
-    "a) Mål 3, bollar 6, rockringar 12<br>b) 3 + 8 = 11<br>c) 12 − 10 = 2<br>d) Klubbor och bollar (6 av varje)")]],
-  [4,[Q("2",[["a)","Svar:",N(2)],["b)","Svar:",N(4)],["c)","",MULTI(["Mål","Klubbor","Hopprep","Bollar","Styltor","Rockringar"],[3])],["d)","Svar:",N(120),"kr"],["e)","Svar:",N(15)]],
-    "a) 6 − 4 = 2&nbsp; b) 10 − 6 = 4&nbsp; c) Bollar (2 st)<br>d) 3 · 40 = 120 kr&nbsp; e) 12 + 3 = 15")]],
-  [5,[Q("3",[["a)","Ahmed, första hoppet:",N(105),"cm"],["b)","Ahmed, andra hoppet:",N(164),"cm"],["c)","Melker, tredje hoppet:",N(167),"cm"]],"a) 105 cm&nbsp; b) 105 + 59 = 164 cm&nbsp; c) 163 + 4 = 167 cm"),
-    Q("4",[["a)","Svar:",N(163),"cm"],["b)","Svar:",N(70),"cm"],["c)","Svar:",N(23),"cm"]],"a) 163 cm&nbsp; b) 179 − 109 = 70 cm&nbsp; c) 179 − 156 = 23 cm")]]],
+  U("1",3,"data","rastbod1",bild("rastbod","sida")+p("På rasten kan barnen låna saker att leka med från skolans rastbod. De här sakerna finns i rastboden.")+rasttab([3,6,10,6,8,12])+sub(0,"Använd tabellen och gör färdigt staplarna i diagrammet. Dra staplarna till rätt höjd.{0}")+sub(1,"Hur många är målen och styltorna tillsammans?"+S(1))+sub(2,"Hur många färre är hopprepen än rockringarna?"+S(2))+sub(3,"Vilka saker finns det lika många av?{3}"),
+    [STAP(RAST,[null,6,10,null,8,null],[3,6,10,6,8,12],13,2,1),N(11),N(2),MULTI(RAST,[1,3])],"a) Mål 3, bollar 6 och rockringar 12.<br>b) 3 + 8 = 11<br>c) 12 − 10 = 2<br>d) Klubbor och bollar, 6 av varje.",{ny:1}),
+  U("2",4,"data","rastbod2",p("Efter rasten är några saker borta. Titta på tabell 2 och jämför med tabell 1. Svara sedan på frågorna.")+`<div class="tvatab"><div><b>Tabell 1. Före rasten</b>${rasttab([3,6,10,6,8,12])}</div><div><b>Tabell 2. Efter rasten</b>${rasttab([3,4,6,4,8,12])}</div></div>`+sub(0,"Hur många klubbor är borta?"+S(0))+sub(1,"Hur många hopprep är borta?"+S(1))+sub(2,"Vad är det mer som har kommit bort?{2}")+bild("sport","mellan")+sub(3,"Skolan köper 3 rockringar till. Hur mycket kostar det sammanlagt?"+S(3,"kr"))+sub(4,"Hur många rockringar har skolan nu?"+S(4)),
+    [N(2),N(4),MULTI(RAST,[3]),N(120),N(15)],"a) 6 − 4 = 2&ensp; b) 10 − 6 = 4&ensp; c) Bollar (2 stycken)<br>d) 3 · 40 = 120 kr&ensp; e) 12 + 3 = 15"),
+  uHopp("3",5,"Sara","Melker"),uHopp2("4",5,"Sara","Melker")],
 "2020-C":[
-  [3,[SVAR("1",N(42),"25 + 17 = 42 poäng","poäng"),SVAR("2",N(24),"56 − 32 = 24 barn","barn"),SVAR("3",N(17),"25 − 8 = 17 m","m")]],
-  [4,[SVAR("4",N(22),"28 − 6 = 22 elever","elever"),SVAR("5",N(16),"29 − 13 = 16 färre vita bollar"),SVAR("6",N(6),"18 / 3 = 6 grupper","grupper")]],
-  [5,[SVAR("7",N(40),"10 · 4 = 40 pennor","pennor"),SVAR("8",N(15),"30 / 2 = 15 kulor","kulor")]]],
+  RH("1",3,"poang","Troj spelar ett spel. Han har 25 poäng. Han får 17 poäng till.<br>Hur många poäng har han sammanlagt?",42,"poäng","25 + 17 = 42 poäng"),
+  RH("2",3,"resten","Det är 56 personer som spelar brännboll. Av dem är 32 vuxna och resten är barn.<br>Hur många barn spelar brännboll?",24,"barn","56 − 32 = 24 barn"),
+  RH("3",3,"hogre","Victor kastar 25 m med en liten boll. Det är 8 m längre än vad Sara kastar.<br>Hur långt kastar Sara?",17,"m","25 − 8 = 17 m. Sara kastar kortare.","rodboll"),
+  RH("4",4,"borjan","Det har börjat 6 nya elever i klass 3a. Nu är det 28 elever i klassen.<br>Hur många elever var det i klassen innan de nya eleverna började?",22,"elever","28 − 6 = 22 elever"),
+  RH("5",4,"farre","Det finns 13 vita bollar och 29 röda bollar.<br>Hur många färre vita bollar finns det?",16,"","29 − 13 = 16 färre vita bollar"),
+  RH("6",4,"grupper","Det är 18 elever som går en tipspromenad. Eleverna går 3 i varje grupp.<br>Hur många grupper är det?",6,"grupper",`${frac(18,3)} = 6 grupper`,"tips"),
+  RH("7",5,"burkar","På ett bord finns 10 burkar med pennor. I varje burk är det 4 pennor.<br>Hur många pennor är det tillsammans?",40,"pennor","10 · 4 = 40 pennor","pennor"),
+  RH("8",5,"delalika","Nova och Troj ska dela lika på 30 kulor.<br>Hur många kulor får de var?",15,"kulor",`${frac(30,2)} = 15 kulor`)],
 "2020-D":[
-  [3,[Q("1",[[null,"Klot",T("b",2)],[null,"Cylinder",T("d",2)],[null,"Rätblock",T("c",2)],[null,"Pyramid",T("a",2)]],"Klot B, cylinder D, rätblock C, pyramid A"),
-    Q("2",[[null,"Rita på papper.",SELF()]],"Kvadraten har fyra lika långa sidor och räta hörn. Den ritade linjen är en av sidorna."),
-    Q("3",[[null,"Cirkeln:",T("cirkel",10)],[null,"Den spetsiga:",T(["triangel","trekant","trehörning"],10)],[null,"Den avlånga:",T("rektangel",10)],[null,"Den med fem hörn:",T(["femhörning","pentagon"],10)]],"Cirkel, triangel, rektangel, femhörning")]],
-  [4,[(()=>{const o=["Figur 1","Figur 2","Figur 3","Figur 4"];return Q("4",[[null,"Figurerna räknas från vänster.",null],[null,"Den har tre sidor:",MULTI(o,[2,3])],[null,"Den har fyra hörn:",MULTI(o,[0,1])],[null,"Den har alla sidor lika långa:",MULTI(o,[1])]],
-    "Tre sidor: de två trianglarna (figur 3 och 4). Fyra hörn: figur 1 och 2. Alla sidor lika långa: bara kvadraten (figur 2).")})(),
-    Q("5",[[null,"Skriv på papper.",SELF()]],"T.ex. A har sex hörn och sex sidor, men B har tre. A har lika långa sidor, B har olika långa sidor.")]],
-  [5,[Q("6",[[null,"<i>Mät med linjal på ett utskrivet prov. På skärmen stämmer inte centimetrarna.</i><br>Svar:",FREE(4),"cm"]],"6 + 3 + 5 = 14 cm",v=>{const x=toF(v[0]);return[x>=13&&x<=14.5]}),
-    Q("7",[[null,"Svar:",FREE(4),"cm"]],"Alla fyra sidor är 3 cm. 3 + 3 + 3 + 3 = 12 cm",v=>{const x=toF(v[0]);return[x>=11.5&&x<=12.5]}),
-    Q("8",[[null,"",MULTI(["A","B","C"],[0,2])]],"A och C. A: 3 + 3 + 3 + 3 = 12 cm. C: 1 + 5 + 1 + 5 = 12 cm. B: 2 + 3 + 2 + 3 = 10 cm.")]],
-  [6,[Q("9",[[null,"",MC(["Den blå rektangeln","Den rosa åttahörningen","Den gula figuren"],0)]],"Den blå rektangeln: 8 rutor. Åttahörningen är 7 rutor och den gula figuren 6 rutor."),
-    Q("10",[[null,"",MULTI(["A","B","C"],[1,2])]],"B och C. B är 4 · 4 = 16 rutor och C är 2 · 8 = 16 rutor. A är 5 · 3 = 15 rutor.")]]],
+  U("1",3,"geo","hylla",p("Vilka geometriska objekt finns på hyllan? Välj rätt bokstav till varje namn.")+bild("hylla","bred2")+"{0}",[SLOTS(["A","B","C","D"],["B","D","C","A"],{form:"para",lab:["Klot","Cylinder","Rätblock","Pyramid"]})],"Klot B, cylinder D, rätblock C och pyramid A.",{ny:1}),
+  U("2",3,"geo","kvadrat",p("Använd den ritade linjen och rita en kvadrat. Tryck där de två andra hörnen ska vara.")+"{0}",[KVAL()],"En kvadrat har fyra lika långa sidor och räta hörn. Linjen är två rutor lång, så alla sidor ska vara två rutor.",{ny:1}),
+  U("3",3,"geo","formnamn",p("Skriv de geometriska objektens namn.")+`<div class="fyra stor2">${former3.map((s,i)=>`<div>${s}{${i}}</div>`).join("")}</div>`,[T("cirkel",10),T(["triangel","trekant","trehörning"],10),T("rektangel",10),T(["femhörning","pentagon"],10)],"Cirkel, triangel, rektangel, femhörning."),
+  U("4",4,"geo","formpast",p("För vilket eller vilka geometriska objekt stämmer påståendet?")+former4+`<div class="exempel"><b>Exempel</b>&ensp; Den har olika långa sidor: figur 1, 3 och 4.</div>`+sub("","Den har tre sidor.{0}")+sub("","Den har fyra hörn.{1}")+sub("","Den har alla sidor lika långa.{2}"),[MULTI(["1","2","3","4"],[2,3]),MULTI(["1","2","3","4"],[0,1]),MULTI(["1","2","3","4"],[1])],"Tre sidor: figur 3 och 4. Fyra hörn: figur 1 och 2. Alla sidor lika långa: bara kvadraten, figur 2."),
+  U("5",4,"geo","skillnad",p("Vilka är <b>skillnaderna</b> mellan de här två geometriska objekten? Jämför och beskriv två skillnader.")+sexTri+"{0}",[SELF()],"Till exempel: A har sex hörn och sex sidor, B har bara tre. Alla sidor i A är lika långa, sidorna i B är olika långa."),
+  U("6",5,"geo","omkrets1",p("Hur stor omkrets har det här objektet?")+linjal([[[0,2.494],[4.333,0],[6,2.494]]])+S(0,"cm"),[FREE(4)],"6 + 3 + 5 = 14 cm",{check:v=>[toNum(v[0])===14]}),
+  U("7",5,"geo","omkrets2",p("Hur stor omkrets har det här objektet?")+linjal([[[.5,0],[3.5,0],[3,2.958],[0,2.958]]])+S(0,"cm"),[FREE(4)],"Alla fyra sidor är 3 cm. 3 + 3 + 3 + 3 = 12 cm",{check:v=>[toNum(v[0])===12]}),
+  U("8",5,"geo","omkrets3",p("Två av de här objekten har lika stor omkrets. Vilka?")+linjal([rekt(0,2,3,3),rekt(4.5,2,2,3),rekt(8,0,1,5)],{farg:"#B5DDB0",namn:"ABC"})+"{0}",[MULTI(["A","B","C"],[0,2])],"A och C.<br>A: 3 + 3 + 3 + 3 = 12 cm<br>B: 2 + 3 + 2 + 3 = 10 cm<br>C: 1 + 5 + 1 + 5 = 12 cm"),
+  U("9",6,"geo","area1",p("Vilket objekt har störst area?")+rutfig(11,7,[[rekt(1,1,4,2),"#9CC9EC"],[[[8,1],[9,1],[10,2],[10,3],[9,4],[8,4],[7,3],[7,2]],"#F3B7D2"],[[[2,5],[7,5],[8,6],[1,6]],"#FFE98A"]])+"{0}",[MC(["Det blå","Det rosa","Det gula"],0)],"Det blå objektet är 8 rutor. Det rosa är 7 rutor och det gula är 6 rutor."),
+  U("10",6,"geo","area2",p("Två av de här objekten har lika stor area. Vilka?")+rutfig(11,10,[[rekt(1,1,5,3),"#B5DDB0","A"],[rekt(1,5,4,4),"#B5DDB0","B"],[rekt(8,1,2,8),"#B5DDB0","C"]])+"{0}",[MULTI(["A","B","C"],[1,2])],"B och C.<br>A: 3 · 5 = 15 rutor<br>B: 4 · 4 = 16 rutor<br>C: 8 · 2 = 16 rutor")],
 "2020-E":[
-  [3,[SVAR("1",N(12),"4 · 3 = 12 böcker","böcker"),Q("2",[[null,"Röda",N(2)],[null,"Gula",N(4)],[null,"Svarta",N(3)]],"Röda 2, gula 2 · 2 = 4, svarta 9 − 2 − 4 = 3")]],
-  [4,[SVAR("3",N(9),"18 / 2 = 9 elever","elever"),SVAR("4",N(5),"15 / 3 = 5 elever","elever")]],
-  [5,[muffins("5"),SVAR("6",N(3),"3 · 5 = 15 bollar räcker till 3 klasser. 1 boll blir över.","klasser")]],
-  [6,[Q("7",[[null,"Arvid har lika många som de andra tillsammans:",MC(SF,0)],[null,"Mia har dubbelt så många som Sara:",MC(SF,1)],[null,"Neo har hälften så många som Mia:",MC(SF,1)],[null,"Tillsammans har barnen 36 kulor:",MC(SF,0)]],
-    "Sant (3 + 9 + 6 = 18). Falskt (dubbelt av 6 är 12). Falskt (hälften av 9 är inte 3). Sant (18 + 3 + 9 + 6 = 36)."),
-    SVAR("8",N(18),"7 långa och 14 korta är 21 hopprep. 21 − 3 = 18","hopprep")]]],
-"2020-F":[
-  [2,[CALC("1",96,"+",87),CALC("2",138,"+",56),CALC("3",141,"+",59)]],
-  [3,[CALC("4",68,"+",107),CALC("5",124,"+",78)]],
-  [4,[CALC("6",90,"-",23),CALC("7",77,"-",29),CALC("8",200,"-",64)]],
-  [5,[CALC("9",127,"-",68),CALC("10",178,"-",49)]]],
+  PL("1",3,"bocker","På rasten går 4 elever till biblioteket och lånar böcker. De lånar 3 böcker var.<br>Hur många böcker lånar de sammanlagt?",12,"böcker","4 · 3 = 12 böcker","bokhylla"),
+  fTre("2",3,"tredelar","Fatima har 9 kulor i olika färger.",["Två kulor är röda.","De gula kulorna är dubbelt så många som de röda.","Resten av kulorna är svarta."],"Hur många kulor av varje färg har Fatima?",["9 kulor","Röda","Gula","Svarta"],[2,4,3],"Röda 2. Gula 2 · 2 = 4. Svarta 9 − 2 − 4 = 3."),
+  PL("3",4,"halften","Det är 18 elever i en klass. Hälften av eleverna leker kull.<br>Hur många elever leker kull?",9,"elever",`${frac(18,2)} = 9 elever`),
+  PL("4",4,"tredjedel","Det är 15 elever i en annan klass. En tredjedel av eleverna spelar fotboll.<br>Hur många elever spelar fotboll?",5,"elever",`${frac(15,3)} = 5 elever`,"fotboll"),
+  uMuffins("5",5),
+  PL("6",5,"racker","Skolan har köpt en låda med 16 bollar. Varje klass ska få 5 bollar var.<br>Till hur många klasser räcker bollarna?",3,"klasser","3 · 5 = 15 bollar räcker till 3 klasser. En boll blir över.","lada16"),
+  U("7",6,"prob","kulor",p("Barnen har olika många kulor.")+lista(["Arvid har 18 kulor.","Neo har 3 kulor.","Mia har 9 kulor.","Sara har 6 kulor."])+p("Är påståendet sant eller falskt?")+["Arvid har lika många kulor som de andra har tillsammans.","Mia har dubbelt så många kulor som Sara.","Neo har hälften så många kulor som Mia.","Tillsammans har barnen 36 kulor."].map((t,i)=>`<div class="past"><span>${t}</span>{${i}}</div>`).join(""),[SANT(1),SANT(0),SANT(0),SANT(1)],"Sant: 3 + 9 + 6 = 18.<br>Falskt: dubbelt så många som 6 är 12.<br>Falskt: hälften av 9 är inte 3.<br>Sant: 18 + 3 + 9 + 6 = 36."),
+  PL("8",6,"dubbelbort","Före rasten finns det 7 långa hopprep och dubbelt så många korta hopprep. Efter rasten saknas 3 av hopprepen.<br>Hur många hopprep finns det kvar efter rasten?",18,"hopprep","De korta är 2 · 7 = 14. 7 + 14 = 21. 21 − 3 = 18 hopprep","hopprep")],
+"2020-F":[UP("1",2,96,"+",87),UP("2",2,138,"+",56),UP("3",2,141,"+",59),UP("4",3,68,"+",107),UT("5",3,"tillsammanskr","Troj har 124 kronor och Nova har 78 kronor.<br>Hur många kronor har de tillsammans?",124,"+",78,"kronor"),
+  UP("6",4,90,"-",23),UP("7",4,77,"-",29),UP("8",4,200,"-",64),UP("9",5,127,"-",68),UT("10",5,"bilder","Fatima har 178 bilder på djur. Hon ger bort 49 stycken.<br>Hur många bilder har hon kvar?",178,"-",49,"bilder")],
 "2020-G":[
   (()=>{const D=[1,3,5,7,10],ok3=(v,s)=>{const n=v.map(toNum);return n.every(x=>D.includes(x))&&n.reduce((a,b)=>a+b,0)===s};
-   return[3,[Q("1",[["a)","",[FREE(),FREE(),FREE()]],["b)","",[FREE(),FREE(),FREE()]],["c)","5",[FREE(),FREE()]]],
-     "a) T.ex. 5 + 5 + 5 eller 7 + 7 + 1 eller 10 + 3 + ... (flera svar)<br>b) T.ex. 7 + 7 + 7 eller 10 + 10 + 1<br>c) 10 och 3 (5 + 10 + 3 = 18)",
-     v=>{const a=ok3(v.slice(0,3),15),b=ok3(v.slice(3,6),21),n=v.slice(6).map(toNum),c=n.every(x=>D.includes(x))&&n[0]+n[1]===13;return[a,a,a,b,b,b,c,c]}),
-    Q("2",[["a)","2 lag med",N(6),"elever i varje."],["b)","",FREE(),"lag med"],["","",FREE(),"elever i varje."]],"a) 6 elever<br>b) T.ex. 3 lag med 4, 4 lag med 3, 6 lag med 2 eller 12 lag med 1",
-      v=>{const a=toNum(v[1]),b=toNum(v[2]);const ok=a*b===12&&a!==2;return[undefined,ok,ok]})]]})(),
-  (()=>{const S=[202,98,397,301],pair=(v,t)=>{const n=v.map(toNum);return n.every(x=>S.includes(x))&&Math.abs(n[0]+n[1]-t)<=10};
-   return[4,[Q("3",[[null,"",FREE(4),"och"],[null,"",FREE(4)]],"98 och 301 (98 + 301 = 399, ungefär 400)",v=>{const o=pair(v,400);return[o,o]}),
-     Q("4",[[null,"",FREE(4),"och"],[null,"",FREE(4)]],"202 och 397 (202 + 397 = 599, ungefär 600)",v=>{const o=pair(v,600);return[o,o]})]]})(),
-  [5,[Q("5",[[null,"Till simhallen ungefär 100 m:",MC(SF,0)],[null,"Till fotbollsplanen ungefär 150 m:",MC(SF,0)],[null,"Till parken ungefär 200 m:",MC(SF,1)]],
-    "Sant (103 m). Sant (103 + 48 = 151 m). Falskt (103 + 48 + 154 = 305 m, ungefär 300 m)."),
-    (()=>{const o=["Bild 1","Bild 2","Bild 3","Bild 4"];return Q("6",[[null,"Bilderna räknas uppifrån.",null],[null,"Mia (en tredjedel):",MC(o,3)],[null,"Sara (halva):",MC(o,1)],[null,"Karim (en fjärdedel):",MC(o,2)]],
-      "Mia: bild 4. Sara: bild 2. Karim: bild 3. Bild 1 blir över (där är tre fjärdedelar kvar).")})()]],
-  [6,[Q("7",[[null,"Spadar",N(5)],[null,"Krattor",N(5)],[null,"Hinkar",N(10)]],"En fjärdedel av 20 är 5. Spadar 5, krattor 5, hinkar 20 − 10 = 10"),
-    Q("8",[[null,"Svar:",T(["en fjärdedel","fjärdedel","1/4","en fjärdedel av flaggan","1 fjärdedel","en fjärde del"],12)]],"En fjärdedel. En fjärdedel röd + två fjärdedelar blå = tre fjärdedelar. Det som är kvar är en fjärdedel.")]],
-  pG7([800,21,17,62],[4,5,6,10],[5,3,7,17])],
-"2021-B":[
-  [3,[qRepeat("1","△ ○ ✕ ska ritas i båda tomma rutorna."),qRepeat("2","□ ✕ ○ ska ritas i alla tomma rutor.")]],
-  [4,[qAABC("3"),Q("4",[[null,"Fyll i på papper.",SELF()]],"Mönstret är blå, röd, svart, gul om och om igen. Rutan efter den översta blå blir röd. Den vita längst ner blir röd. På vänster sida blir de vita, nerifrån och upp: blå, svart, gul.")]],
-  [5,[qSymbols("5")]],
-  [6,[["6",f=>{const A=["↑","↓","←","→"],m=i=>f(SEL(A,i)),w=x=>`<span class="arrowbox">${x}</span>`;
-    return{html:`<div class="sub"><span class="lbl">a)</span><span class="sc">${w("↑")} ${m(0)} ${w("→")} ${m(3)} ${m(3)} ${w("↓")}</span></div><div class="sub"><span class="lbl">b)</span><span class="sc">${m(0)} ${w("←")} ${m(2)} ${m(0)} ${m(0)}</span></div>`,
-    facit:"a) ↑ ↑ → → → ↓<br>b) ↑ ← ← ↑ ↑"}}]]],
-  [7,[Q("7",[["a)","🍏 =",N(5)],["b)","🥕 =",N(2)],["c)","🍌 =",N(7)]],"Äpplet är 5, moroten är 2, bananen är 2 + 5 = 7."),
-    Q("8",[["a)","8 = 6 +",N(2),""],["","=",N(4),"+ 4"],["b)","12 =",[FREE(),FREE()],""],["","=",N(9),"+ 3"]],"a) 8 = 6 + 2 = 4 + 4<br>b) T.ex. 12 = 10 + 2 = 9 + 3",
-      v=>{const s=toNum(v[2])+toNum(v[3])===12;return[undefined,undefined,s,s,undefined]})]]],
+    return U("1",3,"huvud","pilar",bild("pil","sida bred")+sub(0,"Nova kastar tre pilar. Hon får 15 poäng. Var kan pilarna ha träffat?<br>{0} {1} {2}")+sub(1,"Troj kastar tre pilar. Han får 21 poäng. Var kan pilarna ha träffat?<br>{3} {4} {5}")+sub(2,"Karim kastar tre pilar. Han får 18 poäng. En pil träffar 5:an. Var träffar de andra pilarna?<br><b>5</b> {6} {7}"),Array.from({length:8},()=>FREE()),
+      "a) Till exempel 5, 5 och 5 eller 7, 5 och 3 eller 7, 7 och 1.<br>b) Till exempel 7, 7 och 7 eller 10, 10 och 1.<br>c) 10 och 3, för 5 + 10 + 3 = 18.",
+      {check:v=>{const a=ok3(v.slice(0,3),15),b=ok3(v.slice(3,6),21),n=v.slice(6).map(toNum),c=n.every(x=>D.includes(x))&&n[0]+n[1]===13;return[a,a,a,b,b,b,c,c]}})})(),
+  U("2",3,"prob","lag",p("12 elever ska delas in i lag. Det ska vara lika många i varje lag.")+sub(0,"Hur många elever blir det i varje lag om man delar in eleverna i två lag?<br><b>2</b> lag med {0} elever i varje.")+sub(1,"Skriv ett annat förslag på hur man kan dela in de 12 eleverna i lag.<br>{1} lag med {2} elever i varje."),[N(6),FREE(),FREE()],"a) 6 elever<br>b) Till exempel 3 lag med 4, 4 lag med 3 eller 6 lag med 2.",{check:v=>{const a=toNum(v[1]),b=toNum(v[2]),ok=a*b===12&&a!==2;return[undefined,ok,ok]}}),
+  ...[["3","Fatima",400,"98 och 301. 98 + 301 = 399, alltså ungefär 400."],["4","Nova",600,"202 och 397. 202 + 397 = 599, alltså ungefär 600."]].map(([nr,n,t,f])=>U(nr,4,"huvud","bolltavla",bild("bolltavla","mellan")+p(`${n} kastar 2 bollar och får <i>ungefär</i> ${t} poäng.`,"Vilka tal kan hon ha träffat?")+svar("{0} och {1}"),[FREE(4),FREE(4)],f,{check:v=>{const a=v.map(toNum),o=a.every(x=>[202,98,397,301].includes(x))&&a[0]!==a[1]&&Math.abs(a[0]+a[1]-t)<=10;return[o,o]}})),
+  U("5",5,"huvud","vagen",p("Det här är vägen från skolan till parken.")+bild("vagen","bred2")+p("Är påståendet sant eller falskt?")+["Från skolan till simhallen är det ungefär 100 m.","Från skolan till fotbollsplanen är det ungefär 150 m.","Från skolan till parken är det ungefär 200 m."].map((t,i)=>`<div class="past"><span>${t}</span>{${i}}</div>`).join(""),[SANT(1),SANT(1),SANT(0)],"Sant: 103 m.<br>Sant: 103 + 48 = 151 m.<br>Falskt: 103 + 48 + 154 = 305 m, alltså ungefär 300 m."),
+  U("6",5,"prob","pizza",p("Tre barn har köpt var sin lika stor pizza. De jämför hur mycket de har kvar av sina pizzor.","Vilken bild passar till varje påstående? En bild blir över.")+"{0}",[SLOTS([1,2,3,4].map(i=>bild("pizza"+i,"pz")),[4,2,3].map(i=>bild("pizza"+i,"pz")),{form:"para",lab:["Mia har kvar en tredjedel av sin pizza.","Sara har kvar halva sin pizza.","Karim har kvar en fjärdedel av sin pizza."]})],"Mia: den smala biten, tre sådana blir en hel pizza. Sara: den halva pizzan. Karim: biten med rät vinkel, fyra sådana blir en hel pizza.",{ny:1}),
+  U("7",6,"prob","fjardedelar",p("Arvid har tagit fram 20 saker.")+lista(["En fjärdedel är spadar.","En fjärdedel är krattor.","Resten är hinkar."])+p("Hur många av varje sak har han tagit fram? Fyll i tabellen.")+tab(["Saker","Antal"],[[ikon("spade")+" spadar","{0}"],[ikon("kratta")+" krattor","{1}"],[ikon("hink")+" hinkar","{2}"]]),[N(5),N(5),N(10)],"En fjärdedel av 20 är 5. Spadar 5, krattor 5 och hinkar 20 − 10 = 10."),
+  U("8",6,"prob","flagga",bild("flagga","sida")+p("En fjärdedel av en flagga är röd. Hälften av flaggan är blå. Resten av flaggan är gul.","Hur stor del av flaggan är gul?")+S(),[T(["en fjärdedel","fjärdedel","1/4","en fjärdedel av flaggan","1 fjärdedel","en fjärde del","25 %","25%","1 av 4","en fjärdel"],13)],"En fjärdedel. Hälften är två fjärdedelar. Med den röda blir det tre fjärdedelar. Då är en fjärdedel kvar."),
+  uHuvud1("9",7),uDela("10",7),uSakna("11",7,[14,9,8,2,7,17,12])],
+"2021-B":[uUpprepa1("1",3),uUpprepa2("2",3),uAABC("3",4),
+  uRing("4",4,"ring2",["Blå",null,"Svart","Gul","Blå","Röd","Svart","Gul","Blå",null,"Svart","Gul",null,"Röd",null,null],["Blå","Röd","Svart","Gul","Blå","Röd","Svart","Gul","Blå","Röd","Svart","Gul","Blå","Röd","Svart","Gul"],"hog","Mönstret är blå, röd, svart, gul om och om igen."),
+  uKod("5",5),
+  U("6",6,"monst","karta",p("Du ska gå till olika figurer. Du får bara gå i de grå rutorna.")+karta+p(`Så här ser instruktionen ut för att gå från ${ikon("boll")} till ${ikon("krona")}:`)+pilrad("↑↑→→→→→↑")+sub(0,`Nu ska du gå från ${ikon("boll")} till ${ikon("blomma")}. Gör klart instruktionen.{0}`)+sub(1,`Sen går du från ${ikon("blomma")} till ${ikon("ballong")}. Gör klart instruktionen.{1}`),
+    [SLOTS(["↑","↓","←","→"],["↑","↑","→","→","→","↓"],{given:["↑",null,"→",null,null,"↓"]}),SLOTS(["↑","↓","←","→"],["↑","←","←","↑","↑"],{given:[null,"←",null,null,null]})],"a) ↑ ↑ → → → ↓<br>b) ↑ ← ← ↑ ↑",{ny:1}),
+  U("7",7,"monst","varde3",bild("ekv21","ekv")+p("Vad är varje sak värd?")+sub(0,ikon("apple")+" = {0}")+sub(1,ikon("morot")+" = {1}")+sub(2,ikon("banan")+" = {2}"),[N(5),N(2),N(7)],"Äpplet är 5 (5 + 5 = 10). Moroten är 2 (2 + 3 = 5). Bananen är 2 + 5 = 7."),
+  U("8",7,"huvud","likheter",p("Skriv tal så att likheterna stämmer.")+sub(0,"8 = 6 + {0} = {1} + 4")+sub(1,"12 = {2} + {3} = {4} + 3"),[N(2),N(4),FREE(),FREE(),N(9)],"a) 8 = 6 + 2 = 4 + 4<br>b) Till exempel 12 = 10 + 2 = 9 + 3",{check:v=>{const s=toNum(v[2])+toNum(v[3])===12;return[undefined,undefined,s,s,undefined]}})],
 "2021-C":[
-  [3,[SVAR("1",N(75),"38 + 37 = 75 poäng","poäng"),SVAR("2",N(23),"47 − 24 = 23 fler päron"),SVAR("3",N(16),"23 − 7 = 16 gosedjur","gosedjur")]],
-  [4,[Q("4",[[null,"",MC(["9 + 3","9 − 3","9 · 3",frac(9,3)],2)]],"9 · 3"),Q("5",[[null,"",MC(["30 + 10","30 − 10","30 · 10",frac(30,10)],3)]],frac(30,10)),
-    Q("6",[["a)","12 =",[FREE(),FREE()]],["b)","",[FREE(),FREE()],"= 12"],["c)","12 =",[FREE(),FREE()]],["d)","",[FREE(),FREE()],"(täljare, nämnare) = 12"]],
-      "Många svar. T.ex. 12 = 10 + 2, 15 − 3 = 12, 12 = 3 · 4, 24/2 = 12",
-      v=>{const n=v.map(toNum),A=n[0]+n[1]===12,B=n[2]-n[3]===12,C=n[4]*n[5]===12,D=n[7]>0&&n[6]/n[7]===12;return[A,A,B,B,C,C,D,D]})]],
-  [5,[["7",f=>{const rows=[[6,2,12],[12,4,8],[9,3,3],[4,2,2]];
-    return{html:rows.map((r,i)=>`<div class="sub"><span class="lbl">${L[i]})</span><span class="sc">${r[0]} ${f(SEL(OPS,-1))} ${r[1]} ${f(SEL(OPS,-1))} ${r[2]}</span></div>`).join(""),
-      facit:"a) 6 · 2 = 12<br>b) 12 − 4 = 8 eller 12 = 4 + 8<br>c) 9 = 3 · 3<br>d) 4 = 2 + 2, 4 = 2 · 2 eller 4 − 2 = 2",
-      check:v=>{const out=[];rows.forEach((r,i)=>{const ok=signOK(r[0],r[1],r[2],v[2*i],v[2*i+1]);out.push(ok,ok)});return out}}}],
-    Q("8",[[null,"",MULTI(["108 − 103","101 − 97","12 − 9","27 − 4","39 − 36","23 − 19"],[1,5])]],"101 − 97 och 23 − 19")]]],
+  RH("1",3,"poang2","Nova och Troj spelar ett spel. Nova har 38 poäng. Troj har 37 poäng.<br>Hur många poäng har de sammanlagt?",75,"poäng","38 + 37 = 75 poäng"),
+  RH("2",3,"fler","Det finns 47 päron och 24 bananer i en låda.<br>Hur många fler päron än bananer finns det i lådan?",23,"","47 − 24 = 23 fler päron"),
+  RH("3",3,"hogre","Hanna har 23 gosedjur. Hon har 7 gosedjur fler än Amir.<br>Hur många gosedjur har Amir?",16,"gosedjur","23 − 7 = 16 gosedjur. Amir har färre än Hanna.","gosedjur"),
+  U("4",4,"rakna","uttryck1",p("Det finns 9 askar med 3 kulor i varje ask.<br>Hur många kulor finns det sammanlagt?",it("Välj det uttryck som passar."))+"{0}",[MC(["9 + 3","9 − 3","9 · 3",frac(9,3)],2)],"9 · 3, för det är 9 askar med 3 i varje.",{b:"ask"}),
+  U("5",4,"rakna","uttryck2",p("Barnen på fritids har bakat 30 bullar. Bullarna ska läggas i påsar med 10 i varje påse.<br>Hur många påsar behövs?",it("Välj det uttryck som passar."))+"{0}",[MC(["30 + 10","30 − 10","30 · 10",frac(30,10)],3)],`${frac(30,10)}, för 30 bullar delas upp med 10 i varje påse.`),
+  U("6",4,"huvud","skriv12",p("Skriv olika uttryck där svaret är 12.")+rutnat2(["12 = {0} + {1}","{2} − {3} = 12","12 = {4} · {5}",`${frac("{6}","{7}")} = 12`]),Array.from({length:8},()=>FREE()),`Det finns många svar. Till exempel 12 = 10 + 2, 15 − 3 = 12, 12 = 3 · 4 och ${frac(24,2)} = 12.`,{check:v=>{const n=v.map(toNum),A=n[0]+n[1]===12,B=n[2]-n[3]===12,C=n[4]*n[5]===12,D=n[7]>0&&n[6]/n[7]===12;return[A,A,B,B,C,C,D,D]}}),
+  uTecken("7",5),
+  U("8",5,"huvud","skillnad4",p("Välj de <b>två</b> uttryck där skillnaden är 4.")+"{0}",[MULTI(["108 − 103","101 − 97","12 − 9","27 − 4","39 − 36","23 − 19"],[1,5])],"101 − 97 = 4 och 23 − 19 = 4")],
 "2021-D":[
-  [2,[Q("1",[["a)","Milos väska har nummer",N(9)],["b)","Trojs väska har nummer",N(5)],["c)","Skriv på papper.",SELF()]],"a) 9 (bakom väska 13)<br>b) 5 (ovanpå väska 17)<br>c) T.ex. På översta hyllan längst till vänster, framför den stora blå väskan.")]],
-  [3,[Q("2",[[null,"Plats 1:",T("troj",6)],[null,"Plats 2:",T("leo",6)],[null,"Plats 3:",T("amir",6)],[null,"Plats 4:",T("nova",6)],[null,"Plats 5:",T("hanna",6)]],
-    "Troj, Leo, Amir, Nova, Hanna (från vänster). Troj sitter under bollen, Amir under hatten, Leo mellan dem, Nova mitt emot Amir och Hanna bakom Nova.")]],
-  [4,[Q("3",[[null,"",MULTI(["Gå på bio","Äta en banan","Gå i skolan en dag","Sova en natt","Ta en bild","Titta på en karta"],[1,4,5])]],"Äta en banan, ta en bild och titta på en karta."),
-    Q("4",[["a)","Svar:",TM(465)],["b)","Svar:",TM(510)]],"a) 7.45 (en kvart före 8.00)<br>b) 8.30")]],
-  [5,[SVAR("5",TM(720),"11.20 + 40 minuter = 12.00"),
-    (()=>{const m=[25,30,15,20,10,5];return Q("6",[[null,"",MULTI(["Fia med knuff 25 min","Bingo 30 min","Fika 15 min","Läsa en bok 20 min","Kort 10 min","Tre-i-rad 5 min"],[])]],
-      "Flera svar. Det ska bli 60 minuter, t.ex. bingo + fia med knuff + tre-i-rad (30 + 25 + 5), eller bingo + läsa + kort (30 + 20 + 10).",
-      v=>[Array.isArray(v[0])&&v[0].reduce((s,i)=>s+m[i],0)===60])})()]],
-  [6,[(()=>{return Q("7",[[null,"Ryggsäcken och",MC(["tofflorna","gemet","biobiljetten","juicepaketet","boken"],3)],[null,"Tofflorna och",MC(["ryggsäcken","gemet","biobiljetten","juicepaketet","boken"],4)],[null,"Gemet och",MC(["ryggsäcken","tofflorna","biobiljetten","juicepaketet","boken"],2)]],
-      "Ryggsäcken och juicepaketet (tunga). Tofflorna och boken. Gemet och biobiljetten (mycket lätta).")})(),
-    Q("8",[[null,"Ett bord 18",kg()],[null,"En mobiltelefon 170",gr()],[null,"En cykel 13",kg()],[null,"En gaffel 32",gr()],[null,"En apelsin 210",gr()]],"Bord 18 kg, mobil 170 g, cykel 13 kg, gaffel 32 g, apelsin 210 g")]],
-  [7,[Q("9",[[null,"",MC(["Låda A väger mest","Båda väger lika mycket","Låda B väger mest"],2)],[null,"Förklara på papper.",SELF()]],"Låda B väger mest. Låda A väger lika mycket som 3 klossar och låda B lika mycket som 6 klossar.")]]],
+  U("1",2,"geo","vaskor",p("Eleverna har ställt sina väskor på hyllor.")+bild("vaskor","bred1")+sub(0,"Milos väska finns på den mellersta hyllan. Den finns längst till höger bakom en annan väska.<br>Milos väska har nummer {0}.")+sub(1,"Trojs väska finns på den nedersta hyllan. Den finns i mitten ovanpå en annan väska.<br>Trojs väska har nummer {1}.")+sub(2,"På Novas väska står det NOVA. Beskriv så tydligt du kan var Novas väska finns.{2}"),[N(9),N(5),SELF("Novas väska finns …")],"a) 9 (den gula bakom nummer 13)<br>b) 5 (ovanpå nummer 17)<br>c) Till exempel: på översta hyllan längst till vänster, framför en stor blå väska."),
+  U("2",3,"geo","taget",p("Troj, Nova, Amir, Leo och Hanna ska sitta i samma tågvagn som sin lärare. Vem ska sitta på vilken plats?")+bild("tag","bred2")+`<div class="platser">{0}{1}{2}{3}{4}<b>Lärare</b></div>`+lista(["Nova ska sitta mitt emot Amir.","Ovanför Amirs plats ligger en hatt.","Leo ska sitta mellan Amir och Troj.","Troj ska sitta under en boll.","Hanna ska sitta bakom Nova."]),[4,2,0,3,1].map(i=>SEL(["Amir","Hanna","Leo","Nova","Troj"],i)),"Från vänster: Troj, Leo, Amir, Nova, Hanna. Börja med Troj (bollen) och Amir (hatten).",{ny:1}),
+  U("3",4,"tid","halvtimme",p("Vilka <b>tre</b> saker hinner man göra på en halvtimme?")+"{0}",[MULTI(["Gå på bio","Äta en banan","Gå i skolan en dag","Sova en natt","Ta en bild","Titta på en karta"],[1,4,5])],"Äta en banan, ta en bild och titta på en karta."),
+  U("4",4,"tid","taget1",clockSVG(8,0,"8:00")+p("Alice ska åka tåg till Pilunda. Tåget går klockan 8:00.")+sub(0,"Alice ska vara på stationen en kvart innan tåget åker. Hur mycket är klockan då?"+S(0))+sub(1,"Tågresan tar en halvtimme. Hur mycket är klockan när hon kommer fram till Pilunda?"+S(1)),[TM(465),TM(510)],"a) 7:45, en kvart (15 minuter) före 8:00<br>b) 8:30"),
+  U("5",5,"tid","farfar",clockSVG(11,20,"11:20")+p("Farfar ska resa till Delby. Han startar klockan 11:20. Efter 40 minuter fikar farfar.","Hur mycket är klockan då?")+S(),[TM(720)],"11:20 och 40 minuter är 12:00."),
+  (()=>{const m=[25,30,15,20,10,5];return U("6",5,"tid","entimme",p("På resan kan eleverna göra olika aktiviteter. Välj aktiviteter som sammanlagt tar exakt 1 timme.")+"{0}",[MULTI(["Spela fia med knuff, 25 minuter","Spela bingo, 30 minuter","Fika, 15 minuter","Läsa en bok, 20 minuter","Spela kort, 10 minuter","Spela tre-i-rad, 5 minuter"],[])],"Det ska bli 60 minuter. Till exempel bingo, läsa en bok och kort (30 + 20 + 10) eller bingo, fia med knuff och tre-i-rad (30 + 25 + 5).",{check:v=>[Array.isArray(v[0])&&v[0].reduce((s,i)=>s+m[i],0)===60]})})(),
+  U("7",6,"geo","vikter",p("Vilka av sakerna väger ungefär lika mycket? Para ihop dem två och två.")+"{0}",[PAR(VIKT.map(v=>bild(v[0],"")+v[1]),[[0,4],[1,5],[2,3]])],"Ryggsäcken och juicepaketet är tyngst. Tofflorna och boken väger ungefär lika mycket. Gemet och biobiljetten är mycket lätta.",{ny:1}),
+  uEnhet("8",6,"kg",["kg","g"],[["Ett bord","18",0],["En mobiltelefon","170",1],["En cykel","13",0],["En gaffel","32",1],["En apelsin","210",1]],"Ett bord 18 kg, en mobiltelefon 170 g, en cykel 13 kg, en gaffel 32 g och en apelsin 210 g."),
+  U("9",7,"geo","vagar",bild("vagar","bred2")+p("Titta på vågarna. Vilken låda väger mest? Ett påstående är sant. Vilket?")+"{0}"+p(it("Förklara varför."))+"{1}",[MC(["Låda A väger mest.","Båda lådorna väger lika mycket.","Låda B väger mest."],2,"col"),SELF()],"Låda B väger mest. Låda A väger lika mycket som 3 klossar, men låda B väger lika mycket som 6 klossar.")],
 "2021-E":[
-  [2,[SVAR("1",N(12),"En kanin har 4 ben. 3 · 4 = 12 ben","ben"),SVAR("2",N(8),"4 · 5 = 20 kakor. 20 − 12 = 8 kakor","kakor")]],
-  [3,[Q("3",[[null,"Svarta",N(5)],[null,"Bruna",N(4)],[null,"Vita",N(2)]],"Svarta 5. Då är 6 kvar. Vita 2 och bruna 4 (dubbelt så många)."),SVAR("4",N(25),"Smörgåsen kostar 15 kr. 10 + 15 = 25 kr","kr")]],
-  [4,[Q("5",[["a)","Svar:",N(4),"äpplen"],["b)","Svar:",N(3),"äpplen"],["c)","Svar:",N(30),"kr"]],"Ett äpple kostar 6 kr.<br>a) 24 / 6 = 4&nbsp; b) 18 / 6 = 3&nbsp; c) 5 · 6 = 30 kr")]],
-  [5,[muffins("6"),SVAR("7",N(7),"De äter 6 plommon. 20 − 6 = 14. 14 / 2 = 7 plommon i varje påse","plommon")]]],
+  PL("1",2,"kaninben","I en bur finns tre kaniner.<br>Hur många ben har de sammanlagt?",12,"ben","En kanin har 4 ben. 3 · 4 = 12 ben","brunkanin"),
+  PL("2",2,"kakor","På ett fat ligger det fyra rader med kakor. I varje rad finns fem kakor.<br>Hur många kakor finns kvar när barnen har ätit 12 stycken?",8,"kakor","4 · 5 = 20 kakor. 20 − 12 = 8 kakor"),
+  fTre("3",3,"far","Det finns 11 får i en hage. De är svarta, bruna eller vita.",["Det är fem svarta får.","De bruna fåren är dubbelt så många som de vita fåren."],"Hur många får av varje färg finns det?",["11 får","Svarta","Bruna","Vita"],[5,4,2],"Svarta 5. Då är 6 kvar. Bruna är dubbelt så många som vita: bruna 4 och vita 2.","far"),
+  PL("4",3,"mjolk","Ett paket mjölk kostar 10 kr. En smörgås kostar 5 kr mer än mjölken.<br>Hur mycket kostar ett paket mjölk och en smörgås tillsammans?",25,"kr","Smörgåsen kostar 10 + 5 = 15 kr. 10 + 15 = 25 kr"),
+  U("5",4,"prob","applen",p("Att köpa två äpplen kostar 12 kr.")+sub(0,"Hur många äpplen kan Nova köpa för 24 kr?"+S(0,"äpplen"))+sub(1,"Hur många äpplen kan Nova köpa för 18 kr?"+S(1,"äpplen"))+sub(2,"Hur mycket kostar det att köpa fem äpplen?"+S(2,"kr")),[N(4),N(3),N(30)],`Ett äpple kostar 6 kr.<br>a) ${frac(24,6)} = 4&ensp; b) ${frac(18,6)} = 3&ensp; c) 5 · 6 = 30 kr`,{visa:1}),
+  uMuffins("6",5),
+  PL("7",5,"plommon","Det finns 20 plommon i en skål. Nova och Troj äter tre plommon var. Resten delar de upp i två påsar med lika många i varje påse.<br>Hur många plommon blir det i varje påse?",7,"plommon",`De äter 2 · 3 = 6. 20 − 6 = 14. ${frac(14,2)} = 7 plommon`,"plommon")],
 "2021-F":[
-  [2,[Q("1",[[null,"Rita på papper, eller skriv antal stenar. Hundratal",N(1,2)],[null,"Tiotal",N(2,2)],[null,"Ental",N(7,2)]],"1 sten i hundratal, 2 i tiotal, 7 i ental"),
-    Q("2",[[null,"Hundratal",N(3,2)],[null,"Tiotal",N(4,2)],[null,"Ental",N(0,2)]],"3 stenar i hundratal, 4 i tiotal och inga i ental. Troj hade lagt 4 stenar som ental i stället för tiotal.")]],
-  [3,[Q("3",[["a)","Svar:",N(213)],["b)","Svar:",N(245)]],"a) 213&nbsp; b) 213 + 32 = 245"),Q("4",[["a)","Svar:",N(238)],["b)","Svar:",N(241)]],"a) 238&nbsp; b) 238 + 3 = 241")]],
-  [4,[Q("5",[[null,"Amir sitter på plats",N(253)],[null,"Mia sitter på plats",N(275)],[null,"Olle sitter på plats",N(381)],[null,"Hanna sitter på plats",N(326)]],"Amir 253, Mia 275, Olle 381, Hanna 326. Plats 342 är ledig."),
-    Q("6",[[null,"",FREE(4),"och"],[null,"",FREE(4)]],"Två av: 216, 261, 612, 621",v=>{const s=["216","261","612","621"],a=String(toNum(v[0])),b=String(toNum(v[1]));const ok=s.includes(a)&&s.includes(b)&&a!==b;return[ok,ok]}),
-    Q("7",[["a)","Svar:",N(345)],["b)","Svar:",N(543)]],"a) 345&nbsp; b) 543")]],
-  [5,[CALC("8",86,"+",97),CALC("9",135,"+",68),CALC("10",180,"-",34)]],
-  [6,[CALC("11",177,"-",129),CALC("12",200,"-",67),CALC("13",128,"-",59)]]],
+  U("1",2,"tal","sten1",p("Nova har lagt talet 152 med stenar.")+stentab(1,5,2)+p("Lägg stenarna för talet 127.")+"{0}",[STEN(1,2,7)],"127 är 1 hundratal, 2 tiotal och 7 ental.",{ny:1}),
+  U("2",2,"tal","sten2",p("Troj säger att han har lagt talet 340 med stenar. Nova säger att det inte stämmer.")+stentab(3,0,5)+p("Lägg stenarna för talet 340 så att det stämmer.")+"{0}",[STEN(3,4,0)],"340 är 3 hundratal, 4 tiotal och 0 ental.",{ny:1}),
+  U("3",3,"tal","sten3",sub(0,"Vilket tal visar stenarna?"+stentab(2,1,3)+S(0))+sub(1,"Troj lägger till <b>tre</b> tiotal och <b>två</b> ental. Vilket tal får han då?"+S(1)),[N(213),N(245)],"a) 213<br>b) 213 + 32 = 245"),
+  U("4",3,"tal","sten4",sub(0,"Vilket tal visar stenarna?"+stentab(2,3,8)+S(0))+sub(1,"Nova lägger till <b>tre</b> ental. Vilket tal får hon då?"+S(1)),[N(238),N(241)],"a) 238<br>b) 238 + 3 = 241. Tio ental blir ett tiotal."),
+  U("5",4,"tal","platser",p("Vem sitter på vilken plats? En plats är ledig.")+lista(["Amir sitter på platsen med det minsta talet.","Mias plats har ett jämnt hundratal.","Olles plats har ett jämnt tiotal och ett udda ental.","Hannas plats har hälften så många hundratal som ental."])+"{0}",[SLOTS(["Amir","Mia","Olle","Hanna","Ledig"],["Mia","Ledig","Hanna","Amir","Olle"],{form:"para",lab:["Plats 275","Plats 342","Plats 326","Plats 253","Plats 381"]})],"Amir 253 (minst). Mia 275 (2 hundratal är jämnt). Olle 381 (8 tiotal är jämnt, 1 ental är udda). Hanna 326 (3 är hälften av 6). Plats 342 är ledig.",{ny:1}),
+  U("6",4,"tal","siffror126",p("Med siffrorna 1, 2 och 6 kan man skriva talen 126 och 162.","Skriv två andra tresiffriga tal med dessa tre siffror.")+svar("{0} och {1}"),[FREE(4),FREE(4)],"Två av talen 216, 261, 612 och 621.",{check:v=>{const s=["216","261","612","621"],a=norm(v[0]),b=norm(v[1]);return[s.includes(a),s.includes(b)&&a!==b]}}),
+  U("7",4,"tal","siffror435",p("Använd siffrorna 4, 3 och 5.")+sub(0,"Vilket är det <b>minsta</b> tresiffriga tal du kan skriva med dessa tre siffror?"+S(0))+sub(1,"Vilket är det <b>största</b> tresiffriga tal du kan skriva med dessa tre siffror?"+S(1)),[N(345),N(543)],"a) 345<br>b) 543"),
+  UP("8",5,86,"+",97),UT("9",5,"tillsammanskr2","Troj har 135 kr och Nova har 68 kr.<br>Hur många kronor har de tillsammans?",135,"+",68,"kr"),UP("10",5,180,"-",34),UP("11",6,177,"-",129),UP("12",6,200,"-",67),UP("13",6,128,"-",59)],
 "2021-G":[
-  [2,[Q("1",[[null,"Olle står på",ORD("andra"),"plats."],[null,"Lisa står på",ORD("sjunde"),"plats."],[null,"Amir står på",ORD("sjätte"),"plats."],[null,"Den sista står på",ORD("nionde"),"plats."]],
-    "Kön börjar hos Hanna (längst till höger). Olle andra, Lisa sjunde, Amir sjätte, den sista nionde.")]],
-  [3,[Q("2",[[null,"Vilket datum skriver du O på?",N(6)],[null,"H?",N(17)],[null,"E?",N(31)],[null,"J?",N(11)]],"O på 6, H på 17, E på 31, J på 11")]],
-  [4,[Q("3",[[null,"Plats 1",T("hanna",7)],[null,"Plats 2",T("troj",7)],[null,"Plats 3",T("erik",7)],[null,"Plats 4",T("nova",7)]],"1 Hanna, 2 Troj, 3 Erik, 4 Nova"),
-    Q("4",[["a)","80 +",N(20),"= 100"],["b)","100 =",N(45),"+ 55"],["c)","100 = 23 +",N(77)],["d)","8 +",N(92),"= 100"]],"a) 20&nbsp; b) 45&nbsp; c) 77&nbsp; d) 92"),
-    Q("5",[["a)","100 − 36 =",N(64)],["b)","100 −",N(96),"= 4"]],"a) 64&nbsp; b) 96")]],
-  [5,[Q("6",[[null,"Förslag 1: stjärnor",FREE(2),""],[null,"månar",FREE(2),""],[null,"cirklar",FREE(2),""],[null,"Förslag 2: stjärnor",FREE(2),""],[null,"månar",FREE(2),""],[null,"cirklar",FREE(2),""]],
-    "Många svar, t.ex. 3 stjärnor (50 + 50 + 50), 5 månar (5 · 30), 6 cirklar (6 · 25), 2 stjärnor + 2 cirklar, 1 stjärna + 4 cirklar. Skriv 0 om du inte använder en figur.",
-    v=>{const n=v.map(x=>{const t=toNum(x);return isNaN(t)?0:t});const s1=50*n[0]+30*n[1]+25*n[2]===150,s2=50*n[3]+30*n[4]+25*n[5]===150,diff=n.slice(0,3).join()!==n.slice(3).join();const a=s1,b=s2&&diff;return[a,a,a,b,b,b]})]],
-  [6,[Q("7",[[null,"",MC(["10","50","100","200"],2)]],"Ungefär 100. Man ser ungefär 10 blommor. Hela lådan är ungefär 10 gånger så stor."),
-    Q("8",[[null,"",MC(["20","200","500","1000"],1)]],"Ungefär 200. Högen i paket B är ungefär en femtedel så hög som i paket A.")]],
-  pG7([16,12,18,80],[5,3,7,9],[7,6,9,18])],
-"2022-F":[
-  [2,[CALC("1",86,"+",97),CALC("2",135,"+",68),CALC("3",180,"-",34)]],
-  [3,[CALC("4",177,"-",129),CALC("5",200,"-",67),CALC("6",128,"-",59)]]],
-"2022-G":[
-  [3,[qTalOrdning("1"),qPlats("2")]],
-  [4,[qStreck("3")]],
-  [5,[qLinje1("4"),qLinje2("5"),SVAR("6",N(2),"2, mitt emellan 0 och 4"),SVAR("7",N(5),"5, mitt emellan 3 och 7")]],
-  [6,[qKort("8")]],
-  pG7([16,12,18,80],[5,3,8,9],[6,2,9,18])],
+  (()=>{const O=["första","andra","tredje","fjärde","femte","sjätte","sjunde","åttonde","nionde"];return U("1",2,"tal","kon",p("Eleverna står i kö.")+bild("ko","bred2")+p("Använd ordningstalen och välj rätt ord.","Hanna står på <b>första</b> plats.","Olle står på {0} plats.","Lisa står på {1} plats.","Amir står precis före Lisa. Amir står på {2} plats.","Den som står sist i kön står på {3} plats."),[1,6,5,8].map(i=>SEL(O,i)),"Kön börjar hos Hanna, längst till höger. Olle är andra, Lisa är sjunde, Amir är sjätte och den sista är nionde.",{ny:1})})(),
+  (()=>{let t=`<div class="tabw"><table class="cal"><caption>Mars 2021</caption><tr>${["Mån","Tis","Ons","Tors","Fre","Lör","Sön"].map(d=>`<th>${d}</th>`).join("")}</tr><tr>`;for(let d=1;d<=31;d++)t+=`<td>${d}</td>`+(d%7===0?"</tr><tr>":"");
+    return U("2",3,"tid","fodelsedagar",p("När fyller barnen år? Skriv datumet med siffror.")+t+"</tr></table></div>"+p("Olle fyller år den sjätte: {0} mars","Hanna fyller år den sjuttonde: {1} mars","Erik fyller år den trettioförsta: {2} mars","Jelena fyller år den elfte: {3} mars"),[N(6),N(17),N(31),N(11)],"Olle den 6, Hanna den 17, Erik den 31 och Jelena den 11.")})(),
+  U("3",4,"prob","lopp",p("Fyra barn tävlar om vem som springer snabbast.")+lista(["Troj kommer på platsen mellan första och tredje.","Nova kommer inte på första plats.","Erik kommer inte på fjärde plats.","Hanna kommer före Troj."])+tab(["Plats","Namn"],[["1","{0}"],["2","{1}"],["3","{2}"],["4","{3}"]]),[1,3,0,2].map(i=>SEL(["Erik","Hanna","Nova","Troj"],i)),"1 Hanna, 2 Troj, 3 Erik, 4 Nova. Troj är tvåa. Hanna är före honom, alltså etta. Erik är inte fyra, alltså trea.",{ny:1,b:"springer"}),
+  U("4",4,"huvud","till100",p("Skriv talet som saknas.")+rutnat2(["80 + {0} = 100","100 = {1} + 55","100 = 23 + {2}","8 + {3} = 100"]),[N(20),N(45),N(77),N(92)],"a) 20&ensp; b) 45&ensp; c) 77&ensp; d) 92"),
+  U("5",4,"huvud","fran100",p("Skriv talet som saknas.")+rutnat2(["100 − 36 = {0}","100 − {1} = 4"]),[N(64),N(96)],"a) 64&ensp; b) 96"),
+  U("6",5,"huvud","figurpoang",p("Nova och Troj spelar ett spel där olika figurer ger olika många poäng.")+`<div class="fpo"><span><b style="color:#C06BC4">★</b> 50 poäng</span><span><b style="color:#E0B400">☾</b> 30 poäng</span><span><b style="color:#3A93D8">●</b> 25 poäng</span></div>`+p("Hur kan Nova få 150 poäng? Ge två olika förslag. Skriv 0 om du inte använder en figur.")+tab(["","★","☾","●"],[["Förslag 1","{0}","{1}","{2}"],["Förslag 2","{3}","{4}","{5}"]]),Array.from({length:6},()=>FREE()),"Det finns många svar. Till exempel 3 ★ (50 + 50 + 50), 5 ☾ (5 · 30), 6 ● (6 · 25) eller 2 ★ och 2 ●.",{check:v=>{const n=v.map(x=>toNum(x)||0),s1=50*n[0]+30*n[1]+25*n[2]===150,s2=50*n[3]+30*n[4]+25*n[5]===150&&n.slice(0,3).join()!==n.slice(3).join();return[s1,s1,s1,s2,s2,s2]},nollok:1}),
+  U("7",6,"huvud","blomlada",p("Det är likadana blommor i hela lådan. Du ser bara några av dem här.","Ungefär hur många blommor kan det finnas i hela blomlådan?")+bild("blomlada","mellan")+"{0}",[MC(["10","50","100","200"],2)],"Ungefär 100. Man ser ungefär 10 blommor, och hela lådan är ungefär 10 gånger så stor."),
+  U("8",6,"huvud","papper",p("Det finns 1 000 papper i paket A och det fanns lika många papper i paket B från början.","Ungefär hur många papper är det kvar i paket B?")+bild("papper","bred2")+"{0}",[MC(["20","200","500","1 000"],1)],"Ungefär 200. Högen i paket B är mycket lägre än hälften, ungefär en femtedel så hög som i paket A."),
+  uGanger("9",7),uMinus("10",7,18,13,14,7,15,6),uSakna("11",7,[15,8,7,3,4,19,13])],
 "2022-B":[
-  [3,[Q("1",[["a)","Nova",N(75)],["","Mika",N(125)],["","Elsa",N(150)],["","Rita staplarna för Troj och Omar på papper.",SELF()],
-      ["b)","Svar:",T("omar",8)],["c)","Svar:",T("nova",8)],["d)","Svar:",N(325),"klossar"],["e)","Svar:",N(50),"klossar"]],
-    "a) Nova 75, Mika 125, Elsa 150. Trojs stapel når till 125 och Omars till 175.<br>b) Omar (175)<br>c) Nova (75)<br>d) 150 + 175 = 325 klossar<br>e) 125 − 75 = 50 klossar")]],
-  [4,[(()=>{const A=["Längdhopp","Innebandy","Dans","Schack"];
-    return Q("2",[["a)","Blå bit (uppe till vänster):",SEL(A,1)],["","Gul bit (mitten till vänster):",SEL(A,0)],["","Lila bit (nere till vänster):",SEL(A,3)],["","Röd bit (till höger):",SEL(A,2)],
-      ["b)","Svar:",N(24),"elever"],["c)","",MC(A,2)]],
-      "a) Röd (halva cirkeln) är dans, 12 elever. Blå (en fjärdedel) är innebandy, 6 elever. Gul och lila (en åttondel var) är längdhopp och schack, 3 elever var. De två kan stå i vilken ordning som helst.<br>b) 3 + 6 + 12 + 3 = 24 elever<br>c) Dans (12 är hälften av 24)",
-      v=>{const s=[v[1],v[2]],ok=s.includes(0)&&s.includes(3);return[undefined,ok,ok]})})()]],
-  [5,[Q("3",[["a)","Ahmeds första hopp:",N(105),"cm"],["b)","Ahmeds andra hopp:",N(164),"cm"],["c)","Gabriels tredje hopp:",N(167),"cm"]],
-      "a) 105 cm<br>b) 105 + 59 = 164 cm<br>c) 163 + 4 = 167 cm"),
-    Q("4",[["a)","Svar:",N(163),"cm"],["b)","Svar:",N(70),"cm"],["c)","Svar:",N(23),"cm"]],"a) 163 cm<br>b) 179 − 109 = 70 cm<br>c) 179 − 156 = 23 cm")]],
-  [6,[Q("5",[[null,"Det är störst chans att få en svart klubba.",MC(SF,1)],[null,"Det är minst chans att få en blå klubba.",MC(SF,0)],
-      [null,"Det är lika stor chans att få en röd klubba som en svart.",MC(SF,1)],[null,"Det är större chans att få en svart klubba än en blå.",MC(SF,0)]],
-      "Falskt (det finns flest röda, 4 st)<br>Sant (det finns bara 2 blå)<br>Falskt (4 röda men bara 3 svarta)<br>Sant (3 svarta men bara 2 blå)"),
-    Q("6",[[null,"",MC(["Påse A","Påse B","Påse C"],2)],[null,"Förklara på papper.",SELF()]],
-      "Påse C. Där är 2 av 4 bollar blå, alltså hälften. I påse A är bara 1 av 4 blå. I påse B är 2 av 5 blå, och där finns fler andra bollar.")]]],
+  U("1",3,"data","torn",p("Eleverna har byggt torn med klossar. Så här många klossar använde eleverna till sina torn.")+sub(0,"Gör färdigt både tabellen och diagrammet. Dra staplarna till rätt höjd."+tab(["Elev","Antal klossar"],[["Nova","{0}"],["Troj","125"],["Mika","{1}"],["Omar","175"],["Elsa","{2}"]])+"{3}")+sub(1,"Vem använde flest klossar?{4}")+sub(2,"Vem använde färst klossar?{5}")+sub(3,"Hur många klossar använde Elsa och Omar sammanlagt?"+S(6,"klossar"))+sub(4,"Hur många fler klossar använde Mika än Nova?"+S(7,"klossar")),
+    [N(75),N(125),N(150),STAP(["Nova","Troj","Mika","Omar","Elsa"],[75,null,125,null,150],[75,125,125,175,150],200,25,5),MC(["Nova","Troj","Mika","Omar","Elsa"],3),MC(["Nova","Troj","Mika","Omar","Elsa"],0),N(325),N(50)],"a) Nova 75, Mika 125, Elsa 150. Trojs stapel ska nå till 125 och Omars till 175.<br>b) Omar (175)<br>c) Nova (75)<br>d) 150 + 175 = 325 klossar<br>e) 125 − 75 = 50 klossar",{ny:1}),
+  (()=>{const A=["Längdhopp","Innebandy","Dans","Schack"];return U("2",4,"data","cirkel",p("Alla elever i Trojs klass har valt en aktivitet på idrottsdagen.")+tab(["Aktivitet","Antal elever"],[["Längdhopp","3 elever"],["Innebandy","6 elever"],["Dans","12 elever"],["Schack","3 elever"]])+sub(0,"Här är ett cirkeldiagram. Vilken aktivitet hör till vilken färg?"+cirkeldia+`<div class="enh tva2">${[["#A3D3F0","Blå"],["#FFEC00","Gul"],["#83378C","Lila"],["#E5342B","Röd"]].map(([c,n],i)=>`<span>${ruta(c)} ${n}</span>{${i}}`).join("")}</div>`)+sub(1,"Hur många elever är det i klassen?"+S(4,"elever"))+sub(2,"Vilken aktivitet har hälften av eleverna i klassen valt?{5}"),
+    [SEL(A,1),SEL(A,0),SEL(A,3),SEL(A,2),N(24),MC(A,2)],"a) Röd är halva cirkeln: dans, 12 elever. Blå är en fjärdedel: innebandy, 6 elever. Gul och lila är lika stora: längdhopp och schack, 3 elever var. De två kan stå i vilken ordning som helst.<br>b) 3 + 6 + 12 + 3 = 24 elever<br>c) Dans. Hälften av 24 är 12.",{check:v=>{const s=[+v[1],+v[2]],ok=!tomt(v[1])&&!tomt(v[2])&&s.includes(0)&&s.includes(3);return[undefined,ok,ok]}})})(),
+  uHopp("3",5,"Vera","Gabriel"),uHopp2("4",5,"Vera","Gabriel"),
+  U("5",6,"data","klubbor",p("Klassen ska spela innebandy. Det finns 2 blå, 3 svarta och 4 röda klubbor. Läraren delar ut klubborna till eleverna.")+bild("klubbor","mellan")+p("Är påståendet sant eller falskt?")+["Det är störst chans att få en svart klubba.","Det är minst chans att få en blå klubba.","Det är lika stor chans att få en röd klubba som en svart.","Det är större chans att få en svart klubba än en blå."].map((t,i)=>`<div class="past"><span>${t}</span>{${i}}</div>`).join(""),[SANT(0),SANT(1),SANT(0),SANT(1)],"Falskt: det finns flest röda, 4 stycken.<br>Sant: det finns bara 2 blå.<br>Falskt: 4 röda men bara 3 svarta.<br>Sant: 3 svarta men bara 2 blå."),
+  U("6",6,"data","pasebollar",p("Nova ska ta en boll utan att titta. I vilken påse är det störst chans att Nova tar en <b>blå</b> boll?")+bild("pasar","mellan")+"{0}"+p(it("Förklara varför."))+"{1}",[MC(["Påse A","Påse B","Påse C"],2),SELF()],"Påse C. Där är 2 av 4 bollar blå, alltså hälften. I påse A är 1 av 4 blå. I påse B är 2 av 5 blå, och det är mindre än hälften.")],
 "2022-C":[
-  [3,[SVAR("1",N(44),"26 + 18 = 44 elever","elever"),SVAR("2",N(23),"57 − 34 = 23 fönster","fönster"),SVAR("3",N(18),"27 − 9 = 18 bollar","bollar")]],
-  [4,[Q("4",[[null,"",MULTI([frac(10,5),"3 · 5","5 + 5 + 5","15 − 3",frac(15,3)],[1,2,4])]],"3 · 5, 5 + 5 + 5 och "+frac(15,3)+". Det är 3 grupper med 5 bollar i varje, 15 bollar."),
-    ["5",f=>{const s=(l,x)=>`<div class="sub"><span class="lbl">${l}</span><span class="sc">${x}</span></div>`,F=()=>f(FREE());
-      return{html:s("a)",`${F()} + ${F()} + ${F()} + ${F()} = ${F()}`)+s("b)",`${F()} · ${F()} = ${F()}`)+s("c)",`${F()} / ${F()} = ${F()}`),
-      facit:"Det är 4 grupper med 3 bollar i varje, 12 bollar.<br>a) 3 + 3 + 3 + 3 = 12<br>b) 4 · 3 = 12 (eller 3 · 4 = 12)<br>c) 12/4 = 3 (eller 12/3 = 4)",
-      check:v=>{const n=v.map(toNum),A=n.slice(0,4).every(x=>x===3)&&n[4]===12,B=((n[5]===4&&n[6]===3)||(n[5]===3&&n[6]===4))&&n[7]===12,
-        C=n[8]===12&&((n[9]===4&&n[10]===3)||(n[9]===3&&n[10]===4));return[A,A,A,A,A,B,B,B,C,C,C]}}}]]],
-  [5,[(()=>{const E=["10 · 5","10 + 5","10 − 5",frac(10,5)];return Q("6",[["a)","Vera och Omar (klubbor):",MC(E,2)],["","Troj (äpplen i påsar):",MC(E,0)],["","Nova (kulor i burkar):",MC(E,3)],
-      ["b)","Skriv på papper.",SELF()]],"a) Vera: 10 − 5. Troj: 10 · 5. Nova: "+frac(10,5)+". Uttrycket 10 + 5 blir över.<br>b) T.ex. Lisa har 10 kulor och får 5 till. Hur många kulor har hon nu?")})()]],
-  [6,[["7",f=>{const rows=[[6,2,12],[12,4,8],[9,3,3],[4,2,2]];
-    return{html:rows.map((r,i)=>`<div class="sub"><span class="lbl">${L[i]})</span><span class="sc">${r[0]} ${f(SEL(OPS,-1))} ${r[1]} ${f(SEL(OPS,-1))} ${r[2]}</span></div>`).join(""),
-      facit:"a) 6 · 2 = 12<br>b) 12 − 4 = 8 eller 12 = 4 + 8<br>c) 9 = 3 · 3<br>d) 4 = 2 + 2, 4 = 2 · 2 eller 4 − 2 = 2",
-      check:v=>{const out=[];rows.forEach((r,i)=>{const ok=signOK(r[0],r[1],r[2],v[2*i],v[2*i+1]);out.push(ok,ok)});return out}}}]]]],
+  RH("1",3,"kommertill","På skolgården är det 26 elever. Efter en stund kommer det ut 18 elever till.<br>Hur många elever är det nu på skolgården?",44,"elever","26 + 18 = 44 elever"),
+  RH("2",3,"resten","Det finns 57 fönster i skolan. Av dem är 34 på andra våningen. Resten är på första våningen.<br>Hur många fönster är det på första våningen?",23,"fönster","57 − 34 = 23 fönster"),
+  RH("3",3,"borjan","Det finns bollar i en hink. Ayla lägger i 9 bollar till. Nu är det 27 bollar i hinken.<br>Hur många bollar var det från början i hinken?",18,"bollar","27 − 9 = 18 bollar"),
+  U("4",4,"rakna","amfotboll",bild("amfotboll","bred2")+p("Vilka <b>tre</b> uttryck passar till bilden?")+"{0}",[MULTI([frac(10,5),"3 · 5","5 + 5 + 5","15 − 3",frac(15,3)],[1,2,4])],`3 · 5, 5 + 5 + 5 och ${frac(15,3)}. Det är 3 grupper med 5 bollar i varje, 15 bollar.`),
+  U("5",4,"rakna","tennis",bild("tennis","bred2")+p("Gör <b>tre</b> beräkningar som passar till bilden.")+sub(0,"{0} + {1} + {2} + {3} = {4}")+sub(1,"{5} · {6} = {7}")+sub(2,`${frac("{8}","{9}")} = {10}`),Array.from({length:11},()=>FREE(2)),`Det är 4 grupper med 3 bollar i varje, 12 bollar.<br>a) 3 + 3 + 3 + 3 = 12<br>b) 4 · 3 = 12 eller 3 · 4 = 12<br>c) ${frac(12,4)} = 3 eller ${frac(12,3)} = 4`,{check:v=>{const n=v.map(toNum),A=n.slice(0,4).every(x=>x===3)&&n[4]===12,B=(n[5]===4&&n[6]===3||n[5]===3&&n[6]===4)&&n[7]===12,C=n[8]===12&&(n[9]===4&&n[10]===3||n[9]===3&&n[10]===4);return[A,A,A,A,A,B,B,B,C,C,C]}}),
+  uMatcha("6",5,"Vera","Omar"),uTecken("7",6)],
 "2022-D":[
-  [3,[SVAR("1",TM(645),"10.30 + 15 minuter = 10.45"),SVAR("2",TM(700),"11.10 + 30 minuter = 11.40"),SVAR("3",N(20),"Från 11.45 till 12.00 är 15 minuter. Sen 5 minuter till. 15 + 5 = 20 minuter","minuter"),
-    Q("4",[[null,"",MC(["10 sekunder","30 minuter","5 timmar"],1)]],"30 minuter")]],
-  [4,[Q("5",[[null,"Ett år är",N(12),"månader."],[null,"En vecka är",N(7),"dagar."],[null,"En timme är",N(60),"minuter."]],"12 månader, 7 dagar, 60 minuter"),
-    Q("6",[["a)","Svar:",T(["januari","jan"],9)],["b)","Svar:",T(["juni","jun"],9)]],"a) Januari (mars → februari → januari)<br>b) Juni (mars → april → maj → juni)")]],
-  [5,[Q("7",[["a)","Svar:",N(12),"dl"],["b)","",MC(["1 liter","2 liter","4 liter","10 liter"],0)]],"a) 6 + 6 = 12 dl<br>b) Ungefär 1 liter. 10 dl är 1 liter, och 12 dl är lite mer."),
-    Q("8",[[null,"Ett mjölkpaket 1",li()],[null,"En läskflaska 15",dl()],[null,"En tekopp 3",dl()],[null,"En stor hink 10",li()]],"Mjölkpaket 1 liter, läskflaska 15 dl, tekopp 3 dl, stor hink 10 liter")]],
-  [6,[Q("9",[[null,"",MC(["Det är lika mycket saft i båda glasen.","Det är mest saft i glas A.","Det är mest saft i glas B."],1)],[null,"Förklara på papper.",SELF()]],
-      "Det är mest saft i glas A. Saften står lika högt i båda glasen, men glas A är mycket bredare.")]]],
+  U("1",3,"tid","kvart",clockSVG(10,30,"10:30")+p("Nova och Troj spelar fotboll. De börjar klockan 10:30 och slutar efter en kvart.","Hur mycket är klockan då?")+S(),[TM(645)],"En kvart är 15 minuter. 10:30 och 15 minuter är 10:45."),
+  U("2",3,"tid","omhalvtimme",clockSVG(11,10,"11:10")+p("Klockan är 11:10. Veras match ska starta om en halvtimme.","Hur mycket är klockan då?")+S(),[TM(700)],"En halvtimme är 30 minuter. 11:10 och 30 minuter är 11:40."),
+  U("3",3,"tid","minuterkvar",clockSVG(11,45,"11:45")+p("Nu är klockan 11:45. Isaks match ska starta när klockan är fem över 12.","Hur många minuter är det kvar tills matchen ska starta?")+S(0,"minuter"),[N(20)],"Från 11:45 till 12:00 är det 15 minuter. Sedan 5 minuter till. 15 + 5 = 20 minuter"),
+  U("4",3,"tid","ungefar3",p("Ayla ska först klä på sig och sen äta frukost.","Ungefär hur lång tid kan det ta?")+"{0}",[MC(["10 sekunder","30 minuter","5 timmar"],1)],"30 minuter."),
+  uFakta("5",4),
+  U("6",4,"tid","manad",`<div class="fl prat">${bild("troj2","liten")}<span class="bubbla">Idag är det femte mars.</span>${bild("kalender5","liten")}</div>`+sub(0,"För precis två månader sedan var Troj med i en tävling i schack. Vilken månad var det då?"+S(0))+sub(1,"Om precis tre månader ska Nova vara med i en tävling i datorspel. Vilken månad är det då?"+S(1)),[T(["januari","jan"],9),T(["juni","jun"],9)],"a) Januari (mars → februari → januari)<br>b) Juni (mars → april → maj → juni)"),
+  U("7",5,"geo","deciliter",p("I en vattenflaska är det 6 deciliter (dl) vatten.")+sub(0,"Hur många deciliter är det i två vattenflaskor?"+S(0,"dl"))+sub(1,"Ungefär hur många liter är det i två vattenflaskor?{1}"),[N(12),MC(["1 liter","2 liter","4 liter","10 liter"],0)],"a) 6 + 6 = 12 dl<br>b) 10 dl är 1 liter, så 12 dl är ungefär 1 liter.",{b:"vattenflaska"}),
+  uEnhet("8",5,"dl2",["dl","liter"],[["Ett mjölkpaket","1",1],["En läskflaska","15",0],["En tekopp","3",0],["En stor hink","10",1]],"Ett mjölkpaket 1 liter, en läskflaska 15 dl, en tekopp 3 dl och en stor hink 10 liter."),
+  uGlas("9",6)],
 "2022-E":[
-  [2,[SVAR("1",N(12),"4 · 3 = 12 mål (3 + 3 + 3 + 3)","mål"),
-    Q("2",[[null,"Basket",N(2)],[null,"Fotboll",N(4)],[null,"Hopprep",N(3)]],"Basket 2. Fotboll är dubbelt så många, 4. Hopprep är resten: 9 − 2 − 4 = 3.")]],
-  [3,[SVAR("3",N(4),"Hälften av 18 är 9. 9 − 5 = 4 morötter","morötter"),SVAR("4",N(24),"3 · 8 = 24 dl vatten","dl")]],
-  [4,[SVAR("5",N(80),"50 + 10 + 20 = 80 kr","kr"),SVAR("6",N(4),"50 + 50 + 50 + 50 = 200. Vera ska simma 4 längder.","längder")]],
-  [5,[Q("7",[[null,"Sami, tredje kastet:",FREE(4)],[null,"Mika, tredje kastet:",FREE(4)],[null,"Nova, tredje kastet:",FREE(4)]],
-      "Många svar. Varje kast ger 0, 25, 50 eller 100 poäng. Innan tredje kastet har Sami 100, Mika 125 och Nova 100. T.ex. Sami 0, Mika 0, Nova 50. Då har Nova 150, Mika 125 och Sami 100.",
-      v=>{const n=v.map(toNum),okv=n.every(x=>[0,25,50,100].includes(x)),ok=okv&&100+n[2]>100+n[0]&&100+n[2]>125+n[1];return[ok,ok,ok]}),
-    SVAR("8",N(24),"Elsa hämtade 2 · 7 = 14 koner. 7 + 14 + 3 = 24 koner","koner")]]]
-
+  PL("1",2,"mal","På rasten spelar fyra elever fotboll. De gör tre mål var.<br>Hur många mål gör de sammanlagt?",12,"mål","4 · 3 = 12 mål","fotboll"),
+  fTre("2",2,"tredelar","På skolgården leker nio elever.",["Två spelar basket.","De som spelar fotboll är dubbelt så många som de som spelar basket.","Resten hoppar hopprep."],"Hur många gör varje aktivitet?",["9 elever","Basket","Fotboll","Hopprep"],[2,4,3],"Basket 2. Fotboll 2 · 2 = 4. Hopprep 9 − 2 − 4 = 3."),
+  PL("3",3,"morotter","Nova har 18 morötter. Först ger hon hälften av morötterna till Troj. Sen äter hon upp fem morötter.<br>Hur många morötter har Nova kvar?",4,"morötter","Hälften av 18 är 9. 9 − 5 = 4 morötter"),
+  PL("4",3,"saft","Troj ska blanda saft i kannor. Till en kanna behöver han 2 dl saft och 8 dl vatten.<br>Hur många deciliter (dl) vatten behöver han till tre kannor?",24,"dl","3 · 8 = 24 dl vatten"),
+  PL("5",4,"kvarkr","Omar köper en fotboll för 50 kr och en vattenflaska för 10 kr. Nu har han 20 kr kvar.<br>Hur mycket pengar hade han från början?",80,"kr","50 + 10 + 20 = 80 kr"),
+  PL("6",4,"simma","Vera ska simma 200 meter. Simbassängens längd är 50 meter.<br>Hur många längder ska Vera simma?",4,"längder","50 + 50 + 50 + 50 = 200, alltså 4 längder","simmare"),
+  U("7",5,"prob","tredjekast",bild("tavla3","sida")+p("Sami, Mika och Nova kastar tre bollar var. När de har kastat klart är det Nova som har flest poäng.","Vilka poäng kan de ha fått på det tredje kastet? Gör ett förslag och fyll i tabellen.")+tab(["","Första kastet","Andra kastet","Tredje kastet"],[["Sami","50","50","{0}"],["Mika","100","25","{1}"],["Nova","0","100","{2}"]]),[FREE(4),FREE(4),FREE(4)],"Det finns många svar. Varje kast ger 0, 25, 50 eller 100 poäng. Till exempel Sami 0, Mika 0 och Nova 50. Då har Nova 150, Mika 125 och Sami 100.",{check:v=>{const n=v.map(toNum),ok=n.every(x=>[0,25,50,100].includes(x))&&100+n[2]>100+n[0]&&100+n[2]>125+n[1];return[ok,ok,ok]}}),
+  PL("8",5,"dubbelkvar","Isak har hämtat sju koner från boden. Elsa har hämtat dubbelt så många. Nu finns det tre koner kvar i boden.<br>Hur många koner fanns det från början i boden?",24,"koner","Elsa hämtade 2 · 7 = 14 koner. 7 + 14 + 3 = 24 koner","kon")],
+"2022-F":[UP("1",2,86,"+",97),UT("2",2,"tillsammanskr2","Troj har 135 kr och Nova har 68 kr.<br>Hur många kronor har de tillsammans?",135,"+",68,"kr"),UP("3",2,180,"-",34),UP("4",3,177,"-",129),UP("5",3,200,"-",67),UP("6",3,128,"-",59)],
+"2022-G":[uOrdning("1",3),uPlats("2",3),uStreck("3",4),uLinje1("4",5),uLinje2("5",5),uMitt("6",5,0,4),uMitt("7",5,3,7),uKort("8",6),uGanger("9",7),uMinus("10",7,17,12,16,8,14,5),uSakna("11",7,[15,9,6,4,8,19,13])]
 };
+/* Samma uppgift i ett nyare prov, med andra namn */
+const KOPIA=(k,fran,nr,sida,byt)=>{const q=EXAMS[k].find(q=>q.nr===fran),b=s=>(byt||[]).reduce((s,[x,y])=>s.replaceAll(x,y),s);
+  return{...q,nr,sida,html:b(q.html),facit:b(q.facit),fields:JSON.parse(b(JSON.stringify(q.fields)))}};
+const kottar=(n,b="kotte")=>`<span class="kottar">${bild(b,"kt").repeat(n)}</span>`;
+Object.assign(EXAMS,{
+"2023-B":[
+  U("1",3,"monst","torn1",p("Troj har följt en instruktion och byggt med klossar. Den första klossen ligger längst ner.","Vilken instruktion har Troj följt?")+torn([2,1,2,1],["Svart","Svart","Röd","Blå","Blå","Gul"])+"{0}",
+    [MC([["Blå","Blå","Svart","Svart","Röd","Gul"],["Röd","Gul","Blå","Blå","Svart","Svart"],["Svart","Gul","Röd","Blå","Blå","Svart"],["Svart","Svart","Röd","Blå","Blå","Gul"]].map(klossrad),3,"col")],"Den sista instruktionen. Läs tornet nerifrån: två svarta, en röd, två blå och en gul."),
+  U("2",3,"monst","torn2",p("Nova har följt den här instruktionen och byggt med klossar.")+klossrad(["Blå","Blå","Blå","Svart","Svart","Röd","Gul"])+p("Hur ser Novas torn ut? Färglägg tornet. Den första klossen ligger längst ner.")+"{0}",[SLOTS(["Blå","Svart","Röd","Gul"],["Blå","Blå","Blå","Svart","Svart","Röd","Gul"],{form:"torn",rader:[3,2,1,1]})],"Nerifrån: tre blå, två svarta, en röd och en gul."),
+  U("3",3,"monst","torn3",p("Elvina har byggt med klossar.")+torn([1,2,1,1,1],["Blå","Röd","Röd","Svart","Gul","Svart"])+p("Vilken instruktion har Elvina följt? Färglägg instruktionen. Börja med klossen längst ner.")+"{0}",[SLOTS(["Blå","Svart","Röd","Gul"],["Blå","Röd","Röd","Svart","Gul","Svart"])],"Blå, röd, röd, svart, gul, svart."),
+  U("4",4,"monst","lov1",p("Hur många kottar är lövet värt?")+`<div class="kottrad">${kottar(1,"lov1")}${kottar(3)}<b>=</b>${kottar(5)}</div>`+`<div class="kottrad">${kottar(1,"lov1")}<b>=</b>{0} kottar</div>`,[N(2)],"Lövet och 3 kottar är lika mycket som 5 kottar. 5 − 3 = 2 kottar"),
+  U("5",4,"monst","lov2",p("Hur många kottar är <b>ett</b> löv värt?")+`<div class="kottrad">${kottar(2)}${kottar(2,"lov2")}<b>=</b>${kottar(8)}</div>`+`<div class="kottrad">${kottar(1,"lov2")}<b>=</b>{0} kottar</div>`,[N(3)],`Ta bort 2 kottar på båda sidor. Då är 2 löv värda 6 kottar. ${frac(6,2)} = 3 kottar`),
+  U("6",4,"monst","lov3",p("Hur många kottar är <b>ett</b> löv värt?")+`<div class="kottrad ram">${kottar(1,"pinne")}<b>=</b>${kottar(3)}</div>`+`<div class="kottrad">${kottar(3,"pinne")}${kottar(1)}<b>=</b>${kottar(2,"lov3")}</div>`+`<div class="kottrad">${kottar(1,"lov3")}<b>=</b>{0} kottar</div>`,[N(5)],`3 pinnar är 9 kottar. Med en kotte till blir det 10. Två löv är värda 10 kottar. ${frac(10,2)} = 5 kottar`),
+  U("7",5,"huvud","mindre",p("Använd rätt tecken så att det stämmer.")+`<div class="exempel">&lt; betyder mindre än<br>&gt; betyder större än<br>= betyder lika med<br><b>Exempel</b>&ensp; 3 · 3 <b>&lt;</b> 9 + 1</div>`+[["12 − 5","13 − 6"],["2 · 5","10 + 2"],["25 − 13","3 · 4"],[frac(16,2),"16 − 9"]].map(([a,b],i)=>`<div class="jamfor"><span>${a}</span>{${i}}<span>${b}</span></div>`).join(""),[2,0,2,1].map(a=>MC(["&lt;","&gt;","="],a)),`12 − 5 = 13 − 6, båda är 7.<br>2 · 5 &lt; 10 + 2, för 10 är mindre än 12.<br>25 − 13 = 3 · 4, båda är 12.<br>${frac(16,2)} &gt; 16 − 9, för 8 är större än 7.`),
+  U("8",5,"huvud","xy",p("Vad är bokstäverna <b>x</b> och <b>y</b> värda?")+`<div class="exempel"><b>x</b> + 4 = 9<br>8 = <b>x</b> + <b>y</b></div>`+p("<b>x</b> = {0}","<b>y</b> = {1}"),[N(5),N(3)],"x = 5, för 5 + 4 = 9. Då är y = 3, för 8 = 5 + 3."),
+  (()=>{const r=[[25,0,35,0,0,50,0],[0,50,40,30,0,0,0],[0,0,37,42,47,0,0]];let i=0;return U("9",6,"monst","talfoljd",p("Gör färdigt talföljderna. Skriv in talen som saknas.")+r.map((x,j)=>sub(j,`<div class="tf">${x.map(v=>`<span>${v||`{${i++}}`}</span>`).join("")}</div>`)).join(""),[30,40,45,55,60,20,10,0,27,32,52,57].map(x=>N(x)),"a) 5 mer varje gång: 25, 30, 35, 40, 45, 50, 55<br>b) 10 mindre varje gång: 60, 50, 40, 30, 20, 10, 0<br>c) 5 mer varje gång: 27, 32, 37, 42, 47, 52, 57")})(),
+  U("10",6,"monst","gomda",p("Här är en talföljd. Tre tal är gömda. Är 14 ett av de gömda talen?")+`<div class="tf">${[3,5,7,9,"?","?","?",17].map(x=>`<span${x==="?"?' class="dold"':""}>${x}</span>`).join("")}</div>{0}`+p(it("Förklara varför."))+"{1}",[MC(["Ja","Nej"],1),SELF()],"Nej. Talen ökar med 2 och är udda. De gömda talen är 11, 13 och 15.")],
+"2023-C":[
+  RH("1",2,"kommertill","Malik har 34 blåbär. Han plockar 15 blåbär till.<br>Hur många blåbär har han nu?",49,"blåbär","34 + 15 = 49 blåbär"),
+  RH("2",2,"farre","Det finns 13 vita bollar och 29 röda bollar.<br>Hur många färre vita bollar finns det?",16,"","29 − 13 = 16 färre vita bollar"),
+  RH("3",2,"mamma","Edit och hennes mamma är sammanlagt 46 år. Edit är 9 år.<br>Hur många år är Edits mamma?",37,"år","46 − 9 = 37 år"),
+  U("4",3,"rakna","filtar",bild("regn","sida bred")+p("Troj och Nova är på utflykt och har med sig varsin rutig filt. När det börjar regna tar de fram sina paraplyer.")+sub(0,bild("filt1","mellan")+p("Hur många rutor har Trojs filt? Visa med en multiplikation.")+"{0} · {1} = {2}")+sub(1,bild("filt2","mellan")+p("Hur många rutor har Novas filt? Visa med en multiplikation.")+"{3} · {4} = {5}"),Array.from({length:6},()=>FREE()),"a) 4 rader med 5 rutor: 4 · 5 = 20<br>b) 5 rader med 7 rutor: 5 · 7 = 35",
+    {check:v=>{const n=v.map(toNum),g=(i,a,b)=>(n[i]===a&&n[i+1]===b||n[i]===b&&n[i+1]===a)&&n[i+2]===a*b,A=g(0,4,5),B=g(3,5,7);return[A,A,A,B,B,B]}}),
+  KOPIA("2021-C","4","5",4),KOPIA("2021-C","5","6",4),
+  U("7",4,"rakna","skrivsjalv",p("Skriv en räknehändelse till 21 − 19 = 2.")+"{0}",[SELF("Till exempel: Det finns 21 …")],"Till exempel: Det finns 21 barn i klassen. 19 av dem har ätit. Hur många har inte ätit än?"),
+  U("8",5,"huvud","skriv12",p("Skriv olika uttryck som har värdet 20.")+rutnat2(["20 = {0} + {1}","{2} − {3} = 20","20 = {4} · {5}",`${frac("{6}","{7}")} = 20`]),Array.from({length:8},()=>FREE()),`Det finns många svar. Till exempel 20 = 15 + 5, 25 − 5 = 20, 20 = 4 · 5 och ${frac(40,2)} = 20.`,{check:v=>{const n=v.map(toNum),A=n[0]+n[1]===20,B=n[2]-n[3]===20,C=n[4]*n[5]===20,D=n[7]>0&&n[6]/n[7]===20;return[A,A,B,B,C,C,D,D]}})],
+"2023-D":[KOPIA("2020-D","1","1",3),KOPIA("2020-D","2","2",3),KOPIA("2020-D","3","3",3),KOPIA("2020-D","4","4",4),KOPIA("2020-D","5","5",4),
+  U("6",5,"geo","skor",bild("stega","sida")+p("Sven och Troj mäter en sträcka.")+sub(0,p("Sven mäter sträckan med sina skor. Ungefär hur många skor lång är hela sträckan?")+bild("skor1","bred2")+S(0,"skor"))+sub(1,p("Troj mäter samma sträcka med sina skor. Ungefär hur många skor lång är hela sträckan?")+bild("skor2","bred2")+S(1,"skor")),[N(5),N(4)],"a) Ungefär 5 skor<br>b) Ungefär 4 skor. Trojs skor är längre, så det behövs färre."),
+  U("7",6,"geo","sudd",p("Nova mäter sitt sudd och sin penna.")+bild("sudd","bred2")+sub(0,"Hur många centimeter (cm) långt är suddet?"+S(0,"cm"))+sub(1,"Hur många centimeter (cm) lång är pennan?"+S(1,"cm")),[N(4),N(8)],"a) Från 0 till 4 är det 4 cm.<br>b) Pennan börjar vid 6 och slutar vid 14. 14 − 6 = 8 cm"),
+  U("8",7,"geo","larv",p("Matteo har ritat en bild på sin larv. I verkligheten är larven hälften så lång.","Hur lång är larven i verkligheten?")+S(0,"cm"),[N(3)],"Bilden är 6 cm. Hälften av 6 är 3 cm.",{b:"larv"}),
+  U("9",7,"geo","lupp",p("Elvina tittar på en skalbagge som är 2 cm lång. I förstoringsglaset ser den längre ut. Den ser ut att vara 8 cm lång.")+bild("lupp","mellan")+p("Hur många gånger längre är skalbaggen i förstoringsglaset?")+"{0}",[MC(["Dubbelt så lång","Fyra gånger så lång","Sex gånger så lång","Tio gånger så lång"],1,"col")],"Fyra gånger så lång, för 4 · 2 = 8.")],
+"2023-E":[
+  PL("1",3,"prickar","Troj ser fyra nyckelpigor. Varje nyckelpiga har fem prickar.<br>Hur många prickar har nyckelpigorna sammanlagt?",20,"prickar","4 · 5 = 20 prickar"),
+  KOPIA("2020-E","7","2",3,[["Barnen har olika många kulor.","Eleverna har samlat stenar."],["barnen","eleverna"],["Tillsammans","Sammanlagt"],["har tillsammans","har sammanlagt"],["kulor","stenar"],["Arvid","Elsa"],["Neo","Boris"],["Mia","Ayla"],["Sara","Matteo"]]),
+  PL("3",4,"delakottar","Troj och Nova samlar kottar. Troj hittar sju kottar och Nova hittar 13. De delar lika på kottarna.<br>Hur många kottar får de var?",10,"kottar",`7 + 13 = 20 kottar. ${frac(20,2)} = 10 kottar var`),
+  U("4",4,"prob","blommor",p("Isak plockar 15 blommor. Blommorna är gula, blå eller vita. Det är sex gula blommor.","Hur många blå och vita blommor kan det vara? Ge ett förslag och fyll i tabellen.")+tab(["","Gul","Blå","Vit"],[["15 blommor","{0}","{1}","{2}"]]),[N(6),FREE(),FREE()],"Gula är 6. Blå och vita ska vara 9 tillsammans, till exempel 5 blå och 4 vita.",{b:"blommor",check:v=>{const a=toNum(v[1]),b=toNum(v[2]),ok=a>=1&&b>=1&&a+b===9;return[undefined,ok,ok]}}),
+  PL("5",5,"delalika","I en låda finns 30 fjärilslarver. Nova och Troj lägger dem i två burkar. Det ska vara lika många i varje burk.<br>Hur många larver är det i en burk?",15,"larver",`${frac(30,2)} = 15 larver`,"larv2"),
+  PL("6",5,"racker","Skolan har köpt en låda med 16 luppar. Varje klass ska få fem luppar var.<br>Till hur många klasser räcker lupparna?",3,"klasser","3 · 5 = 15 luppar räcker till 3 klasser. En lupp blir över.","ladaluppar"),
+  U("7",6,"prob","bulle",bild("fika","sida bred")+p("Nova köper ett glas saft och en bulle. Hon lämnar fram 20 kr och får 4 kr tillbaka. Ett glas saft kostar 5 kr.","Hur många kronor kostar bullen?")+S(0,"kr"),[N(11)],"20 − 4 = 16 kr för båda. 16 − 5 = 11 kr för bullen.",{visa:1}),
+  KOPIA("2020-E","8","8",6,[["det 7 långa","det sju långa"],["saknas 3 av","saknas tre av"]])],
+"2023-F":[UP("1",2,125,"+",68),UT("2",2,"tillsammanskr3","Troj har 206 kr och Nova har 197 kr.<br>Hur många kronor har de sammanlagt?",206,"+",197,"kr"),UP("3",2,270,"-",43),UT("4",3,"handlar","Boris har 267 kr och handlar för 139 kr.<br>Hur många kronor har han kvar?",267,"-",139,"kr"),UP("5",3,400,"-",64),UP("6",3,127,"-",58)],
+"2023-G":[
+  U("1",3,"prob","kottdjur",bild("stickor","sida")+p("Eleverna ska göra kottdjur. De får 24 tändstickor var till djurens ben.")+tab(null,[[bild("kfagel","kd"),"Nova gör fåglar. Det räcker till <b>12</b> fåglar."],[bild("kmyra","kd"),"a) Troj gör myror. Det räcker till {0} myror."],[bild("krav","kd"),"b) Edit gör rävar. Det räcker till {1} rävar."],[bild("kspindel","kd"),"c) Isak gör spindlar. Det räcker till {2} spindlar."]],"vanster"),[N(4),N(6),N(3)],`a) En myra har 6 ben. ${frac(24,6)} = 4<br>b) En räv har 4 ben. ${frac(24,4)} = 6<br>c) En spindel har 8 ben. ${frac(24,8)} = 3`),
+  KOPIA("2020-G","2","2",3),KOPIA("2020-G","3","3",4,[["Fatima kastar 2","Elvina kastar två"]]),KOPIA("2020-G","4","4",4,[["Nova kastar 2","Nova kastar två"]]),KOPIA("2020-G","5","5",5),
+  KOPIA("2020-G","6","6",5,[["Mia","Elsa"],["Sara","Ayla"],["Karim","Sven"]]),KOPIA("2020-G","7","7",6,[["Arvid","Malik"]]),KOPIA("2020-G","8","8",6),
+  U("9",7,"huvud","huv2",rutnat2(["70 + 31 = {0}","34 + 7 = {1}","99 + 40 = {2}","{3} = 300 + 500"]),[N(101),N(41),N(139),N(800)],"a) 101&ensp; b) 41&ensp; c) 139&ensp; d) 800"),
+  U("10",7,"huvud","dela2",rutnat2([`${frac(80,8)} = {0}`,`${frac(400,2)} = {1}`,`${frac(16,4)} = {2}`,`${frac(21,3)} = {3}`]),[N(10),N(200),N(4),N(7)],"a) 10&ensp; b) 200&ensp; c) 4&ensp; d) 7"),
+  U("11",7,"huvud","sakna2",p("Skriv talet som saknas.")+rutnat2(["18 + 2 = {0} + 17","{1} + 105 = 110","136 − {2} = 36","13 = {3} − 5"]),[N(3),N(5),N(100),N(18)],"a) 3&ensp; b) 5&ensp; c) 100&ensp; d) 18")]
+});
+/* Alla uppgifter för sig, med id "2019-C-3" */
+const BANK={};
+Object.entries(EXAMS).forEach(([k,l])=>l.forEach(q=>{q.id=k+"-"+q.nr;q.prov=k;BANK[q.id]=q}));

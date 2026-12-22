@@ -25,7 +25,7 @@ const IDX=[
  ['matning/','Mätning','Mät med linjalen, väg och häll','📏','längd vikt volym linjal centimeter kilo liter dl hg massa','Matte'],
  ['geometri/','Geometri','Former, kroppar, symmetri, area och tangram','🔷','former kroppar symmetri area omkrets tangram hörn vinklar sträcka mönster fjäril spegel','Matte'],
  ['taluppfattning/','Bedömningsstöd i taluppfattning','Åk 1 och 2, för lärare','📋','diagnos bedömning lärare åk 1 åk 2 tallinje','Matte'],
- ['np3/','Nationella prov','Träna inför proven i åk 3','📝','nationella prov åk 3 np prov','Matte'],
+ ['np3/','Nationella prov','Gamla prov, blandade prov och nya uppgifter','📝','nationella prov åk 3 np prov gamla prov delprov blandat prov skolverket','Matte'],
  ['mittrum/','Mitt rum','Inred med mynt','🏠','rum möbler inredning djur mynt sängen','Matte'],
  ['index.html#garderob','Garderoben','Köp kläder och saker till ditt djur','👗','kläder hatt djur mynt klistermärken stjärnor','Matte'],
  ['spel/','Spelhörnan','Spel där man räknar för att vinna','🎮','spel alla spel','Matte'],

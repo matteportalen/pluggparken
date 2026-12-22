@@ -29,7 +29,7 @@ _Det som gäller nu för matteövningarna, verktygen och Nationella prov. Orden 
 | `verktyg/` | Verktygslådan: Klockan, Kulramen, Bråkväggen, Tallinjen, länkar till Hundrarutan, Tiobas och Spegelmåla. Inga stjärnor, sparar inget. | – |
 | `tiobas/` | Tiobas (nås bara via Verktygslådan) | – |
 | `taluppfattning/` | Bedömningsstöd åk 1 och 2 | `mattespel-taluppfattning-v1` |
-| `np3/` | Nationella prov åk 3 | `np3-resultat`, `np3-svar`, `np3-rit`, `np3-direkt`, `np3-zoom` |
+| `np3/` | Nationella prov åk 3 | `np3-resultat`, `np3-omraden` (synkas), `np3-pagar`, `np3-sedda`, `np3-lage`; läses bara: `np3-svar`, `np3-rit` |
 
 Delade ritningar (`klocka.js`, `vag.js`, `brak.js`, `klossar.js`, `bitar.js`) beskrivs i `docs/delade-moduler.md`.
 
@@ -83,7 +83,8 @@ Delade ritningar (`klocka.js`, `vag.js`, `brak.js`, `klossar.js`, `bitar.js`) be
 - **Geometri, Kroppar (24 nov 2026, efter lärarens mattebok):** sju sorters uppgifter blandas i rundan: namnge kroppen, sak ↔ kropp, ringa in kropparna bland platta former, vilken hör inte till gruppen, ärtor och pinnar (hörn och kanter), tryck på alla cylindrar (eller koner …) på hyllan, de lyser upp (lärarens önskan: roligare än "hur många"), vilken kropp blir mönstret (nät) och tärningens motsatta sidor (summa 7, mer sällan; instruktionen säger "tänk dig att du viker ihop den". En vikbar 3D-tärning provades och togs bort, läraren: "kaos"). Kub och rätblock ställs aldrig mot varandra i "hör inte till" och "räkna" (en kub är ett rätblock). Kub och klot sträcks aldrig ut. Mönstret med att fortsätta rita kroppar på prickpapper är inte med.
 - **10 eller inte 10?:** bilderna är alltid i mönster, aldrig huller om buller. Efter svaret visas bilden igen med förklaring.
 - **Tiobas:** ett verktyg, inte ett spel. Lådan har 10 av varje sort, eleven växlar alltid själv, sidan växlar aldrig automatiskt. Liggande läge först på mobil.
-- **Nationella prov:** svar och ritningar sparas per gammalt prov, "Rätta direkt" är förvalt och kan stängas av. Rita och Kladdblock är inte en del av rättningen. Räknehjälpen har "och rest" vid division.
+- **Nationella prov** (dec 2026, egen form med lärarens ok): tre vägar: gammalt prov (2019–2023, delprov B–G), blandat prov (riktiga uppgifter ur alla år, aldrig samma uppgift eller samma fråga med nya siffror två gånger) och öva på liknande (nya uppgifter, nio områden). En uppgift i taget. **Öva** rättar direkt med ett extra försök, och det som blev fel kommer tillbaka sist. **Som på riktigt** rättas vid inlämning. Resultatet räknas i uppgifter, inte rutor, och bara rätt på första försöket ger rätt. Förklaringar i fri text rättas och sparas inte, de jämförs med ett exempel.
+- **Nationella prov, filer:** `karna.js` (fält, rättning, figurer), `gamla.js` (de riktiga uppgifterna, med `lik` för samma fråga mellan åren), `uppgifter.js` (generatorerna), `falt.js` (rita fälten, även för papper), `app.js` (sidor och provmotor). Nytt år: lägg PDF i `np3/prov/`, sidbilder 900 px i `np3/sidor/`, klipp bilder med `skript/np3-bilder.py`, skriv uppgifterna i `gamla.js` och kör `node skript/test-np3.cjs`.
 
 ## Borttaget med flit (bygg inte igen)
 

@@ -42,7 +42,7 @@ _Det som gäller nu för startsidan, ämnessidorna, sidhuvudet, profiler och kon
 - **Minilektionerna i Specialare länkas inte från ämnessidorna.**
 - **Loggan är delad:** "Pluggparken" går till startsidan, den gula ☰ Ämnen öppnar menyn. ← går till sidan man kom ifrån, annars till ämnets sida.
 - **Mynt:** nya stjärnor ger mynt bara när totalen passerar `hi` (högsta antal som någonsin gett mynt), och `hi` sänks aldrig. Tjänade mynt har ett tak. `MPMynt.kop` drar aldrig mynt två gånger för samma sak.
-- **Mörkt läge:** utan sparat val följer sidan enheten. Mörka eller egna sidor (Specialare, Rymdlabbet, Solsystemet, Schack, np3, flytta, 404) laddar inte `tema.js`. Ritade bilder och spelens färgvärldar behåller sina färger.
+- **Mörkt läge:** utan sparat val följer sidan enheten. Mörka eller egna sidor (Specialare, Rymdlabbet, Solsystemet, Schack, flytta, 404) laddar inte `tema.js`. Ritade bilder och spelens färgvärldar behåller sina färger. I Nationella prov är provpappret alltid vitt.
 - **Första sidan** är upp till 1 400 px bred. Ämneskorten är vita kort med hård skugga. Nytt ämneskort: egen SVG-ikon som rör sig vid hovring och en gång när kortet syns på pekskärm.
 - **Teckningen på tavlan sparas inte.**
 
