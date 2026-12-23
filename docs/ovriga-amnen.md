@@ -71,6 +71,9 @@ Kartorna är gjorda ur Natural Earth (public domain). Europakartan, Världskarta
 ## Kartorna
 
 - **Europakartan:** 50 länder inklusive småstaterna. Små länder har en vit ring, och vid gränser vinner det mindre landet.
+- **Hemmet (dec 2026)** har samma upplägg som Sverigekartan: kartan, delarna och en stor knapp, Öva, på första skärmen. Skalet, Öva-motorn och resultatet delas i `kartor.js` och `kartor.css`. Test: `node skript/test-europa-varlden.cjs`.
+- **Europa:** Länder, Huvudstäder och Flaggor övas var för sig och har egna räknare (`kan`, `hs`, `fl`). Gamla `kan` räknas som Länder. När en region sitter ges stjärnorna för den.
+- **Världen:** Världsdelar, Hav och Djur. Djuren räknas i `dj`. Norra ishavet är smalt på mobil, så där räcker det att fingret nuddar havet när det är rätt svar.
 - **Världskartan:** Oceanien (inte Australien) som världsdel, fem världshav. Inget spel om havsdjur. Lurad av kartan? har valet "Som Google Maps" eller "Rätt storlekar".
 
 ## Draw it!
