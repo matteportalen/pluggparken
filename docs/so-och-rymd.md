@@ -6,7 +6,7 @@ _Det som gäller nu för Rymdlabbet, Solsystemet i 3D med resan ut i universum o
 
 | Mapp | Innehåll | localStorage-nyckel |
 | --- | --- | --- |
-| `ovriga/rymdlabbet/` | Rymdlabbet: menyn och alla lägen (Dag och natt, Årstiderna, Förmörkelser, Hur stora, Hur långt bort, Ett år, Väg dig och hoppa, Jättarna, Svarta hål, Stjärnhimlen) och filmerna. `hem.css` och `hem3d.js` är startsidan, `jattar.js`, `jattar.css` och `jattar3d.js` är Jättarna. Test: `skript/test-rymdhem.cjs`, `skript/test-jattar.cjs`. | – (inga stjärnor) |
+| `ovriga/rymdlabbet/` | Rymdlabbet: menyn och alla lägen (Dag och natt, Årstiderna, Förmörkelser, Hur stora, Hur långt bort, Ett år, Väg dig och hoppa, Jättarna, Svarta hål, Stjärnhimlen) och filmerna. `hem.css` och `hem3d.js` är startsidan, `jorden.js`, `jorden3d.js` och `jorden.css` är Dag och natt, Årstiderna och Förmörkelser, `sol.js` räknar solens gång, `jattar.js`, `jattar.css` och `jattar3d.js` är Jättarna. Test: `skript/test-rymdhem.cjs`, `skript/test-jattar.cjs`, `skript/test-jorden.cjs`. | – (inga stjärnor) |
 | `ovriga/solsystemet/` | Solsystemet i 3D (three.js ur `lib/three/`): översikt, planetvy, jordvy med månens faser, universumresan. `stockholm.js` = kartvyn. `foton/` = landmärkenas bilder. | – |
 | `ovriga/vintergatan/` | Bara en omdirigering till `solsystemet/#vintergatan`. | – |
 | `ovriga/sverigekartan/` | Sverigekartan: landskap, städer, älvar, Sätt nålen, två prov | `mattespel-sverigekartan-v1` |
@@ -19,7 +19,9 @@ Röst till resorna: `ljud/resa/` (manus `manus/resa-manus.txt`) och `ljud/jattar
 
 ## Rymdlabbet
 
-- **En interaktiv lärmiljö, inga poäng, pass eller uppdrag** (rymdpass och rymduppdrag valdes bort).
+- **En interaktiv lärmiljö, inga poäng, pass eller stjärnor** (rymdpass valdes bort). Dag och natt, Årstiderna och Förmörkelser har ett läge med korta uppdrag, där eleven löser något genom att ställa jorden eller månen rätt. Inget sparas.
+- **Dag och natt, Årstiderna och Förmörkelser** visar alltid två saker samtidigt: rymden i 3D och ett fönster med hur det ser ut hemma. Solen är alltid till vänster. I Årstiderna kan jordaxeln lutas 0–90° (23,44° på riktigt), och kurvan över dagens längd räknas om. I Förmörkelser är månbanans lutning och skuggorna förstorade, annars syns de inte.
+- Uppdragen i Dag och natt utgår från den 21 mars, så att solen alltid går upp och ner.
 - **Får prioritera dator.** Solsystemet har liggande läge på mobil och ett tips om att vrida mobilen. Jättarna fungerar i båda lägena.
 - **Startsidan:** ett levande solsystem överst med knappen till Solsystemet i 3D, sedan Prova själv, Res i rymden och Filmer. Korten har bild och titel under, som i Specialare. Bilderna är tagna ur övningarna med `skript/rymdlabbet-kort.cjs`; gör om dem när en övning byter utseende. Bildkällorna ligger bakom en knapp.
 - **Jättarna i rymden** är en sammanhängande flygtur i helskärm med lägena Res, Gissa storleken, Byt ut solen och Jämför. Kort text i bild, fakta bakom en knapp. Röstfilens nummer är inte ordningen (se manuset).
