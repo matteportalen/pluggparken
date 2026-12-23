@@ -14,6 +14,7 @@ _Det som gäller nu för Rymdlabbet, Solsystemet i 3D med resan ut i universum o
 | `vikingatiden/` | Vikingaresan (`resa.js` spelet, `varor.js` varor, priser och hamnar, `hamnbild.js` hamnarna och skeppet, `floder.js`, `karta/`) och Runskrivaren (`runor.js`). `sida.js` är startvyn och slutet. Test: `skript/test-vikingaresan.cjs` | `mattespel-vikingatiden-v1` |
 | `sammaplats/` | Samma plats, 10 000 år: `tid.js` (tiden och havets nivå), `land.js` (landskapet i 3D, bygger på `labb3d.js`), `fakta.js` (alla texter), `sida.js` (de fyra delarna). Test: `skript/test-sammaplats.cjs` | `mattespel-sammaplats-v1` |
 | `kommunen/` | Styr kommunen: `spel.js` (reglerna, utan grafik), `stad.js` (staden i 3D, varje område i tre skick), `sida.js` (de fyra delarna). Husen byggs med `bygge3d.js` i roten, som Samma plats också använder. Test: `skript/test-kommunen.cjs` | `mattespel-kommunen-v1` |
+| `kallkollen/` | Källkollen: `fall.js` (allt innehåll), `regler.js` (beskärning och ryktets spridning, går att köra i Node), `sida.js` (de fyra delarna). Bilderna görs i 3D av `skript/kallkollen-bilder.cjs`, som också skriver ut var sakerna syns. Test: `skript/test-kallkollen.cjs` | `mattespel-kallkollen-v1` |
 | `demokrati/` | Demokrati: Klassrådet, Valet, Rättigheter | `mattespel-demokrati-v1` |
 | `so/index.html` | Ämnessidan SO. Europa, Världen och Tidslinjen står i `docs/ovriga-amnen.md`. | – |
 
@@ -88,6 +89,14 @@ Lärarens önskan: samma "extrema visuella stil" som nya Zooma in, men **fortfar
 - Kontroll: varje ord finns exakt en gång, inga ord inuti andra, inga fula ord i utfyllnaden.
 - Stjärna per tema bara utan tips.
 
+## Källkollen
+
+- Fyra delar: Rama in (beskär en bild så att rubriken ser sann ut), Vem ligger bakom? (tre ledtrådar och syfte), Detektiven (undersök, bestäm, peka ut beviset), Stoppa ryktet (nätverk där en källkollare stoppar spridningen).
+- **Allt är påhittat:** nyheter, namn och orter. Adresserna slutar på `.exempel` så att de aldrig leder någonstans. Inga riktiga tidningar, företag eller personer.
+- **Målet är inte att misstro allt.** Varje runda i Detektiven har två nyheter som stämmer, två som inte gör det, en reklam och en som ingen kan veta. Rätt svar räcker inte, eleven ska visa hur den vet.
+- Vi lär inte ut att leta fel i AI-bilder, för det går snart inte att se. Rådet är att kolla vem som säger det och vad andra säger.
+- Nya rykteskartor: ta fram ett mål med `losning()` i `regler.js`. Den som väljer på måfå ska i snitt hamna under målet.
+
 ## Styr kommunen
 
 - Fyra delar: Vem bestämmer? (samtal till kommun, region eller stat), Ditt första år, Fyra år vid makten (händelser och val), Tuffa tider. Pågående spel sparas i `spel` i nyckeln.
@@ -119,7 +128,7 @@ Sveriges landskap (frågeövning), Raketbygget och Månbasen. Det gamla Zooma ut
 
 ## Väntar
 
-- SO: Källkollen och Religionernas rum (beställda dec 2026, byggs i den ordningen).
+- SO: Religionernas rum (beställd dec 2026).
 - Inte testat: mobil och äldre Chromebooks för universumresan och Jättarna i 3D, riktig röst i resorna.
 
 ## Zooma in och skalresan (14 nov 2026, lärarens önskan)

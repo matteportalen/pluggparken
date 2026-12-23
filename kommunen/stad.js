@@ -7,15 +7,15 @@ const HOJD={skola:2.3,omsorg:2,gator:.7,brand:2.3,bibl:1.9,bad:2,park:1.6,kommun
 const mj=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 export const skick=n=>n<40?0:n<68?1:2;
 const G1="#33506b",VIT="#f6f3ea",GRA="#8f969e",MORK="#4a4541";
-const fonster=(b,x,y,z,n,l,rad,h=.34,w=.26,f=G1,dy=.62)=>{for(let r=0;r<rad;r++)for(let i=0;i<n;i++){const X=x+(i-(n-1)/2)*l/n;b.kub(VIT,X,y+r*dy,z,w+.07,h+.07,.03).kub(f,X,y+.035+r*dy,z+.012,w,h,.03)}};
-const trad=(b,x,z,s=1,f="#5f9a3f")=>{b.cyl("#7a5638",x,0,z,.05*s,.07*s,.5*s,6);b.l(new T.IcosahedronGeometry(.38*s,1),f,x,.85*s,z,1,1.15,1);b.l(new T.IcosahedronGeometry(.25*s,1),f,x+.2*s,.66*s,z+.1*s)};
-const gran=(b,x,z,s=1)=>{b.cyl("#5e432c",x,0,z,.05*s,.06*s,.25*s,6);b.kon("#2c5b3d",x,.2*s,z,.42*s,.7*s,8).kon("#336748",x,.55*s,z,.33*s,.62*s,8).kon("#3b7351",x,.92*s,z,.22*s,.5*s,8)};
-const pers=(b,x,z,f,s=1,h="#3a2a20")=>{b.kub("#38424e",x,0,z,.11*s,.16*s,.08*s).cyl(f,x,.15*s,z,.055*s,.085*s,.23*s,7);b.l(new T.SphereGeometry(.068*s,8,6),"#e8bb95",x,.44*s,z);b.l(new T.SphereGeometry(.072*s,8,5,0,6.3,0,1.5),h,x,.455*s,z)};
-const PF=["#d6336c","#2f7de1","#f2b707","#1e9e5e","#7b4fa0","#e07a1f","#12879b","#c8372f"];
-const flagga=(b,x,z,f="#2f6fd0")=>{b.cyl("#e9edf2",x,0,z,.025,.03,2.1,6);b.kub(f,x+.26,1.7,z,.5,.32,.02);b.kub("#f2c230",x+.2,1.7,z,.07,.32,.026).kub("#f2c230",x+.26,1.83,z,.5,.07,.026)};
-const bank=(b,x,z,ry=0)=>{b.in(by(q=>{q.kub("#a5713f",0,.16,0,.6,.04,.2).kub("#a5713f",0,.22,-.09,.6,.18,.03);for(const X of[-.24,.24])q.kub("#4b525a",X,0,0,.04,.16,.18)}),x,0,z,ry)};
-const lapp=(b,x,z)=>{b.kub("#2f343b",x,0,z,.08,1.35,.08).kub("#ffe9a8",x,1.32,z,.16,.14,.16)};
-const skrap=(b,r,x,z,w,d,n)=>{for(let i=0;i<n;i++)b.kub(["#e9e4d8","#c8372f","#4b8fd0","#d9a441","#777f88"][r()*5|0],x+(r()-.5)*w,.02,z+(r()-.5)*d,.1+r()*.1,.05+r()*.06,.08+r()*.08,r()*3)};
+export const fonster=(b,x,y,z,n,l,rad,h=.34,w=.26,f=G1,dy=.62)=>{for(let r=0;r<rad;r++)for(let i=0;i<n;i++){const X=x+(i-(n-1)/2)*l/n;b.kub(VIT,X,y+r*dy,z,w+.07,h+.07,.03).kub(f,X,y+.035+r*dy,z+.012,w,h,.03)}};
+export const trad=(b,x,z,s=1,f="#5f9a3f")=>{b.cyl("#7a5638",x,0,z,.05*s,.07*s,.5*s,6);b.l(new T.IcosahedronGeometry(.38*s,1),f,x,.85*s,z,1,1.15,1);b.l(new T.IcosahedronGeometry(.25*s,1),f,x+.2*s,.66*s,z+.1*s)};
+export const gran=(b,x,z,s=1)=>{b.cyl("#5e432c",x,0,z,.05*s,.06*s,.25*s,6);b.kon("#2c5b3d",x,.2*s,z,.42*s,.7*s,8).kon("#336748",x,.55*s,z,.33*s,.62*s,8).kon("#3b7351",x,.92*s,z,.22*s,.5*s,8)};
+export const pers=(b,x,z,f,s=1,h="#3a2a20")=>{b.kub("#38424e",x,0,z,.11*s,.16*s,.08*s).cyl(f,x,.15*s,z,.055*s,.085*s,.23*s,7);b.l(new T.SphereGeometry(.068*s,8,6),"#e8bb95",x,.44*s,z);b.l(new T.SphereGeometry(.072*s,8,5,0,6.3,0,1.5),h,x,.455*s,z)};
+export const PF=["#d6336c","#2f7de1","#f2b707","#1e9e5e","#7b4fa0","#e07a1f","#12879b","#c8372f"];
+export const flagga=(b,x,z,f="#2f6fd0")=>{b.cyl("#e9edf2",x,0,z,.025,.03,2.1,6);b.kub(f,x+.26,1.7,z,.5,.32,.02);b.kub("#f2c230",x+.2,1.7,z,.07,.32,.026).kub("#f2c230",x+.26,1.83,z,.5,.07,.026)};
+export const bank=(b,x,z,ry=0)=>{b.in(by(q=>{q.kub("#a5713f",0,.16,0,.6,.04,.2).kub("#a5713f",0,.22,-.09,.6,.18,.03);for(const X of[-.24,.24])q.kub("#4b525a",X,0,0,.04,.16,.18)}),x,0,z,ry)};
+export const lapp=(b,x,z)=>{b.kub("#2f343b",x,0,z,.08,1.35,.08).kub("#ffe9a8",x,1.32,z,.16,.14,.16)};
+export const skrap=(b,r,x,z,w,d,n)=>{for(let i=0;i<n;i++)b.kub(["#e9e4d8","#c8372f","#4b8fd0","#d9a441","#777f88"][r()*5|0],x+(r()-.5)*w,.02,z+(r()-.5)*d,.1+r()*.1,.05+r()*.06,.08+r()*.08,r()*3)};
 /* ---------- områdena. n = 0, 1 eller 2 ---------- */
 const DEL={
  skola(b,n,r){const mur=["#a8928a","#b5533c","#bf5438"][n];b.kub(["#a39e95","#c9bfae","#d8c6a0"][n],0,0,1.1,6.2,.05,3.3);b.kub(mur,-.3,.05,-.7,3.9,1.5,1.4);b.tak(n?"#5b4a44":"#77706b",-.3,1.55,-.7,4.1,.55,1.7);fonster(b,-.3,.28,.02,7,3.700,2,.36,.3,n?"#4b86ad":"#4e5760");b.kub(VIT,-.3,.05,.03,.62,.72,.06).kub("#6b3a24",-.3,.05,.06,.46,.64,.05);b.kub("#f2b707",-.3,1.62,.1,.34,.34,.05);
