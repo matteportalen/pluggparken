@@ -1,23 +1,14 @@
 /* Kontinentaldrift: Tidsresan, Uppdrag och Pussla Pangaea. Globen ligger i glob.js. Beslut och källor: docs/kontinentdrift.md */
-import {start,vec,lonlat,lugn} from "./glob.js?v=1";
-const $=id=>document.getElementById(id),KEY="mattespel-kontinentdrift-v1",P=$("panel");
-const data=(()=>{try{return Object.assign({stars:{}},JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){return{stars:{}}}})();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}},ljud=(n,...a)=>{try{Ljud[n](...a)}catch(e){}};
-const SV=[15,59],NIV=[null,{n:"Tidsresan",t:"Dra i tiden. Följ Sverige, eller en egen plats, 500 miljoner år bakåt.",b:"tid"},{n:"Uppdrag",t:"Leta, gissa och mät på globen.",b:"uppdrag"},{n:"Pussla Pangaea",t:"Skjut ihop kontinenterna som de satt en gång.",b:"pussel"}];
-const stjH=n=>[1,2,3].map(i=>i<=n?"★":'<span class="off">★</span>').join("");
-let G=null,L=0,stada=null,lopnr=0;
-function show(id){document.querySelectorAll(".screen").forEach(s=>s.hidden=s.id!==id);scrollTo(0,0);window.MPS&&MPS.visa(id)}
-window.hem=()=>{stoppa();L=0;$("niv").innerHTML=[1,2,3].map(l=>`<button data-l="${l}"><img src="bilder/${NIV[l].b}.webp" alt="" width="640" height="400"><span><b>${NIV[l].n}</b><small>${NIV[l].t}</small>${l>1?`<i aria-label="${data.stars[l]||0} av 3 stjärnor">${stjH(data.stars[l]||0)}</i>`:""}</span></button>`).join("");show("home")};
-$("niv").onclick=e=>{const b=e.target.closest("[data-l]");if(b)starta(+b.dataset.l)};
+import {start,vec,lonlat} from "./glob.js?v=1";
+import {labb,$,ljud,lugn} from "../labb.js?v=1";
+const P=$("panel");
+const SV=[15,59];
+const A=labb({nyckel:"mattespel-kontinentdrift-v1",niv:[{n:"Tidsresan",t:"Dra i tiden. Följ Sverige, eller en egen plats, 500 miljoner år bakåt.",b:"tid",fri:1},{n:"Uppdrag",t:"Leta, gissa och mät på globen.",b:"uppdrag"},{n:"Pussla Pangaea",t:"Skjut ihop kontinenterna som de satt en gång.",b:"pussel"}],starta:l=>starta(l),stopp:()=>stoppa()}),slut=A.slut;
+let G=null,stada=null,lopnr=0;
 function stoppa(){lopnr++;if(stada){stada();stada=null}if(G){G.rensa();G.granser(false);G.ekvator(true)}P.onclick=P.oninput=null}
-const topp=()=>{const h=$("game").getBoundingClientRect().top+scrollY;document.documentElement.style.setProperty("--top",h+"px")};addEventListener("resize",()=>L&&topp());
-async function starta(l){stoppa();L=l;const nr=lopnr;P.innerHTML="";$("era").innerHTML="";show("game");topp();
+async function starta(l){stoppa();const nr=lopnr;P.innerHTML="";$("era").innerHTML="";A.visa("game");
   if(!G){const la=$("laddar");la.hidden=false;la.textContent="Laddar jorden …";try{G=await start($("glob"));}catch(e){console.warn(e);la.innerHTML=`Globen gick inte att starta. Kontrollera nätet.<button class="b">Försök igen</button>`;la.querySelector("button").onclick=()=>starta(l);$("glob").querySelectorAll("canvas,.namn").forEach(x=>x.remove());return}la.hidden=true;window.__kd.G=G}
   if(nr!==lopnr)return;[0,tidsresan,uppdrag,pussel][l]()}
-window.starta=starta;
-function slut(l,st,txt){data.stars[l]=Math.max(data.stars[l]||0,st);save();stoppa();$("rStj").innerHTML=stjH(st);$("rRub").textContent=st===3?"Perfekt!":st===2?"Bra jobbat!":"Bra kämpat!";$("rTxt").textContent=txt;$("rIgen").onclick=()=>starta(l);show("result");if(st===3){ljud("fanfare");konfetti()}else ljud("chime")}
-$("rHome").onclick=()=>hem();
-
 /* ---------- gemensamt ---------- */
 const ar=t=>t<1?"I dag":`${Math.round(t)} miljoner år sedan`;
 const grad=la=>{const a=Math.round(Math.abs(la));return a<4?"vid ekvatorn":`${a} grader ${la>0?"norr":"söder"} om ekvatorn`};
@@ -144,7 +135,5 @@ function pussel(){const THREE=G.THREE,Q4=()=>new THREE.Quaternion(),M=G.P.medlem
     if(b.dataset.k==="hjalp"){const s=S[vald>=0&&!S[vald].klar?vald:S.findIndex(s=>!s.klar)];if(s){hjalp++;vald=s.i;lyft();const[lo,la]=lonlat(s.mitt);G.kam(lo*.6+6,la*.7,3.6,900);paPlats(s,false)}}};
   stada=()=>{clearTimeout(tm);anim=null;G.K.enabled=true;hs.forEach(([n,f])=>G.cv.parentNode.removeEventListener(n,f,true))};window.__kd.pus={S,hor,matt,kvar,get hjalp(){return hjalp}}}
 
-function konfetti(){if(lugn())return;const f=["#3D8BFD","#FF9F43","#2BB673","#FFC93C","#7B61FF","#FF6B6B"],c=$("fx"),x=c.getContext("2d"),d=devicePixelRatio||1,W=innerWidth,H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);c.hidden=false;
-  const p=Array.from({length:150},(_,i)=>({x:W/2+(Math.random()-.5)*120,y:H*.3,u:(Math.random()-.5)*16,v:-Math.random()*15-4,r:Math.random()*7+5,c:f[i%6],a:Math.random()*6,w:(Math.random()-.5)*.4}));let t=0;(function g(){x.clearRect(0,0,W,H);p.forEach(q=>{q.v+=.45;q.x+=q.u;q.y+=q.v;q.a+=q.w;x.save();x.translate(q.x,q.y);x.rotate(q.a);x.fillStyle=q.c;x.fillRect(-q.r/2,-q.r/4,q.r,q.r/2);x.restore()});if(++t<150)requestAnimationFrame(g);else c.hidden=true})()}
 window.__kd={G:null,starta,BERS,vec,lonlat};
-hem();
+A.hem();

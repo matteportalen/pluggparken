@@ -33,14 +33,6 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8765';
   const answer=await page.evaluate(()=>String(G.t.answer));
   for(const n of answer)await page.locator(`[data-k="${n}"]`).click();
   await page.locator('[data-k="ok"]').click();assert(await page.evaluate(()=>G.busy));
-  await page.goto(base+'/flytasjunka/');await page.evaluate(()=>PPBild.preload(PPBild.names));
-  await page.evaluate(()=>starta(1));
-  assert(await page.evaluate(()=>__fs.objs.every(o=>!o.e||PPBild.get(o.e).naturalWidth>0)));
-  await page.waitForTimeout(300);
-  await page.screenshot({path:`/tmp/flyta-${viewport.width}.png`});
-  await page.locator('[data-g="flyter"]').click();
-  await page.waitForTimeout(900);
-  assert(await page.evaluate(()=>__fs.objs.length>0));
   await page.goto(base+'/ovriga/ordgomma/');
   for(const theme of ['djur','frukt','kropp']){
    await page.evaluate(id=>OG.starta(OG.TEMAN.find(t=>t.id===id)),theme);
@@ -50,5 +42,5 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8765';
   await page.screenshot({path:`/tmp/ordgomma-${viewport.width}.png`});
   assert.deepEqual(errors,[]);await page.close();
  }
- await browser.close();console.log('Bildbiblioteket, engelskt bildval, bråk (tryck/dra/återställ/svar), flyta och tre ordteman: OK på mobil och dator.');
+ await browser.close();console.log('Bildbiblioteket, engelskt bildval, bråk (tryck/dra/återställ/svar) och tre ordteman: OK på mobil och dator.');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -1,27 +1,21 @@
-# Flyta eller sjunka (NO, flaggskepp)
+# Lasta båten (NO)
 
-_Under bygge (12 nov 2026). Den som tar över läser bara den här filen och `flytasjunka/index.html`. Läs inte `docs/historik/`._
+Ersatte *Flyta eller sjunka* i december 2026 (läraren ville ta bort den gamla om det inte fanns en stark idé). Mappen heter fortfarande `flytasjunka/` och nyckeln `mattespel-flytasjunka-v1` = {stars:{1,2,3}}.
 
-## Beslut (lärarens, 12 nov 2026)
-- Nytt NO-flaggskepp för åk 1–3 (och uppåt), fyller Lgr22-luckan *Material och ämnen* (se `docs/lgr22.md`). Samma recept som Sjön/Kretsloppet: gissa först, riktig fysik, ingen mallad flervalsövning. Kort i `no/index.html`.
-- Föremål är **rasterbilder med tydliga mörka konturer**, enligt lärarens godkända äpple och sked (26 nov 2026). Delas via `illustrationer.js` och `bilder/illustrationer/`. Båtens skrov ritas fortfarande av fysikmodellen. Sparnyckel `mattespel-flytasjunka-v1` = {stars:{1,2,3}}.
-- Spara tokens: små tester, få skärmbilder.
+## Filer
+`index.html` (skal), `lasta.js` (delar och uppdrag), `flyt.js` (fysik utan grafik), `modell.js` (skrov, lådor, material), `lasta.css`. Gemensamt för NO-labben: `labb.css`, `labb.js`, `labb3d.js` i roten (se `delade-moduler.md`).
 
-## Fysiken (en enda modell för alla nivåer)
-- Föremål med höjd `s` (px) och densitet `rho` (g/cm³, vatten = 1). Nedsänkt andel `sub` = överlapp med vattnet / `s`. Kraft: `net = 1 − rhoW·sub/rho`, `a = 2400·net − 10·vy` (luft: dämpning 0,3). Täta föremål som sjunker får minst `net = 0,25` så att långsamma sjunkare (ägg) syns sjunka. Jämvikt: `sub = rho/rhoW`.
-- Båten (nivå 2) är ett föremål med `rho = massa / (W·H)` (hela skrovvolymen inklusive luft i skålen), alltså flyter den om `rho ≤ 1`. 2D-tvärsnitt: lerarea A = 30 cm², lerdensitet 2 g/cm³ → 60 g. Bottenbredd `w` (4–30 cm), kanthöjd `h` (0–20 cm). Tjocklek `t = (−(w+2h)+√((w+2h)²+8A))/4`, ytterbredd `W = w+2t`, höjd `H = t+h`. Last: kulor à 20 g, `n` kulor måste också få plats: `floor(w/2.4)·floor(h/2.4)`. Max last ≈ `W·H − 60` g.
-- Uppdrag nivå 2: bär 4, 10 och 20 kulor. Stjärnor på antal släpp: högst 5 = 3, högst 9 = 2, annars 1.
+## Delar
+1. **Gröp ur blocket** (dm och kg): få järn att flyta, halvt under ytan, gissa isbergets vattenlinje, bära kulor, sjö mot Döda havet (1,24).
+2. **Lasta fartyget** (m och ton): sex uppdrag i `LAST`, var och en med en kontrollerad lösning (`los`). Fartyget får luta högst 2,2° åt sidan och 0,95° i längdled innan det kastar loss.
+3. **Bygg skrovet**: fyra uppdrag i `SKR`. Stål = plåtyta · 0,13 ton.
 
-## Nivåer
-1. **Flyter eller sjunker?** Åtta föremål (äpple, mynt, isbit, ägg, löv, nyckel, potatis, banan). Eleven trycker Flyter/Sjunker, föremålet släpps, förklaring. Stjärnor: högst 1 fel = 3, högst 3 = 2.
-2. **Bygg en båt** (se ovan).
-3. **Gissa först:** fem frågor (ägg i saltvatten, isbit, lerskål, flisa av trä, Döda havet). Facit räknas av samma fysik (`ans`). Stjärnor: högst 1 fel = 3, högst 2 = 2.
+Tre fel visar en lösning och uppdraget kommer tillbaka sist. Stjärnor: alla utom högst ett på första försöket = 3, hälften = 2.
 
-## Inkopplingar
-Inkopplingen följer "Ny sida" i `docs/plattform.md`. Kortet ligger i `no/index.html`.
+## Fysiken
+- Arkimedes på ett rutnät av pelare: varje pelare lyfts av vattnet den tränger undan, och krafter och vridmoment räknas i tre rörelser (upp och ner, åt sidan, i längdled). Rinner vatten över kanten räknas det med, och fartyget kan sjunka eller välta.
+- Ändra aldrig vikter, vågor (`VAG2`, `vag`) eller tyngdpunkt (`SK.ty`) utan `node skript/test-lastabaten.cjs fysik`. Testet visar både att lösningen håller och att startläget eller fel stapling inte gör det.
+- Ligger tyngdpunkten för högt puttas fartyget lite extra i vågorna, så att det välter inom rimlig tid även när datorn är långsam.
 
-## Status
-- [x] Sidan byggd
-- [x] Testad i tre storlekar (375 × 667 skrollar ca 32 px i nivå 2)
-- [x] Inkopplad, pushad
-- Inte provat: pekskärm, gamla enheter. Texterna är inte granskade av en fysiker. Densiteterna är avrundade.
+## Inte provat
+Riktig iPad och Chromebook. Texterna är inte granskade av en fysiker.
