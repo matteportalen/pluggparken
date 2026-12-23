@@ -7,7 +7,7 @@ _Det som gäller nu för startsidan, ämnessidorna, sidhuvudet, profiler och kon
 | Fil eller mapp | Innehåll |
 | --- | --- |
 | `index.html` | Första sidan: griffeltavlan (går att rita på), sökruta, profilrad, ämneskort med animerade SVG-ikoner. |
-| `matte/`, `svenska/`, `so/`, `fler/` | Ämnessidorna med övningskorten. Rymdlabbet och Specialare har ingen ämnessida, korten går direkt dit. `ovriga/index.html` är den gamla Fler ämnen-sidan. |
+| `matte/`, `svenska/`, `so/`, `fler/` | Ämnessidorna med övningskorten. Matematik har den nya formen (dec 2026, läraren: "våga vara radikal"): åtta färgfält på första skärmen, ett tryck fyller sidan med fältets färg och övningar, adressen blir `matte/#brak`. Bilden bär innehållet, stjärnor visas bara när det finns några, och Fortsätt visar den senaste övningen i ämnet. Delas i `amne.js` och `amne.css`, test: `node skript/test-amnessida.cjs`. Rymdlabbet och Specialare har ingen ämnessida, korten går direkt dit. `ovriga/index.html` är den gamla Fler ämnen-sidan. |
 | `huvud.js` | Sidhuvudet på alla sidor: logga, ☰ Ämnen, ←, sök, tema, ljud, stjärnor och mynt (`MPStjarnor`, `MPStjarnorFor`, `MPMynt`), bakåtknappen (`MPS.visa`), zoomskydd, `amneAv()`, `STJ`. |
 | `konto.js` | Molnkonton (`MPKonto`), **`PKEYS`** och sammanslagningen (`merge`, `progressOf`). |
 | `sok.js` | Sökningen (`IDX`). Specialares lektioner läggs in av `node skript/bygg-sok.js`. |
@@ -28,6 +28,7 @@ _Det som gäller nu för startsidan, ämnessidorna, sidhuvudet, profiler och kon
 - **Escape stänger varje ny ruta**, utom rutor som kräver ett val.
 - Färger via variablerna (`--bg --ink --muted --card --line`) eller med reservvärde, `var(--card,#fff)`. En pastell som inte finns i `tema.js` får ingen mörk variant.
 - `description`, `canonical`, Open Graph och en rad i `sitemap.xml`.
+- **Matematik har färgfält i stället för kort:** lägg `<a class="ov">` i rätt `<section class="omr">` i `matte/index.html`, med en stor SVG som visar själva matten och högst fem ord under namnet.
 - Kortet på rätt ämnessida och mappen i `amneAv()` i `huvud.js` om den inte är en matteövning. NO-övningar läggs i `no/index.html`, inte i `fler/`.
 - **Ger övningen stjärnor:** nyckeln i `STJ` (`huvud.js`), `PKEYS` (`konto.js`, höj `?v=`) och `snap` och stjärnsumman (`index.html`). Stjärnreglerna i `MPStjarnor` och på startsidan måste vara samma. Saknas en lista syns inga stjärnor, eller så följer framstegen inte med.
 - En rad i `sok.js` (`IDX`), med siffran som sökord om övningen hör till ett tal (`100`).

@@ -9,6 +9,7 @@ _Filerna i roten som flera sidor använder. **Kopiera dem aldrig in i en sida**:
 | `tema.js`, `sok.js`, `rum.js` | `MPTema`, `MPSok`, `MPRum` | Ljust/mörkt, sökning, katalogen för Mitt rum och Mitt hus. |
 | `delar.js` | `MPDelar` | Övningarnas delar i Uppdrag till klassen. Byggs av `node skript/bygg-delar.js`. |
 | `ljud.js` | `Ljud` | Ljudeffekter, laddas av alla sidor. |
+| `amne.js`, `amne.css` | `<main class="am">`, `.fk`, `.omr`, `.ov` | Ämnessidor med färgfält (Matematik). |
 | `kartor.js`, `kartor.css` | `<div data-kartor="sverige">`, `<div data-hem="bred">`, `MPKartor` | De tre kartsidorna: raden för att byta karta, startsidan, Öva-motorn och resultatet. |
 | `djur.js` | `owlSVG`, `WARD`, `PETNAME`, `lasDjur()` | Elevens djur och Garderobens saker. |
 | `illustrationer.js`, `.css` | | Målade föremål ur `bilder/illustrationer/`. Se `docs/design.md`. |
