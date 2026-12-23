@@ -117,7 +117,7 @@ const IDX=[
  ['sjon/','Sjön','Bygg en näringskedja och rädda en sjö där något har gått fel.','🌊','sjö näringskedja näringsväv ekosystem alger vattenloppor mört gädda fiskgjuse kretslopp nedbrytare natur biologi simulering','NO'],
  ['anatomi/','Människokroppen i 3D','Skelett, muskler, organ, blodkärl och nerver','🫀','kroppen anatomi skelett muskler hjärta lungor tarmar hjärnan nerver blodkärl ben organ njurar ögon','NO'],
  ['varlden/','Pluggparken-världen','Gå runt på en ö i 3D med ditt djur, hoppa in i portaler, ta uppdrag och besök Matte-parken','🏝️','värld ö 3d portal hoppa spel öppen värld djur utforska uppdrag park matte-parken prydnader stjärnor','Utforska'],
- ['vikingatiden/','Vikingatiden','Skepp, runor och gudar. Vad vet du om vikingarna?','⚓','vikingar vikingatiden skepp långskepp runor tor odin historia sverige','SO'],
+ ['vikingatiden/','Vikingaresan','Styr ett vikingaskepp från Birka till Island eller Miklagård. Köp, sälj och rista en runsten','⚓','vikingaresan vikingar vikingatiden handel birka hedeby miklagård island gotland runsten karta segla handelsresa skepp långskepp runor tor odin historia sverige','SO'],
  ['rutnat/','Rutnät och koordinater','Gräv efter skatten på kartan. Tryck på rätt ruta, läs av och gå rätt väg.','🗺️','rutnät koordinater karta bokstav siffra skattkarta geometri','Matte'],
  ['demokrati/','Demokrati','Led klassrådet, räkna rösterna och se vad som fick majoritet. Val och rättigheter.','🗳️','demokrati rösta röstning klassråd majoritet val riksdag regeringen lag rättigheter barnkonventionen samhälle','SO'],
  ['engelskaord/','Engelska ord','Lyssna och tryck på rätt bild, bygg ordet och para ihop.','🇬🇧','engelska english ord glosor lyssna stava djur färger tal kroppen hello thank you fraser','Engelska'],

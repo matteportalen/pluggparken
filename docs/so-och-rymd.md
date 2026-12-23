@@ -11,7 +11,7 @@ _Det som gäller nu för Rymdlabbet, Solsystemet i 3D med resan ut i universum o
 | `ovriga/vintergatan/` | Bara en omdirigering till `solsystemet/#vintergatan`. | – |
 | `ovriga/sverigekartan/` | Sverigekartan: landskap, städer, älvar, Sätt nålen, två prov | `mattespel-sverigekartan-v1` |
 | `ovriga/ordgomma/` | Ordgömman (hör till Svenska) | `mattespel-ordgomma-v1` |
-| `vikingatiden/` | Vikingatiden: Myt eller sant och Runskrivaren | `mattespel-vikingatiden-v1` |
+| `vikingatiden/` | Vikingaresan (`resa.js` spelet, `varor.js` varor, priser och hamnar, `hamnbild.js` hamnarna och skeppet, `floder.js`, `karta/`) och Runskrivaren (`runor.js`). `sida.js` är startvyn och slutet. Test: `skript/test-vikingaresan.cjs` | `mattespel-vikingatiden-v1` |
 | `demokrati/` | Demokrati: Klassrådet, Valet, Rättigheter | `mattespel-demokrati-v1` |
 | `so/index.html` | Ämnessidan SO. Europa, Världen och Tidslinjen står i `docs/ovriga-amnen.md`. | – |
 
@@ -88,7 +88,10 @@ Lärarens önskan: samma "extrema visuella stil" som nya Zooma in, men **fortfar
 
 ## Vikingatiden och Demokrati
 
-- **Vikingatiden** har Myt eller sant och Runskrivaren (skriv ett namn i runor, rista, skriv ut). Runskrivaren ger inga stjärnor. Utforska med bilder är borttaget; i stället en länk till vikingafilmen i Specialare. Bildkällorna står i historikfilen och under varje bild.
+- **Vikingaresan** (dec 2026) ersätter Myt eller sant. Eleven styr fritt på en riktig karta, köper och säljer i 14 hamnar och ska hem före vintern. Tre resor med mål och stjärnor (`r1` Hedeby, `r2` Island, `r3` Miklagård) och en fri resa med rekord. Varje pågående resa sparas för sig (`resa` i nyckeln). Gamla stjärnor (`1`) ligger kvar.
+- Kartan görs av `skript/vikingakarta.py`. `vatten.png` säger var man kan segla: små öar är borttagna och vattnet är en ruta bredare än på bilden, annars fastnar skeppet. Ändras hamnar, floder eller fart: kör testet, som seglar alla sträckor.
+- **Priserna är påhittade, men var varorna fanns och var dyra ska stämma.** Det står på startvyn, liksom att vikingarna också plundrade och sålde människor. Trälar är aldrig en vara i spelet.
+- **Runskrivaren** ger inga stjärnor. Namn som skrivs sparas inte. Runstenen används också när en resa är slut. `pastaenden.js` används av Sant eller myt i Specialare.
 - **Demokrati** (omgjord nov 2026, lärarens krav: bättre men fortfarande individuell, man ska kunna jobba själv). Frågeövningen är borta. Tre nivåer: **Klassrådet** (eleven röstar själv med sitt djur, räknar klassens röster, pekar ut vinnaren och avgör om det blev majoritet), **Valet** (stegen i vallokalen i rätt ordning, vem som får rösta, dela ut tio platser efter rösterna, nästa valår, vem gör vad) och **Rättigheter** (rättighet eller önskan, demokrati eller inte, para ihop begrepp).
 - Vinnaren i klassrådet leder alltid med minst två röster, så att elevens egen röst aldrig ger oavgjort. Majoritet räknas efter elevens röst; "precis hälften" är inte majoritet och förklaras så.
 - Partierna är påhittade (Äppelpartiet, Bollpartiet, Stjärnpartiet). **Inga riktiga partier eller politiker.** Fakta som används: rösträtt vid 18 år senast på valdagen, val vart fjärde år, riksdagen bestämmer lagarna, regeringen styr landet, statsministern leder regeringen, kungen är statschef.
@@ -100,7 +103,7 @@ Sveriges landskap (frågeövning), Raketbygget och Månbasen. Det gamla Zooma ut
 
 ## Väntar
 
-- SO: Hur styrs Sverige? och fler interaktiva övningar.
+- SO: Samma plats 10 000 år, Styr kommunen, Källkollen och Religionernas rum (beställda dec 2026, byggs i den ordningen).
 - Inte testat: mobil och äldre Chromebooks för universumresan och Jättarna i 3D, riktig röst i resorna.
 
 ## Zooma in och skalresan (14 nov 2026, lärarens önskan)

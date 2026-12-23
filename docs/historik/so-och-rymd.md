@@ -139,3 +139,9 @@ Validering: `skript/test-illustrationer.cjs` passerar på 390×844 och 1200×844
 - 64 steg i halv upplösning gav 50–55 bilder/s på 1440 × 900 @2x; 48 steg i 0,36 gav 56–61 utan synlig skillnad. Inte provat på skol-iPad eller Chromebook.
 
 - **Jättarna, storlekar rättade (dec 2026):** UY Scuti ca 909 solradier och 5 900 ljusår (tidigare räknad som störst, ca 1 700), Polstjärnan 46, Stephenson 2-18 ca 1 840 (osäkert). Källor: Wikipedia (UY Scuti, Stephenson 2 DFK 1, TON 618) och CHARA 2024 om Polstjärnan. Betelgeuse 764, så "tusen gånger" i En stjärnas liv ändrades till "över 700".
+
+## Vikingaresan (dec 2026): källor
+- **Karta:** Natural Earth (public domain), höjdskuggning HYP_HR_SR_W_DR och kustlinjer 1:10 milj., projektion EPSG:3035, 1,25 km per bildpunkt. Floderna är dragna för hand efter Volchov, Lovat, Dnepr, Svir och Volga.
+- **Varor:** Birka: so-rummet.se/kategorier/birka och historiska.se/birka. Hedeby: Nationalmuseet (natmus.dk, "Imports"). York: historyofyork.org.uk ("Viking industry and trade"). Valross på Island: CUNY Academic Works 1683, valrosständer i Kiev: PMC8984804. Vägen till Miklagård, forsarna och petjenegerna: Wikipedia "Route from the Varangians to the Greeks". Siden och S:t Mamas: "Rus'–Byzantine Treaty (907)".
+- **Osäkra uppgifter:** Birkas folkmängd (300 till 1 500 i olika källor, sidan säger 500 till 1 000 och att forskarna inte är överens), antal gravhögar i Gnezdovo (3 000 till 4 000 från början, sidan säger flera tusen). Import av korn till Island har svagt stöd. Att segel tog längre tid än skeppet gick inte att styrka och ströks.
+- **Fart:** en automatisk skeppare behöver ungefär 25 dagar till Hedeby och hem, 90 till Island, 115 till Miklagård. Säsongen är 184 dagar.
