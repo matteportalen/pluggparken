@@ -2,6 +2,7 @@
 import{scen,duk,slump,THREE as T}from"../labb3d.js?v=1";
 import{mergeGeometries}from"three/addons/utils/BufferGeometryUtils.js";
 import{niva,MAX}from"./tid.js?v=1";
+import{Bygge,by,kub}from"../bygge3d.js?v=1";
 export{T};
 export const B=36,D=24,BAS=-2.6,TOPP=12;
 const mj=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},g2=(x,z,a,b,r,s=r)=>Math.exp(-(((x-a)/r)**2)-((z-b)/s)**2);
@@ -23,18 +24,6 @@ export const vid=(a,b,u)=>{let q=a;for(let i=0;i<=200;i++){const t=i/200,x=a[0]+
 /* ---------- platser ---------- */
 const LAGER=vid([-9.5,-4],[-5,.5],niva(1)+.24),ROSE=vid([10.5,-5],[6,1.5],niva(2)+.42),VIK=vid([4.6,-2],[4.2,5],niva(4)+.17),MED=vid([-1.6,-1],[-1.9,6],niva(5)+.14),STAD=vid([4.4,0],[4,7],niva(6)+.13),SAG=vid([7.6,1],[7.8,7],niva(7)+.12),NU=vid([-1.6,1],[-2,8],.12);
 export const PL={LAGER,ROSE,VIK,MED,STAD,SAG,NU,GARD:[-3.4,-1.9],HOG:[-6.2,-1.2],KYRKA:[-3.9,1.5],RUN:[7,.75],STEN:vid([-10,-4],[-4,-2],6.1)};
-/* ---------- byggsatsen: allt i en grupp blir en enda geometri med färger ---------- */
-const kub=new T.BoxGeometry(1,1,1).toNonIndexed(),F={};
-class Bygge{constructor(){this.g=[]}
-  l(geo,f,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){const g=(geo.index?geo.toNonIndexed():geo.clone());g.deleteAttribute("uv");g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(sx,sy,sz)));const c=F[f]||(F[f]=new T.Color(f)),n=g.attributes.position.count,k=new Float32Array(n*3);for(let i=0;i<n;i++)k.set([c.r,c.g,c.b],i*3);g.setAttribute("color",new T.BufferAttribute(k,3));this.g.push(g);return this}
-  kub(f,x,y,z,sx,sy,sz,ry=0,rx=0,rz=0){return this.l(kub,f,x,y+sy/2,z,sx,sy,sz,rx,ry,rz)}
-  cyl(f,x,y,z,r1,r2,h,n=8,ry=0){return this.l(new T.CylinderGeometry(r1,r2,h,n),f,x,y+h/2,z,1,1,1,0,ry)}
-  kon(f,x,y,z,r,h,n=8,ry=0){return this.l(new T.ConeGeometry(r,h,n),f,x,y+h/2,z,1,1,1,0,ry)}
-  /* sadeltak: längd längs x */
-  tak(f,x,y,z,l,h,d,ry=0,g){const s=new T.Shape([new T.Vector2(-d/2,0),new T.Vector2(d/2,0),new T.Vector2(0,h)]),e=new T.ExtrudeGeometry(s,{depth:l,bevelEnabled:false});e.rotateY(Math.PI/2);e.translate(-l/2,0,0);return this.l(e,f,x,y,z,1,1,1,0,ry)}
-  in(b,x,y,z,ry=0,s=1){const m=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(0,ry,0)),new T.Vector3(s,s,s));for(const g of b.g){const q=g.clone();q.applyMatrix4(m);this.g.push(q)}return this}
-  klar(){const g=mergeGeometries(this.g);g.computeVertexNormals();return g}}
-const by=f=>{const b=new Bygge;f(b);return b};
 /* hus i olika tider. Framsidan vetter mot +z */
 const hydda=by(b=>{for(let i=0;i<9;i++){const a=i/9*6.28;b.l(new T.CylinderGeometry(.012,.016,.78,5),"#6b4a30",Math.cos(a)*.2,.34,Math.sin(a)*.2,1,1,1,-Math.sin(a)*-.62,0,Math.cos(a)*.62)}b.kon("#a5835a",0,0,0,.4,.56,9).kub("#3b2a1c",0,0,.33,.14,.24,.08,0,-.55)});
 const langhus=(l,v="#9a7550",t="#a58f5c")=>by(b=>{b.kub(v,0,0,0,l,.2,.5);b.tak(t,0,.17,0,l+.16,.4,.72);b.kub("#4a2f1b",l*.12,0,.25,.13,.18,.03);for(const s of[-1,1]){b.kub("#6b4a30",s*(l/2+.08),.45,-.07,.03,.26,.03,0,-.5);b.kub("#6b4a30",s*(l/2+.08),.45,.07,.03,.26,.03,0,.5)}});

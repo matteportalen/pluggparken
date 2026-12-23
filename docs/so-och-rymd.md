@@ -13,6 +13,7 @@ _Det som gäller nu för Rymdlabbet, Solsystemet i 3D med resan ut i universum o
 | `ovriga/ordgomma/` | Ordgömman (hör till Svenska) | `mattespel-ordgomma-v1` |
 | `vikingatiden/` | Vikingaresan (`resa.js` spelet, `varor.js` varor, priser och hamnar, `hamnbild.js` hamnarna och skeppet, `floder.js`, `karta/`) och Runskrivaren (`runor.js`). `sida.js` är startvyn och slutet. Test: `skript/test-vikingaresan.cjs` | `mattespel-vikingatiden-v1` |
 | `sammaplats/` | Samma plats, 10 000 år: `tid.js` (tiden och havets nivå), `land.js` (landskapet i 3D, bygger på `labb3d.js`), `fakta.js` (alla texter), `sida.js` (de fyra delarna). Test: `skript/test-sammaplats.cjs` | `mattespel-sammaplats-v1` |
+| `kommunen/` | Styr kommunen: `spel.js` (reglerna, utan grafik), `stad.js` (staden i 3D, varje område i tre skick), `sida.js` (de fyra delarna). Husen byggs med `bygge3d.js` i roten, som Samma plats också använder. Test: `skript/test-kommunen.cjs` | `mattespel-kommunen-v1` |
 | `demokrati/` | Demokrati: Klassrådet, Valet, Rättigheter | `mattespel-demokrati-v1` |
 | `so/index.html` | Ämnessidan SO. Europa, Världen och Tidslinjen står i `docs/ovriga-amnen.md`. | – |
 
@@ -87,6 +88,13 @@ Lärarens önskan: samma "extrema visuella stil" som nya Zooma in, men **fortfar
 - Kontroll: varje ord finns exakt en gång, inga ord inuti andra, inga fula ord i utfyllnaden.
 - Stjärna per tema bara utan tips.
 
+## Styr kommunen
+
+- Fyra delar: Vem bestämmer? (samtal till kommun, region eller stat), Ditt första år, Fyra år vid makten (händelser och val), Tuffa tider. Pågående spel sparas i `spel` i nyckeln.
+- Ett mynt är ungefär fem kronor av varje hundralapp. Behoven (skola 8, omsorg 6, gator 2, övriga 1) är förenklade men skola och omsorg tar mest, som i verkligheten. Sidan säger att siffrorna är förenklade och att många politiker röstar tillsammans på riktigt.
+- **Alla tre skattenivåerna ska gå att vinna med** så att spelet inte tar ställning. Den som fördelar på måfå ska nästan aldrig vinna. Ändras `spel.js`: låt några hundra påhittade omgångar köra och kontrollera båda.
+- Kommunen, invånarna och händelserna är påhittade. Inga partier nämns. Elsa, 10 år, får inte rösta.
+
 ## Samma plats, 10 000 år
 
 - En påhittad vik på södra Norrlands kust, i nio tider från istiden till i dag. Havet sjunker på riktigt när eleven drar i tiden. Fyra delar: Res i tiden (27 fynd), Hitta ändringen, Ställ tiden och Arkeologen. Stjärnor `1`–`4`, funna saker i `fynd`.
@@ -111,7 +119,7 @@ Sveriges landskap (frågeövning), Raketbygget och Månbasen. Det gamla Zooma ut
 
 ## Väntar
 
-- SO: Samma plats 10 000 år, Styr kommunen, Källkollen och Religionernas rum (beställda dec 2026, byggs i den ordningen).
+- SO: Källkollen och Religionernas rum (beställda dec 2026, byggs i den ordningen).
 - Inte testat: mobil och äldre Chromebooks för universumresan och Jättarna i 3D, riktig röst i resorna.
 
 ## Zooma in och skalresan (14 nov 2026, lärarens önskan)

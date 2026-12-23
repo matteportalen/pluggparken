@@ -152,3 +152,9 @@ Validering: `skript/test-illustrationer.cjs` passerar på 390×844 och 1200×844
 - **Kyrkor och städer:** medeltida torn är ovanliga i Hälsingland (Hälsingtuna undantag), klockstaplar från 1700-talet. Hudiksvall grundades 1582 och flyttades närmare havet på 1600-talet på grund av landhöjningen.
 - **Sågverk:** första ångsågen vid Tunadal 1849, omkring 40 kring Sundsvall 1890 (andra källor säger 35).
 - **Osäkert:** att 1600-talets trähus var omålade bygger på att rödfärgen spreds till vanliga hus först på 1700- och 1800-talen, ingen källa gäller just Norrlands städer. Vid 8 300 f.Kr. var Östersjön en sötvattensjö (Ancylussjön).
+
+## Styr kommunen: källor och mätvärden (dec 2026)
+
+- Genomsnittlig kommunalskatt 20,69 % år 2026 (SCB, Kommunalskatterna 2026). Skola och äldreomsorg är ungefär hälften av kostnaderna (IFN, Konjunkturrådets rapport 2019).
+- Lagkrav: skollagen, socialtjänstlagen, lagen om skydd mot olyckor, lagen om allmänna vattentjänster, bibliotekslagen. Badhus och parker är frivilliga. Skrivet ur allmän kunskap, inte uppslaget lag för lag.
+- Förkastat: hög skatt som gav två mynt (vann alltid) och neutral nivå på 58 (alla blev nöjda utan att tänka).
