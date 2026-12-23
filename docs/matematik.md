@@ -8,10 +8,10 @@ _Det som gäller nu för matteövningarna, verktygen och Nationella prov. Orden 
 | --- | --- | --- |
 | `lillaplus/` | Lilla plus & minus (0–10) | `mattespel-lillaplus-v1` |
 | `tiointe/` | 10 eller inte 10? (snabbseende av tiokompisar) | `mattespel-tiointe-v1` |
-| `tiotal/` | Tiotalsövergång, Bussen | `mattespel-tiotal-v1` |
+| `tiotal/` | Tiotalsövergång | `mattespel-tiotal-v1` |
 | `uppstallning/` | Uppställning, addition och subtraktion med växling | `mattespel-uppstallning-v1` |
-| `multiplikation/` | Tabellerna, Bageriet | `mattespel-multiplikation-v1` |
-| `division/` | Division, Kalaset | `mattespel-division-v1` |
+| `multiplikation/` | Tabellerna | `mattespel-multiplikation-v1` |
+| `division/` | Division | `mattespel-division-v1` |
 | `delaupp/` | Dela upp och dela (uppdelningsstrategin med klossar) | `mattespel-delaupp-v1` |
 | `kortdivision/` | Kort division | `mattespel-kortdivision-v1` |
 | `hundraruta/` | Hundrarutan: verktyget (`#verktyg`), Tio hopp, Trasig hundraruta | `mattespel-hundraruta-v1` |
@@ -22,7 +22,7 @@ _Det som gäller nu för matteövningarna, verktygen och Nationella prov. Orden 
 | `gomda/` | Gömda tal | `mattespel-gomda-v1` |
 | `brak/` | Bråk med pizza, chokladkaka och rulltårta | `mattespel-brak-v1` |
 | `brakbitar/` | Bråkbitarna | `mattespel-brakbitar-v1` |
-| `klockan/` | Klockan, Stationen | `mattespel-klockan-v1` |
+| `klockan/` | Klockan | `mattespel-klockan-v1` |
 | `matning/` | Mätning: längd, vikt, volym | `mattespel-matning-v1` |
 | `geometri/` | Geometri, Tangram, Spegelmåla (galleri i `matteportalen-galleri`) | `mattespel-geometri-v1` |
 | `rutnat/` | Rutnät och koordinater (skattkartan) | `mattespel-rutnat-v1` |
@@ -74,7 +74,6 @@ Delade ritningar (`klocka.js`, `vag.js`, `brak.js`, `klossar.js`, `bitar.js`) be
 - **Uppställning, subtraktion med växling (svenskt sätt):** siffran man växlar från **stryks bara över**, inget nytt tal skrivs ovanför (det hålls i minnet). En liten **10** skrivs ovanför kolumnen som får, och eleven räknar *10 + 2 − 7*. Vid växling över noll (402 − 157) skrivs 10 ovanför nollan och stryks sedan över när man växlar vidare. En liten bildruta visar att man trycker på siffran till vänster.
 - **Uppställning, addition:** eleven skriver alltid själv minnessiffran. Rutorna för minnessiffror och växling finns ovanför alla kolumner i alla uppgifter, så att de inte avslöjar något.
 - **Uppställning, Själv-läget** ger inga tips under räknandet. Tips finns bara i Steg för steg.
-- **Samlingarna** (Godisskålen, Receptboken, Hönsgårdens djur) visar vad eleven kan *nu* och kan därför krympa. Läraren har valt det. Busslinjen bygger på stjärnor och krymper aldrig.
 - **Renodlad matematik, inga påhittade ramar** (lärarens beslut dec 2026): Hönsgården, Bussen, Bageriet, Kalaset och Stationen är borttagna, med djurkläder och samlingar. Bilderna är tioramar, rader med prickar och grupper. Inför inga nya sådana teman i grundövningarna.
 - **Lilla plus & minus och Multiplikation, Öva:** en rad överst fylls med en prick för varje avklarad uppgift, aldrig svaret. **Visa i en tioram** (bara i Öva, inte på "Stämmer det?") gör att uppgiften inte räknas som "kan".
 - **⭐ Stjärnor i Lilla plus & minus** (18 nov 2026, lärarens önskan): upp till tre per räknesätt (Addition, Subtraktion, Blandat), efter hur många uppgifter man *kan* (rätt två gånger i rad, samma räkning som "Du kan … av 132"): en tredjedel = ⭐, två tredjedelar = ⭐⭐, 90 % = ⭐⭐⭐ (`giveStars()`, `data.stars` {plus,minus,mix}). Stjärnorna **sparas och försvinner aldrig**, även om man senare svarar fel (till skillnad från "Du kan", som kan krympa). De visas i rutan längst ner med en rad om nästa mål, en toast och konfetti när en ny kommer, och räknas i totalen (`STJ` i huvud.js, startsidans summa). Snabbkort ger inga stjärnor (lärarens beslut).
@@ -89,7 +88,7 @@ Delade ritningar (`klocka.js`, `vag.js`, `brak.js`, `klossar.js`, `bitar.js`) be
 - **Vågen:** rutan visar "?" och vågen står still tills eleven svarar; elevens tal läggs på vågen så att ett fel syns som en våg som tippar.
 - **Gömda tal:** ingen våg. **Sex nivåer, åk 1–6** (lärarens beslut 25 nov 2026, ersätter "inga nivåer"): nivåerna heter efter innehållet, "Passar åk N" står i liten text (en trea som behöver börja lätt ska inte trycka på "Åk 1"). 1–3 med djur och bara addition (nivå 3 = den gamla övningen, stjärnorna i `stars.mix`), 4–6 med bokstäver x, y, z: 4 skriver ut `3 · x`, 5 kortformen `3x`, 6 x på båda sidor, parenteser och division med bråkstreck. "Samma djur/bokstav är alltid samma tal" (inte "väger"). Kända saker får ingen siffra i raderna. Varje rad har exakt en ny okänd, raderna blandas; inga riktiga ekvationssystem (högstadiet).
 - **Bråk:** Bråkväggen och Bråkbitarna länkas inte från Bråk (rörigt och dubbelt). Bråkbitarnas fria bygge ligger i Bråkväggens Bygg-flik.
-- **Klockan:** den rena vita urtavlan (en träram valdes bort). Man tar den visare man trycker närmast. Blanda allt har bara femminuterstider. Lokstallet krymper aldrig. Siffrorna ligger ovanpå visarna med vit kant, så att den långa visaren aldrig döljer 9, 6 eller 3. "Ställ klockan" börjar på nio (visarna isär). Efter fel svar visas elevens klocka bredvid den rätta. Varje uppgift ska rymmas utan att skrolla på mobil och dator, och samma uppgift kommer inte två gånger i en runda (utom den man haft fel på). Test: `node skript/test-klockan.cjs`.
+- **Klockan:** den rena vita urtavlan (en träram valdes bort). Man tar den visare man trycker närmast. Blanda allt har bara femminuterstider. Siffrorna ligger ovanpå visarna med vit kant, så att den långa visaren aldrig döljer 9, 6 eller 3. "Ställ klockan" börjar på nio (visarna isär). Efter fel svar visas elevens klocka bredvid den rätta. Varje uppgift ska rymmas utan att skrolla på mobil och dator, och samma uppgift kommer inte två gånger i en runda (utom den man haft fel på). Test: `node skript/test-klockan.cjs`.
 - **Mätning:** uppgifterna ska kräva tanke (rimligt eller orimligt, enhet saknas, sortera, räcker det), inte bara avläsning. Linjalen visar cm men är inte 1:1 med verkligheten. Vardagsfrågor om rimlighet, uppskattning och enhet samt sortering har målade rasterbilder via `matning/bildstod.js` och `bildstod.css`. Saftuppgiften visar en kanna och rätt antal glas med uppgiftens mängder; uträkning och rest/brist visas först efter svar. Bilderna avslöjar inga rätta mått före svaret. Original och promptar finns i `matning/bilder/`.
 - **Geometri:** Tangram har en nivå (silhuetten utan linjer). 💡 Tips påverkar stjärnorna. Spegelmåla är ett vanligt kort, ingen banner.
 - **Geometri, Kroppar:** Vardagssakerna har egna SVG-illustrationer i `geometri/bilder/saker/`, även i svarsalternativ och hjälp. Återskapas med `skript/rita-ordbilder.cjs`.
@@ -130,4 +129,4 @@ Delade ritningar (`klocka.js`, `vag.js`, `brak.js`, `klossar.js`, `bitar.js`) be
 
 - **Bråk, Del av antal (26 nov 2026):** de åtta sorterna saker använder det gemensamma rasterbiblioteket i `bilder/illustrationer/`, både för utdelning och hjälptallrikar. Tryck, dragning, antal och facit fungerar som tidigare.
 
-- **Division och Geometri, area (27 nov 2026):** godsaker i uppgifter, hjälppåsar, tabellkort, godisskål och blixtrunda samt växter i odlingsrutor använder gemensamma rasterbilder i `bilder/illustrationer/`. Samma sorter, antal och facit. Geometrins rutnät och hjälpsiffror är kvar.
+- **Division och Geometri, area (27 nov 2026):** växter i odlingsrutor (Division har rena prickar sedan dec 2026) använder gemensamma rasterbilder i `bilder/illustrationer/`. Samma sorter, antal och facit. Geometrins rutnät och hjälpsiffror är kvar.
