@@ -75,7 +75,30 @@ let STARS=[];
 function makeStars(){let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;STARS=[];for(let i=0;i<520;i++)STARS.push({x:r(),y:r(),z:.2+r()*.8,tw:r()*TAU,c:r()<.15?"#ffd9b0":r()<.3?"#b8d8ff":"#ffffff"});}
 makeStars();
 
-window.MPSvartHal={start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Object.assign({hud:"PLUGGPARKEN · RYMDARKIVET · FILM 01",titel:"Inuti ett svart hål",under:"En film i sju steg · ca 3 minuter",slutRubrik:"Tack för att du har lyssnat",slutText:"Nu vet du lite mer om en av universums mest mystiska platser. Fortsätt vara nyfiken! Filmen handlar om flykthastighet, händelsehorisonten, den sista stabila banan och tidvattenkrafter.",igen:"↻ Se filmen igen"},D&&D.meta);MAT=M.mat||"rymd";V.base=ROOT+"ljud/"+(D?D.ljud:"svarthal")+"/";
+/* 3D-filmer: film/film3d.js hämtas först när en film behöver den. film3d(E,o) ger scenerna (se film/film3d.js) */
+let f3=null;function film3d(E,o){if(!window.MPFilm3D&&!f3)f3=new Promise(k=>{const s=document.createElement("script");s.src=ROOT+"film/film3d.js?v=1";s.onload=()=>k(1);s.onerror=()=>k(0);document.head.appendChild(s);});
+  let R=null,nej=false;const bygg=()=>{R=MPFilm3D(E,o);};if(window.MPFilm3D)bygg();else{E.vanta=()=>!R&&!nej;f3.then(k=>{if(!E.levande())return;if(k&&window.MPFilm3D)bygg();else nej=true;});}
+  return o.reserv.map((f,i)=>(t,k)=>{if(R)R[i](t,k);else if(nej)f(t,k);});}
+/* det som ritas ovanpå 3D-bilden i Inuti ett svart hål */
+const sv=n=>n.toLocaleString("sv-SE");
+const OVER0=[
+ (t,k,h)=>{const{x,W,H}=h,s=Math.min(W*.085,H*.1,72);h.tona(h.vis(t,.8),()=>{x.font=`700 ${Math.round(s)}px "Source Serif 4",Georgia,serif`;x.textAlign="center";const g=x.createLinearGradient(W/2-s*4,0,W/2+s*4,0);g.addColorStop(0,"#ffd86b");g.addColorStop(.5,"#fff");g.addColorStop(1,"#ffb070");x.fillStyle=g;x.shadowColor="rgba(0,0,0,.8)";x.shadowBlur=16;x.fillText("Inuti ett svart hål",W/2,H*.12+s*.4);x.shadowBlur=0;h.tg("En film i sju steg",W/2,H*.12+s*.4+26,"#7fd6ff","center");});},
+ (t,k,h)=>{const{W}=h;h.tona(h.vis(t,1.6,6.4),()=>h.pek("b1","10 meter i sekunden",-12,-10,"#8fdcff","når ungefär 5 meter upp"));h.tona(h.vis(t,8,14),()=>h.pek("b2","5 km i sekunden",h.port?6:-14,-12,"#ffd86b","når ungefär 1 600 km upp"));h.tona(h.vis(t,14.4),()=>h.pek("b3","11,2 km i sekunden",h.port?-10:9,9,"#ff9a6a","kommer aldrig tillbaka"));
+   if(t>.8&&t<6.5)h.tona(h.vis(t,2.6,6.3),()=>h.tx("Kasten är ritade mycket större än i verkligheten",W/2,h.H*.09,"rgba(255,255,255,.8)","center",12));h.tona(h.vis(t,16),()=>h.tg("Jordens flykthastighet",W/2,h.H*.1,"#ff9a6a","center"));},
+ (t,k,h)=>{const{x,W,H,port}=h,B=[["Månen",2.4],["Jorden",11.2],["Jupiter",59.5],["Solen",618],["En vit dvärg",6000],["En neutronstjärna",150000],["Ett svart hål",1e6]],T=[1,3.45,5.9,8.35,10.8,13.25,15.9];let i=0;T.forEach((q,j)=>{if(t>=q)i=j;});if(t<1)return;const sv_=i===6,u=eo((t-T[i])/.8),lg=v=>cl(Math.log10(v)/6,0,1),bv=B[Math.max(0,i-1)][1],v=Math.exp(lerp(Math.log(i?bv:1),Math.log(B[i][1]),u));
+   h.tona(h.vis(t,T[i]+.15),()=>{h.tx(B[i][0],W/2,H*(port?.1:.11),"#fff","center",port?24:32,800);h.tx(sv_?"Inte ens ljuset kommer ut":"Flykthastighet: "+(i>3?"ungefär ":"")+sv(B[i][1])+" km i sekunden",W/2,H*(port?.1:.11)+(port?26:32),sv_?"#ff9a6a":"#ffd86b","center",port?15:18,700);});
+   // mätaren
+   const w=Math.min(W*.8,560),x0=W/2-w/2,y=H*(port?.6:.11)+(port?0:68),xc=x0+lg(299792)*w;x.fillStyle="rgba(5,9,20,.6)";x.beginPath();x.roundRect(x0-14,y-26,w+28,52,14);x.fill();x.fillStyle="rgba(255,255,255,.18)";x.beginPath();x.roundRect(x0,y-3,w,6,3);x.fill();const g=x.createLinearGradient(x0,0,x0+w,0);g.addColorStop(0,"#4db8ff");g.addColorStop(.75,"#ffd86b");g.addColorStop(1,"#ff6a3a");x.fillStyle=g;x.beginPath();x.roundRect(x0,y-3,Math.max(6,lg(v)*w),6,3);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(x0+lg(v)*w,y,7,0,TAU);x.fill();
+   x.fillStyle="#ffd86b";x.fillRect(xc-1,y-13,2,26);h.tx("Ljusets hastighet",xc-6,y-10,"#ffd86b","right",11.5,700);h.tx("Långsamt",x0,y+19,"rgba(255,255,255,.75)","left",11);},
+ (t,k,h)=>{const{W,H}=h;h.tona(h.vis(t,1.2,9),()=>h.pek("hor","Händelsehorisonten",-14,-10,"#ffd86b"));h.tona(h.vis(t,3.2),()=>{const px=W/2,y=H*(h.port?.09:.1);h.tx("● Ljus som slipper iväg",px-10,y,"#8fdcff","right",h.port?12:15,700);h.tx("● Ljus som faller in",px+10,y,"#ff9a6a","left",h.port?12:15,700);});h.tona(h.vis(t,3.4,12),()=>h.pek("lampa","En lampa",10,-9,"#fff"));h.tona(h.vis(t,17),()=>h.tx("Inget ljus kommer ut",W/2,H*(h.port?.09:.1)+30,"#ff9a6a","center",18,800));},
+ (t,k,h)=>{const{W,H}=h;h.tona(h.vis(t,1,5.6),()=>h.pek("sol","Solen",12,12,"#ffd86b"));h.tona(h.vis(t,1.4,12.2),()=>{if(t<5.8)h.pek("jord","Jorden",8,-9,"#8fdcff");});h.tona(h.vis(t,8.8,12.6),()=>h.pek("sol","Solen som svart hål",12,12,"#ffd86b","ungefär 6 km brett"));h.tona(h.vis(t,13.6),()=>h.pek("jord","Jorden",10,-12,"#8fdcff","samma bana som förut"));h.tona(Math.max(h.vis(t,1.5,5.4),h.vis(t,15.5)),()=>h.tx("Storlekar och avstånd är inte skalenliga",W/2,H*.09,"rgba(255,255,255,.75)","center",12));},
+ (t,k,h)=>{const{W,H}=h;h.tona(h.vis(t,1.4,12),()=>h.pek("stabil","Stabil bana",-10,-8,"#8fdcff"));h.tona(h.vis(t,8.4),()=>h.pek("sista","Sista stabila banan",14,-16,"#ffd86b","3 gånger horisontens radie"));h.tona(h.vis(t,14),()=>h.tx("Innanför spiralar allt in",W/2,H*.1,"#ff9a6a","center",17,800));},
+ (t,k,h)=>{const{x,W,H,port}=h;if(t<12){h.tona(h.vis(t,2,11.6),()=>{h.pek("hu","Huvudet dras",9,-3,"#ffd86b");h.pek("fo","Fötterna dras lite hårdare",9,3,"#ff9a6a");});h.tona(h.vis(t,7.6,11.6),()=>h.tx("Skillnaden är mindre än en miljondel",port?W/2:W*.22,H*(port?.09:.3),"#fff","center",port?14:18,700));return;}
+   const u=t-12;h.tona(h.vis(u,1.6,7.4),()=>{h.pek("hu","Huvudet",9,-3,"#ffd86b");h.pek("fo","Fötterna dras mycket hårdare",9,3,"#ff9a6a");});h.tona(h.vis(u,2,7.2),()=>h.tx("Tidvattenkraft",port?W/2:W*.24,H*(port?.09:.3),"#ff9a6a","center",22,800));
+   if(u>7.5){const n=Math.min(4,Math.floor((u-7.5)/1.6)+1),s=port?20:30,L=["1","2","4","8","16"],b=s*2;L.forEach((q,i)=>{const y=H*(port?.09:.3),px=(port?W/2:W*.24)+(i-2)*b;h.tx(q,px,y,i<=n?"#ffd86b":"rgba(255,255,255,.3)","center",i===n?s*1.3:s,800);if(i<4)h.tx("›",px+b/2,y-2,"rgba(255,255,255,.4)","center",s*.8);});}},
+ (t,k,h)=>{const{W,H}=h;h.tona(h.vis(t,8.5,15),()=>h.pek("trad","Spagettifiering",12,-12,"#8fdcff","tunn som tandkräm ur en tub"));h.tona(h.vis(t,24.4),()=>{h.tx("?",W/2,H*.42,"#ffd86b","center",Math.min(120,H*.2),800);h.tx("Ingen vet vad som finns längst in",W/2,H*.42+42,"#fff","center",h.port?15:19,700);});}
+];
+window.MPSvartHal={film3d,start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Object.assign({hud:"PLUGGPARKEN · RYMDARKIVET · FILM 01",titel:"Inuti ett svart hål",under:"En film i sju steg · ca 3 minuter",slutRubrik:"Tack för att du har lyssnat",slutText:"Nu vet du lite mer om en av universums mest mystiska platser. Fortsätt vara nyfiken! Filmen handlar om flykthastighet, händelsehorisonten, den sista stabila banan och tidvattenkrafter.",igen:"↻ Se filmen igen"},D&&D.meta);MAT=M.mat||"rymd";V.base=ROOT+"ljud/"+(D?D.ljud:"svarthal")+"/";
   if(!document.getElementById("sh-css")){const st=document.createElement("style");st.id="sh-css";st.textContent=CSS;document.head.appendChild(st);}
   const root=document.createElement("div");root.className="sh"+(o.overlay?" ov":"");
   root.innerHTML=`<canvas></canvas><div class="sh-cap"><div class="sh-kick"></div><div class="sh-txt"></div></div>
@@ -87,7 +110,7 @@ window.MPSvartHal={start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Object.as
    </div></div>`;
   host.appendChild(root);
   const C=root.querySelector("canvas"),x=C.getContext("2d"),$=s=>root.querySelector(s);
-  let W=800,H=600,dpr=1,si=0,st=0,playing=false,started=false,raf=0,last=0,capShown=-1,ended=false,alive=true;
+  let rostVantar=false,W=800,H=600,dpr=1,si=0,st=0,playing=false,started=false,raf=0,last=0,capShown=-1,ended=false,alive=true;
   function fit(){const r=root.getBoundingClientRect();dpr=Math.min(1.5,window.devicePixelRatio||1);W=r.width;H=r.height;C.width=Math.round(W*dpr);C.height=Math.round(H*dpr);x.setTransform(dpr,0,0,dpr,0,0);}
   fit();const ro=window.ResizeObserver?new ResizeObserver(()=>{fit();draw();}):null;if(ro)ro.observe(root);
   // ytan där bilden ritas (ovanför texten), och en skala
@@ -96,11 +119,11 @@ window.MPSvartHal={start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Object.as
   function sndIcon(){const L=snd();$('[data-a="snd"]').textContent=L&&L.on?"🔊":"🔇";$('[data-a="snd"]').classList.toggle("off",!(L&&L.on));}
   // undertexter
   function showCap(i){const s=SC[si],c=s.cap[i];if(!c)return;capShown=i;$(".sh-kick").textContent=s.k;
-    const words=c[1].split(" ");$(".sh-txt").innerHTML=words.map((w,k)=>`<span style="animation-delay:${(k*.06).toFixed(2)}s">${w}</span>`).join(" ");if(playing)voicePlay(si,i);}
+    const words=c[1].split(" ");$(".sh-txt").innerHTML=words.map((w,k)=>`<span style="animation-delay:${(k*.06).toFixed(2)}s">${w}</span>`).join(" ");rostVantar=false;if(playing){if(E.vanta&&E.vanta())rostVantar=true;else voicePlay(si,i);}}
   function goto(i,keepPlay){voiceStop();si=cl(i,0,SC.length-1);st=0;capShown=-1;ended=false;const e=$(".sh-end");if(e)e.remove();
     root.querySelectorAll(".sh-dot").forEach((d,k)=>d.classList.toggle("done",k<si));showCap(0);if(keepPlay!==false)setPlay(true);draw();}
   function setPlay(p){const was=playing;playing=p;$('[data-a="play"]').textContent=p?"⏸":"▶";
-    if(!p){if(V.a){try{V.a.pause();}catch(e){}}}else if(was===false&&V.a){V.a.play().catch(()=>{V.busy=false;});}else if(p&&!V.a&&capShown>=0&&st<SC[si].d&&!V.busy){/* första starten eller efter hopp */voicePlay(si,capShown);}
+    if(!p){if(V.a){try{V.a.pause();}catch(e){}}}else if(was===false&&V.a){V.a.play().catch(()=>{V.busy=false;});}else if(p&&!V.a&&capShown>=0&&st<SC[si].d&&!V.busy){/* första starten eller efter hopp */if(E.vanta&&E.vanta())rostVantar=true;else voicePlay(si,capShown);}
     const L=snd();if(L){if(p&&L.on)matStart(L);else matStop(L);}}
   function finish(){playing=false;$('[data-a="play"]').textContent="▶";ended=true;voiceStop();document.dispatchEvent(new Event("mp-sh-slut"));const L=snd();if(L)matStop(L);
     const e=document.createElement("div");e.className="sh-end";e.innerHTML=`<div><h2>${M.slutRubrik}</h2><p>${M.slutText}</p><button class="sh-play" data-a="again">${M.igen}</button>${(o.extra&&o.extra.length)?`<div class="sh-extras">${o.extra.map((x,i)=>`<button class="sh-play sh-ex${x.guld?" guld":""}" data-x="${i}">${x.t}</button>`).join("")}</div>`:""}</div>`;root.appendChild(e);if(V.on){const a=new Audio(V.base+"s"+SC.length+"-1.mp3?v="+VOICE_VER);rate(a);V.a=a;V.busy=true;duck(true);const dn=()=>{if(V.a===a){V.busy=false;V.a=null;duck(false);}};a.onended=dn;a.onerror=dn;const p=a.play();if(p&&p.catch)p.catch(dn);}}
@@ -121,7 +144,7 @@ window.MPSvartHal={start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Object.as
   sndIcon();
   const fartUI=()=>{if(!alive)return;$('[data-a="fart"]').textContent=fartTxt();if(V.a)rate(V.a);};fartUI();window.addEventListener("mpfart",fartUI);
   function loop(now){if(!alive)return;raf=requestAnimationFrame(loop);const dt=Math.min(.12,(now-last)/1000)*fart();last=now;
-    if(playing&&!(D&&D.vanta&&D.vanta())){const s=SC[si],nxt=s.cap[capShown+1];
+    if(playing&&!(D&&D.vanta&&D.vanta())&&!(E.vanta&&E.vanta())){if(rostVantar){rostVantar=false;voicePlay(si,capShown);}const s=SC[si],nxt=s.cap[capShown+1];
       // filmen väntar in rösten: tiden står still vid nästa text och vid scenens slut tills repliken är klar
       const hold=V.on&&V.busy&&((nxt&&st+dt>=nxt[0])||(!nxt&&st+dt>=s.d));
       if(!hold){st+=dt;if(nxt&&st>=nxt[0])showCap(capShown+1);
@@ -275,7 +298,7 @@ window.MPSvartHal={start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Object.as
   ];
   // hjälpmedel som en ny film (o.def) kan rita med
   const E={get x(){return x;},get W(){return W;},get H(){return H;},get dpr(){return dpr;},A,hole,planet,arrow,glowDot,label,tag,serif,font,eo,cl,lerp,ease,seg,TAU,get si(){return si;},get overlay(){return !!o.overlay;},fart,levande:()=>alive,bg};
-  const SCN=D?D.scenes(E):SCN0;
+  const SCN=D?D.scenes(E):film3d(E,{fil:"svarthal3d.js",v:"1",reserv:SCN0,over:OVER0});
   function cleanup(){if(!alive)return;alive=false;cancelAnimationFrame(raf);voiceStop();const L=snd();if(L)matStop(L);document.removeEventListener("keydown",key);document.removeEventListener("visibilitychange",vis);window.removeEventListener("mpfart",fartUI);if(ro)ro.disconnect();root.remove();}
   root.__slut=()=>{if(!started)start();finish();};
   // för tester: hoppa till en scen och en tid
