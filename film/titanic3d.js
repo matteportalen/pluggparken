@@ -1,6 +1,6 @@
 /* Filmen om Titanic i 3D. Enheten är meter: skrovet är 269 m långt och 28 m brett, går 10,5 m djupt och skorstenarna når 43 m över vattnet.
    Fören pekar mot +x, vattenytan är y = 0. Små detaljer är förenklade. Haven speglar skeppet genom att det ritas en gång till, upp och ner. */
-import{THREE,TAU,kl,mx,sm,v3,rgb,slump,kurva,brus,fbm,GB,yta,SDF,ihop,MAT4,ror,lada,yt,punkter,band,glod,himmel,jorden,motor}from"./bas3d.js?v=2";
+import{THREE,TAU,kl,mx,sm,v3,rgb,slump,kurva,brus,fbm,GB,yta,SDF,ihop,MAT4,ror,lada,yt,punkter,band,glod,himmel,jorden,motor}from"./bas3d.js?v=3";
 const B={};
 /* ---------- Skrovet ---------- */
 const spr=x=>4.2*Math.pow(Math.max(x,0)/134,2.2)+1.8*Math.pow(Math.max(-x,0)/134,2.2);

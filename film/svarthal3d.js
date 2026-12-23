@@ -1,7 +1,7 @@
 /* Filmen Inuti ett svart hål i 3D. Det svarta hålet är strålspårat: ljusets väg räknas ut för varje bildpunkt i den krökta rumtiden
    (Schwarzschild, a = -1,5·h²·r/r⁵, horisontens radie = 1), så gasskivan böjs över hålet och stjärnorna dras ut av sig själva.
    Skivans färg och ljusstyrka tar hänsyn till farten (dopplereffekt) och tyngdkraften. Bilderna på planeterna är Solsystemets. */
-import{THREE,TAU,kl,mx,sm,v3,rgb,slump,kurva,brus,GB,yta,SDF,ihop,MAT4,ror,lada,yt,punkter,band,glod,himmel,jorden,motor}from"./bas3d.js?v=2";
+import{THREE,TAU,kl,mx,sm,v3,rgb,slump,kurva,brus,GB,yta,SDF,ihop,MAT4,ror,lada,yt,punkter,band,glod,himmel,jorden,motor}from"./bas3d.js?v=3";
 let BILD={};
 const RYMD=`{float lo=atan(r.z,r.x)/6.2831853+.5,la=acos(clamp(r.y,-1.,1.))/3.14159265;vec3 m=textureLod(uV,vec2(lo,1.-la),0.).rgb;c+=m*m*.62*vec3(1.,.94,.98)+m*.03;c+=(stj(r,70.)*vec3(1.,.93,.84)+stj(r.zxy,120.)*vec3(.75,.86,1.)*.7);}`;
 const rymd=()=>himmel(RYMD,{uV:{value:BILD.vinter}});

@@ -198,6 +198,6 @@ function scenes(E){
    (t,k,h)=>{const{W,H,port}=h,z=port?17:26;h.tona(h.vis(t,1.8,5.8),()=>{h.tx("20 livbåtar",W/2,H*.11,"#ffd86b","center",z*1.2,800);h.tx("Plats för ungefär hälften",W/2,H*.11+z*1.35,"#fff","center",z*.75,700);});h.tona(h.vis(t,6.6),()=>{h.tx("Så många hade behövts",W/2,H*.11,"#9be3b0","center",z*1.1,800);h.tx("Nu är regeln: plats för alla ombord",W/2,H*.11+z*1.35,"#fff","center",z*.75,700);h.pek("b1","Fanns",-3,-10,"#ffd86b");h.pek("b2","Saknades",3,-10,"#9be3b0");});},
    (t,k,h)=>{const{W,H,port}=h,d=Math.round(3800*ease(cl(t/3.4,0,1))/50)*50;h.tona(h.vis(t,.3),()=>{h.tx(d.toLocaleString("sv-SE")+" meter ner",port?W/2:34,H*.12+(port?0:14),"#a8e4ff",port?"center":"left",port?24:32,800);if(t>4)h.tona(h.vis(t,4),()=>h.tx("Hittades 1985",port?W/2:34,H*.12+(port?24:42),"#fff",port?"center":"left",15,700));});inram(6,t,4,7.4,"Vraket på riktigt");h.tona(h.vis(t,8.2),()=>{h.pek("fo","Fören",port?4:8,-12,"#ffd86b");h.pek("ak","Aktern",port?3:8,-8,"#ffd86b");});h.tona(h.vis(t,8.8),()=>h.tx("Delarna ligger egentligen ungefär 600 meter isär",port?W/2:W-90,H*(port?.12:.1)+(port?46:14),"rgba(255,255,255,.85)",port?"center":"right",12));}
   ];
-  return MPSvartHal.film3d(E,{fil:"titanic3d.js",v:"1",reserv:[s0,s1,s2,s3,s4,s5,s6],over:OVER});
+  return MPSvartHal.film3d(E,{fil:"titanic3d.js",v:"2",reserv:[s0,s1,s2,s3,s4,s5,s6],over:OVER});
 }
 })();

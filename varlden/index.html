@@ -1885,7 +1885,7 @@ function bioKamera(){
 }
 addEventListener('resize',()=>{if(bio)bioKamera();});
 /* ---------- Filmen och quizet på bioduken: filmmotorn (svarthal.js) körs i en ruta som ligger exakt över duken ---------- */
-const bfKam=new THREE.PerspectiveCamera(),bfV=new THREE.Vector3();let bfNyss=0,bfMotor=null;
+const bfKam=new THREE.PerspectiveCamera(),bfV=new THREE.Vector3();let bfNyss=0,bfMotor=null,bfVila=0;
 function bfRuta(){ // dukens yta i fönstret när kameran står på plats
   const el=$('bioFilm');bfKam.fov=cam.fov;bfKam.aspect=cam.aspect;bfKam.near=cam.near;bfKam.far=cam.far;bfKam.updateProjectionMatrix();
   bfKam.position.copy(bio.cp);bfKam.lookAt(bio.lp);bfKam.updateMatrixWorld(true);bfKam.matrixWorldInverse.copy(bfKam.matrixWorld).invert();
@@ -1897,7 +1897,7 @@ function bfRuta(){ // dukens yta i fönstret när kameran står på plats
 }
 const bfLas=src=>new Promise(res=>{const s=document.createElement('script');s.src=src;s.onload=()=>res(true);s.onerror=()=>res(false);document.head.appendChild(s);});
 function bfLadda(fil){ // motorn och quizen en gång, sedan bara den valda filmens fil (samma ordning och ?v som i specialare/index.html)
-  bfMotor=bfMotor||(async()=>{if(!window.Ljud)await bfLas('../ljud.js');await bfLas('../svarthal.js?v=6');await bfLas('../specialare/filmlib.js');await bfLas('../specialare/filmfx.js?v=3');await bfLas('../specialare/klot.js');await bfLas('../specialare/quiz.js');})();
+  bfMotor=bfMotor||(async()=>{if(!window.Ljud)await bfLas('../ljud.js');await bfLas('../svarthal.js?v=7');await bfLas('../specialare/filmlib.js');await bfLas('../specialare/filmfx.js?v=3');await bfLas('../specialare/klot.js');await bfLas('../specialare/quiz.js');})();
   return bfMotor.then(()=>fil?bfLas('../specialare/'+fil):true);
 }
 const bfReg=it=>it&&it.t==='l'?(it.fid&&window.MPFilmReg&&MPFilmReg[it.fid])||(it.id==='svartahal'?['','']:null):null;
@@ -2582,7 +2582,7 @@ startVarlden();dimma();
 let sistaFas=0;
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(.05,clock.getDelta());
-  if(S.klot){stegK(dt);ritaK(dt);}else{steg(dt);rita(dt);}fxSteg(dt);renderer.render(scene,cam);
+  if(S.klot){stegK(dt);ritaK(dt);}else{steg(dt);rita(dt);}fxSteg(dt);if(!(bio&&bio.film&&bio.film.stang)||bfVila++%12===0)renderer.render(scene,cam); // världen vilar medan filmen går, så att 3D-filmerna får datorns kraft
   if(!sistaFas){sistaFas=1;$('load').classList.add('klar');}
   if(fpsKoll&&tid>1&&tid<5){fpsSum+=dt;fpsN++;}
   if(fpsKoll&&tid>=5){fpsKoll=false;if(fpsN&&fpsSum/fpsN>1/26&&!lagt){stallLagt(true);dimma();}}

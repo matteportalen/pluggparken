@@ -1,6 +1,7 @@
 /* Så fungerar en vulkan: minilektionen som film (sju scener), foton ur Wikimedia Commons blandade med egen grafik (canvas).
    Använder filmmotorn i ../svarthal.js (MPSvartHal.start med o.def). Röst: ../ljud/vulkan/s<scen>-<replik>.mp3 (ElevenLabs).
    Bilderna: bilder/vulkan-1,3,4,5,6.jpg. MPVulkanFilm.start(host,{overlay,onClose}). */
+/* 3D-bilderna: ../film/vulkan3d.js. */
 (function(){
 const ROOT=(()=>{try{return new URL("./",document.currentScript.src).href;}catch(e){return "/specialare/";}})();
 const TAU=Math.PI*2;
@@ -14,7 +15,7 @@ const SC=[
  {k:"06 · Island",d:15,cap:[[0.8,"Island har många vulkaner, eftersom ön ligger där två jordplattor möts."],[6.6,"Plattorna glider isär, och magma tränger upp i springan. Därför finns det även varma källor, som gejsern Geysir."]]}
 ];
 const META={mat:"vulkan",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Så fungerar en vulkan",under:"En film i sex steg · ca 2 minuter",
-  slutRubrik:"Tack för att du har följt med",slutText:"En vulkan är ett fönster in till jordens heta inre. Filmen bygger på riktiga foton ur Wikimedia Commons. Källor står under bilderna.",igen:"↻ Se filmen igen"};
+  slutRubrik:"Tack för att du har följt med",slutText:"En vulkan är ett fönster in till jordens heta inre. Bergen i filmen är modeller, och avstånd och färger är förenklade. Fotona kommer från Wikimedia Commons.",igen:"↻ Se filmen igen"};
 const KR={1:"Illustration: Benoit Gougeon, Université de Montréal · Public domain · Wikimedia Commons",3:"Foto: James St. John · Public domain · Wikimedia Commons",4:"Foto: Christoph Strässler · CC BY-SA 2.0 · Wikimedia Commons",5:"Foto: Romain Guy · CC0 · Wikimedia Commons",6:"Foto: Jakub Hałun · CC BY-SA 4.0 · Wikimedia Commons"};
 const IMG={};function img(n){const u=ROOT+"bilder/vulkan-"+n+".jpg";if(!IMG[u]){const i=new Image();i.src=u;IMG[u]=i;}return IMG[u];}
 [1,3,4,5,6].forEach(img);
@@ -170,6 +171,18 @@ function scenes(E){
       if(t>10.5){const k=eo((t-10.5)/2),r=srand(3);c.fillStyle="rgba(210,235,255,.85)";for(let i=0;i<60;i++){const q=((t*.8+r())%1),px=cx+(r()-.5)*s*.05*(1+q*2)+w*.3,py=gy-q*s*.32*k;c.fillRect(px,py,2.4,2.4);}tx("Gejser",cx+w*.3,gy-s*.36,"#cfe9ff","center",13,700);}
       c.restore();}};
 
-  return[s0,s1,s2,s3,s4,s5,s6];
+  /* ---------- 3D-versionen (film/vulkan3d.js). Scenerna ovan är reserv för datorer utan grafikkort ---------- */
+  const inram=(n,t,a,b,text,vanster)=>{const im=img(n),v=Math.min(cl((t-a)/.7,0,1),cl((b-t)/.6,0,1));if(v<=.01||!ok(im))return;const c=x(),port=E.W<E.H*.9,w=port?Math.min(170,E.W*.44):Math.min(270,E.W*.25),h=Math.min(w*im.naturalHeight/im.naturalWidth,E.H*.3),px=vanster?(port?14:34):E.W-w-(port?14:34),py=port?E.H*.43:76;
+    c.save();c.globalAlpha*=v;c.fillStyle="#f4efe2";c.fillRect(px-6,py-6,w+12,h+12);const k=Math.max(w/im.naturalWidth,h/im.naturalHeight),sw=w/k,sh=h/k;c.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,px,py,w,h);c.shadowColor="rgba(0,0,0,.8)";c.shadowBlur=5;tx(text,px+w+4,py+h+22,"#fff","right",12,700);tx(KR[n].replace(" · Wikimedia Commons",""),px+w+4,py+h+37,"rgba(255,255,255,.75)","right",10,600);c.restore();};
+  const OVER=[
+   (t,k,h)=>{const{W,H,port}=h,c=h.x,s=Math.min(W*.075,H*.1,68);h.tona(h.vis(t,.7),()=>{c.font=`700 ${Math.round(s)}px "Source Serif 4",Georgia,serif`;c.textAlign="center";c.fillStyle="#fff";c.shadowColor="rgba(0,0,0,.8)";c.shadowBlur=18;c.fillText("Så fungerar en vulkan",W/2,H*.12+s*.4);c.shadowBlur=0;});},
+   (t,k,h)=>{const{W,H,port}=h;h.tona(h.vis(t,2,8.4),()=>{h.pek("skorpa","Jordskorpan",port?-6:-14,-8,"#d8c3ae","tunn och hård");h.pek("mantel","Manteln",port?5:12,-11,"#ff9a6a","mycket het sten");});h.tona(h.vis(t,8),()=>{h.pek("yttre","Yttre kärnan",port?6:14,14,"#ffc14d","smält metall");h.pek("inre","Inre kärnan",port?7:16,-13,"#ffe9a8","över 5 000 grader");});h.tona(h.vis(t,9.6),()=>h.tx("Nästan lika hett som solens yta",W/2,H*.11,"#ffd86b","center",port?17:24,800));},
+   (t,k,h)=>{const{W,H,port}=h;h.tona(h.vis(t,1.6,7),()=>h.pek("spr","Magma stiger i sprickor",port?-4:-12,-10,"#ffc14d"));h.tona(h.vis(t,8.4),()=>h.pek("kam","Magmakammare",port?4:13,-9,"#ffd86b",t>11?"trycket växer":""));},
+   (t,k,h)=>{const{W,H,port}=h;h.tona(h.vis(t,.8,3),()=>h.tx("Trycket blir för stort",W/2,H*.11,"#ffd86b","center",port?18:25,800));h.tona(h.vis(t,3.3,5.4),()=>h.pek("krat","Kratern",port?9:16,3,"#ffd86b"));h.tona(h.vis(t,8.4),()=>{const a=h.P("fot"),b=h.P("t2"),c=h.x;if(!a||!b)return;const px=Math.min(W-(port?92:190),Math.max(a[0],b[0])),y1=Math.max(H*.12,b[1]);c.strokeStyle="#ffd86b";c.lineWidth=2;c.beginPath();c.moveTo(px,a[1]);c.lineTo(px,y1);c.moveTo(px-7,a[1]);c.lineTo(px+7,a[1]);c.moveTo(px-7,y1);c.lineTo(px+7,y1);c.stroke();h.tx("Aska och gas",px+12,(a[1]+y1)/2-6,"#ffd86b","left",port?12:16,800);h.tx("flera kilometer",px+12,(a[1]+y1)/2+13,"#fff","left",port?11:14,700);});},
+   (t,k,h)=>{const{W,H,port}=h;inram(4,t,1.6,6.2,"Lava på riktigt");h.tona(h.vis(t,1.8,6.6),()=>h.pek("het","Lava",port?-8:-16,-14,"#ffd86b","över 1 000 grader"));h.tona(h.vis(t,9.6),()=>h.pek("sten","Lavan har blivit hård sten",port?-6:-14,-12,"#d9dfe8"));},
+   (t,k,h)=>{const{W,H,port}=h;h.tona(h.vis(t,1.2,8.6),()=>{const n=Math.max(1,Math.min(6,Math.floor(cl((t-.9)/7.2,0,1)*6)+1));h.tx("Utbrott "+n,W/2,H*.11,"#ffd86b","center",port?20:28,800);});h.tona(h.vis(t,4.4,8.6),()=>{h.pek("lager","Lager av lava och aska",port?5:14,-13,"#ffd9b0");});inram(5,t,10.2,15.2,"Fuji på riktigt");h.tona(h.vis(t,10),()=>h.pek("fuji","Fuji i Japan",port?-7:-15,-7,"#fff","3 776 meter högt"));},
+   (t,k,h)=>{const{W,H,port}=h;h.tona(h.vis(t,1.6,5.9),()=>h.pek("isl","Island",port?6:12,-12,"#fff"));h.tona(h.vis(t,3.4,5.9),()=>h.pek("rygg","Här möts två plattor",port?-4:-12,12,"#ff9a6a"));h.tona(h.vis(t,7,11),()=>{h.pek("pl1","Platta",-6,9,"#a8e4ff");h.pek("pl2","Platta",6,9,"#a8e4ff");});h.tona(h.vis(t,8.6,port?11:15),()=>h.pek("magma","Magma tränger upp",port?-4:-13,7,"#ffd86b"));h.tona(h.vis(t,11.2),()=>h.pek("gej","Gejser",port?3:7,-6,"#fff"));inram(6,t,11,14.8,"Geysir på riktigt",1);}
+  ];
+  return MPSvartHal.film3d(E,{fil:"vulkan3d.js",v:"1",reserv:[s0,s1,s2,s3,s4,s5,s6],over:OVER});
 }
 })();

@@ -1,8 +1,8 @@
 /* Filmregistret för Biografen i 3D-världen (varlden/): lektionens fält film → [fil, global].
    Världen laddar bara den film man väljer. Ny film: en rad här OCH i registret och skriptlistan i specialare/index.html. */
 window.MPFilmReg={
-titanic:["titanicfilm.js?v=2","MPTitanicFilm"],
-vulkan:["vulkanfilm.js","MPVulkanFilm"],
+titanic:["titanicfilm.js?v=3","MPTitanicFilm"],
+vulkan:["vulkanfilm.js?v=2","MPVulkanFilm"],
 dinosaurier:["dinofilm.js","MPDinoFilm"],
 vikingar:["vikingfilm.js","MPVikingFilm"],
 blaval:["blavalfilm.js","MPBlavalFilm"],

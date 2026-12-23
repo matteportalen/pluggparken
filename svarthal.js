@@ -298,7 +298,7 @@ window.MPSvartHal={film3d,start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Ob
   ];
   // hjälpmedel som en ny film (o.def) kan rita med
   const E={get x(){return x;},get W(){return W;},get H(){return H;},get dpr(){return dpr;},A,hole,planet,arrow,glowDot,label,tag,serif,font,eo,cl,lerp,ease,seg,TAU,get si(){return si;},get overlay(){return !!o.overlay;},fart,levande:()=>alive,bg};
-  const SCN=D?D.scenes(E):film3d(E,{fil:"svarthal3d.js",v:"2",reserv:SCN0,over:OVER0});
+  const SCN=D?D.scenes(E):film3d(E,{fil:"svarthal3d.js",v:"3",reserv:SCN0,over:OVER0});
   function cleanup(){if(!alive)return;alive=false;cancelAnimationFrame(raf);voiceStop();const L=snd();if(L)matStop(L);document.removeEventListener("keydown",key);document.removeEventListener("visibilitychange",vis);window.removeEventListener("mpfart",fartUI);if(ro)ro.disconnect();root.remove();}
   root.__slut=()=>{if(!started)start();finish();};
   // för tester: hoppa till en scen och en tid
