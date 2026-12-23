@@ -16,7 +16,7 @@ function prova(id,q){
 const kor=(filer,fore,kod)=>{const box={fs,fel,console};vm.createContext(box);vm.runInContext(fore+filer.map(n=>las("np3/"+n+".js")).join("\n")+hjalp+kod,box)};
 /* den nya sidan: generatorerna och övningsproven */
 kor(["karna","uppgifter","prov","fardigheter"],"",`
-const fs2=Object.values(FARD).flatMap(f=>f.sorter);for(const o of OMRN)for(const s in OMR[o][3])if(fs2.filter(x=>x===o+":"+s).length!==1)e(o+":"+s,"ska stå i precis en färdighet i fardigheter.js");for(const x of fs2){const[o,s]=x.split(":");if(!OMR[o]||!OMR[o][3][s])e(x,"färdigheten har en sort som inte finns")}
+const fs2=Object.values(FARD).flatMap(f=>f.sorter);for(const o of OMRN)for(const s in OMR[o][3])if(fs2.filter(x=>x===o+":"+s).length!==1)e(o+":"+s,"ska stå i precis en färdighet i fardigheter.js");for(const x of fs2){const[o,s]=x.split(":");if(!OMR[o]||!OMR[o][3][s])e(x,"färdigheten har en sort som inte finns")}for(const k in FARDLANK)if(!FARD[k])e(k,"länken har en färdighet som inte finns");
 let m=0,n=0;const bilder=new Set();for(const o of OMRN)for(const s in OMR[o][3])for(let i=0;i<150;i++){m++;const fr=i*7919+m,q=nyUppgift(o,s,fr);if(q.html!==nyUppgift(o,s,fr).html)e(q.id,"samma frö ger olika uppgift");if(/Nova|Troj/.test(q.html))e(q.id,"namn ur proven");(q.html+JSON.stringify(q.fields)).replace(/\\.\\.\\/(bilder\\/[\\w/]+\\.webp)/g,(_,b)=>bilder.add(b));prova(o+"."+s+" ("+fr+")",q)}
 bilder.forEach(b=>{if(!fs.existsSync(b))e(b,"bilden saknas")});
 for(const y in PROV)for(const b in PROV[y])if(!EXAMS["prov"+y+"-"+b])e(y+b,"delprov saknas");

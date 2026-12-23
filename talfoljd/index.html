@@ -96,6 +96,20 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 .ops button{width:54px;height:54px;border-radius:14px;font-size:1.9rem;font-weight:800;background:var(--lc-F3FBF6,#F3FBF6);box-shadow:0 0 0 2px var(--line) inset,0 4px 0 var(--line)}
 .ops button[aria-pressed="true"]{background:var(--sel,var(--ink));color:#fff;box-shadow:0 4px 0 #0E1735}
 .rbox{min-width:76px;height:54px;border-radius:14px;border:3px solid var(--accent);display:grid;place-items:center;font-weight:800;font-size:1.7rem;padding:0 10px;background:var(--card,#fff)}
+.rslots,.rslot{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.rslot{flex-wrap:nowrap;gap:8px}
+.turord{width:3.4em}
+.rbox.vald{box-shadow:0 0 0 4px rgba(61,90,254,.25)}
+.rbox.ok{border-color:var(--good);color:var(--ok-ink,var(--good-dark))}.rbox.visad{border-color:var(--good);color:var(--err-ink,#B8323A)}
+.rbox.fel,.rule .rbox.fel{border-color:var(--bad);background:var(--err-bg,#FFE3E5)}
+.stone.tryck{padding:0;transition:transform .1s}.stone.tryck:active{transform:translateY(4px)}
+/* bygg mönstret */
+.figs{display:flex;justify-content:space-around;align-items:flex-end;gap:8px;background:var(--card);border-radius:20px;box-shadow:0 4px 0 var(--line);padding:12px 8px 8px}
+.fig{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;line-height:1.1}.fig svg{display:block}.fig small{font-size:.9rem;font-weight:700;color:var(--muted)}.fig b{font-size:1.4rem}
+.bradd{display:grid;grid-template-columns:repeat(7,1fr);width:100%;max-width:min(364px,52vh);min-width:336px;margin:12px auto 0;background:var(--card);border-radius:16px;box-shadow:0 4px 0 var(--line);overflow:hidden}
+.bradd button{aspect-ratio:1;border-radius:0;box-shadow:0 0 0 .5px var(--line)}
+.bradd button.pa{background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,.3)) 50% 18%/70% 18% no-repeat var(--k);border-radius:8px;box-shadow:none;border:1px solid var(--card)}
+.antal{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 0;font-weight:800;font-size:1.3rem}
+.exfig{display:flex;justify-content:center;align-items:flex-end;gap:12px}
 .rule.done .rbox{border-color:var(--good);color:var(--ok-ink,var(--good-dark))}
 .rule.bad .rbox{border-color:var(--bad);background:var(--err-bg,#FFE3E5)}
 .feedback{min-height:1.5em;font-weight:800;font-size:1.08rem;margin:10px 0;text-align:center;color:var(--ok-ink,var(--good-dark));line-height:1.3}
@@ -110,7 +124,7 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
 .rbig{font-size:clamp(3.2rem,16vw,4.6rem);font-weight:800;line-height:1;margin:6px 0}
 .rsub{color:var(--muted);font-size:1.15rem;margin:0 0 14px}
 .big{display:block;width:100%;padding:12px 16px;border-radius:18px;background:var(--card);box-shadow:0 4px 0 var(--line);font-weight:800;font-size:1.2rem;margin-top:12px}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sel,var(--ink));color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;z-index:6;max-width:90vw;text-align:center}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sel,var(--ink));color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;z-index:6;max-width:90vw;text-align:center}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
 @media(max-width:420px){.stones{left:20px;right:20px;gap:4px}.bank{width:17px}.pad{gap:8px}.pad button{height:50px}}
 @media (prefers-reduced-motion:reduce){*{transition:none !important}}
@@ -134,7 +148,9 @@ h2{font-size:2rem;line-height:1.1;margin:10px 0 6px;font-weight:800}
     <div class="stones" id="stones"></div>
     <div class="frog" id="frog" aria-hidden="true">🐸</div>
   </div>
-  <div class="rule" id="rule" hidden><span class="lab">Regeln:</span><div class="ops" id="ops"></div><div class="rbox" id="rbox" aria-live="polite"></div></div>
+  <div class="rule" id="rule" hidden><span class="lab" id="rlab">Regeln:</span><div class="rslots" id="rslots"></div><span class="lab" id="rlab2"></span></div>
+  <div id="bygg" hidden><div class="figs" id="figs"></div><div class="bradd" id="bradd"></div><div class="antal" id="antal" hidden aria-live="polite"></div></div>
+  <button class="go" id="byggKlar" hidden>Klar ✓</button>
   <div class="feedback" id="feedback" aria-live="polite"></div>
   <div class="pad" id="pad">
     <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
@@ -165,7 +181,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 const KEY="mattespel-talfoljd-v1";
 const data=(()=>{try{return Object.assign({stars:{}},JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){return{stars:{}}}})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
-const ROUND=8,N=6;
+const N=6,antal=l=>l===8?6:8;
 const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const opTxt=op=>op==="·"?"·":op==="−"?"−":"+";
 
@@ -173,14 +189,49 @@ const opTxt=op=>op==="·"?"·":op==="−"?"−":"+";
    1 Framåt: +1, +2, +3, +5, +10, de tre sista talen fattas.
    2 Bakåt: samma hopp, framåt eller bakåt.
    3 Luckor: talen fattas mitt i, hopp med 2, 3, 4, 5 och 10, upp till 100.
-   4 Stora tal: upp till 1000 (±10, ±20, ±25, ±50, ±100) och dubbelt (·2). */
+   4 Stora tal: upp till 1000 (±10, ±20, ±25, ±50, ±100) och dubbelt (·2).
+   5 Växlande hopp: två hopp som turas om. 6 Växande hopp: varje hopp blir lite längre.
+   7 Hitta felet: ett tal är fel, tryck på det och rätta. 8 Bygg mönstret: bygg nästa figur med klossar.
+   hops = hoppen mellan stenarna. rules = det eleven fyller i som regel (1 eller 2 rutor). */
 const LAST="000111",GAPS=["010101","001011","010011","100101","010110","001101","101011"];
 function arith(d,back,max,align){let a;
   const room=max-(N-1)*d;
   if(back){a=rnd((N-1)*d,max);if(align&&a%align)a-=a%align;if(a<(N-1)*d)a+=align;}
   else{a=rnd(0,room);if(align)a-=a%align;}
   const seq=[];for(let i=0;i<N;i++)seq.push(back?a-i*d:a+i*d);return seq;}
-function gen(level){let seq,op,d,pat=LAST;
+const VAX=[[2,5],[5,2],[1,3],[3,1],[1,4],[2,3],[3,2],[4,1],[10,1],[1,10],[5,10],[10,5],[2,10],[10,2]],FB=[[5,-2],[10,-1],[4,-1],[3,-1],[5,-1],[10,-5],[6,-2],[10,-2],[-2,5],[-1,4]];
+const hopp=d=>({op:d<0?"−":"+",d:Math.abs(d)});
+function folj(a,ds){const s=[a];ds.forEach(d=>s.push(s[s.length-1]+d));return s;}
+function genHopp(level){let ds,rules,seq;
+  do{if(level===5){const p=pickOne(Math.random()<.65?VAX:FB);ds=[0,1,2,3,4].map(i=>p[i%2]);rules=p.map(hopp);}
+    else{const g=pickOne([1,1,1,2,2,10]),h=g===10?10:rnd(1,g===2?4:5),m=g<10&&Math.random()<.25?-1:1;ds=[0,1,2,3,4].map(i=>m*(h+i*g));rules=[{op:null,d:g}];}
+    seq=folj(rnd(0,60),ds);}while(Math.min(...seq)<0||Math.max(...seq)>(ds[1]-ds[0]===10?200:100));
+  return{seq,typ:level===5?"vaxlar":"vaxer",hops:ds.map(hopp),rules,op:rules[0].op,d:rules[0].d,blank:[...pickOne(["000011","000011","000101","000110"])].map(c=>c==="1")};}
+/* Felet ligger mellan grannarna, så att det inte syns på storleken. */
+function genFel(){const d=pickOne([2,3,4,5,10,2,3,5]),back=Math.random()<.4,seq=arith(d,back,d===10?99:60,d>=5&&Math.random()<.6?d:0),e=rnd(1,N-1),k=pickOne(d===2?[-1,1]:d===10?[-1,1,-2,2,-5,5]:[-1,1,-1,1,d-1,1-d]);
+  if(seq[e]+k<0||seq[e]+k===seq[e-1])return genFel();
+  return{seq,op:back?"−":"+",d,typ:"fel",fel:e,visat:seq[e]+k,blank:Array(N).fill(false)};}
+function gen(level){if(level===8)return null;const t=level===7?genFel():level>=5?genHopp(level):genRak(level);
+  t.hops=t.hops||Array(N-1).fill({op:t.op,d:t.d});t.rules=t.rules||[{op:t.op,d:t.d}];return t;}
+/* ---------- Bygg mönstret ----------
+   Varje mönster ger rutorna i figur n som [x, y]. Figur n−1 ligger alltid inuti figur n, så att de nya klossarna kan visas. */
+const rad=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+const MONSTER=[
+  n=>[...rad(n,i=>[0,-i]),...rad(n-1,i=>[i+1,0])],                          // vinkel
+  n=>rad(n,x=>rad(n-x,y=>[x,-y])).flat(),                                   // trappa
+  n=>rad(n,x=>[[x,0],[x,-1]]).flat(),                                       // två rader
+  n=>rad(n,x=>rad(n,y=>[x,-y])).flat(),                                     // kvadrat
+  n=>[[-1,0],[0,0],[1,0],...rad(n,i=>[0,i+1])],                             // T
+  n=>[[0,0],[1,0],[2,0],...rad(n,i=>[0,i+1]),...rad(n,i=>[2,i+1])],         // port
+  n=>[[0,0],...rad(n-1,i=>[[i+1,0],[-i-1,0],[0,i+1],[0,-i-1]]).flat()],     // plus
+  n=>[...rad(2*n-1,x=>[x,0]),...rad(n,i=>[2*i,-1])],                        // kam
+  n=>rad(n,x=>[[x,0],[x,-1],[x,-2]]).flat()];                               // tre rader
+const figur=(t,n)=>MONSTER[t.m](n).map(([x,y])=>[t.sp?-x:x,y]);
+const nycklar=c=>{const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));return c.map(p=>(p[0]-mx)+","+(p[1]-my)).sort().join(" ");};
+const FARGER=["#3D8BFD","#2BB673","#7B61FF","#E0569B","#17AFC4","#E5484D"];
+function genBygg(){return shuffle(MONSTER.map((_,i)=>i)).slice(0,6).map((m,i)=>{const t={m,sp:Math.random()<.5,typ:"bygg",farg:FARGER[i]},c=n=>figur(t,n).length;
+  t.nya=c(4)-c(3);t.rak=t.nya===c(3)-c(2);t.k=t.rak?pickOne([5,6,10]):pickOne([5,6]);t.ans=c(t.k);return t;});}
+function genRak(level){let seq,op,d,pat=LAST;
   if(level===1){d=pickOne([1,2,3,5,10]);op="+";seq=arith(d,false,d===10?59:50,d>=5&&Math.random()<.5?d:0);}
   else if(level===2){d=pickOne([1,2,3,5,10]);const back=Math.random()<.6;op=back?"−":"+";seq=arith(d,back,d===10?99:50,d>=5&&Math.random()<.5?d:0);}
   else if(level===3){d=pickOne([2,3,4,4,3,5,10]);const back=Math.random()<.45;op=back?"−":"+";seq=arith(d,back,100,0);pat=pickOne(GAPS);}
@@ -194,6 +245,10 @@ const LEVELS=[
   {n:1,name:"Framåt",desc:"Hopp med 1, 2, 3, 5 och 10",ex:"2, 4, 6, …",c:"#2BB673"},
   {n:2,name:"Bakåt",desc:"Talen blir större eller mindre",ex:"30, 27, 24, …",c:"#3D8BFD"},
   {n:3,name:"Luckor",desc:"Talen fattas mitt i. Hopp med 3 och 4",ex:"20, _, 28, …",c:"#FF9F43"},
+  {n:7,name:"Hitta felet",desc:"Ett tal är fel. Hitta det och rätta",ex:"5, 10, 14, 20",c:"#E5484D"},
+  {n:8,name:"Bygg mönstret",desc:"Bygg nästa figur med klossar",fig:1,ex:"Figur 1, 2, 3",c:"#17AFC4"},
+  {n:5,name:"Växlande hopp",desc:"Två hopp som turas om",ex:"1, 3, 8, 10, …",c:"#E0569B"},
+  {n:6,name:"Växande hopp",desc:"Hoppen blir längre och längre",ex:"1, 2, 4, 7, …",c:"#F2994A"},
   {n:4,name:"Stora tal",desc:"Upp till 1000, och dubbelt",ex:"3, 6, 12, …",c:"#7B61FF"}];
 const starHtml=n=>`<span class="stars">${[1,2,3].map(i=>i<=n?"★":'<span class="off">★</span>').join("")}</span>`;
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.hidden=s.id!==id);window.scrollTo(0,0);if(window.MPS)MPS.visa(id);}
@@ -201,34 +256,42 @@ let G=null;
 function openHome(){G=null;if("speechSynthesis" in window)speechSynthesis.cancel();
   const stTot=LEVELS.reduce((s,l)=>s+(data.stars[l.n]||0),0),nxt=LEVELS.find(l=>(data.stars[l.n]||0)<3)||LEVELS[0];
   $("lvProg").textContent=`⭐ ${stTot} / ${LEVELS.length*3}`;
-  $("ctaWrap").innerHTML=`<button class="cta" type="button" onclick="start(${nxt.n})"><span class="cta-pl" aria-hidden="true">▶</span><span class="cta-tx"><span class="cta-k">${stTot>0?"Fortsätt":"Börja här"} · Nivå ${nxt.n}</span><span class="cta-m">${nxt.name}</span></span><span class="cta-pr" aria-hidden="true">${nxt.ex}</span><span class="cta-ch" aria-hidden="true">›</span></button>`;
-  $("levels").innerHTML=LEVELS.map(l=>{const st=data.stars[l.n]||0,cls=st===3?" done":l.n===nxt.n?" next":"";return`<button class="lcard${cls}" data-l="${l.n}" style="--c:${l.c}"><span class="nr">${l.n}</span>${starHtml(st)}<span class="ex">${l.ex}</span><b>${l.name}</b></button>`;}).join("");
+  $("ctaWrap").innerHTML=`<button class="cta" type="button" onclick="start(${nxt.n})"><span class="cta-pl" aria-hidden="true">▶</span><span class="cta-tx"><span class="cta-k">${stTot>0?"Fortsätt":"Börja här"} · Nivå ${LEVELS.indexOf(nxt)+1}</span><span class="cta-m">${nxt.name}</span></span><span class="cta-pr" aria-hidden="true">${nxt.ex}</span><span class="cta-ch" aria-hidden="true">›</span></button>`;
+  $("levels").innerHTML=LEVELS.map((l,i)=>{const st=data.stars[l.n]||0,cls=st===3?" done":l.n===nxt.n?" next":"";return`<button class="lcard${cls}" data-l="${l.n}" style="--c:${l.c}"><span class="nr">${i+1}</span>${starHtml(st)}<span class="ex${l.fig?" exfig":""}">${l.fig?[1,2,3].map(n=>figSvg({m:1,farg:l.c},n,9)).join(""):l.ex}</span><b>${l.name}</b></button>`;}).join("");
   document.querySelectorAll(".lcard").forEach(b=>b.onclick=()=>start(+b.dataset.l));show("home");}
 
 function start(level){
-  const tasks=[];for(let i=0;i<ROUND;i++){let t;do{t=gen(level);}while(tasks.some(x=>x.seq.join()===t.seq.join()));tasks.push(t);}
+  if(level===8){G={level,tasks:genBygg(),i:0,err:0,done:0,requeued:0,ROUND:6};show("game");next();return;}
+  const ROUND=antal(level),tasks=[];for(let i=0;i<ROUND;i++){let t;do{t=gen(level);}while(tasks.some(x=>x.seq.join()===t.seq.join()));tasks.push(t);}
   if(level===4&&!tasks.some(t=>t.op==="·")){let t;do{t=gen(4);}while(t.op!=="·"||tasks.some(x=>x.seq.join()===t.seq.join()));tasks[rnd(1,6)]=t;}
-  G={level,tasks,i:0,err:0,done:0,requeued:0};show("game");next();}
+  G={level,tasks,i:0,err:0,done:0,requeued:0,ROUND};show("game");next();}
 
 function next(){if(G.i>=G.tasks.length)return finish();
-  const t=G.tasks[G.i];G.t=t;G.vals=t.seq.map((v,i)=>t.blank[i]?null:v);G.tries={};G.step="nums";G.rop=null;G.rval="";G.ruleTries=0;G.missed=false;G.shown={};
-  G.sel=t.blank.indexOf(true);G.inp="";
-  $("info").textContent=`${G.done+1} / ${ROUND}`;$("prog").style.width=(G.done/ROUND*100)+"%";
+  const t=G.tasks[G.i];G.t=t;G.ruleTries=0;G.missed=false;G.inp="";G.bad=false;
+  const bygg=t.typ==="bygg";$("stream").hidden=bygg;$("bygg").hidden=!bygg;$("byggKlar").hidden=true;
+  $("info").textContent=`${G.done+1} / ${G.ROUND}`;$("prog").style.width=(G.done/G.ROUND*100)+"%";
   $("rule").hidden=true;$("rule").className="rule";$("pad").hidden=false;$("next").hidden=true;fb("");
-  $("instr").textContent="Fyll i talen som fattas.";
-  $("ops").innerHTML=(G.level===4?["+","−","·"]:["+","−"]).map(o=>`<button data-op="${o}" aria-pressed="false" aria-label="${o==="+"?"plus":o==="−"?"minus":"gånger"}">${o}</button>`).join("");
-  document.querySelectorAll("#ops button").forEach(b=>b.onclick=()=>{if(G.step!=="rule")return;G.rop=b.dataset.op;$("rule").classList.remove("bad");drawRule();});
+  if(bygg)$("bygg").insertBefore($("feedback"),$("bradd"));else $("game").insertBefore($("feedback"),$("pad")); // förklaringen ska synas ihop med figurerna
+  if(bygg){nextBygg();return;}
+  G.blank=[...t.blank];G.vals=t.seq.map((v,i)=>t.blank[i]?null:v);G.tries={};G.step="nums";G.r=t.rules.map(()=>({op:null,val:""}));G.ra=0;G.shown={};G.sel=t.blank.indexOf(true);
+  if(t.typ==="fel"){G.step="find";G.vals[t.fel]=t.visat;$("pad").hidden=true;}
+  $("instr").textContent=t.typ==="fel"?"Ett tal är fel. Tryck på stenen med fel tal.":"Fyll i talen som fattas.";
   drawStones();$("arcs").innerHTML="";
-  requestAnimationFrame(()=>placeFrog(frogIdx(),false));}
+  requestAnimationFrame(()=>placeFrog(G.step==="find"?-1:frogIdx(),false));}
 
 const known=i=>G.vals[i]!=null;
 function frogIdx(){let k=-1;while(k+1<N&&known(k+1))k++;return k;}
 function drawStones(){
-  $("stones").innerHTML=G.vals.map((v,i)=>{const b=G.t.blank[i];
+  $("stones").innerHTML=G.vals.map((v,i)=>{const b=G.blank[i];
+    if(G.step==="find")return `<button class="stone tryck" data-f="${i}">${v}</button>`;
     if(b&&v==null){const sel=G.step==="nums"&&i===G.sel;return `<button class="stone blank${sel?" sel":""}${sel&&G.bad?" bad":""}" data-i="${i}" aria-label="Tom sten"><span>${sel?G.inp||"":""}</span></button>`;}
     return `<div class="stone${b?(G.shown[i]?" shown":" filled"):""}">${v}</div>`;}).join("");
+  document.querySelectorAll(".stone.tryck").forEach(s=>s.onclick=()=>hittaFel(+s.dataset.f));
   document.querySelectorAll(".stone.blank").forEach(s=>s.onclick=()=>{if(G.step!=="nums")return;G.sel=+s.dataset.i;G.inp="";G.bad=false;drawStones();});}
-function drawRule(){document.querySelectorAll("#ops button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.op===G.rop));$("rbox").textContent=G.rval||" ";}
+function drawRule(){const t=G.t,ops=G.level===4?["+","−","·"]:["+","−"],namn={"+":"plus","−":"minus","·":"gånger"};
+  $("rlab").textContent=t.typ==="vaxer"?"Varje hopp blir":t.typ==="vaxlar"?"":"Regeln:";$("rlab").hidden=t.typ==="vaxlar";$("rlab2").hidden=t.typ!=="vaxer";$("rlab2").textContent=t.typ==="vaxer"?"längre":"";
+  $("rslots").innerHTML=G.r.map((r,i)=>`<div class="rslot">${G.r.length>1?`<span class="lab turord">${i?"Sedan":"Först"}</span>`:""}${t.rules[i].op===null?"":`<div class="ops">${ops.map(o=>`<button type="button" data-op="${o}" data-s="${i}" aria-pressed="${r.op===o}" aria-label="${namn[o]}">${o}</button>`).join("")}</div>`}<button type="button" class="rbox${G.r.length>1&&i===G.ra&&G.step==="rule"?" vald":""}${G.rbad===i?" fel":""}" data-s="${i}" aria-label="Hoppets längd">${r.val||" "}</button></div>`).join("");}
+$("rslots").onclick=e=>{const b=e.target.closest("[data-s]");if(!b||!G||G.step!=="rule")return;const i=+b.dataset.s;G.ra=i;if(b.dataset.op){G.r[i].op=b.dataset.op;if(G.rbad===i)G.rbad=null;}drawRule();};
 function fb(msg,hint){const f=$("feedback");f.textContent=msg;f.className="feedback"+(hint?" hint":"");}
 
 /* ---------- Grodan ---------- */
@@ -244,79 +307,126 @@ function placeFrog(k,anim){const p=frogPos(k),f=$("frog"),from=frogPos(frogAt);f
   const a=f.animate([{transform:`translate(${from.x}px,${from.y}px)`},{transform:`translate(${(from.x+p.x)/2}px,${top}px) scale(1.08)`},{transform:end}],{duration:330,easing:"ease-in-out"});
   f.style.transform=end;return a.finished.catch(()=>{});}
 function hopTo(k){frogBusy=frogBusy.then(async()=>{for(let j=frogAt+1;j<=k;j++){window.Ljud&&Ljud.hop&&Ljud.hop();await placeFrog(j,true);}});return frogBusy;}
-addEventListener("resize",()=>{if(G&&!$("game").hidden){placeFrog(frogAt,false);if(G.step==="done")drawArcs();}});
+addEventListener("resize",()=>{if(G&&!$("game").hidden&&G.t.typ!=="bygg"){placeFrog(frogAt,false);if(G.step==="done"&&G.t.typ!=="bygg")drawArcs();}});
 
 /* ---------- Bågarna med regeln ---------- */
 function drawArcs(){const s=$("arcs"),sc=$("stream").getBoundingClientRect(),st=[...$("stones").children].map(e=>e.getBoundingClientRect());
   s.setAttribute("viewBox",`0 0 ${sc.width} ${sc.height}`);let h="";
-  const lab=opTxt(G.t.op)+G.t.d;
-  for(let i=0;i<N-1;i++){const a=st[i],b=st[i+1],x1=a.left-sc.left+a.width*.62,x2=b.left-sc.left+b.width*.38,y=a.top-sc.top+6,cx=(x1+x2)/2,top=y-58;
-    h+=`<path d="M${x1} ${y} Q${cx} ${top} ${x2} ${y}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7"/><path d="M${x1} ${y} Q${cx} ${top} ${x2} ${y}" fill="none" stroke="${G.t.op==="−"?"#E5484D":"#1E9E5E"}" stroke-width="3.5" stroke-linecap="round"/>`;
-    const w=lab.length*10+16;h+=`<rect x="${cx-w/2}" y="${top+10}" width="${w}" height="24" rx="12" fill="#fff"/><text x="${cx}" y="${top+28}" text-anchor="middle" font-size="18" font-weight="800" fill="${G.t.op==="−"?"#B8323A":"#157548"}">${lab}</text>`;}
+  for(let i=0;i<N-1;i++){const o=G.t.hops[i],lab=opTxt(o.op)+o.d,neg=o.op==="−";const a=st[i],b=st[i+1],x1=a.left-sc.left+a.width*.62,x2=b.left-sc.left+b.width*.38,y=a.top-sc.top+6,cx=(x1+x2)/2,top=y-58;
+    h+=`<path d="M${x1} ${y} Q${cx} ${top} ${x2} ${y}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7"/><path d="M${x1} ${y} Q${cx} ${top} ${x2} ${y}" fill="none" stroke="${neg?"#E5484D":"#1E9E5E"}" stroke-width="3.5" stroke-linecap="round"/>`;
+    const w=lab.length*10+16;h+=`<rect x="${cx-w/2}" y="${top+10}" width="${w}" height="24" rx="12" fill="#fff"/><text x="${cx}" y="${top+28}" text-anchor="middle" font-size="18" font-weight="800" fill="${neg?"#B8323A":"#157548"}">${lab}</text>`;}
   s.innerHTML=h;}
 
 /* ---------- Tips ---------- */
+const andr=(a,b)=>`Från ${a} till ${b} ${b>a?"ökar":"minskar"} det med ${Math.abs(b-a)}.`;
 function pairHint(){const t=G.t,v=G.vals;
+  if(t.typ==="vaxlar")return `Hoppen är olika långa. ${andr(v[0],v[1])} ${andr(v[1],v[2])} Sedan börjar det om.`;
+  if(t.typ==="vaxer")return `Hoppen växer. ${andr(v[0],v[1])} ${andr(v[1],v[2])} Hur långt blir nästa hopp?`;
+  if(t.typ==="fel")return `Alla hopp ska vara lika långa. ${G.sel>1?andr(v[0],v[1]):andr(v[N-2],v[N-1])}`;
   for(let j=0;j<N-1;j++)if(v[j]!=null&&v[j+1]!=null){const a=v[j],b=v[j+1];
     if(t.op==="·")return `Titta på ${a} och ${b}. ${a} + ${a} = ${b}. Talet blir dubbelt så stort varje gång.`;
     return `Titta på hur mycket det ${b>a?"ökar":"minskar"} från ${a} till ${b}.`;}
   const ks=v.map((x,i)=>x!=null?i:-1).filter(i=>i>=0),j=ks[0],k=ks[1];
   return `Från ${v[j]} till ${v[k]} är det ${k-j} hopp. Hur långt är varje hopp?`;}
-function stepTxt(i){const t=G.t,v=G.vals,x=t.seq[i];
+function stepTxt(i){const t0=G.t,t=i>0&&G.vals[i-1]!=null?t0.hops[i-1]:t0.hops[i]||t0,v=G.vals,x=t0.seq[i];
   if(i>0&&v[i-1]!=null)return t.op==="·"?`${v[i-1]} · 2 = ${x}`:`${v[i-1]} ${t.op} ${t.d} = ${x}`;
   if(i<N-1&&v[i+1]!=null)return t.op==="·"?`${v[i+1]} / 2 = ${x}`:`${v[i+1]} ${t.op==="+"?"−":"+"} ${t.d} = ${x}`;
   return `${x}`;}
 
+/* ---------- Hitta felet ---------- */
+function hittaFel(i){if(!G||G.step!=="find")return;const t=G.t,e=t.fel;let msg="";
+  if(i!==e){G.err++;G.missed=true;G.ft=(G.missedAt===G.i?G.ft:0)+1;G.missedAt=G.i;window.Ljud&&Ljud.bad&&Ljud.bad();
+    if(G.ft<2){fb(`${G.vals[i]} är rätt. Räkna hur långt varje hopp är. Alla ska vara lika långa.`,true);return;}
+    msg=`Det är ${t.visat} som är fel. Alla andra hopp är ${t.d}. Vilket tal ska det vara?`;}
+  else{window.Ljud&&Ljud.ok&&Ljud.ok();}
+  G.step="nums";G.blank[e]=true;G.vals[e]=null;G.sel=e;$("pad").hidden=false;
+  $("instr").textContent=`${t.visat} är fel. Skriv rätt tal.`;fb(msg||"Du hittade felet!",!!msg);drawStones();hopTo(frogIdx());}
+
+/* ---------- Bygg mönstret: brädet ---------- */
+const B=7;
+function kloss(x,y,s,c){return `<rect x="${x+.5}" y="${y+.5}" width="${s-1}" height="${s-1}" rx="${s*.16}" fill="${c}"/><rect x="${x+s*.14}" y="${y+s*.12}" width="${s*.72}" height="${s*.2}" rx="${s*.1}" fill="#fff" opacity=".3"/>`;}
+function figSvg(t,n,s,nya){const c=figur(t,n),f=nya?figur(t,n-1).map(String):null,xs=c.map(p=>p[0]),ys=c.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=(Math.max(...xs)-x0+1)*s,h=(Math.max(...ys)-y0+1)*s;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${c.map(p=>kloss((p[0]-x0)*s,(p[1]-y0)*s,s,f&&!f.includes(String(p))?"#FF9F43":t.farg)).join("")}</svg>`;}
+function ritaFigurer(nya){const t=G.t,visa4=G.step!=="build",ns=visa4?[1,2,3,4]:[1,2,3],s=visa4?12:16;
+  $("figs").innerHTML=ns.map(n=>`<div class="fig"><div>${figSvg(t,n,s,nya&&n>1)}</div><small>Figur ${n}</small>${visa4?`<b>${figur(t,n).length}</b>`:""}</div>`).join("");}
+function ritaBrade(){const t=G.t,las=G.step!=="build";
+  $("bradd").innerHTML=rad(B*B,i=>`<button type="button" data-c="${i}" class="${G.bygg.has(i)?"pa":""}" ${las?"disabled":""} aria-pressed="${G.bygg.has(i)}" aria-label="Rad ${Math.floor(i/B)+1}, plats ${i%B+1}"></button>`).join("");
+  $("bradd").style.setProperty("--k",t.farg);}
+function nextBygg(){G.step="build";G.bygg=new Set();G.bt=0;$("pad").hidden=true;$("byggKlar").hidden=false;$("bradd").hidden=false;$("antal").hidden=true;$("instr").textContent="Bygg figur 4. Tryck på rutorna.";ritaFigurer();ritaBrade();}
+$("bradd").onclick=e=>{const b=e.target.closest("[data-c]");if(!b||!G||G.step!=="build")return;const i=+b.dataset.c,pa=!G.bygg.has(i);pa?G.bygg.add(i):G.bygg.delete(i);b.classList.toggle("pa",pa);b.setAttribute("aria-pressed",pa);window.Ljud&&Ljud.glod&&Ljud.glod("tick");};
+$("byggKlar").onclick=()=>{if(!G||G.step!=="build")return;const t=G.t,m=figur(t,4),n=G.bygg.size;
+  if(!n){toast("Tryck på rutorna för att bygga figur 4.");return;}
+  if(nycklar([...G.bygg].map(i=>[i%B,Math.floor(i/B)]))===nycklar(m)){window.Ljud&&Ljud.ok&&Ljud.ok();fragaAntal();fb("Rätt byggt!");return;}
+  G.err++;G.missed=true;G.bt++;window.Ljud&&Ljud.bad&&Ljud.bad();
+  if(G.bt>=2){fragaAntal();fb("Så här ser figur 4 ut. De nya klossarna är orange.",true);ritaFigurer(true);return;}
+  ritaFigurer(true);fb(n===m.length?"Rätt antal klossar, men de ligger inte rätt. De orange klossarna är nya i varje figur.":`Du har byggt med ${n} ${n===1?"kloss":"klossar"}. De orange klossarna är nya i varje figur. Var kommer nästa nya?`,true);};
+function fragaAntal(){const t=G.t;G.step="count";G.inp="";G.ruleTries=0;$("bradd").hidden=true;$("byggKlar").hidden=true;$("pad").hidden=false;ritaFigurer();
+  $("instr").textContent=`Hur många klossar behövs till figur ${t.k}?`;$("antal").hidden=false;ritaAntal("");}
+function ritaAntal(cls){$("antal").innerHTML=`<span>Figur ${G.t.k}:</span><span class="rbox ${cls}">${G.inp||" "}</span><span>klossar</span>`;}
+const nyTxt=n=>n===1?"1 ny kloss":`${n} nya klossar`;
+function checkAntal(){const t=G.t,v=+G.inp,c=rad(t.k,i=>figur(t,i+1).length);
+  if(v===t.ans){ritaAntal("ok");fb(`Rätt! Figur ${t.k} har ${t.ans} klossar.`);done();return;}
+  G.err++;G.missed=true;G.ruleTries++;window.Ljud&&Ljud.bad&&Ljud.bad();
+  if(G.ruleTries>=2){G.inp=String(t.ans);ritaAntal("visad");fb(t.k>6?`Figur 4 har ${c[3]}. Sedan kommer ${t.k-4} figurer med ${nyTxt(t.nya)} i varje: ${c[3]} + ${t.k-4} · ${t.nya} = ${t.ans}.`:`${c.join(", ")}. Figur ${t.k} har ${t.ans} klossar.`,true);done(true);return;}
+  ritaAntal("fel");G.bad=true;ritaFigurer(true);
+  fb(t.rak?`Det blir ${nyTxt(t.nya)} i varje figur. Räkna vidare från ${c[3]}.`:`Det blir fler nya varje gång: +${c[1]-c[0]}, +${c[2]-c[1]}, +${c[3]-c[2]}. Hur många nya blir det sedan?`,true);}
+
 /* ---------- Svara ---------- */
 function key(k){if(!G||$("pad").hidden)return;
+  if(G.step==="count"){
+    if(k==="ok"){if(G.inp)checkAntal();return;}
+    if(G.bad){G.inp="";G.bad=false;}
+    G.inp=k==="del"?G.inp.slice(0,-1):G.inp.length<3?G.inp+k:G.inp;ritaAntal("");return;}
   if(G.step==="nums"){if(G.sel<0)return;
     if(k==="del"){G.inp=G.inp.slice(0,-1);G.bad=false;drawStones();return;}
     if(k==="ok"){if(G.inp)checkNum();return;}
     if(G.inp.length<4){if(G.bad){G.inp="";G.bad=false;}G.inp+=k;drawStones();}}
-  else if(G.step==="rule"){
-    if(k==="del"){G.rval=G.rval.slice(0,-1);$("rule").classList.remove("bad");drawRule();return;}
+  else if(G.step==="rule"){const r=G.r[G.ra];
     if(k==="ok"){checkRule();return;}
-    if(G.rval.length<3){if($("rule").classList.contains("bad")){G.rval="";$("rule").classList.remove("bad");}G.rval+=k;drawRule();}}}
+    if(G.rbad===G.ra){G.rbad=null;if(k!=="del")r.val="";}
+    r.val=k==="del"?r.val.slice(0,-1):r.val.length<3?r.val+k:r.val;drawRule();}}
 function checkNum(){const i=G.sel,t=G.t,v=+G.inp;
   if(v===t.seq[i]){G.vals[i]=v;window.Ljud&&Ljud.ok&&Ljud.ok();fb(pickOne(["Rätt!","Ja!","Snyggt!","Precis!"]));afterFill();return;}
   G.err++;G.missed=true;G.tries[i]=(G.tries[i]||0)+1;window.Ljud&&Ljud.bad&&Ljud.bad();
   if(G.tries[i]>=2){G.vals[i]=t.seq[i];G.shown[i]=true;fb(`Det ska vara ${t.seq[i]}, för ${stepTxt(i)}.`,true);afterFill();return;}
   G.bad=true;drawStones();fb(`${v} stämmer inte. ${pairHint()}`,true);}
 function afterFill(){G.inp="";G.bad=false;
-  const left=G.t.blank.map((b,i)=>b&&G.vals[i]==null?i:-1).filter(i=>i>=0);
+  const left=G.blank.map((b,i)=>b&&G.vals[i]==null?i:-1).filter(i=>i>=0);
   G.sel=left.length?(left.find(i=>i>G.sel)??left[0]):-1;drawStones();hopTo(frogIdx());
-  if(!left.length){G.step="rule";$("rule").hidden=false;drawRule();
-    $("instr").textContent=G.level===4?"Vilken är regeln? Välj +, − eller · och skriv talet.":"Vilken är regeln? Välj + eller − och skriv hur långt hoppet är.";}}
-function checkRule(){const t=G.t;
-  if(!G.rop){toast(G.level===4?"Välj +, − eller · först.":"Välj + eller − först.");return;}
-  if(!G.rval){toast("Skriv ett tal i rutan.");return;}
-  const v=+G.rval;
-  if(G.rop===t.op&&v===t.d){done();return;}
+  if(!left.length){G.step="rule";G.rbad=null;$("rule").hidden=false;drawRule();
+    $("instr").textContent=G.t.typ==="vaxlar"?"Vilka två hopp turas om? Skriv dem i rätt ordning.":G.t.typ==="vaxer"?"Hoppen växer. Hur mycket längre blir varje hopp?":G.level===4?"Vilken är regeln? Välj +, − eller · och skriv talet.":"Vilken är regeln? Välj + eller − och skriv hur långt hoppet är.";}}
+function checkRule(){const t=G.t,R=t.rules;
+  for(let i=0;i<R.length;i++){if(R[i].op!==null&&!G.r[i].op){G.ra=i;drawRule();toast(G.level===4?"Välj +, − eller · först.":"Välj + eller − först.");return;}
+    if(!G.r[i].val){G.ra=i;drawRule();if(!i||R.length<2)toast("Skriv ett tal i rutan.");return;}}
+  const f=R.findIndex((r,i)=>(r.op!==null&&G.r[i].op!==r.op)||+G.r[i].val!==r.d);
+  if(f<0){done();return;}
   G.err++;G.missed=true;G.ruleTries++;window.Ljud&&Ljud.bad&&Ljud.bad();
-  const a=t.seq[0],b=t.seq[1];let msg;
-  if(G.ruleTries>=2){G.rop=t.op;G.rval=String(t.d);drawRule();fb(`Regeln är ${opTxt(t.op)}${t.d}: ${a} ${t.op} ${t.d} = ${b}.`,true);done(true);return;}
-  if(G.rop!==t.op)msg=t.op==="·"?"Hoppen blir längre och längre. Det är inte samma hopp varje gång. Vad händer med talet?":t.op==="+"?"Talen blir större för varje sten. Då är det addition (+).":"Talen blir mindre för varje sten. Då är det subtraktion (−).";
-  else msg=t.op==="·"?`${a} · ? = ${b}`:`Titta från ${a} till ${b}. Hur långt är hoppet?`;
-  $("rule").classList.add("bad");fb(msg,true);}
-function done(shown){G.step="done";$("rule").classList.remove("bad");$("rule").classList.add("done");$("pad").hidden=true;
-  if(!shown){window.Ljud&&Ljud.chime?Ljud.chime():window.Ljud&&Ljud.ok&&Ljud.ok();fb(G.missed?"Bra! Grodan kom över.":pickOne(["Rätt regel! 🎉","Helt rätt! 🎉","Du hittade mönstret! 🎉"]));}
-  $("instr").textContent="Grodan hoppar över bäcken!";drawArcs();
-  if(G.missed&&G.requeued<3){G.requeued++;const t=G.t;G.tasks.push({seq:t.seq,op:t.op,d:t.d,blank:t.blank,again:true});}
+  const a=t.seq[f],b=t.seq[f+1],o=R[f];let msg;
+  if(G.ruleTries>=2){G.r=R.map(r=>({op:r.op,val:String(r.d)}));G.rbad=null;
+    fb(t.typ==="vaxer"?`Hoppen är ${t.hops.map(h=>h.d).join(", ")}. Varje hopp blir ${t.d} längre.`:t.typ==="vaxlar"?`Hoppen är ${R.map(r=>r.op+r.d).join(" och sedan ")}. De turas om.`:`Regeln är ${opTxt(t.op)}${t.d}: ${a} ${t.op} ${t.d} = ${b}.`,true);done(true);return;}
+  if(t.typ==="vaxer")msg=`Första hoppet är ${t.hops[0].d} och nästa är ${t.hops[1].d}. Hur mycket längre blev det?`;
+  else if(G.r[f].op!==o.op)msg=o.op==="·"?"Hoppen blir längre och längre. Det är inte samma hopp varje gång. Vad händer med talet?":t.typ==="vaxlar"?`Titta från ${a} till ${b}. Blir talet större eller mindre?`:o.op==="+"?"Talen blir större för varje sten. Då är det addition (+).":"Talen blir mindre för varje sten. Då är det subtraktion (−).";
+  else msg=o.op==="·"?`${a} · ? = ${b}`:`Titta från ${a} till ${b}. Hur långt är hoppet?`;
+  G.ra=G.rbad=f;drawRule();fb(msg,true);}
+function done(shown){const bygg=G.t.typ==="bygg";G.step="done";if(!bygg){$("rule").classList.add("done");drawRule();}$("pad").hidden=true;
+  if(!shown){window.Ljud&&Ljud.chime?Ljud.chime():window.Ljud&&Ljud.ok&&Ljud.ok();if(!bygg)fb(G.missed?"Bra! Grodan kom över.":pickOne(["Rätt regel! 🎉","Helt rätt! 🎉","Du hittade mönstret! 🎉"]));}
+  if(!bygg){$("instr").textContent="Grodan hoppar över bäcken!";drawArcs();}
+  if(G.missed&&G.requeued<3){G.requeued++;const t=G.t;G.tasks.push(Object.assign({},t,{again:true}));}
   else G.done++;
-  $("prog").style.width=(Math.min(G.done,ROUND)/ROUND*100)+"%";
-  hopTo(N).then(()=>{if(G&&G.step==="done"){$("next").hidden=false;$("next").focus({preventScroll:true});}});}
+  $("prog").style.width=(Math.min(G.done,G.ROUND)/G.ROUND*100)+"%";
+  (bygg?Promise.resolve():hopTo(N)).then(()=>{if(G&&G.step==="done"){$("next").hidden=false;$("next").focus({preventScroll:true});}});}
 $("next").onclick=()=>{if(!G)return;G.i++;if(G.tasks[G.i]&&G.tasks[G.i].again)toast("Den här kommer tillbaka. Prova igen!");frogAt=-1;next();};
 document.querySelectorAll("#pad button").forEach(b=>b.onclick=()=>key(b.dataset.k));
 document.addEventListener("keydown",e=>{if(!G||$("game").hidden)return;
   if(G.step==="done"){if(e.key==="Enter"&&!$("next").hidden){e.preventDefault();$("next").click();}return;}
   if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==="Backspace"){e.preventDefault();key("del");}else if(e.key==="Enter"){e.preventDefault();key("ok");}
-  else if(G.step==="rule"&&(e.key==="+"||e.key==="-"||e.key==="*")){G.rop=e.key==="+"?"+":e.key==="-"?"−":(G.level===4?"·":G.rop);drawRule();}});
+  else if(G.step==="rule"&&(e.key==="+"||e.key==="-"||e.key==="*")){const r=G.r[G.ra];if(G.t.rules[G.ra].op!==null){r.op=e.key==="+"?"+":e.key==="-"?"−":(G.level===4?"·":r.op);if(G.rbad===G.ra)G.rbad=null;drawRule();}}});
 
 function finish(){const st=G.err===0?3:G.err<=2?2:1,old=data.stars[G.level]||0;
   data.stars[G.level]=Math.max(old,st);data.played=(data.played||0)+1;save();
-  $("rTitle").textContent=st===3?"Alla rätt direkt!":"Grodan kom över bäcken!";
+  $("rTitle").textContent=st===3?"Alla rätt direkt!":G.level===8?"Bra byggt!":"Grodan kom över bäcken!";
   $("rBig").innerHTML=starHtml(st);
-  $("rSub").textContent=G.err===0?`${ROUND} talföljder utan ett enda fel.`:`${ROUND} talföljder. Du svarade fel ${G.err} ${G.err===1?"gång":"gånger"}.`+(st>old&&old?" Nytt rekord!":"");
+  $("rSub").textContent=G.err===0?`${G.ROUND} ${G.level===8?"mönster":"talföljder"} utan ett enda fel.`:`${G.ROUND} ${G.level===8?"mönster":"talföljder"}. Du svarade fel ${G.err} ${G.err===1?"gång":"gånger"}.`+(st>old&&old?" Nytt rekord!":"");
   show("result");if(st===3||st>old){window.Ljud&&Ljud.fanfare&&Ljud.fanfare();confetti();}}
 $("rAgain").onclick=()=>start(G?G.level:1);$("rHome").onclick=openHome;$("quit").onclick=openHome;
 
@@ -327,8 +437,8 @@ let toastT;function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;c
 function speak(text){if(!("speechSynthesis" in window))return toast("Uppläsning fungerar inte i den här webbläsaren.");loadVoices();
   if(!svVoice&&speechSynthesis.getVoices().length)return toast("Den här datorn har ingen svensk röst för uppläsning.");
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="sv-SE";if(svVoice)u.voice=svVoice;u.rate=.9;speechSynthesis.speak(u);}
-$("spk").onclick=()=>{if(!G)return;const ns=G.vals.map(v=>v==null?"tom sten":v).join(", ");
-  speak(G.step==="nums"?`Fyll i talen som fattas. ${ns}.`:G.step==="rule"?`${ns}. ${$("instr").textContent}`:$("instr").textContent);};
+$("spk").onclick=()=>{if(!G)return;if(G.t.typ==="bygg"){speak($("instr").textContent);return;}const ns=G.vals.map(v=>v==null?"tom sten":v).join(", ");
+  speak(G.step==="find"?`Ett tal är fel. ${ns}. Vilket?`:G.step==="nums"?`Fyll i talen som fattas. ${ns}.`:G.step==="rule"?`${ns}. ${$("instr").textContent}`:$("instr").textContent);};
 
 function confetti(){
   if(reduced())return;

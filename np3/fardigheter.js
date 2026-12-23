@@ -43,4 +43,11 @@ const FARD=Object.fromEntries(Object.entries({
   flera:["Problem med flera svar","prob:treolika prob:muffins prob:ben prob:askar data:kombinera"],
   ledtrad:["Kluriga ledtrådar","prob:sant prob:lopp prob:aldrar prob:jamna"]
 }).map(([id,[namn,s]])=>[id,{namn,sorter:s.split(" ")}]));
+/* Övningar på resten av sajten som tränar samma sak. ?del= öppnar rätt nivå (samma nycklar som delar.js). */
+const FARDLANK={
+  tallinje:["prickatalet/","📍","Pricka talet"],talfoljd:["talfoljd/","🐸","Talföljder"],monster:["talfoljd/?del=l:8","🐸","Bygg mönstret"],
+  saknas:["vagen/?del=l:2","⚖️","Vågen"],likhet:["vagen/?del=l:3","⚖️","Vågen"],klocka:["klockan/","🕒","Klockan"],
+  uppadd:["uppstallning/?del=l:2","🧮","Uppställning"],uppsub:["uppstallning/?del=l:4","🧮","Uppställning"],
+  mult:["multiplikation/","✖️","Multiplikation"],div:["division/","➗","Division"]
+};
 const FARDAV=Object.fromEntries(Object.entries(FARD).flatMap(([id,f])=>f.sorter.map(s=>[s,id])));

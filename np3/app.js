@@ -111,7 +111,7 @@ function svaga(){
 }
 const gemen=t=>t[0].toLowerCase()+t.slice(1);
 function ovaMer(){
-  const l=svaga();return l.length?`<section class="ovamer"><h2>Öva mer på</h2><div>${l.map(id=>`<button type="button" data-fard="${id}"><i>${OMR[FARD[id].sorter[0].split(":")[0]][1]}</i><b>${FARD[id].namn}</b><span aria-hidden="true">→</span></button>`).join("")}</div></section>`:"";
+  const l=svaga();return l.length?`<section class="ovamer"><h2>Öva mer på</h2><div>${l.map(id=>`<div class="ovakort"><button type="button" data-fard="${id}"><i>${OMR[FARD[id].sorter[0].split(":")[0]][1]}</i><b>${FARD[id].namn}</b><span aria-hidden="true">→</span></button>${FARDLANK[id]?`<a href="../${FARDLANK[id][0]}">Eller öva i ${FARDLANK[id][1]} ${FARDLANK[id][2]}</a>`:""}</div>`).join("")}</div></section>`:"";
 }
 const kanNu=()=>(K.kan||[]).map(id=>`<p class="kannu">⭐ Nu går det bra med ${gemen(FARD[id].namn)}!</p>`).join("");
 
