@@ -5,6 +5,7 @@ _Filerna i roten som flera sidor använder. **Kopiera dem aldrig in i en sida**:
 | Fil | Global | Används till |
 | --- | --- | --- |
 | `huvud.js` | `MPS`, `MPMynt`, `MPStjarnor` | Sidhuvud, ←, menyn, stjärnor och mynt. Se `docs/plattform.md`. |
+| `lista.css`, `lista.js` | `<div class="lista">`, `.lg`, `a.card` | Listad ämnessida (Matematik): en rad per övning, grupperna i en till tre spalter. |
 | `konto.js` | `MPKonto` | Molnkonton och `PKEYS`. Se `docs/plattform.md`. |
 | `tema.js`, `sok.js`, `rum.js` | `MPTema`, `MPSok`, `MPRum` | Ljust/mörkt, sökning, katalogen för Mitt rum och Mitt hus. |
 | `delar.js` | `MPDelar` | Övningarnas delar i Uppdrag till klassen. Byggs av `node skript/bygg-delar.js`. |

@@ -28,7 +28,8 @@ _Det som gäller nu för startsidan, ämnessidorna, sidhuvudet, profiler och kon
 - **Escape stänger varje ny ruta**, utom rutor som kräver ett val.
 - Färger via variablerna (`--bg --ink --muted --card --line`) eller med reservvärde, `var(--card,#fff)`. En pastell som inte finns i `tema.js` får ingen mörk variant.
 - `description`, `canonical`, Open Graph och en rad i `sitemap.xml`.
-- **Menyerna i Matematik, Spelhörnan och Verktygslådan behåller sin form** (lärarens beslut dec 2026). Nya former prövades och togs bort, se `docs/historik/plattform.md`. Gör inte om menyerna utan att visa en bild först.
+- **Matematik är en lista** (lärarens val dec 2026, eftersom korten är så många): ett vitt kort per grupp med övningarna som rader, `lista.css` och `lista.js` i roten. Ny övning: en `<a class="card" data-utan-stj>` i rätt grupp. Text under namnet (högst fem ord) bara när namnet inte säger vad man gör, och stjärnor bara när det finns några. Test: `node skript/test-lista.cjs`.
+- **Färger och form på menyerna behålls.** Andra former prövades och togs bort, se `docs/historik/plattform.md`. Visa en bild innan en meny görs om.
 - Kortet på rätt ämnessida och mappen i `amneAv()` i `huvud.js` om den inte är en matteövning. NO-övningar läggs i `no/index.html`, inte i `fler/`.
 - **Ger övningen stjärnor:** nyckeln i `STJ` (`huvud.js`), `PKEYS` (`konto.js`, höj `?v=`) och `snap` och stjärnsumman (`index.html`). Stjärnreglerna i `MPStjarnor` och på startsidan måste vara samma. Saknas en lista syns inga stjärnor, eller så följer framstegen inte med.
 - En rad i `sok.js` (`IDX`), med siffran som sökord om övningen hör till ett tal (`100`).
