@@ -451,7 +451,7 @@ function openEarth(){focus=earth;show('earth');controls.minDistance=1.6;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='planet'&&!$('pCard').hidden){$('pCard').hidden=true}});
 /* Zooma in från jorden ända till Stockholm (kartvy med MapLibre, stockholm.js laddas först när den behövs) */
 let stIn=0,stLoad=null;
-function openStockholm(){if(!stLoad)stLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='stockholm.js?v=15';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});stLoad.then(()=>{if(mode==='earth'&&!xin&&!xf&&!matchMedia('(prefers-reduced-motion:reduce)').matches)earthZoomIn();else window.MPStockholm.open();},()=>{alert('Kartan kunde inte laddas. Kontrollera uppkopplingen.');stLoad=null;});}
+function openStockholm(){if(!stLoad)stLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='stockholm.js?v=16';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});stLoad.then(()=>{if(mode==='earth'&&!xin&&!xf&&!matchMedia('(prefers-reduced-motion:reduce)').matches)earthZoomIn();else window.MPStockholm.open();},()=>{alert('Kartan kunde inte laddas. Kontrollera uppkopplingen.');stLoad=null;});}
 $('eSthlm').onclick=openStockholm;
 canvas.addEventListener('wheel',e=>{if(mode==='earth'&&e.deltaY<0&&!fly&&camera.position.distanceTo(controls.target)<controls.minDistance*1.06){stIn-=e.deltaY;if(stIn>380){stIn=0;openStockholm();}}else stIn=0;},{passive:true});
 $('pBack').onclick=goHome;$('eBack').onclick=goHome;
@@ -725,7 +725,7 @@ const readFart=()=>{try{const v=+localStorage.getItem('pluggparken-resa-fart');i
 let rSpd=readFart();
 const fartUI=()=>{document.querySelectorAll('.fartb').forEach(b=>b.textContent=fmtF(rSpd));if(tour&&tour.aud)tour.aud.playbackRate=rSpd;};
 window.addEventListener('mpfart',()=>{rSpd=readFart();fartUI();});
-function tourVoice(n,after){const t=tour;t.hl=STOP[n]||null;if(STOP[n])pingAt(STOP[n]);const fin=()=>{if(tour===t){t.hl=null;after();}};if(window.Ljud&&Ljud.on){const a=new Audio('../../ljud/resa/s'+n+'-1.mp3?v=4');t.aud=a;a.playbackRate=rSpd;a.preservesPitch=true;a.onended=fin;a.onerror=()=>{t.to=setTimeout(fin,6000/rSpd)};a.play().catch(()=>{t.to=setTimeout(fin,6000/rSpd)});}else t.to=setTimeout(fin,7000/rSpd);}
+function tourVoice(n,after){const t=tour;t.hl=STOP[n]||null;if(STOP[n])pingAt(STOP[n]);const fin=()=>{if(tour===t){t.hl=null;after();}};if(window.Ljud&&Ljud.on){const a=new Audio('../../ljud/resa/s'+n+'-1.mp3?v=5');t.aud=a;a.playbackRate=rSpd;a.preservesPitch=true;a.onended=fin;a.onerror=()=>{t.to=setTimeout(fin,6000/rSpd)};a.play().catch(()=>{t.to=setTimeout(fin,6000/rSpd)});}else t.to=setTimeout(fin,7000/rSpd);}
 function tourNext(){if(!tour)return;tour.i++;if(tour.i>=STOP.length){tourVoice(STOP.length,()=>{tourEnd();});return;}
   const to=STOP[tour.i].z,i=tour.i;gAuto=to===zT?null:{from:zT,to,t0:performance.now(),dur:Math.max(3200,Math.min(7500,Math.abs(to-zT)*38000))/rSpd};
   clearInterval(tour.tm);tour.tm=setInterval(()=>{if(!tour)return;if(!gAuto&&Math.abs(zC-to)<.004){clearInterval(tour.tm);tourVoice(i,()=>{tour.to=setTimeout(tourNext,650/rSpd);});}},120);}
@@ -925,16 +925,16 @@ function goGalZoom(to){tourEnd();gAuto={from:zT,to,t0:performance.now(),dur:Math
 $('toGal').onclick=()=>openGalaxy(true);
 function startStory(){const go=()=>{openGalaxy(false);tourStartAt(0);};
   const goMap=()=>{const v=(window.MPStockholm.view&&window.MPStockholm.view())||{z:1.1,lng:16,lat:38};if(matchMedia('(prefers-reduced-motion:reduce)').matches||!earth){go();return;}window.MPStockholm.slowClose=true;openGalaxy(false);earthPullback(v);tourStartAt(0);};
-  if(!stLoad)stLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='stockholm.js?v=15';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+  if(!stLoad)stLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='stockholm.js?v=16';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
   stLoad.then(()=>window.MPStockholm.tour(goMap)).then(ok=>{if(ok===false)go();},()=>{stLoad=null;go();});}
 /* Guidad resa: välj riktning. Zooma ut = berättelsen från skolgården till universums kant (startStory).
    Zooma in = kartan dyker ner mot skolgården och går över i filmen Zooma in (zoominfilm.js), från handen till kvarkarna. */
 let ziLoad=null;
 function zoomaIn(){
   const las=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});
-  ziLoad=ziLoad||(async()=>{if(!window.MPSvartHal)await las('../../svarthal.js?v=7');if(!window.MPZoomInFilm)await las('../../zoominfilm.js?v=3');if(!window.MPSkalresa)await las('../../skalresa.js');})();
+  ziLoad=ziLoad||(async()=>{if(!window.MPSvartHal)await las('../../svarthal.js?v=8');if(!window.MPZoomInFilm)await las('../../zoominfilm.js?v=3');if(!window.MPSkalresa)await las('../../skalresa.js');})();
   const film=()=>{tourEnd();return MPSkalresa.start('in',{auto:true,hem:'skola',ut:()=>startStory()});};
-  if(!stLoad)stLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='stockholm.js?v=15';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+  if(!stLoad)stLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='stockholm.js?v=16';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
   const karta=stLoad.then(()=>window.MPStockholm.open(null,true)).catch(()=>{stLoad=null;});
   Promise.all([ziLoad,karta]).then(()=>{
     const ov=document.getElementById('mpsOv'),m=ov&&ov.querySelector('#mpsMap'),ok=!!(ov&&!ov.hidden&&m&&window.MPStockholm&&MPStockholm.view&&MPStockholm.view());

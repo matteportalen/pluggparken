@@ -15,7 +15,7 @@ _Det som gäller nu för Rymdlabbet, Solsystemet i 3D med resan ut i universum o
 | `demokrati/` | Demokrati: Klassrådet, Valet, Rättigheter | `mattespel-demokrati-v1` |
 | `so/index.html` | Ämnessidan SO. Europa, Världen och Tidslinjen står i `docs/ovriga-amnen.md`. | – |
 
-Röst till resorna: `ljud/resa/` (manus `manus/resa-manus.txt`) och `ljud/jattar/` (manus `manus/jattar-manus.txt`), just nu rösten Paul Axel. **Hela Rymdlabbet ska byta till Tommy, samma röst som i Människokroppens resor men piggare** (lärarens beslut dec 2026: Paul låter nedstämd). Manusen är klara; gör så här: `manus/rymdrosten.md`. Filmerna står i `docs/specialare-filmer.md`.
+Röst till resorna: `ljud/resa/` (manus `manus/resa-manus.txt`) och `ljud/jattar/` (manus `manus/jattar-manus.txt`), rösten Tommy (samma som i Människokroppens resor, lite piggare; lärarens val dec 2026, Paul Axel lät för nedstämd). Det gäller även alla filmer i Rymdlabbet. Röst och inställningar står överst i varje manus. Filmerna står i `docs/specialare-filmer.md`.
 
 ## Rymdlabbet
 

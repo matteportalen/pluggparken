@@ -43,7 +43,7 @@ const FARTER=[1,1.25,1.5,2],fart=()=>{try{const v=+localStorage.getItem('pluggpa
 function tyst(){lid++;if(ljud){ljud.onended=ljud.onerror=null;ljud.pause();ljud=null;}if('speechSynthesis'in window)speechSynthesis.cancel();}
 function rost(nr,medTur,klar){tyst();const id=++lid;let slut=false;const fin=()=>{if(slut||id!==lid)return;slut=true;ljud=null;if(klar)klar();};
   if(!(window.Ljud&&Ljud.on)){if(!medTur)return;let kvar=6500/fart(),f=performance.now();const tk=()=>{if(id!==lid)return;const n=performance.now();if(!(tur&&tur.paus))kvar-=n-f;f=n;kvar>0?setTimeout(tk,120):fin();};tk();return;}
-  const a=new Audio('../../ljud/jattar/s'+nr+'-1.mp3?v=4');a._tur=medTur;a.playbackRate=fart();a.preservesPitch=true;ljud=a;a.onended=fin;a.onerror=()=>setTimeout(fin,4000);a.play().catch(()=>setTimeout(fin,4000));}
+  const a=new Audio('../../ljud/jattar/s'+nr+'-1.mp3?v=5');a._tur=medTur;a.playbackRate=fart();a.preservesPitch=true;ljud=a;a.onended=fin;a.onerror=()=>setTimeout(fin,4000);a.play().catch(()=>setTimeout(fin,4000));}
 const pip=k=>{try{window.Ljud&&Ljud[k]&&Ljud[k]();}catch(e){}};
 
 /* ---------- resan ---------- */
