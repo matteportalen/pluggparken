@@ -12,6 +12,7 @@ _Det som gäller nu för Rymdlabbet, Solsystemet i 3D med resan ut i universum o
 | `ovriga/sverigekartan/` | Sverigekartan: landskap, städer, älvar, Sätt nålen, två prov | `mattespel-sverigekartan-v1` |
 | `ovriga/ordgomma/` | Ordgömman (hör till Svenska) | `mattespel-ordgomma-v1` |
 | `vikingatiden/` | Vikingaresan (`resa.js` spelet, `varor.js` varor, priser och hamnar, `hamnbild.js` hamnarna och skeppet, `floder.js`, `karta/`) och Runskrivaren (`runor.js`). `sida.js` är startvyn och slutet. Test: `skript/test-vikingaresan.cjs` | `mattespel-vikingatiden-v1` |
+| `sammaplats/` | Samma plats, 10 000 år: `tid.js` (tiden och havets nivå), `land.js` (landskapet i 3D, bygger på `labb3d.js`), `fakta.js` (alla texter), `sida.js` (de fyra delarna). Test: `skript/test-sammaplats.cjs` | `mattespel-sammaplats-v1` |
 | `demokrati/` | Demokrati: Klassrådet, Valet, Rättigheter | `mattespel-demokrati-v1` |
 | `so/index.html` | Ämnessidan SO. Europa, Världen och Tidslinjen står i `docs/ovriga-amnen.md`. | – |
 
@@ -85,6 +86,13 @@ Lärarens önskan: samma "extrema visuella stil" som nya Zooma in, men **fortfar
 - Varje ordgömma genereras, aldrig samma. **Inga ord baklänges**, ingen nivåväljare.
 - Kontroll: varje ord finns exakt en gång, inga ord inuti andra, inga fula ord i utfyllnaden.
 - Stjärna per tema bara utan tips.
+
+## Samma plats, 10 000 år
+
+- En påhittad vik på södra Norrlands kust, i nio tider från istiden till i dag. Havet sjunker på riktigt när eleven drar i tiden. Fyra delar: Res i tiden (27 fynd), Hitta ändringen, Ställ tiden och Arkeologen. Stjärnor `1`–`4`, funna saker i `fynd`.
+- **Allt som ligger vid vattnet placeras efter havets nivå** (`vid()` och `niva()`), aldrig med fasta tal. Ändras nivåerna i `tid.js` flyttar platserna med. Kör då testet.
+- Höjderna är hoptryckta och husen för stora, och det står på startvyn.
+- Medvetna val: husen på 1600-talet är omålade och kyrkan får sitt torn först senare. Det stämmer bättre med Norrland än röda stugor och kyrktorn från början.
 
 ## Vikingatiden och Demokrati
 

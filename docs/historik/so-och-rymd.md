@@ -145,3 +145,10 @@ Validering: `skript/test-illustrationer.cjs` passerar på 390×844 och 1200×844
 - **Varor:** Birka: so-rummet.se/kategorier/birka och historiska.se/birka. Hedeby: Nationalmuseet (natmus.dk, "Imports"). York: historyofyork.org.uk ("Viking industry and trade"). Valross på Island: CUNY Academic Works 1683, valrosständer i Kiev: PMC8984804. Vägen till Miklagård, forsarna och petjenegerna: Wikipedia "Route from the Varangians to the Greeks". Siden och S:t Mamas: "Rus'–Byzantine Treaty (907)".
 - **Osäkra uppgifter:** Birkas folkmängd (300 till 1 500 i olika källor, sidan säger 500 till 1 000 och att forskarna inte är överens), antal gravhögar i Gnezdovo (3 000 till 4 000 från början, sidan säger flera tusen). Import av korn till Island har svagt stöd. Att segel tog längre tid än skeppet gick inte att styrka och ströks.
 - **Fart:** en automatisk skeppare behöver ungefär 25 dagar till Hedeby och hem, 90 till Island, 115 till Miklagård. Säsongen är 184 dagar.
+
+## Samma plats, 10 000 år (dec 2026): källor
+- **Strandlinjer:** högsta kustlinjen cirka 230 m i sydöstra Hälsingland (Länsmuseet Gävleborg, rapport 2008:05). Gästrikland blev isfritt för cirka 11 000 år sedan (Springer, s00334-005-0006-x). Rösen vid Skärså ligger på cirka 30 m. Mellan punkterna är kurvan i `tid.js` uppskattad.
+- **Stenåldern:** Överveda i Nordingrå, 3 500 f.Kr., skifferknivar och sälben (highcoastkvarken.org). **Granen:** blev vanlig vid kusten för cirka 3 000–3 500 år sedan, men enstaka granar kan ha funnits mycket tidigare (Uppsala universitet 2022).
+- **Kyrkor och städer:** medeltida torn är ovanliga i Hälsingland (Hälsingtuna undantag), klockstaplar från 1700-talet. Hudiksvall grundades 1582 och flyttades närmare havet på 1600-talet på grund av landhöjningen.
+- **Sågverk:** första ångsågen vid Tunadal 1849, omkring 40 kring Sundsvall 1890 (andra källor säger 35).
+- **Osäkert:** att 1600-talets trähus var omålade bygger på att rödfärgen spreds till vanliga hus först på 1700- och 1800-talen, ingen källa gäller just Norrlands städer. Vid 8 300 f.Kr. var Östersjön en sötvattensjö (Ancylussjön).
