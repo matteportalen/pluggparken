@@ -6,7 +6,7 @@
      fraga     instruktionen (html); las = det som läses upp, om det inte är frågan
      html      scenen, text eller funktion(G). ⟦0⟧ = sifferruta 0, ⟨0⟩ = plats 0 för en bricka
      ratt      rätta tal till sifferrutorna
-     brickor   [{v, h, etikett}] att lägga på platserna; platser = antal; auto = bricka hamnar på första tomma plats;
+     brickor   [{v, h, etikett}] att lägga på platserna; platser = antal; auto = bricka hamnar på första tomma plats (av brickans egna, pl:[…], om den har sådana);
                flera = en plats rymmer flera brickor; ordning = rätt värde per plats
      tryck(d,G)  körs när något med data-d trycks i scenen
      tom(G)    text om eleven inte är färdig, annars tomt
@@ -60,7 +60,7 @@ function rita(){const u=G.u,s=$("stage");
 
 function tryckBricka(j){const u=G.u;if(G.klar)return;G.felp=null;
   if(u.flera&&G.p.some(p=>p.includes(j))){G.p.forEach((p,i)=>G.p[i]=p.filter(x=>x!==j));rita();return;}
-  if(u.auto){const i=G.p.indexOf(null);if(i>=0){G.p[i]=j;ljud("klick");}}else G.valt=G.valt===j?null:j;rita();}
+  if(u.auto){const pl=u.brickor[j].pl;let i=pl?pl.find(k=>G.p[k]==null):G.p.indexOf(null);if(pl&&i==null)i=pl[pl.length-1];if(i>=0){G.p[i]=j;ljud("klick");}}else G.valt=G.valt===j?null:j;rita();}
 function tryckPlats(i){const u=G.u;if(G.klar)return;G.felp=null;
   if(G.valt!=null){if(u.flera)G.p[i].push(G.valt);else G.p[i]=G.valt;G.valt=null;}
   else if(!u.flera&&G.p[i]!=null)G.p[i]=null;

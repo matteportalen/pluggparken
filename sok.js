@@ -18,7 +18,7 @@ const IDX=[
  ['diagram/','Diagramverkstan','Bygg dina egna stapeldiagram och läs av dem','📊','diagram stapeldiagram statistik tabell räkna bilder måla rutor sortera läsa av staplar diagrammaskin eget diagram gör diagram rita diagram stapeldiagrammaskin','Matte'],
  ['talfoljd/','Talföljder','Hitta mönstret och hjälp grodan över bäcken','🐸','mönster talmönster tal grodan regel ökar minskar bygg figur växer hitta felet','Matte'],
  ['talverkstan/','Talverkstan','Bygg tal, ordna dem och avrunda','🛠️','hundratal tiotal ental positionssystem platsvärde siffra värde storleksordning ordna avrunda överslag ungefär dubbelt hälften huvudräkning 100 1000','Matte'],
- ['raknehandelser/','Räknehändelser','Lägg talen i en bild och räkna','💬','textuppgifter problemlösning räknesaga addition subtraktion multiplikation division räknesätt fler färre skillnad dubbelt','Matte'],
+ ['raknehandelser/','Räknehändelser','Bygg mattetalet och räkna','💬','textuppgifter problemlösning räknesaga addition subtraktion multiplikation division räknesätt fler färre skillnad dubbelt','Matte'],
  ['kalendern/','Kalendern','Månader, veckodagar och datum','📅','almanacka månad vecka dag år dygn timme minut sekund tid datum','Matte'],
  ['chansen/','Chansen','Säkert, möjligt eller omöjligt?','🎲','sannolikhet slump chans risk lyckohjul påse kulor','Matte'],
  ['kluringar/','Kluringar','Ledtrådar och problem att klura på','🧠','problemlösning kluriga ledtrådar logik kombinationer hemliga talet','Matte'],

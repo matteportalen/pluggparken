@@ -9,7 +9,7 @@ window.MPDelar={"tiointe/":[["l:1","Lätt","Tio eller långt ifrån"],["l:2","N�
 "diagram/":[["l:1","Sortera och bygg",""],["l:2","Räkna och måla",""],["l:3","Läs av diagrammet",""],["l:4","Stora tal",""]],
 "talfoljd/":[["l:1","Framåt",""],["l:2","Bakåt",""],["l:3","Luckor",""],["l:7","Hitta felet",""],["l:8","Bygg mönstret",""],["l:5","Växlande hopp",""],["l:6","Växande hopp",""],["l:4","Stora tal",""]],
 "talverkstan/":[["l:1","Bygg talet",""],["l:2","Hundratal, tiotal och ental",""],["l:3","Sifferkort",""],["l:4","Ordna talen",""],["l:5","Avrunda",""],["l:6","Dubbelt och hälften",""],["l:7","Addera i huvudet",""],["l:8","Subtrahera i huvudet",""]],
-"raknehandelser/":[["l:1","Hela och delar",""],["l:2","Fler och färre",""],["l:3","Lika grupper",""],["l:4","Välj uträkning",""],["l:5","Dubbelt så många",""],["l:6","Två steg",""]],
+"raknehandelser/":[["l:1","Addition eller subtraktion",""],["l:2","Fler och färre",""],["l:3","Lika grupper",""],["l:4","Alla räknesätt",""],["l:5","Dubbelt så många",""],["l:6","Två steg",""]],
 "kalendern/":[["l:1","Månaderna",""],["l:2","Veckodagar",""],["l:3","Hitta i almanackan",""],["l:4","Från dag till dag",""],["l:5","Hur lång tid?",""]],
 "chansen/":[["l:1","Säkert, möjligt, omöjligt",""],["l:2","Fyll påsen",""],["l:3","Måla hjulet",""],["l:4","Störst chans",""]],
 "kluringar/":[["l:1","Djuren i kö",""],["l:2","Hemliga talet",""],["l:3","Hitta alla sätt",""],["l:4","Huvuden och ben",""],["l:5","Lika många",""]],

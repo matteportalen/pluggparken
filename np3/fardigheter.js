@@ -46,7 +46,7 @@ const FARD=Object.fromEntries(Object.entries({
 /* Övningar på resten av sajten som tränar samma sak. ?del= öppnar rätt nivå (samma nycklar som delar.js). */
 const FARDLANK={
   tallinje:["prickatalet/","📍","Pricka talet"],storlek:["talverkstan/?del=l:3","🛠️","Sifferkort"],position:["talverkstan/?del=l:2","🛠️","Hundratal, tiotal och ental"],avrunda:["talverkstan/?del=l:5","🛠️","Avrunda"],
-  rhaddsub:["raknehandelser/?del=l:1","💬","Hela och delar"],rhmuldiv:["raknehandelser/?del=l:3","💬","Lika grupper"],uttryck:["raknehandelser/?del=l:4","💬","Välj uträkning"],
+  rhaddsub:["raknehandelser/?del=l:1","💬","Räknehändelser"],rhmuldiv:["raknehandelser/?del=l:3","💬","Räknehändelser"],uttryck:["raknehandelser/?del=l:4","💬","Räknehändelser"],
   hadd:["talverkstan/?del=l:7","🛠️","Addera i huvudet"],hsub:["talverkstan/?del=l:8","🛠️","Subtrahera i huvudet"],mult:["multiplikation/","✖️","Multiplikation"],div:["division/","➗","Division"],dubbla:["talverkstan/?del=l:6","🛠️","Dubbelt och hälften"],
   saknas:["vagen/?del=l:2","⚖️","Vågen"],likhet:["vagen/?del=l:3","⚖️","Vågen"],
   uppadd:["uppstallning/?del=l:2","🧮","Uppställning"],uppsub:["uppstallning/?del=l:4","🧮","Uppställning"],
