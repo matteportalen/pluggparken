@@ -98,7 +98,7 @@ body.mph-mini #quit{display:none}
     {id:'svenska',namn:'Svenska',sub:'Ord, stavning, läsning och sagor',href:'svenska/',logo:em('📖')},{id:'no',namn:'NO',sub:'Rymden, kroppen, naturen och tekniken',href:'no/',logo:em('🔬')},
     {id:'so',namn:'SO',sub:'Kartor, länder och platser',href:'so/',logo:em('🗺️')},{id:'special',namn:'Specialare',sub:'Minilektioner om spännande ämnen',href:'specialare/',logo:em('🎁')},
     {id:'engelska',namn:'Engelska',sub:'Lyssna, prata och bygg monster',href:'engelska/',logo:em('🇬🇧')},
-    {id:'fler',namn:'Fler ämnen',sub:'Logik, kod och pengar',href:'fler/',logo:em('🧩')},
+    {id:'fler',namn:'Fler ämnen',sub:'Logik, kod, pengar och musik',href:'fler/',logo:em('🧩')},
     {id:'extra',namn:'Extra',sub:'Saker att göra själv',href:'extra/',logo:em('✨')}];
   // vilket ämne en sida hör till (för menyn och tillbaka-knappen)
   const REL=location.pathname.replace(/^\//,'').replace(/index\.html$/,'');

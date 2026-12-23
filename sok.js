@@ -64,7 +64,7 @@ const IDX=[
  ['no/','NO','Rymden, kroppen, naturen och tekniken','🔬','no naturorienterande ämnen fysik biologi kemi natur teknik rymden kroppen vatten el','Ämnen'],
  ['so/','SO','Kartor, länder och platser','🗺️','so samhälle kartor länder geografi ämne','Ämnen'],
  ['specialare/','Specialare','Minilektioner om spännande ämnen','🎁','specialare minilektioner filmer mysterier','Ämnen'],
- ['fler/','Fler ämnen','Engelska, logik, kod och pengar','🧩','ämnen andra ämnen engelska logik digitalt pengar','Ämnen'],
+ ['fler/','Fler ämnen','Logik, kod, pengar och musik','🧩','ämnen andra ämnen logik digitalt pengar musik bild','Ämnen'],
  ['extra/','Extra','Saker att göra själv: optiska illusioner, pyssel och mer','✨','extra pyssel illusion skriva ut göra själv bonus','Ämnen'],
  ['ovriga/ordgomma/','Ordgömman','Hitta de gömda orden i tio teman','🔤','ordsök ord gömda bokstäver tema','Svenska'],
  ['skriv-ut/klockan.html','Klockan: skriv och rita (utskrift)','Skriv ut nya klockblad: läs av och rita visarna, med facit och QR-kod','🖨️','klockan klocka skriva ut utskrift blad arbetsblad rita visarna digital tid facit generator','Matte'],
