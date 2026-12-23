@@ -21,7 +21,7 @@ VAL = {
  "sjokablar": ("sjokablar-3", .5, .4, 1), "chip": ("chip-5", .5, .55, 1.3), "mars": ("mars-6", .55, .55, 1), "gps": ("gps-2", .5, .35, 1), "vaccin": ("vaccin-6", .5, .5, 1), "leonardo": ("leonardo-1", .5, .24, 1.1),
  "ananas": ("ananas-1", .5, .5, 1.05), "smaklokar": ("smaklokar-6", .5, .45, 1), "orkan": ("orkan-2", .5, .45, 1), "krakatau": ("krakatau-2", .5, .5, 1), "tjernobyl": ("tjernobyl-1", .5, .5, 1), "svampar": ("svampar-3", .5, .5, 1),
  "spinnande": ("spinnande-4", .5, .5, 1), "raket": ("raket-1", .55, .5, 1), "curie": ("curie-6", .45, .4, 1),
- "g-storlek": ("svartahal-4", .5, .5, 1), "g-ritloop": ("=ritloop", .5, .5, 1), "g-udda": ("=udda", .5, .5, 1), "g-optiska": ("illusioner-2", .5, .5, 1), "g-pengar": ("stora-tal-6", .5, .5, 1), "g-djuret": ("snoleopard1", .5, .5, 1), "g-tid": ("snabbast-6", .6, .5, 1),
+ "g-storlek": ("svartahal-4", .5, .5, 1), "g-ritloop": ("=ritloop", .5, .5, 1), "g-udda": ("=udda", .5, .5, 1), "g-optiska": ("=illusioner-egen", .5, .5, 1), "g-pengar": ("stora-tal-6", .5, .5, 1), "g-djuret": ("snoleopard1", .5, .5, 1), "g-tid": ("snabbast-6", .6, .5, 1),
 }
 
 def beskar(im, x, y, z, W=800, H=450):

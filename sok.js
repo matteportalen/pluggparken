@@ -203,14 +203,14 @@ const LEK=[
  ["specialare/#v/spinnande","Därför spinner katter","Minilektion · Natur","🐱","Natur lektion bildspel film mysterium","Specialare"],
  ["specialare/#v/raket","Hur fungerar en raket?","Minilektion · Rymden","🚀","Rymden lektion bildspel film mysterium","Specialare"],
  ["specialare/#v/curie","Marie Curie","Minilektion · Historia","👩‍🔬","Historia lektion bildspel film mysterium","Specialare"],
- ["specialare/#g/storlek","Storleksresan","Prova själv · Zooma från en atom till hela universum.","🔭","Rymden prova själv interaktiv","Specialare"],
- ["specialare/#g/optiska","Optiska illusioner","Prova själv · Lura hjärnan. Mät sedan själv!","👁️","Hjärnan prova själv interaktiv","Specialare"],
+ ["specialare/#g/storlek","Storleksresan","Prova själv · Zooma steglöst från en atom till hela universum.","🔭","Rymden prova själv interaktiv","Specialare"],
+ ["specialare/#g/optiska","Optiska illusioner","Prova själv · Ställ in, mät hur fel du hade och ta isär illusionen.","👁️","Hjärnan prova själv interaktiv","Specialare"],
  ["specialare/#g/svarthal","Inuti ett svart hål","Prova själv · En film i sju steg: flykthastighet, händelsehorisonten och vad som händer med den som faller in.","🕳️","Rymden prova själv interaktiv","Specialare"],
- ["specialare/#g/pengar","Pengar i skala","Prova själv · En miljon, en miljard och en biljon kronor som sedelstaplar. Hur högt blir de?","💰","Tal prova själv interaktiv","Specialare"],
- ["specialare/#g/ritloop","Oändlig ritloop","Prova själv · Spirografen ritar själv, för alltid. Eller rita med kalejdoskop.","🌀","Skapa prova själv interaktiv","Specialare"],
- ["specialare/#g/udda","Hitta den udda","Prova själv · Alla är lika utom en. Hur långt kommer du?","🔍","Hjärnan prova själv interaktiv","Specialare"],
- ["specialare/#g/djuret","Hitta djuret","Prova själv · Mästare på att gömma sig. Hittar du djuret?","🐆","Hjärnan prova själv interaktiv","Specialare"],
- ["specialare/#g/tid","Hur lång är 10 sekunder?","Prova själv · Känn efter. Ingen klocka syns!","⏱️","Hjärnan prova själv interaktiv","Specialare"]
+ ["specialare/#g/pengar","Pengar i skala","Prova själv · Hur hög blir en stapel med en miljard kronor? Gissa och bygg den i 3D.","💰","Tal prova själv interaktiv","Specialare"],
+ ["specialare/#g/ritloop","Oändlig ritloop","Prova själv · Rulla kugghjul som ritar mönster, eller rita med speglar.","🌀","Skapa prova själv interaktiv","Specialare"],
+ ["specialare/#g/udda","Hitta den udda","Prova själv · Alla är lika utom en. Hur liten skillnad kan du se?","🔍","Hjärnan prova själv interaktiv","Specialare"],
+ ["specialare/#g/djuret","Hitta djuret","Prova själv · Mästare på att gömma sig. Zooma in och leta, och se knepet de använder.","🐆","Hjärnan prova själv interaktiv","Specialare"],
+ ["specialare/#g/tid","Hur lång är 10 sekunder?","Prova själv · Prova din inre klocka i lugn, i stress och med en uppgift.","⏱️","Hjärnan prova själv interaktiv","Specialare"]
 ];
 /*LEKTIONER-SLUT*/
 LEK.forEach(l=>IDX.push(l));

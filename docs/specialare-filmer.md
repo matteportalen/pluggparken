@@ -12,7 +12,7 @@ _Det som gäller nu för Specialare (minilektioner, quiz, prova själv) och alla
 | `specialare/bilder.js` | `BILDER[lektion][n]` = fil, källa, licens. Bilderna i `specialare/bilder/<lektion>-<n>.jpg`. |
 | `specialare/ledtradar.js` | Tre ledtrådar per lektion, från svår till lätt. |
 | `specialare/quiz.js` | `QUIZ[lektion]` = tre frågor med förklaring. |
-| `specialare/grejer.js` | `GREJER`: de interaktiva sakerna (`#g/<id>`). |
+| `specialare/grejer.js` | `GREJER`: listan över Prova själv (`#g/<id>`). Varje del ligger i `specialare/grejer/<id>.js` och laddas när den öppnas. `grejer/gx.js` och `gx.css` är gemensamma. Höj `V` i `grejer.js` när en del ändras. Test: `node skript/test-provasjalv.cjs [del]`. |
 | `specialare/klippl.js` | `KLIPPL`: kuriosaklipp som läraren själv valt. |
 | `specialare/<namn>film.js` | En film per lektion (`MP<Namn>Film.start`). |
 | `specialare/filmreg.js` | `MPFilmReg`: lektionens `film` → [fil, global]. Används av startsidan och Biografen i 3D-världen, som båda laddar filmen först när den ska visas. |
@@ -26,7 +26,7 @@ _Det som gäller nu för Specialare (minilektioner, quiz, prova själv) och alla
 | `skript/elevenlabs.js` | Skapar röstfiler ur ett manus. |
 | `skript/bygg-sok.js` | Lägger lektionerna i `sok.js`. |
 
-Specialare sparar ingenting: inga stjärnor, mynt eller `PKEYS`. Sidan är mörk och laddar inte `huvud.js` eller `tema.js`.
+Specialare sparar ingenting utom rekordet i Hitta den udda: inga stjärnor, mynt eller `PKEYS`. Sidan är mörk och laddar inte `huvud.js` eller `tema.js`.
 
 ## Regler för minilektioner
 
@@ -40,6 +40,14 @@ Specialare sparar ingenting: inga stjärnor, mynt eller `PKEYS`. Sidan är mörk
 - **Känsliga ämnen görs sakligt och varsamt:** inga upprörande bilder (11 september, Digerdöden, Tjernobyl, orkaner), inga dödstal där uppgifterna går isär.
 - Stilen är mörk och museal: serifrubriker, glasknappar, glöd i lektionens färg. Allt stilla vid `prefers-reduced-motion`.
 - Minilektionerna länkas inte från ämnessidorna. De visas även i Biografen i 3D-världen, där filmen och quizet spelas direkt på bioduken (se `docs/plattform.md`).
+
+## Regler för Prova själv
+
+- **Eleven gör något och får se något om sig själv eller världen:** ställa in, gissa, mäta, bygga. Text kommer efter försöket. Optiska illusioner är ställ in, mät felet, ta isär.
+- **Rätt skala där skala är poängen** (Storleksresan, Pengar i skala). Det som ändå är förstorat står det om bredvid.
+- **Reglaget står still när texten ändras.** Därför ligger det först i panelen (`gx-fast`), inte under en rubrik som kan bli två rader.
+- **Hitta djuret:** fotona ska vara svåra. Fria licenser, källa under bilden, och en förklaring av knepet djuret använder. Djurets plats kontrolleras i förstoring.
+- **Hitta den udda** sparar rekordet i `sp-udda2`. `sp-udda` är den gamla versionens rekord och visas tills man fått ett nytt.
 
 ## Regler för filmer med röst
 
