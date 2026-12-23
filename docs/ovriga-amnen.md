@@ -84,7 +84,7 @@ Kartorna är gjorda ur Natural Earth (public domain). Europakartan, Världskarta
 - 20 sekunder per ord, 6 ord per runda. Teckningarna skickas ingenstans.
 
 ## Engelska som eget ämne (24 nov 2026)
-- Läraren: engelska behövde fler övningar och ett eget kort, och får gälla upp till åk 6. **Eget ämneskort på första sidan** (`amnek en`, pratbubbla "Hi!") och **ämnessidan `engelska/`** (samma mall som `fler/`). `huvud.js`: `engelska` i `NYMENY` och `amneAv` (engelskaord, klockanengelska, monsterfabriken och Draw it! hör till Engelska), 🏝️ leder till Fler ämnen-ön. Övningarna ligger kvar i Fler ämnen också.
+- Läraren: engelska behövde fler övningar och ett eget kort, och får gälla upp till åk 6. **Eget ämneskort på första sidan** (`amnek en`, pratbubbla "Hi!") och **ämnessidan `engelska/`** (samma mall som `fler/`). `huvud.js`: `engelska` i `NYMENY` och `amneAv` (engelskaord, klockanengelska, monsterfabriken och Draw it! hör till Engelska). Övningarna ligger kvar i Fler ämnen också.
 - **Planerade övningar** (läraren gillade alla sex): Monsterfabriken (byggd), Var är katten? (in/on/under), Hello! (prata med djuret, spela in sig själv), Måla efter röst, Shopping, Morning routine (på tavlan).
 
 ## Monsterfabriken (`monsterfabriken/`, `mattespel-monsterfabriken-v1`)

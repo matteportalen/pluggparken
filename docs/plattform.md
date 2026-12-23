@@ -78,7 +78,7 @@ Sajten loggar inget och har ingen analys eller kakor. Inga externa typsnitt elle
 - **Varje ö ska ha en egen form eller byggnad, en egen sak man gör och egen natur och egna uppdrag.** Öarna får inte likna varandra eller huvudön. Sakerna man samlar ser ut som ämnet, inte bara bollar.
 - **Belöningar stannar i världen** (prydnader på huvudön). Mynt och riktiga stjärnor rörs inte. Biljetter som krav för åkturer valdes bort.
 - Epoker och platser som inte är övningar är skyltar, inte portaler.
-- Platsen sparas vid varje portal (`mp-varlden-pos`), så man kommer tillbaka framför samma portal. Sidhuvudet visar 🏝️ Världen när man kommit därifrån.
+- Platsen sparas vid varje portal (`mp-varlden-pos`), så man kommer tillbaka framför samma portal.
 - "🐢 Lågt läge" slås på av sig självt på svaga enheter. Inga realtidsskuggor; billiga instansierade kontaktskuggor används under fasta föremål.
 - **Stjärnor på portalerna:** varje portal till en övning som ger stjärnor visar elevens stjärnor ("⭐ 5", grå "☆ 0"), och portalerna till öarna visar öns summa. Världen laddar `huvud.js` med `data-bara="stjarnor"` (bara räkningen, inget sidhuvud, inga mynt) och frågar `MPStjarnorFor`; höj `?v=` på den raden om stjärnreglerna ändras.
 - **Liv på öarna** (`byggLiv`, `LIVD` per ö): fjärilar, fåglar som lyfter när man kommer nära, smådjur som skuttar undan och en fisk som hoppar i havet. Djuret lämnar fotspår och damm, plaskar i dammar och snurrar när det hittar något. Allt är avstängt vid `prefers-reduced-motion`, färre i Lågt läge, och finns inte på månen (Rymdlabbet). Ny ö: lägg en post i `LIVD`.
@@ -97,6 +97,7 @@ Sajten loggar inget och har ingen analys eller kakor. Inga externa typsnitt elle
   - `matteportalen-hus` läser in det gamla `matteportalen-rum` första gången och slås ihop sak för sak mellan enheter. Världens hus använder fortfarande det gamla; köpen delas.
   - Målningarna ligger bara på enheten (`pluggparken-tavlor`), aldrig i kontot: eleven kan ha skrivit namn i dem.
   - Stjärnkikaren visar stjärnornas riktiga lägen (J2000), norr uppåt.
+- **Inga länkar till 3D-världen (`varlden/`)** finns längre på sajten, i sökningen eller i sajtkartan (lärarens beslut dec 2026). Sidan ligger kvar på sin adress med elevernas framsteg.
 - **Mitt hus:** dörren på huvudön leder till ett rum (scen `hus`) och ett lekrum (scen `lekrum`) som man inreder för mynt.
   - **Köp och val delades med det gamla Mitt rum**, man ska aldrig behöva köpa samma sak två gånger: `rum:plats:id` i myntkassan och `matteportalen-rum`. Saker bara för huset har `d3:true` i `rum.js`.
   - Möblerna flyttas fritt (`pos` i `matteportalen-rum`; i molnet vinner den senast flyttade per möbel). De stannar i rummet och får aldrig ställas framför dörren. Fönster, tavla, gardiner och tak sitter fast.
@@ -124,7 +125,6 @@ Sajten loggar inget och har ingen analys eller kakor. Inga externa typsnitt elle
   - "Pluggparken.se" är en knappt synlig vattenstämpel.
   - Sparas i `pluggparken-arshjul-v1`, aldrig i `PKEYS` (kan innehålla elevnamn).
 
-- **Pluggparken-världen** (24 nov 2026): en liten grön rund 🏝️-knapp i sidhuvudet uppe till höger, före 🔍 (`.mph-ö` i `huvud.js`), på första sidan och på varje ämnessida (inte i övningarna, och inte när 🏝️ Världen-tillbakaknappen redan visas). **Från en ämnessida leder den till ämnets ö:** `varlden/#matte`, `#svenska`, `#so`, `#no`, `#fler`, `#extra` (Musikön), och Specialare (eget sidhuvud, knappen ligger i `.topp`) till `#bio` (Biografen). `startVarlden` läser hashen, börjar vid öns startplats och tar bort hashen ur adressen. Pillknapparna under ämnena är Klasstavlan, Exit tickets och Skriv ut.
 - **Fritidsparken är en extern sajt och ska synas som en** (24 nov 2026, lärarens val): en egen knapp i profilraden (`.fritidmini`, på mobil hela bredden under de andra), orange streckad kant och ljus bakgrund, loggan, "fritidsparken.se ↗" och ↗ i en ring. Den ligger inte bland ämnena. **Varje** tryck visar rutan "🧭 Nu lämnar du Pluggparken … öppnas i en ny flik" med "Ja, gå dit ↗" och "Stanna kvar" (`#mUt`). Ingen rubrik "Mer från Pluggparken" (det är ett externt projekt).
 
 ## Uppdrag till klassen (`uppdrag/`, lärarens önskan 25 nov 2026)
