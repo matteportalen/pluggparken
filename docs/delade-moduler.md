@@ -30,7 +30,7 @@ _Filerna i roten som flera sidor använder. **Kopiera dem aldrig in i en sida**:
 - **Plattformsspelen: `spel/plattform.js`** (`MPPlatt`), används av Sagoriket och Sifferslottet: fysiken (`steg`: spring, hopp, dubbelhopp som aldrig bromsar, studsfjädrar, rörliga plankor), styrningen (`styrning`: tangenter och pekknappar; varje nytt tryck sätter även `IN.uT`/`IN.mT` så att snabba tryck mellan två bilder inte missas), musikmotorn (`musik`, Web Audio, slingor med 32 åttondelar) och djuret med trollstaven (`djur`). Banor, rum, kamera och bossar ligger kvar i spelen. **Inga kopior** i sidorna.
 
 ## NO-labben: `labb.css`, `labb.js`, `labb3d.js`
-Används av Kontinentaldrift, Lasta båten och Vattnets kretslopp, och ska användas av nya NO-övningar.
+Används av Kontinentaldrift, Lasta båten, Vattnets kretslopp och Sjön, och ska användas av nya NO-övningar.
 - `labb.css`: startsida med toppbild och kort, scen + panel, reglage, knappar, meddelanden.
 - `labb.js`: `labb({nyckel,niv,starta,stopp})` sköter skärmar, stjärnor och sparande. `runda({P,upp,slut})` sköter uppdrag: fel förklaras, facit efter tre fel, missade uppdrag kommer tillbaka.
 - `labb3d.js`: `scen()` (three.js med kamera, sol och skärpa som sänks om enheten är långsam) och `hav()` (vattenblock i genomskärning med vågor).
