@@ -313,3 +313,7 @@ Samma dag: **rundor och antal gånger**. `MPS.visa('result')` anropar `__mpUppRu
 - **Stjärnlappen och totalen styrs av listan `STJ` i `huvud.js`** (18 nov 2026, lärarens fynd: Rutnät, Dubbelteckning, Ordgissning, Ordkedjan, Engelska ord, Klockan på engelska och Demokrati sparade stjärnor men saknade stjärnlapp, räknades inte i totalen och saknades i `PKEYS`). En övning med `data.stars` per nivå ska alltid in i **tre** listor: `STJ` (huvud.js), `PKEYS` (konto.js, höj `?v=` på konto.js) och `snap` (index.html). Annars syns inga stjärnor och framstegen följer inte med i profiler och moln.
 - **Klistermärken borttagna (29 nov 2026, lärarens beslut):** knappen, `STICKERS` och modalen `#mAlbum` togs bort från startsidan (`.mini` är nu 3 jämna kolumner på dator: profil, Garderoben, Mitt rum). Belöningsfokuset är Stjärnor + Mynt → Garderoben & Rummet.
 - **Dagar i rad visas inte** (räknas bara för klistermärkena).
+
+## Menyförsök som togs bort (dec 2026)
+
+Matematik prövades med åtta färgfält ("massa olika färger … oproffsigt"), med vita rutor och starkt blått och gult ("skär i ansiktet") och som vita listor i appbutiksstil (tappade identiteten). Läraren valde att gå tillbaka till korten. Koden (`amne.css`, `amne.js`) finns i git, commit `2fc910e`. Skisser med kritbilder på små griffeltavlor visades men byggdes inte.
