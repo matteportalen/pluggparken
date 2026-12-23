@@ -181,6 +181,7 @@ function namnen(){if(id==='dag'){const pv=G.varld(G.D.j.pin.children[1]);namn('s
     const syn=q&&G.synlig(q,new G.THREE.Vector3()),p=syn?G.pa(q):null;el.prick.hidden=!p;if(p)el.prick.style.transform=`translate(${p.x}px,${p.y}px)`;namn('par',p,t,{dy:-22,c:'gul'});
     const np=G.pa(G.varld(G.D.j.topp)),sp=G.pa(pv);namn('nord',Math.abs(np.x-sp.x)<85&&Math.abs(np.y-10-(sp.y-20))<26?null:np,'Nordpolen',{dy:-10,c:'liten'});}
   else if(id==='arstid'){const k=G.pa(G.varld(G.A.j.topp)),v=(d)=>{const a=G.A.psi(d);return G.pa(new G.THREE.Vector3(Math.cos(a)*6.6,0,-Math.sin(a)*6.6));},vis=A.nara<.4,jp=G.pa(G.A.j.g.position);
+    if(k)k.y=Math.max(k.y,el.fon.offsetParent&&smal?el.fon.offsetTop+el.fon.offsetHeight+42:0);
     const ax=namn('axel',last()||(A.rort&&!vis)?null:k,A.rort?'Jordaxeln':'Dra här och luta jorden',{dy:-24,c:'gul'});
     [['var','Vår',126],['som','Sommar',219],['host','Höst',310],['vin','Vinter',400]].forEach(([i,t,d])=>{if(!vis){namn(i,null);return;}const p=v(d),r=namn(i,p,t,{dy:p.y>yta.y+yta.h/2?20:-18,c:'ars '+i});if(r){const nara=(ax&&Math.abs(r.x-ax.x)<r.w+ax.w&&Math.abs(r.y-ax.y)<26)||Math.hypot(p.x-jp.x,p.y-jp.y)<yta.pxJ*1.35;r.e.style.opacity=nara?0:1;}});}
   else{const p=G.pa(G.F.m.position),j=G.pa(new G.THREE.Vector3(0,-1.15,0));namn('mane',p,'Månen',{dy:-Math.max(20,yta.pxM+15)});namn('jorden',j,'Jorden',{dy:12});namn('ks',G.pa(new G.THREE.Vector3(3,-1.05,0)),'Jordens skugga',{dy:4,c:'liten'});}}
@@ -218,6 +219,7 @@ function peka(){let p=null;
   ram.addEventListener('pointerup',slut);ram.addEventListener('pointercancel',slut);}
 function matt(){if(!oppen)return;const W=rot.clientWidth,H=rot.clientHeight,st=W<=900&&H>W;smal=st;rot.style.setProperty('--ner',el.ner.offsetHeight+'px');if(G)G.storlek(W,H,Math.min(W*H>9e5?1.5:2,devicePixelRatio||1));
   const f=el.fon.getBoundingClientRect(),t=el.text.getBoundingClientRect(),n=el.ner.getBoundingClientRect(),o=el.topp.getBoundingClientRect(),y=st?{x:0,y:f.bottom,w:W,h:Math.max(120,t.top-f.bottom)}:{x:0,y:o.bottom,w:Math.max(200,f.left),h:Math.max(120,n.top-o.bottom)};
+  if(id==='arstid'){const l=Math.max(0,Math.min(24,y.h-132));y.y+=l;y.h-=l;} /* plats för lappen vid jordaxeln */
   if(drar)return; /* bilden får inte flytta sig under fingret */if(!ytaMal||lugn)Object.assign(yta,y);ytaMal=y;}
 function tangent(e){if(oppen&&e.key==='Escape'){e.preventDefault();api.stang();}}
 
