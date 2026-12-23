@@ -742,7 +742,6 @@ function drawHole(){const cv=$('hCv'),W=cv.width,H=cv.height,c=cv.getContext('2d
     c.strokeStyle=`rgba(${f(110,255)},${f(150,150)},${f(255,130)},${.26+.34*k})`;c.stroke();});
   if(hObj.k==='sol'){const[cx,cy]=hProj(0,0,hDepth(0));glowBall(c,cx,cy-W*.01,W*.045,'rgb(255,200,60)',2.2);}
   else{/* händelsehorisonten: svart innanför, lysande ring på gränsen */
-    c.setLineDash([9,9]);c.strokeStyle='rgba(255,201,60,.85)';c.lineWidth=3;hRing(c,3*hObj.rs);c.stroke();c.setLineDash([]);
     hRing(c,hObj.rs);c.fillStyle='#000';c.fill();const p=Math.max(0,1-(nu-hPuls)/900);
     c.save();c.shadowColor='#FF7A2A';c.shadowBlur=22+50*p;c.strokeStyle=`rgb(255,${150+90*p|0},${70+150*p|0})`;c.lineWidth=5+7*p;c.stroke();c.stroke();c.restore();
     const[ex,ey]=hProj(hObj.rs,0,hDepth(hObj.rs)),u=cv.clientWidth<520?1.42:1,tx=W*(u>1?.57:.66);c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=2;c.beginPath();c.moveTo(ex+8,ey);c.lineTo(tx-10,ey+H*.03);c.stroke();
@@ -769,8 +768,8 @@ function hLoop(n){if(cur!=='hal'){hRaf=0;return;}const dt=Math.min(.05,(n-hLast)
 function hText(){const k=hObj.k;
   $('hBig').textContent=k==='sol'?'Solen gör en grop i rymden.':k==='hal'?'Ett svart hål lika tungt som solen.':'Ett jättesvart hål.';
   $('hTxt').textContent=k==='sol'?'Planeterna rullar runt i gropen. De faller inte in, eftersom de rör sig snabbt åt sidan. Släpp en planet och se!':
-    k==='hal'?'Det väger lika mycket som solen, men allt är hoptryckt till en liten prick. Långt ifrån märks ingen skillnad, planeterna går runt precis som förut. Den lysande ringen är händelsehorisonten. Utanför den kan något snabbt vända och komma undan. Innanför kan ingenting det, inte ens ljus. Därför är det svart.':
-    'Mitt i Vintergatan finns ett svart hål som är fyra miljoner gånger tyngre än solen. Innanför den streckade ringen finns inga trygga banor. Där måste man ha hög fart för att komma undan. Innanför den lysande ringen, händelsehorisonten, räcker ingen fart alls.';
+    k==='hal'?'Det väger lika mycket som solen, men allt är hoptryckt till en liten prick. Långt ifrån märks ingen skillnad, planeterna går runt precis som förut. Den lysande ringen längst ner är händelsehorisonten. Utanför den kan något snabbt vända och komma undan. Innanför kan ingenting det, inte ens ljus. Därför är det svart.':
+    'Mitt i Vintergatan finns ett svart hål som är fyra miljoner gånger tyngre än solen. Nära hålet finns inga trygga banor. Där måste man ha hög fart för att komma undan. Den lysande ringen längst ner är händelsehorisonten. Innanför den räcker ingen fart alls.';
   $('hPick').innerHTML=HOBJ.map(o=>`<button class="b" aria-pressed="${o===hObj}" data-k="${o.k}">${o.n}</button>`).join('');
   $('hPick').querySelectorAll('button').forEach(b=>b.onclick=()=>{hObj=HOBJ.find(o=>o.k===b.dataset.k);hBalls=hBalls.filter(b=>Math.hypot(b.x,b.y)>hObj.rr*1.6);hBalls.forEach(b=>{b.min=9;b.sagt=false;b.tr=[];});hRays=[];hText();});}
 window.__hal={HOBJ,hStep,hPlanet,satt:o=>{hObj=o;hBalls=[];hRays=[];hMsg='';},tom:()=>{hBalls=[];hRays=[];},paus:()=>{cancelAnimationFrame(hRaf);hRaf=0;},kor:()=>{hLast=performance.now();if(!hRaf)hRaf=requestAnimationFrame(hLoop);},get b(){return hBalls},ljus:y=>{hRays=[{x:-1.4,y,vx:1.6,vy:0,tr:[],life:9}];return hRays[0];}};
