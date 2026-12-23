@@ -7,7 +7,8 @@ const mytprogress = document.querySelector("#mytprogress");
 let runda;
 
 mytamnen.innerHTML = MYTAMNEN.map(amne => `
-  <a class="kort" href="#${amne.id}" style="--c:${amne.farg};--bi:url(${amne.omslag})">
+  <a class="fk" href="#${amne.id}" style="--c:${amne.farg}">
+    <span class="fk-bild"><img src="${amne.omslag}" alt="" width="800" height="450"></span>
     <b>${amne.titel}</b>
     <small>${amne.pastaenden.length} påståenden</small>
   </a>`).join("");

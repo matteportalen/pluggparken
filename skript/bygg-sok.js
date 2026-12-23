@@ -5,7 +5,7 @@ const rot=path.join(__dirname,'..');
 global.window=global;
 eval(fs.readFileSync(path.join(rot,'specialare/lektioner.js'),'utf8')+';global.__LEK=LEKTIONER;');
 const rader=[];
-for(const l of global.__LEK)rader.push(['specialare/#l/'+l.id,l.titel,'Minilektion · '+(l.kat||''),l.e||'🎁',(l.kat||'')+' lektion bildspel film mysterium','Specialare']);
+for(const l of global.__LEK)rader.push(['specialare/#v/'+l.id,l.titel,'Minilektion · '+(l.kat||''),l.e||'🎁',(l.kat||'')+' lektion bildspel film mysterium','Specialare']);
 const g=fs.readFileSync(path.join(rot,'specialare/grejer.js'),'utf8');
 for(const m of g.matchAll(/GREJER\.push\(\{id:"([^"]+)",titel:"([^"]+)",kat:"([^"]*)",e:"([^"]*)"(?:[^}]*?beskr:"([^"]*)")?/g))
   rader.push(['specialare/#g/'+m[1],m[2],'Prova själv · '+(m[5]||m[3]),m[4]||'🧪',m[3]+' prova själv interaktiv','Specialare']);

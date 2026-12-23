@@ -5,14 +5,14 @@ const MANFAKTA = "https://science.nasa.gov/moon/top-moon-questions/";
 const MYTAMNEN = [
   {
     id: "vikingatiden", titel: "Vikingatiden", farg: "#e5aa64",
-    omslag: "../../vikingatiden/bilder/skepp.jpg",
+    omslag: "../omslag/vikingar.webp",
     pastaenden: VIKINGAPASTAENDEN.map(({q, r, f, e, kred}) => ({
       fraga: q, svar: r, forklaring: f.replace(/^(Myt|Sant)! /, ""),
       bild: e ? {url: "../../vikingatiden/bilder/" + e + ".jpg", kred} : null
     }))
   },
   {
-    id: "dinosaurier", titel: "Dinosaurier", farg: "#86c781", omslag: "../bilder/dinosaurier-1.jpg",
+    id: "dinosaurier", titel: "Dinosaurier", farg: "#86c781", omslag: "../omslag/dinosaurier.webp",
     pastaenden: [
       {fraga: "Alla dinosaurier dog ut.", svar: "myt", foto: 4, alt: "En höna", bildEfterSvar: true,
         forklaring: "Dagens fåglar är dinosaurier. En höna hör alltså till den gren av dinosaurierna som överlevde.", kalla: DINOSAURIEFAKTA},
@@ -42,7 +42,7 @@ const MYTAMNEN = [
     ]
   },
   {
-    id: "manen", titel: "Månen", farg: "#a2aeff", omslag: "../bilder/manen-1.jpg",
+    id: "manen", titel: "Månen", farg: "#a2aeff", omslag: "../omslag/manen.webp",
     pastaenden: [
       {fraga: "Månen lyser av sig själv.", svar: "myt", foto: 0, alt: "En ljus fullmåne",
         forklaring: "Solen lyser på månen. När en del av ljuset studsar från månytan mot jorden ser vi månen lysa.", kalla: MANFAKTA},
@@ -68,7 +68,7 @@ const MYTAMNEN = [
     ]
   },
   {
-    id: "kroppen", titel: "Kroppen", farg: "#ffacaa", omslag: "../bilder/kroppen-2.jpg",
+    id: "kroppen", titel: "Kroppen", farg: "#ffacaa", omslag: "../omslag/kroppen.webp",
     pastaenden: [
       {fraga: "Blodet i dina vener är blått.", svar: "myt",
         forklaring: "Blodet är rött även när det innehåller mindre syre. Vener kan se blå ut genom huden på grund av hur ljuset rör sig genom den.",
@@ -99,7 +99,7 @@ const MYTAMNEN = [
     ]
   },
   {
-    id: "ljus-och-synvillor", titel: "Ljus och synvillor", farg: "#ffcf77", omslag: "../bilder/regnbage-1.jpg",
+    id: "ljus-och-synvillor", titel: "Ljus och synvillor", farg: "#ffcf77", omslag: "../omslag/regnbage.webp",
     pastaenden: [
       {fraga: "Två rutor med exakt samma grå färg kan se olika ljusa ut.", svar: "sant", prov: "kontrast",
         forklaring: "En grå ruta kan se ljusare ut mot mörk bakgrund. Ta bort bakgrunderna och jämför rutorna på nytt.",

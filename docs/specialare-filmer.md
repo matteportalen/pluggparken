@@ -6,7 +6,8 @@ _Det som gäller nu för Specialare (minilektioner, quiz, prova själv) och alla
 
 | Fil | Innehåll |
 | --- | --- |
-| `specialare/index.html` | Sidan: Dagens mysterium, 🎲 Slumpa, ämnesfilter, kort. Filmregistret (`{titanic:window.MPTitanicFilm, …}`). |
+| `specialare/index.html` + `hem.css` | Startsidan: dagens 3D-film överst (`HJALTAR`), rader per ämne (`RADER`), sök, Dagens mysterium, 🎲. `#v/<id>` är filmens ruta (film, bildspel, quiz, prova själv), `#l/<id>` bildspelet från ledtrådarna. Test: `node skript/test-specialare.cjs`. |
+| `specialare/omslag/`, `omslag.js` | Omslagen, 800 × 450. Skapas av `skript/specialare-omslag.py` som ger alla samma ljus och färgstyrka. Bilder ur de äldre 2D-filmerna duger inte som omslag, använd ett starkt foto. |
 | `specialare/lektioner.js` | `LEKTIONER`: varje bild `[emoji, rubrik, text]`, fälten `film`, `grej`, `lank`. Nya lektioner läggs **sist**. |
 | `specialare/bilder.js` | `BILDER[lektion][n]` = fil, källa, licens. Bilderna i `specialare/bilder/<lektion>-<n>.jpg`. |
 | `specialare/ledtradar.js` | Tre ledtrådar per lektion, från svår till lätt. |
@@ -14,7 +15,7 @@ _Det som gäller nu för Specialare (minilektioner, quiz, prova själv) och alla
 | `specialare/grejer.js` | `GREJER`: de interaktiva sakerna (`#g/<id>`). |
 | `specialare/klippl.js` | `KLIPPL`: kuriosaklipp som läraren själv valt. |
 | `specialare/<namn>film.js` | En film per lektion (`MP<Namn>Film.start`). |
-| `specialare/filmreg.js` | `MPFilmReg`: lektionens `film` → [fil, global]. Används av Biografen i 3D-världen, som bara laddar den valda filmen. |
+| `specialare/filmreg.js` | `MPFilmReg`: lektionens `film` → [fil, global]. Används av startsidan och Biografen i 3D-världen, som båda laddar filmen först när den ska visas. |
 | `specialare/filmlib.js`, `filmfx.js`, `klot.js` | Delade ritverktyg för filmerna: foton, paneler, kamerarörelse, glöd, klot. |
 | `svarthal.js` (roten) | **Filmmotorn** för alla filmer med röst (`MPSvartHal.start(host,{def,extra,onClose})`), och filmen Inuti ett svart hål. |
 | `film/film3d.js`, `film/bas3d.js` | **3D-motorn för filmer** (dec 2026). `film3d.js` kopplar 3D-bilden till filmmotorn, `bas3d.js` har ljus, ytor, partiklar och efterbehandling. Varje film har en egen fil: `film/svarthal3d.js`, `film/titanic3d.js`, `film/vulkan3d.js`. |
@@ -55,7 +56,7 @@ Specialare sparar ingenting: inga stjärnor, mynt eller `PKEYS`. Sidan är mörk
 - Texterna tajmas efter rösten (mät med `afinfo`). Filmen väntar in rösten och har en reservutgång så att den aldrig hänger. Saknas en fil visas bara texten.
 - **Ljudmatta** väljs med `meta.mat`: `rymd` (standard), `vagor`, `havet`, `vulkan`, `djungel`, `tradgarden`, `klockor`, `slott`. Den sänks medan rösten talar.
 - Hastighetsknappen (1× till 2×) delar sparat val med resorna i Människokroppen.
-- **Ny film ska in på två ställen:** registret och skriptlistan i `specialare/index.html`, och en rad i `specialare/filmreg.js` (annars länkar Biografen ut i stället för att visa filmen på duken).
+- **Ny film ska in i `specialare/filmreg.js`.** Ny lektion: lägg också till den i `RADER` i `specialare/index.html` (annars hamnar den i raden Mer att upptäcka) och ge den ett omslag i `VAL` i `skript/specialare-omslag.py`. Känsliga ämnen (11 september, Tjernobyl, digerdöden) visas aldrig i stora rutan överst.
 - Ny film laddar `filmlib.js` (och `filmfx.js`) före sin egen fil. Testkrokar: `root.__seek(scen,tid)`, `root.__slut()`.
 
 ## Filmer i 3D
