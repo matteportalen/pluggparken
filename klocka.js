@@ -36,7 +36,7 @@
   function pie(r,a1,a2){if(a2-a1>=359.99)return`M${100-r} 100A${r} ${r} 0 1 1 ${100+r} 100A${r} ${r} 0 1 1 ${100-r} 100Z`;
     const [x1,y1]=P(r,a1),[x2,y2]=P(r,a2);return`M100 100L${x1} ${y1}A${r} ${r} 0 ${a2-a1>180?1:0} 1 ${x2} ${y2}Z`;}
   function clockSVG(h,m,o={}){
-    const ah=o.hourAngle!=null?o.hourAngle:((h%12)+m/60)*30,am=o.minAngle!=null?o.minAngle:m*6,W=o.wide||22;
+    const ah=o.hourAngle!=null?o.hourAngle:((h%12)+m/60)*30,am=o.minAngle!=null?o.minAngle:m*6,W=o.wide||(o.tight?6:22);let ovan=''; // tight = ingen marginal för minutringen; ovan = text som ritas över visarna
     let s=`<svg class="clock${o.small?' small':''}" viewBox="${-W} ${-W} ${200+2*W} ${200+2*W}" role="img" aria-label="Analog klocka">`;
     s+=`<g class="ring"></g><circle cx="100" cy="100" r="96" fill="#fff" stroke="#1D2B53" stroke-width="6"/><g class="wedge"></g>`;
     /* Över och i: 0–25 över, 25–30 i halv, 30–35 över halv, 35–60 i (samma regel som phrase).
@@ -46,17 +46,19 @@
       Z.forEach(([a,b,f])=>{s+=`<path d="${pie(93,a*6,b*6)}" fill="${f}"/>`;});
       [25,30,35].forEach(mm=>{const [x,y]=P(93,mm*6);s+=`<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="#fff" stroke-width="2"/>`;});
       Z.forEach(([a,b,,txt,col,fs])=>{const w=txt.split(' '),[x,y]=P(w.length>1?55:40,(a+b)/2*6);
-        s+=`<text x="${x}" y="${y+fs*.35-(w.length-1)*fs*.5}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${col}" stroke="#fff" stroke-width="3.5" paint-order="stroke">${w.map((t,i)=>`<tspan x="${x}" dy="${i?fs*.95:0}">${t}</tspan>`).join('')}</text>`;});
+        ovan+=`<text x="${x}" y="${y+fs*.35-(w.length-1)*fs*.5}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${col}" stroke="#fff" stroke-width="3.5" paint-order="stroke">${w.map((t,i)=>`<tspan x="${x}" dy="${i?fs*.95:0}">${t}</tspan>`).join('')}</text>`;});
     }
     if(o.wedge){const[m1,dm]=o.wedge;if(dm>=60)s+=`<circle cx="100" cy="100" r="92" fill="rgba(255,159,67,.28)"/>`;
       const rest=dm%60;if(rest)s+=`<path d="${pie(92,m1*6,(m1+rest)*6)}" fill="rgba(255,159,67,.45)"/>`;}
     for(let i=0;i<60;i++){const maj=i%5===0,[x1,y1]=P(maj?80:86,i*6),[x2,y2]=P(92,i*6);
       s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1D2B53" stroke-width="${maj?3:1.3}" stroke-linecap="round"/>`;}
-    for(let i=1;i<=12;i++){const [x,y]=P(66,i*30);s+=`<text x="${x}" y="${y+7}" text-anchor="middle" font-size="21" font-weight="800" fill="#1D2B53">${i}</text>`;}
-    if(o.ring){for(let i=0;i<12;i++){const [x,y]=P(110,i*30);s+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" font-weight="800" fill="#3D5AFE">${two(i*5)}</text>`;}}
+    for(let i=1;i<=12;i++){const [x,y]=P(66,i*30);ovan+=`<text x="${x}" y="${y+7}" text-anchor="middle" font-size="21" font-weight="800" fill="#1D2B53" stroke="#fff" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke">${i}</text>`;}
+    if(o.ring){for(let i=0;i<12;i++){const [x,y]=P(110,i*30);s+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" font-weight="800" style="fill:var(--accent,#3D5AFE)">${two(i*5)}</text>`;}}
     if(o.mark!=null){const [x,y]=P(99,o.mark*6),[x2,y2]=P(78,o.mark*6);s+=`<g class="mark"><line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="#E5484D" stroke-width="3.5" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="5" fill="#E5484D" stroke="#fff" stroke-width="1.5"/></g>`;}
     s+=`<g class="hh" transform="rotate(${ah} 100 100)"><line x1="100" y1="112" x2="100" y2="50" stroke="#1D2B53" stroke-width="9" stroke-linecap="round"/></g>`;
-    s+=`<g class="mh" transform="rotate(${am} 100 100)"><line x1="100" y1="114" x2="100" y2="22" stroke="#3D5AFE" stroke-width="5.5" stroke-linecap="round"/></g>`;
+    s+=`<g class="mh" transform="rotate(${am} 100 100)"><line x1="100" y1="114" x2="100" y2="12" stroke="#3D5AFE" stroke-width="5.5" stroke-linecap="round"/></g>`;
+    // siffrorna ligger ovanpå visarna med vit kant: den långa visaren får aldrig dölja 9, 6 eller 3
+    s+=`<g pointer-events="none">${ovan}</g>`;
     s+=`<circle cx="100" cy="100" r="7" fill="#FFC93C" stroke="#1D2B53" stroke-width="2"/></svg>`;
     return s;
   }
@@ -82,7 +84,7 @@
     const pt=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*vb.width+vb.x,y=(e.clientY-r.top)/r.height*vb.height+vb.y;
       const dx=x-100,dy=y-100;return{a:(Math.atan2(dx,-dy)*180/Math.PI+360)%360,dx,dy};};
     const segDist=(p,ang,len)=>{const a=ang*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a),t=Math.max(0,Math.min(len,p.dx*ux+p.dy*uy));return Math.hypot(p.dx-ux*t,p.dy-uy*t);};
-    const nearest=p=>{const T=o.get(),h=Math.floor(T/60),m=T%60;return segDist(p,((h%12)+m/60)*30,50)<=segDist(p,m*6,78)?'h':'m';};
+    const nearest=p=>{const T=o.get(),h=Math.floor(T/60),m=T%60;return segDist(p,((h%12)+m/60)*30,50)<=segDist(p,m*6,88)?'h':'m';};
     let hand=null;
     const moveTo=p=>{const T=o.get(),m=T%60,st=o.step?o.step():5;
       if(hand==='m'){const nm=Math.round(p.a/(6*st))*st%60;const d=((nm-m)%60+90)%60-30;o.set(((T+d)%mod+mod)%mod);}
@@ -119,8 +121,8 @@
       g.innerHTML=s;
     }
     function drawLine(){
-      const S=o.start,end=o.end!=null?o.end:null,top=Math.max(S+sum(),end||0,S+1);
-      const T0=Math.floor(S/60)*60,T1=Math.min(T0+180,Math.max(T0+60,Math.ceil(top/60)*60)),W=600,pad=16,k=(W-2*pad)/(T1-T0),X=t=>pad+(t-T0)*k;
+      const W=Math.max(320,Math.min(600,Math.round(host.clientWidth)||600)),S=o.start,end=o.end!=null?o.end:null,top=Math.max(S+sum(),end||0,S+1);
+      const T0=Math.floor(S/60)*60,T1=Math.min(T0+180,Math.max(T0+60,Math.ceil(top/60)*60)),pad=16,k=(W-2*pad)/(T1-T0),X=t=>pad+(t-T0)*k;
       let s=`<svg viewBox="0 0 ${W} 92" class="kb-svg" role="img" aria-label="Tidslinje">`;
       // block
       let t=S;list.forEach((v,i)=>{const x=X(t),w=Math.max(1,v*k);s+=`<g class="kb-b" data-i="${i}"><rect x="${x}" y="10" width="${w}" height="30" rx="3" fill="${COL[v]}" stroke="#fff" stroke-width="1.5"/>${w>=14?`<text x="${x+w/2}" y="31" text-anchor="middle" font-size="${w>=30?15:11}" font-weight="800" fill="#fff" pointer-events="none">${LAB[v]}</text>`:''}</g>`;t+=v;});
@@ -128,10 +130,13 @@
       s+=`<line x1="${pad}" y1="50" x2="${W-pad}" y2="50" stroke="#1D2B53" stroke-width="2"/>`;
       for(let m=T0;m<=T1;m++){const x=X(m),hr=m%60===0,f=m%5===0;s+=`<line x1="${x}" y1="${hr?42:f?44:47}" x2="${x}" y2="${hr?58:f?56:53}" stroke="#1D2B53" stroke-width="${hr?2.5:f?1.6:.8}"/>`;
         if(hr)s+=`<text x="${x}" y="76" text-anchor="middle" font-size="17" font-weight="800" fill="#1D2B53">${(Math.floor(m/60)%24)}</text>`;
-        else if(f&&k*5>=18)s+=`<text x="${x}" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#56668F">${m%60}</text>`;}
-      const flag=(tm,col,txt)=>{const x=X(tm);return`<line x1="${x}" y1="4" x2="${x}" y2="58" stroke="${col}" stroke-width="3"/><text x="${Math.min(W-30,Math.max(30,x))}" y="90" text-anchor="middle" font-size="12" font-weight="800" fill="${col}">${txt}</text>`;};
-      s+=flag(S,'#157548','Start '+dig(Math.floor(S/60)%24,S%60));
-      if(end!=null)s+=flag(end,'#E5484D','Slut '+dig(Math.floor(end/60)%24,end%60));
+        else if(f&&(k*5>=18||m%15===0&&k*15>=18))s+=`<text x="${x}" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#56668F">${m%60}</text>`;}
+      // skyltarna under linjalen: aldrig utanför kanten, aldrig på varandra
+      let xs=Math.max(40,Math.min(W-40,X(S))),xe=end!=null?Math.max(40,Math.min(W-40,X(end))):0;
+      if(end!=null&&xe-xs<76){const m=Math.max(78,Math.min(W-78,(xs+xe)/2));xs=m-38;xe=m+38;}
+      const flag=(tm,col,txt,tx)=>{const x=X(tm);return`<line x1="${x}" y1="4" x2="${x}" y2="58" stroke="${col}" stroke-width="3"/><text x="${tx}" y="90" text-anchor="middle" font-size="12" font-weight="800" fill="${col}">${txt}</text>`;};
+      s+=flag(S,'#157548','Start '+dig(Math.floor(S/60)%24,S%60),xs);
+      if(end!=null)s+=flag(end,'#E5484D','Slut '+dig(Math.floor(end/60)%24,end%60),xe);
       line.innerHTML=s+'</svg>';
       line.querySelectorAll('.kb-b').forEach(b=>b.onclick=()=>{if(!locked){list.splice(+b.dataset.i,1);change();}});
     }
@@ -149,8 +154,8 @@
 .kb{margin-top:6px}
 .kb-svg{width:100%;height:auto;display:block;background:#fff;border-radius:14px;box-shadow:inset 0 0 0 2px #C6D6F2}
 .kb-b{cursor:pointer}
-.kb-sum{min-height:1.6em;font-weight:800;font-size:1.25rem;margin:6px 0;text-align:center;color:#1D2B53}
-.kb-empty{font-weight:700;font-size:.95rem;color:#56668F}
+.kb-sum{min-height:1.6em;font-weight:800;font-size:1.25rem;margin:6px 0;text-align:center;color:var(--ink,#1D2B53)}
+.kb-empty{font-weight:700;font-size:.95rem;color:var(--muted,#56668F)}
 .kb-pal{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .kb-pal button{background:var(--c);color:#fff;border:0;border-radius:12px;min-height:48px;font:inherit;font-weight:800;font-size:1.1rem;box-shadow:0 3px 0 rgba(29,43,83,.35);cursor:pointer}
 .kb-pal button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(29,43,83,.35)}
