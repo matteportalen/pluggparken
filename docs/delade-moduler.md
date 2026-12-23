@@ -19,6 +19,7 @@ _Filerna i roten som flera sidor använder. **Kopiera dem aldrig in i en sida**:
 | `klossar.js` | `MPKlossar` | Träklossarna i Tiobas, Kort division och Dela upp och dela. |
 | `snabbkort.js` | `MPSnabbkort` | Läget Snabbkort i Lilla plus & minus, Tiotalsövergång och Multiplikation. |
 | `fackverk.js` | `MPFack` | Kraftmotorn i Brobygget och Tornverkstan. |
+| `byggrit.js` | `MPBygg` | Balkar med kraftpilar, lupp, uppläsning och konfetti i Brobygget och Tornverkstan. |
 | `klocka.js`, `vag.js`, `brak.js`, `bitar.js`, `spel/plattform.js` | `MPKlocka`, `MPVag`, `MPBrak`, `MPBitar`, `MPPlatt` | Beskrivs nedan. |
 
 ## Detaljer

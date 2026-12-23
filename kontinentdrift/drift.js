@@ -1,6 +1,6 @@
 /* Kontinentaldrift: Tidsresan, Uppdrag och Pussla Pangaea. Globen ligger i glob.js. Beslut och källor: docs/kontinentdrift.md */
 import {start,vec,lonlat} from "./glob.js?v=1";
-import {labb,$,ljud,lugn} from "../labb.js?v=1";
+import {labb,$,ljud,lugn} from "../labb.js?v=2";
 const P=$("panel");
 const SV=[15,59];
 const A=labb({nyckel:"mattespel-kontinentdrift-v1",niv:[{n:"Tidsresan",t:"Dra i tiden. Följ Sverige, eller en egen plats, 500 miljoner år bakåt.",b:"tid",fri:1},{n:"Uppdrag",t:"Leta, gissa och mät på globen.",b:"uppdrag"},{n:"Pussla Pangaea",t:"Skjut ihop kontinenterna som de satt en gång.",b:"pussel"}],starta:l=>starta(l),stopp:()=>stoppa()}),slut=A.slut;

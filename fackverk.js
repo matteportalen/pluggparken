@@ -53,5 +53,11 @@ function foga(bal,nb,extra){const inne=(q,x,y)=>{const dx=q[2]-q[0],dy=q[3]-q[1]
   const ander=[[nb[0],nb[1]],[nb[2],nb[3]]],leder=(extra||[]).concat(bal.flatMap(q=>[[q[0],q[1]],[q[2],q[3]]]));
   const ut=[],sett=new Set(),nyckel=q=>{const a=q[0]+","+q[1],b=q[2]+","+q[3];return a<b?a+"|"+b:b+"|"+a};
   for(const q of bal.flatMap(q=>dela(q,ander)).concat(dela(nb,leder))){const k=nyckel(q);if(!sett.has(k)){sett.add(k);ut.push(q)}}return ut}
-g.MPFack={MAT,GRAV,DT,SUB,FART,narmast,nyVarld,steg,kostnad,foga};
+/* balkar som ligger längs hela sträckan a–b (en balk som delats i leder räknas som flera) */
+function langs(bal,a,b){const d=[b[0]-a[0],b[1]-a[1]],L2=d[0]*d[0]+d[1]*d[1],t=(x,y)=>{const u=x-a[0],v=y-a[1];return d[0]*v-d[1]*u!==0?-1:(u*d[0]+v*d[1])/L2};return bal.map((q,i)=>{const p=t(q[0],q[1]),r=t(q[2],q[3]);return p>=0&&p<=1&&r>=0&&r<=1?i:-1}).filter(i=>i>=0)}
+/* bygget med en ny balk a–b. Ligger det redan balkar där byter de material */
+function medBalk(bal,a,b,mat,extra){const i=langs(bal,a,b);return foga(bal.map((q,j)=>i.includes(j)?[q[0],q[1],q[2],q[3],mat]:q),[a[0],a[1],b[0],b[1],mat],extra)}
+/* samma bygge plus dess spegelbild kring mitten av bredden g */
+const speglad=(bal,g,extra)=>bal.reduce((o,q)=>foga(o,[g-q[0],q[1],g-q[2],q[3],q[4]],extra),bal.map(q=>q.slice()));
+g.MPFack={MAT,GRAV,DT,SUB,FART,narmast,nyVarld,steg,kostnad,foga,langs,medBalk,speglad};
 })(typeof window!=="undefined"?window:globalThis);

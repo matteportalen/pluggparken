@@ -1,5 +1,5 @@
 /* Lasta båten: gröp ur blocket, lasta fartyget och bygg skrovet. Fysik i flyt.js, former i modell.js, beslut i docs/flytasjunka.md */
-import {labb,$,ljud,lugn,tal,runda,stjarnor} from "../labb.js?v=1";
+import {labb,$,ljud,lugn,tal,runda,stjarnor} from "../labb.js?v=2";
 import {scen,hav} from "../labb3d.js?v=1";
 import {skrov,bat,mitt,plat} from "./flyt.js?v=1";
 import {skrovMesh,hytt,lada,ladfarg,MAT,block} from "./modell.js?v=1";

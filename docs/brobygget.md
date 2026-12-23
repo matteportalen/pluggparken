@@ -25,6 +25,9 @@ _Det som gäller nu för `brobygget/`. Hur det byggdes och alla mätvärden stå
 - **Fysik och budget (2 dec 2026):** rätt styvhets- och styrkeordning (**Stål > Trä > Väg**, så asfalt aldrig slår trä som stöttepelare), **knäckning i tryck** för långa balkar (`> 2,1 m`), extra försvagning för branta vägbalkar (`|dy|/L > 0,35`), **Stålvajer** (`16 kr/m`, bara drag) i stället för Rep, samt lugnare drivgrepp i branta backar. **Tio broar** (tre nya 2 dec 2026: **Backbron** med 2 m höjdskillnad `hy:-2`, **Tvåöbron** med två stenar i 12 m flod, och **Snedkabelbron** med högt mittorn mitt i 14 m flod). Budgetarna på träbroarna (1–4) är strama med lagom marginal för tre stjärnor (`240 / 380 / 700 / 900 kr`), medan **alla sex stålbroarna (5–10)** har budget som räcker ända upp till **dinosaurien (40 ton)**: Stålbron 1900, Hängbron 2500, Rekordbron 1800, Backbron 1650, Tvåöbron 1500, Snedkabelbron 2800 kr.
 - **Rör inte materialvärdena utan att köra testet**: nivåerna är kalibrerade mot referensbroar (bara väg bär bilen men inte minibussen; trä slår asfalt som stötta; varje nivå har en verifierad trestjärnig lösning inom budget, liksom Tornverkstan).
 
+## Delat med Tornverkstan
+`fackverk.js` (motorn, `foga`, `medBalk`, `speglad`) och `byggrit.js` (`MPBygg`: balkar med kraftpilar, lupp, uppläsning, konfetti). Ändra där, inte i sidorna.
+
 ## Testning
 `NODE_PATH=/opt/homebrew/lib/node_modules node skript/test-brobygget.cjs` (server på 8765). `window.__bro` ger `prov`, `satt(bal)`, `G`, `V`, `X`, `Y`.
 
@@ -39,6 +42,9 @@ _Det som gäller nu för `brobygget/`. Hur det byggdes och alla mätvärden stå
 ## Tornverkstan (`tornverkstan/`, lärarens önskan 24 nov 2026)
 - Läraren ville ha "alla tre varianter" av ett tornspel med brofysiken: **så högt som möjligt** (höjd), **bär lasten** (vattentank på toppen) och **vind**. Bilden med kikärtor och tandpetare ur lärarens NO-bok var inspiration: torn 1 ritar trä som tandpetare och lederna som kikärtor (`kik:true`, samma fysik som trä).
 - Sex torn: Kikärtstornet (höjd 3/4/5 m), Vattentornet (last, tre fästpunkter: fler ben delar på tyngden), Blåsiga berget (vind, fyra fästpunkter för stöttor), Masten (vind, rep till fästpunkter ute på marken), Höga vattentornet (last, stål), Rekordtornet (höjd 7/8/9 m i kuling). Vatten: 2, 5, 10, 15, 20, 30, 45, 70 ton. Vind: bris, frisk vind, kuling, storm, orkan.
+- **Lyftet dec 2026:** samma sätt att bygga som i Brobygget (byta material, Spegla, lupp, tryck i orange och drag i blått, ultrarapid vid första brottet, uppläsning, fakta). Varje torn har en egen plats (`tema`, målas i `landskap`): klassrum, by, fjäll, kust, stad och skärgård. Vindstruten och löven visar vinden, och flaggan hissas när ett högt torn står.
+- Välter tornet målas **fyrkanter utan snett stag rosa** (`fyrkanter`), så att eleven ser var trianglarna saknas. Det som faller hamnar på marken.
+- Liggande skärm (minst 740 px): tornet till vänster i hela höjden, verktygen till höger.
 - Tornet har **vält** om en led flyttat sig mer än 1 m; en pinne rakt upp och en stege utan sneda stag välter (en svag bris under "sätter sig" puttar till). Last och vind kräver minst `hmin` meters höjd innan provet. Tanken ställs på de högsta lederna.
 - Klistermärke 🗼 **Tornbyggaren** (`tornbyggare` i `STICKERS` på startsidan): tre stjärnor på något torn.
 - Sparnyckel `mattespel-tornverkstan-v1` = `{stars, rek, torn}` (rek: meter för höjd, index i listan annars). Inkopplad som Brobygget (NO-sidan, sök, sitemap, `PKEYS`, `huvud.js`, startsidans stjärnor och `snap`, Världens teknikplats, `docs/lgr22.md`).

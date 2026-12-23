@@ -110,7 +110,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </head>
 <body>
 <script src="../ljud.js"></script>
-<script src="../fackverk.js?v=2"></script>
+<script src="../fackverk.js?v=3"></script>
+<script src="../byggrit.js?v=1"></script>
 <script src="../huvud.js" data-titel="Brobygget" data-ikon="🌉"></script>
 <main class="wrap">
 <section class="screen" id="home">
@@ -148,7 +149,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}if(
 const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ljud=(n,a)=>{window.Ljud&&Ljud[n]&&Ljud[n](a)};
 /* ======================= MOTORN: fackverk.js (MPFack, se docs/brobygget.md) ======================= */
-const {MAT,GRAV,DT,SUB,FART,narmast,nyVarld,steg,kostnad}=MPFack;
+const {MAT,GRAV,DT,SUB,FART,narmast,nyVarld,steg,kostnad}=MPFack,{confetti,RAD,tyst}=MPBygg;
 const FORDON=[
   {e:"🚲",namn:"cykeln",en:"En cykel",m:100,ax:.9,r:.22,st:1.25},
   {e:"🛵",namn:"mopeden",en:"En moped",m:300,ax:1,r:.22,st:1.35},
@@ -209,12 +210,7 @@ $("verk").onclick=e=>{const b=e.target.closest("button");if(!b||!G||G.lage!=="by
   else if(b.dataset.a==="rensa"){if(!G.bal.length)return;if(G.rensa&&performance.now()-G.rensa<3000){G.hist.push(JSON.stringify(G.bal));G.bal=[];G.mark=null;G.rensa=0;spara()}else{G.rensa=performance.now();setTimeout(()=>{if(G&&G.rensa&&performance.now()-G.rensa>=2900){G.rensa=0;uppd()}},3000)}}uppd()};
 function uppd(){if(!G)return;const k=kost(),kr=G.niv.kr,sn=G.niv.snal||kr;$("kTxt").textContent=`💰 ${k} av ${kr} kr`;$("kSub").textContent=k<=sn?`🏅 Sparsam ≤ ${sn} kr`:`Snålgräns: ${sn} kr`;$("kBar").style.width=Math.min(100,k/kr*100)+"%";$("kSnal").style.left=Math.min(100,sn/kr*100)+"%";$("kassa").classList.toggle("over",k>sn);$("kassa").classList.toggle("slut",k>kr*.92);
   $("verk").querySelectorAll("[data-v]").forEach(b=>{const v=b.dataset.v===G.verk;b.classList.toggle("v",v);b.setAttribute("aria-pressed",v)});const u=$("verk").querySelector('[data-a="angra"]');if(u)u.disabled=!G.hist.length;const rt=$("rensaT");if(rt)rt.textContent=G.rensa?"Säkert?":"Rensa allt"}
-const RAD={drag:"Balken med rött kryss <b>drogs isär</b>. Välj ett starkare material och dra det rakt över balken, eller bygg en balk till som hjälper till.",tryck:"Balken med rött kryss <b>trycktes ihop</b>. Korta balkar tål tryck bäst: stötta den på mitten, eller dra ett starkare material rakt över den."};
-/* uppläsning, bara när eleven trycker på 🔊 */
-let svRost=null;const laddaRost=()=>{try{svRost=speechSynthesis.getVoices().find(v=>/^sv/i.test(v.lang))||null}catch(e){}};if("speechSynthesis" in window){laddaRost();speechSynthesis.onvoiceschanged=laddaRost}
-function tyst(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
-function las(t){if(!("speechSynthesis" in window))return;tyst();const u=new SpeechSynthesisUtterance(t.replace(/\bkr\b/g,"kronor").replace(/[\p{Extended_Pictographic}\uFE0F★]/gu,""));u.lang="sv-SE";if(svRost)u.voice=svRost;u.rate=.9;speechSynthesis.speak(u)}
-document.querySelectorAll("[data-hor]").forEach(b=>b.onclick=()=>{const e=$(b.dataset.hor);las((b.dataset.hor==="expl"?$("uTxt").textContent+" ":"")+[...e.childNodes].filter(n=>!(n.classList&&n.classList.contains("stj"))).map(n=>n.textContent).join(" "))});
+MPBygg.horKnappar();
 function sag(t,kl){const x=$("expl");x.className="expl"+(kl?" "+kl:"");x.innerHTML=t}
 function tillBygg(){G.lage="bygg";G.W=null;G.pr=null;part=[];$("scen").classList.remove("prov");$("byggUI").hidden=false;$("provUI").hidden=true;$("skylt").hidden=true;
   sag(G.mark&&G.mark.forst!=null?RAD[G.mark.drag?"drag":"tryck"]:G.niv.tips);uppd()}
@@ -228,12 +224,10 @@ const tol=px=>Math.max(.42,px*V.d/V.s);
 function narmLed(p,t){let b=null,bd=t;for(const n of leder()){const d=Math.hypot(n[0]-p.x,n[1]-p.y);if(d<bd){bd=d;b=n}}return b}
 function malPunkt(f,p,mat){const mx=MAT[mat].max,R=Math.ceil(mx);let b=null,bd=1e9;for(let x=f[0]-R;x<=f[0]+R;x++)for(let y=f[1]-R;y<=f[1]+R;y++){const L=Math.hypot(x-f[0],y-f[1]);if(L<.5||L>mx+1e-6||!tillaten(x,y))continue;const d=Math.hypot(x-p.x,y-p.y);if(d<bd){bd=d;b=[x,y]}}return b}
 function narmBalk(p,t){let b=-1,bd=t;G.bal.forEach((q,i)=>{const c=narmast(p.x,p.y,q[0],q[1],q[2],q[3]),d=Math.hypot(p.x-c.x,p.y-c.y);if(d<bd){bd=d;b=i}});return b}
-/* balkar som ligger längs hela sträckan a–b (en balk som delats i leder räknas som flera) */
-function langs(a,b){const d=[b[0]-a[0],b[1]-a[1]],L2=d[0]*d[0]+d[1]*d[1],t=(x,y)=>{const u=x-a[0],v=y-a[1];return d[0]*v-d[1]*u!==0?-1:(u*d[0]+v*d[1])/L2};return G.bal.map((q,i)=>{const p=t(q[0],q[1]),r=t(q[2],q[3]);return p>=0&&p<=1&&r>=0&&r<=1?i:-1}).filter(i=>i>=0)}
-function medBalk(a,b,mat){const i=langs(a,b),bas=G.bal.map((q,j)=>i.includes(j)?[q[0],q[1],q[2],q[3],mat]:q);return MPFack.foga(bas,[a[0],a[1],b[0],b[1],mat],G.niv.ank)}
+const medBalk=(a,b,mat)=>MPFack.medBalk(G.bal,a,b,mat,G.niv.ank);
 const lika=(p,q)=>JSON.stringify(p)===JSON.stringify(q);
 function spegla(){const g=G.niv.gap;if(!G.bal.length){sag("Bygg halva bron först. Tryck sedan på Spegla, så byggs andra halvan likadant.");return}
-  const ny=G.bal.reduce((o,q)=>MPFack.foga(o,[g-q[0],q[1],g-q[2],q[3],q[4]],G.niv.ank),G.bal.map(q=>q.slice()));
+  const ny=MPFack.speglad(G.bal,g,G.niv.ank);
   if(ny.length===G.bal.length){sag("Bron är redan lika på båda sidor.");return}if(provaKop(ny))sag("Nu är bron lika på båda sidor.")}
 function laggBalk(a,b,mat){const ny=medBalk(a,b,mat);if(lika(ny,G.bal))return false;return provaKop(ny)}
 function provaKop(ny){
@@ -283,8 +277,6 @@ function slutProv(){const pr=G.pr,W=G.W,niv=G.niv,x=$("pExpl");pr.fas="slut";pr.
   else{x.className="expl fel";ljud("bad");x.textContent=pr.orsak==="sjalv"?"Bron rasade av sin egen vikt. Bygg kortare spann och fler stöttor.":pr.orsak==="brast"?`Bron brast när ${Fs.namn} körde ut. Balken som gick av först ${W.brott[0].T>0?"drogs isär":"trycktes ihop"}. Tryck på Bygg vidare, så ser du vilken.`:pr.orsak==="fast"?`${stor(Fs.namn)} fastnade. Vägen är för brant eller har ett hack.`:`${stor(Fs.namn)} föll i vattnet. Vägen måste gå hela vägen över, från kant till kant.`}}
 
 /* ======================= RITNING ======================= */
-const blanda=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")})`};
-const kraftFarg=(r,drag)=>drag?blanda("#93C5FD","#1D4ED8",Math.min(1,r*1.25)):blanda("#FDBA74","#DC2626",Math.min(1,r*1.25));
 /* Landskapet målas en gång per storlek (BAK): himmel, berg, skog, klippor, bropelare och torn */
 const DX=.14,DY=-.24;   // vägens djup: bakkanten ligger snett uppåt
 function landskap(c){const w=BW,h=BH,s=V.s,n=G.niv,hy=n.hy||0,vy=Y(n.djup);let fr=n.gap*7919+(n.ank.length*131)+7;const r=()=>(fr=(fr*16807)%2147483647)/2147483647;
@@ -326,16 +318,7 @@ function vattenFram(c,t){const w=BW,h=BH,s=V.s,vy=Y(G.niv.djup),q=reduced()?0:t,
   const g=c.createLinearGradient(0,vy,0,h);g.addColorStop(0,"rgba(64,150,205,.42)");g.addColorStop(1,"rgba(14,66,122,.88)");c.fillStyle=g;c.beginPath();c.moveTo(0,h);for(let x=0;x<=w+6;x+=6)c.lineTo(x,vag(x));c.lineTo(w+6,h);c.fill();
   c.strokeStyle="rgba(255,255,255,.75)";c.lineWidth=Math.max(1,s*.03);c.beginPath();for(let x=0;x<=w+6;x+=6)x?c.lineTo(x,vag(x)):c.moveTo(x,vag(x));c.stroke();
   c.strokeStyle="rgba(255,255,255,.3)";c.lineCap="round";for(let i=0;i<9;i++){const x=((i*.137+.05)*w+Math.sin(q*.5+i)*s*.3)%w,y=vy+s*(.18+(i%4)*.16);c.beginPath();c.moveTo(x,y);c.lineTo(x+s*(.25+.2*(i%3)),y);c.stroke()}c.lineCap="butt"}
-function balk(c,x1,y1,x2,y2,mat,kraft,alfa,drag){const s=V.s,a=X(x1),b=Y(y1),d=X(x2),e=Y(y2),L=(w,col,dash)=>{c.lineWidth=w*s;c.strokeStyle=col;c.setLineDash(dash?dash.map(v=>v*s):[]);c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke()};
-  c.save();c.globalAlpha=alfa==null?1:alfa;c.lineCap="round";
-  if(mat==="vag"){L(.3,"#333A48");L(.22,"#4A5263");c.lineCap="butt";L(.035,"#F4F6FA",[.2,.2])}
-  else if(mat==="tra"){L(.2,"#7A4E24");L(.13,"#C98B4E");L(.03,"#E0AB73")}
-  else if(mat==="stal"){L(.17,"#4E5D70");L(.1,"#A9BACB");L(.025,"#DCE6F0")}
-  else{L(.085,"#475569");c.lineCap="butt";L(.045,"#CBD5E1",[.08,.06])}
-  if(kraft!=null&&kraft>.08){const k=Math.min(1,kraft),f=kraftFarg(k,drag);c.lineCap="round";c.globalAlpha=Math.min(1,.45+k);L((mat==="rep"?.07:.09)+k*.05,f);
-    /* pilar: mot varandra = trycks ihop, från varandra = dras ut */
-    const l=Math.hypot(d-a,e-b);if(k>.3&&l>s*.8){const v=Math.atan2(e-b,d-a),z=s*(.1+.06*k);c.globalAlpha=1;for(const m of [-1,1]){c.save();c.translate((a+d)/2+Math.cos(v)*m*Math.min(l*.24,s*.42),(b+e)/2+Math.sin(v)*m*Math.min(l*.24,s*.42));c.rotate(v+((m>0)===!!drag?0:Math.PI));c.beginPath();c.moveTo(z,0);c.lineTo(-z*.75,z*.85);c.lineTo(-z*.75,-z*.85);c.closePath();c.fillStyle="#fff";c.fill();c.lineWidth=Math.max(1,s*.03);c.strokeStyle=drag?"#1E3A8A":"#9A3412";c.stroke();c.restore()}}}
-  c.setLineDash([]);c.restore()}
+const balk=(c,x1,y1,x2,y2,mat,kraft,alfa,drag)=>MPBygg.balk(c,V.s,X(x1),Y(y1),X(x2),Y(y2),mat,kraft,alfa,drag);
 function led(c,x,y,ank){const s=V.s;c.beginPath();c.arc(X(x),Y(y),s*(ank?.17:.1),0,7);c.fillStyle=ank?"#6B7587":"#2B2F3A";c.fill();if(ank){c.lineWidth=s*.045;c.strokeStyle="#2B2F3A";c.stroke()}c.beginPath();c.arc(X(x),Y(y),s*(ank?.06:.04),0,7);c.fillStyle=ank?"#DDE3EC":"#9AA3B5";c.fill()}
 function fordonRit(c,f,t){const F=f.F,s=V.s,mx=(f.a.x+f.b.x)/2,my=(f.a.y+f.b.y)/2,v=Math.atan2(f.b.y-f.a.y,f.b.x-f.a.x),px=F.st*s,gung=F.djur&&!reduced()?Math.sin(t*9)*.035:0;
   if(!f.plums){c.fillStyle="rgba(15,22,38,.3)";c.beginPath();c.ellipse(X(mx+DX*.5),Y(my+F.r+DY*.35),px*.44,s*.09,v,0,7);c.fill()}
@@ -365,10 +348,7 @@ function ram(ts){if(!G){raf=0;return}const t=ts/1000,c=ctx,s=V.s;G.t=t;
   if(part.length){const dt=1/60;part.forEach(p=>{p.vy+=9.8*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.typ){p.r+=p.vr*dt;c.save();c.translate(X(p.x),Y(p.y));c.rotate(p.r);c.globalAlpha=Math.min(1,p.l*2);c.fillStyle=p.c;c.fillRect(-s*.11,-s*.035,s*.22,s*.07);c.restore()}else{c.globalAlpha=Math.min(1,p.l*2);c.fillStyle=p.c;c.beginPath();c.arc(X(p.x),Y(p.y),s*.06,0,7);c.fill();c.globalAlpha=1}});part=part.filter(p=>p.l>0&&p.y<G.niv.djup+1.2)}
   vattenFram(c,t);c.setTransform(1,0,0,1,0,0);lupp(c);raf=requestAnimationFrame(ram)}
 /* förstoring bredvid fingret, så att eleven ser punkten som fingret täcker */
-function lupp(c){const d=G.drag;if(!d||!d.f||!d.finger)return;const D=V.d,R=54*D,x=X(d.p.x),y=Y(d.p.y),z=1.7,mx=x<BW/2?BW-R-8*D:R+8*D,my=R+8*D;c.save();c.beginPath();c.arc(mx,my,R,0,7);c.clip();c.fillStyle="#CFE9FB";c.fillRect(mx-R,my-R,R*2,R*2);c.drawImage(c.canvas,x-R/z,y-R/z,2*R/z,2*R/z,mx-R,my-R,2*R,2*R);c.restore();c.lineWidth=4*D;c.strokeStyle="#fff";c.beginPath();c.arc(mx,my,R,0,7);c.stroke();c.lineWidth=1.5*D;c.strokeStyle="#1D2B53";c.stroke()}
-function confetti(){if(reduced())return;const cols=["#3D8BFD","#FF9F43","#2BB673","#FFC93C","#7B61FF","#FF6B6B"],c=$("fx"),x=c.getContext("2d"),dpr=devicePixelRatio||1,Wd=innerWidth,Hh=innerHeight;c.width=Wd*dpr;c.height=Hh*dpr;x.setTransform(dpr,0,0,dpr,0,0);c.hidden=false;
-  const PP=Array.from({length:150},()=>({x:Wd/2+(Math.random()-.5)*120,y:Hh*.3,vx:(Math.random()-.5)*16,vy:-Math.random()*15-4,r:Math.random()*7+5,c:cols[Math.floor(Math.random()*6)],a:Math.random()*6,va:(Math.random()-.5)*.4}));
-  let t=0;(function f(){x.clearRect(0,0,Wd,Hh);PP.forEach(p=>{p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});if(++t<150)requestAnimationFrame(f);else c.hidden=true})()}
+const lupp=c=>{const d=G.drag;if(d&&d.f&&d.finger)MPBygg.lupp(c,X(d.p.x),Y(d.p.y),V.d)};
 window.__bro={NIV,FORDON,MAT,prov,kostnad,starta,startProv,tillBygg,get G(){return G},get V(){return V},satt(bal){G.hist.push(JSON.stringify(G.bal));G.bal=bal.map(b=>b.slice());G.mark=null;spara();uppd()},X,Y};
 hem();
 </script>
