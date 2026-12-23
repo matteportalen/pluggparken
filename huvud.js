@@ -133,7 +133,7 @@ body.mph-mini #quit{display:none}
     return T10.map(T=>{if(T10.every(n=>lv(n,T)===3))return 3;if(T10.every(n=>lv(n,T)>=2))return 2;if(T10.every(n=>h(n,T).some(x=>x[0])))return 1;return 0});
   }
   // stjärnor per övning (samma regler som startsidan); k = mappens namn, "spel:<spel>" för spelen i Spelhörnan, "spelhornan" för alla där
-  const STJ=['hello','brobygget','tornverkstan','monsterfabriken','varkatten','flytasjunka','vattenkretslopp','kontinentdrift','elkrets','sjon','prickatalet','diagram','talverkstan','raknehandelser','kalendern','chansen','kluringar','vikingatiden','glodvaktaren','tradgard','gissastorlek','fylltillstrecket','tidslinjen','knepigaljud','sagobyggaren','meningsbyggaren','vemgorvad','delameningar','verb','substantiv','adjektiv','ordfargaren','sorteraord','ordregn','handstil','tiointe','klockan','geometri','brak','uppstallning','hundraruta','tiotal','taluppfattning','sverigekartan','ordgomma','europa','varlden','talfoljd','rutjakten','brakbitar','kortdivision','vagen','gomda','kulbanan','slungan','affaren','hogfrekventa','rita','ordgatan','tangentbord','kodverkstan','delaupp','matning','pengar','lasflyt','sagoriket','sifferslottet','schack','trerirad','sudoku','trafikstockning','rutnat','dubbelteckning','ordgissning','ordkedjan','engelskaord','klockanengelska','demokrati','lillaplus'];
+  const STJ=['hello','brobygget','tornverkstan','monsterfabriken','varkatten','flytasjunka','vattenkretslopp','kontinentdrift','elkrets','sjon','prickatalet','diagram','talverkstan','huvudrakning','raknehandelser','kalendern','chansen','kluringar','vikingatiden','glodvaktaren','tradgard','gissastorlek','fylltillstrecket','tidslinjen','knepigaljud','sagobyggaren','meningsbyggaren','vemgorvad','delameningar','verb','substantiv','adjektiv','ordfargaren','sorteraord','ordregn','handstil','tiointe','klockan','geometri','brak','uppstallning','hundraruta','tiotal','taluppfattning','sverigekartan','ordgomma','europa','varlden','talfoljd','rutjakten','brakbitar','kortdivision','vagen','gomda','kulbanan','slungan','affaren','hogfrekventa','rita','ordgatan','tangentbord','kodverkstan','delaupp','matning','pengar','lasflyt','sagoriket','sifferslottet','schack','trerirad','sudoku','trafikstockning','rutnat','dubbelteckning','ordgissning','ordkedjan','engelskaord','klockanengelska','demokrati','lillaplus'];
   const SPELSUB=['fly','mem','car','space','frog','tower','skatt','kiosk','bubbel','tug'];
   const SPELHORNAN=['glodvaktaren','skattjakten','kulbanan','slungan','tradgard','sagoriket','sifferslottet','affaren','rutjakten'];
   function stjFor(k){
@@ -142,6 +142,8 @@ body.mph-mini #quit{display:none}
     if(k==='skattjakten'){const sj=get('mattespel-skattjakten-v1');return Object.values((sj&&sj.stars)||{}).reduce((a,b)=>a+(+b||0),0);}
     if(k.startsWith('spel:')){const sp=get('mattespel-spel-v1')||{};return Object.values(sp[k.slice(5)]||{}).reduce((a,r)=>a+((r&&r.stars)||0),0);}
     if(k==='spelhornan')return SPELSUB.reduce((a,x)=>a+stjFor('spel:'+x),0)+SPELHORNAN.reduce((a,x)=>a+stjFor(x),0);
+    // Huvudräkning låg först i talverkstan/ (nu Hundratal, tiotal och ental) och delar nyckel med den: nivå 5–8
+    if(k==='talverkstan'||k==='huvudrakning'){const d=get('mattespel-talverkstan-v1'),s=(d&&d.stars)||{};return(k==='talverkstan'?[1,2,3,4]:[5,6,7,8]).reduce((a,i)=>a+(+s[i]||0),0);}
     if(STJ.includes(k)){const d=get('mattespel-'+k+'-v1');return sum((d&&d.stars)||{});}
     return null;}
   window.MPStjarnorFor=stjFor;

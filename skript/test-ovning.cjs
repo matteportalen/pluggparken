@@ -1,7 +1,7 @@
 /* Testar övningarna som bygger på ovning.js: tusentals uppgifter per nivå (facit godkänns, tomt svar godkänns inte, inga konstiga texter)
    och en genomspelad runda per nivå med fel svar. Kör: python3 -m http.server 8123, sedan node skript/test-ovning.cjs [mapp] */
 const {chromium}=require("playwright");
-const BAS=process.env.BAS||"http://localhost:8123/",SID=process.argv[2]?[process.argv[2]]:["talverkstan","raknehandelser","kalendern","chansen","kluringar"],BILD=process.env.BILD;
+const BAS=process.env.BAS||"http://localhost:8123/",SID=process.argv[2]?[process.argv[2]]:["talverkstan","huvudrakning","raknehandelser","kalendern","chansen","kluringar"],BILD=process.env.BILD;
 let fel=0;const ok=(v,t)=>{if(!v){fel++;console.log("FEL:",t);}};
 async function sida(b,s){
   const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:"reduce"}),p=await c.newPage();p.on("pageerror",e=>ok(0,s+" "+e.message));

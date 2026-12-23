@@ -45,9 +45,9 @@ const FARD=Object.fromEntries(Object.entries({
 }).map(([id,[namn,s]])=>[id,{namn,sorter:s.split(" ")}]));
 /* Övningar på resten av sajten som tränar samma sak. ?del= öppnar rätt nivå (samma nycklar som delar.js). */
 const FARDLANK={
-  tallinje:["prickatalet/","📍","Pricka talet"],storlek:["talverkstan/?del=l:3","🛠️","Sifferkort"],position:["talverkstan/?del=l:2","🛠️","Hundratal, tiotal och ental"],avrunda:["talverkstan/?del=l:5","🛠️","Avrunda"],
+  tallinje:["prickatalet/","📍","Pricka talet"],storlek:["talverkstan/?del=l:3","🔢","Sifferkort"],position:["talverkstan/?del=l:2","🔢","Vad är siffran värd?"],avrunda:["huvudrakning/?del=l:5","💭","Huvudräkning"],
   rhaddsub:["raknehandelser/?del=l:1","💬","Räknehändelser"],rhmuldiv:["raknehandelser/?del=l:3","💬","Räknehändelser"],uttryck:["raknehandelser/?del=l:4","💬","Räknehändelser"],
-  hadd:["talverkstan/?del=l:7","🛠️","Addera i huvudet"],hsub:["talverkstan/?del=l:8","🛠️","Subtrahera i huvudet"],mult:["multiplikation/","✖️","Multiplikation"],div:["division/","➗","Division"],dubbla:["talverkstan/?del=l:6","🛠️","Dubbelt och hälften"],
+  hadd:["huvudrakning/?del=l:7","💭","Huvudräkning"],hsub:["huvudrakning/?del=l:8","💭","Huvudräkning"],mult:["multiplikation/","✖️","Multiplikation"],div:["division/","➗","Division"],dubbla:["huvudrakning/?del=l:6","💭","Huvudräkning"],
   saknas:["vagen/?del=l:2","⚖️","Vågen"],likhet:["vagen/?del=l:3","⚖️","Vågen"],
   uppadd:["uppstallning/?del=l:2","🧮","Uppställning"],uppsub:["uppstallning/?del=l:4","🧮","Uppställning"],
   klocka:["klockan/","🕒","Klockan"],tidrakna:["klockan/?del=l:mata","🕒","Mäta tid"],tidord:["kalendern/","📅","Kalendern"],

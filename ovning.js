@@ -1,5 +1,5 @@
 /* Gemensam grund för övningar med nivåer: startskärm, rundor, knappsats, brickor, rättning, stjärnor och uppläsning.
-   Används av talverkstan/, raknehandelser/, kalendern/, chansen/ och kluringar/. Utseendet ligger i ovning.css.
+   Används av talverkstan/, huvudrakning/, raknehandelser/, kalendern/, chansen/ och kluringar/. Utseendet ligger i ovning.css.
    Ovning.start({titel, ingress, nyckel, ikon, nivaer:[{id, namn, ex, c, antal, ny(i)}]}), id:n byts aldrig (stjärnorna sparas på dem).
    ny(i) ger en uppgift:
      id        text som skiljer uppgiften från andra i rundan

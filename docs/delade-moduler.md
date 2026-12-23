@@ -15,7 +15,7 @@ _Filerna i roten som flera sidor använder. **Kopiera dem aldrig in i en sida**:
 | `svarthal.js` | `MPSvartHal` | Motorn för filmer med röst. Se `docs/specialare-filmer.md`. |
 | `kosmos.js`, `skalresa.js`, `zoomfilm.js`, `zoominfilm.js`, `stjarnfilm.js` | | Rymdfilmerna. Se `docs/so-och-rymd.md`. |
 | `engelska.js`, `ord.js` | `MPEngelska`, `MPOrd` | Inspelad röst för engelska och svenska ord. |
-| `ovning.js`, `.css` | `Ovning` | Grunden för övningar med nivåer: startskärm, rundor, knappsats, brickor, rättning, stjärnor. Används av Talverkstan, Räknehändelser, Kalendern, Chansen och Kluringar. Uppgiftens fält beskrivs överst i filen. |
+| `ovning.js`, `.css` | `Ovning` | Grunden för övningar med nivåer: startskärm, rundor, knappsats, brickor, rättning, stjärnor. Används av Hundratal, tiotal och ental, Huvudräkning, Räknehändelser, Kalendern, Chansen och Kluringar. Uppgiftens fält beskrivs överst i filen. |
 | `klossar.js` | `MPKlossar` | Träklossarna i Tiobas, Kort division och Dela upp och dela. |
 | `snabbkort.js` | `MPSnabbkort` | Läget Snabbkort i Lilla plus & minus, Tiotalsövergång och Multiplikation. |
 | `fackverk.js` | `MPFack` | Kraftmotorn i Brobygget och Tornverkstan. |

@@ -2,16 +2,17 @@
 <html lang="sv">
 <head>
 <meta charset="UTF-8">
+<script>if(/[?&]del=l:[5-8]/.test(location.search))location.replace("../huvudrakning/"+location.search); // nivå 5–8 har flyttat</script>
 <script src="../tema.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Talverkstan – Pluggparken</title>
-<meta name="description" content="Talverkstan: bygg tal med hundratal, tiotal och ental, ordna tal, avrunda och öva dubbelt och hälften.">
+<title>Hundratal, tiotal och ental – Pluggparken</title>
+<meta name="description" content="Hundratal, tiotal och ental: bygg tal, se vad siffrorna är värda, gör det största talet och ordna tal.">
 <link rel="canonical" href="https://pluggparken.se/talverkstan/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pluggparken">
 <meta property="og:locale" content="sv_SE">
-<meta property="og:title" content="Talverkstan – Pluggparken">
-<meta property="og:description" content="Talverkstan: bygg tal med hundratal, tiotal och ental, ordna tal, avrunda och öva dubbelt och hälften.">
+<meta property="og:title" content="Hundratal, tiotal och ental – Pluggparken">
+<meta property="og:description" content="Hundratal, tiotal och ental: bygg tal, se vad siffrorna är värda, gör det största talet och ordna tal.">
 <meta property="og:url" content="https://pluggparken.se/talverkstan/">
 <meta property="og:image" content="https://pluggparken.se/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -30,8 +31,7 @@ html:not([data-tema=mork]){--bg:#EEF1FF;--line:#D0D6F5}
 .kol small{font-weight:700;color:var(--muted)}.kol svg{display:block;height:118px;width:100%}
 .pm{display:flex;gap:6px;width:100%}.pm button{flex:1;min-width:0;height:48px;border-radius:12px;background:var(--card);box-shadow:0 3px 0 var(--line);font-weight:800;font-size:1.5rem}.pm button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 .stort{font-size:clamp(2rem,10vw,2.8rem);font-weight:800;line-height:1.1}.stort u{text-decoration-color:var(--accent);text-decoration-thickness:4px;text-underline-offset:5px}
-.kort{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.halv{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:360px;margin:6px auto}.halv>*{min-height:60px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:1.5rem;color:#1D2B53}.halv .hel{grid-column:1/3;background:#BFD0FF}.halv .del{background:#FFD9A8}
-.halv .ruta{background:var(--card)}
+.kort{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -39,7 +39,7 @@ html:not([data-tema=mork]){--bg:#EEF1FF;--line:#D0D6F5}
 <script src="../ljud.js"></script>
 <script src="../djur.js"></script>
 <script src="../illustrationer.js"></script>
-<script src="../huvud.js" data-titel="Talverkstan" data-ikon="🛠️"></script>
+<script src="../huvud.js" data-titel="Hundratal, tiotal och ental" data-ikon="🔢"></script>
 <script src="../ovning.js"></script>
 <script>
 "use strict";
@@ -92,37 +92,9 @@ function ordna(i){let t;do{const a=rnd(1,8),b=rnd(1,9),c=rnd(0,9);t=[a*100+b*10+
   const ned=i%2===1,o=t.slice().sort((x,y)=>ned?y-x:x-y);
   return{id:"o"+t,fraga:`Lägg talen i ordning. Börja med det <b>${ned?"största":"minsta"}</b>.`,html:`<div class="kort">⟨0⟩⟨1⟩⟨2⟩⟨3⟩⟨4⟩</div>`,platser:5,auto:true,brickor:shuffle(t).map(v=>({v})),ordning:o,
     tips:"De röda ligger fel. Jämför hundratalen först, sedan tiotalen och sist entalen.",forkl:o.join(ned?" > ":" < ")};}
-function linje(t,s){const lo=Math.floor(t/s)*s,x=30+(t-lo)/s*300;return`<svg viewBox="0 0 360 84" aria-hidden="true" style="color:var(--ink)"><path d="M30 44H330${Array.from({length:11},(_,i)=>`M${30+i*30} ${i%10?38:32}V${i%10?50:56}`).join("")}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M${x} 40l-7-12h14z" fill="#E5484D"/><g font-size="17" font-weight="800" text-anchor="middle" fill="currentColor" font-family="Baloo 2,sans-serif"><text x="${x}" y="22">${t}</text><text x="34" y="77">${lo}</text><text x="326" y="77">${lo+s}</text></g></svg>`;}
-const avr=(t,s)=>Math.round(t/s)*s;
-function avrunda(i){
-  if(i%3===2){let a,b,m;do{a=rnd(12,68);b=rnd(12,68);m=pick([true,false])&&a>b+20;}while(a%10===0||b%10===0||a%10===5||b%10===5);const A=avr(a,10),B=avr(b,10),op=m?"−":"+";
-    return{id:"ö"+a+op+b,fraga:`Ungefär hur mycket är <b>${a} ${op} ${b}</b>?<br>Avrunda båda talen till tiotal först.`,html:`<div class="rad">⟦0⟧ ${op} ⟦1⟧ = ⟦2⟧</div>`,ratt:[A,B,m?A-B:A+B],
-      tips:G=>G.felv[0]?`Vilket tiotal är närmast ${a}?`:G.felv[1]?`Vilket tiotal är närmast ${b}?`:`De avrundade talen är rätt. Räkna ${A} ${op} ${B}.`,forkl:`${a} är nära ${A} och ${b} är nära ${B}. Svaret är ungefär ${m?A-B:A+B}.`};}
-  const s=i>2?100:10;let t;do t=s===10?rnd(11,98):rnd(110,890);while(t%s===0||(s===100&&t%100===50));if(i===1)t=rnd(1,9)*10+5;const r=avr(t,s);
-  return{id:"a"+t,fraga:`Avrunda <b>${t}</b> till ${s===10?"tiotal":"hundratal"}.`,init:G=>G.d.l=0,html:G=>(G.forsok||G.klar?linje(t,s):"")+`<div class="rad"><span class="stort">${t}</span><span>≈</span>⟦0⟧</div>`,ratt:[r],
-    tips:t%10===5&&s===10?`${t} är mitt emellan. Då avrundar man uppåt.`:`Titta på tallinjen. Vilket ${s===10?"tiotal":"hundratal"} är närmast ${t}?`,
-    forkl:t%10===5&&s===10?`${t} är mitt emellan, och då avrundar man uppåt till ${r}.`:`${t} är närmast ${r}.`};}
-function dubbelt(i){const half=i%2===1,h=i<2?rnd(6,20):i<4?rnd(21,45):pick([rnd(5,12)*10,rnd(3,9)*10+5]),d=h*2,t=Math.floor(h/10)*10,e=h%10;
-  return{id:"d"+half+h,fraga:half?`Vad är <b>hälften</b> av ${d}?`:`Vad är <b>dubbelt</b> så mycket som ${h}?`,
-    html:`<div class="halv">${half?`<div class="hel">${d}</div><div class="del">⟦0⟧</div><div class="del">?</div>`:`<div class="hel">⟦0⟧</div><div class="del">${h}</div><div class="del">${h}</div>`}</div>`,ratt:[half?h:d],
-    tips:G=>half?(+G.v[0]===d*2?"Du tog dubbelt så mycket. Hälften betyder två lika stora delar.":t&&e?`Dela upp talet. Hälften av ${t*2} är ${t}. Hälften av ${e*2} är?`:`Vilket tal plus sig självt blir ${d}?`):(+G.v[0]===h/2?"Du tog hälften. Dubbelt betyder två lika stora delar tillsammans.":t&&e?`Dela upp talet. ${t} + ${t} = ${t*2}. Hur mycket är ${e} + ${e}?`:`Räkna ${h} + ${h}.`),
-    forkl:`${h} + ${h} = ${d}`};}
-/* Huvudräkning: dela upp i två hopp, eller räkna upp när talen ligger nära varandra */
-function huvudadd(i){
-  if(i%4===0){const h=rnd(1,6),k=rnd(1,9-h),n=rnd(1,3)*10;return{id:"H"+h+k+n,fraga:"Räkna i huvudet.",html:`<div class="rad">${h*100} + ${k*100} = ⟦0⟧</div><div class="rad">${h*100+n} + ${k*100} = ⟦1⟧</div>`,ratt:[(h+k)*100,(h+k)*100+n],tips:`${h} hundratal och ${k} hundratal är ${h+k} hundratal.`,forkl:`${h*100+n} + ${k*100} = ${(h+k)*100+n}`};}
-  const a=rnd(13,58),t=rnd(1,3)*10,e=rnd(2,9),b=t+e;if(a%10===0||a+b>99||(i>1&&a%10+e<10))return huvudadd(i);
-  return{id:"A"+a+b,fraga:`Räkna <b>${a} + ${b}</b> i huvudet.<br>Ta tiotalen först och sedan entalen.`,html:`<div class="rad">${a} + ${t} = ⟦0⟧</div><div class="rad">och ${e} till blir ⟦1⟧</div>`,ratt:[a+t,a+b],
-    tips:G=>G.felv[0]?`${t} är ${t/10} tiotal. Entalen ändras inte.`:`Fortsätt från ${a+t}. ${10-(a+t)%10<e?`Fyll upp till ${Math.ceil((a+t)/10)*10} först.`:"Lägg till entalen."}`,forkl:`${a} + ${b} = ${a+b}`};}
-function huvudsub(i){
-  if(i%2){const g=pick([50,60,80,100,100,200]),u=rnd(1,6),o=rnd(1,8),a=g+o,b=g-u;return{id:"N"+a+b,fraga:`Räkna <b>${a} − ${b}</b> i huvudet.<br>Talen ligger nära varandra. Räkna upp från ${b}.`,
-    html:`<svg viewBox="0 0 340 74" aria-hidden="true" style="color:var(--ink)"><path d="M14 46H326M50 38v16M170 38v16M290 38v16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M50 36Q110 0 170 36M170 36Q230 0 290 36" fill="none" stroke="#E0569B" stroke-width="3"/><g font-size="16" font-weight="800" text-anchor="middle" fill="currentColor" font-family="Baloo 2,sans-serif"><text x="50" y="71">${b}</text><text x="170" y="71">${g}</text><text x="290" y="71">${a}</text></g></svg><div class="rad liten">Från ${b} till ${g}: ⟦0⟧</div><div class="rad liten">Från ${g} till ${a}: ⟦1⟧</div><div class="rad liten">${a} − ${b} = ⟦2⟧</div>`,ratt:[u,o,u+o],
-    tips:G=>G.felv[0]?`Hur mycket fattas från ${b} till ${g}?`:G.felv[1]?`Hur mycket är det från ${g} till ${a}?`:"Lägg ihop de två hoppen.",forkl:`Hoppen är ${u} och ${o}. ${a} − ${b} = ${u+o}`};}
-  const a=rnd(32,96),t=rnd(1,Math.floor(a/10)-2)*10,e=rnd(2,9),b=t+e;if(a%10===0||(i>1&&a%10>=e))return huvudsub(i);
-  return{id:"S"+a+b,fraga:`Räkna <b>${a} − ${b}</b> i huvudet.<br>Ta bort tiotalen först och sedan entalen.`,html:`<div class="rad">${a} − ${t} = ⟦0⟧</div><div class="rad">ta bort ${e} till: ⟦1⟧</div>`,ratt:[a-t,a-b],
-    tips:G=>G.felv[0]?`${t} är ${t/10} tiotal. Entalen ändras inte.`:`Fortsätt från ${a-t}. ${a%10<e?`Gå ner till ${a-t-a%10} först.`:"Ta bort entalen."}`,forkl:`${a} − ${b} = ${a-b}`};}
-Ovning.start({titel:"Talverkstan",ingress:"Bygg tal, ordna dem och avrunda.",nyckel:"mattespel-talverkstan-v1",
+Ovning.start({titel:"Hundratal, tiotal och ental",ingress:"Bygg tal och ordna dem.",nyckel:"mattespel-talverkstan-v1",
   bild:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#E4E0FF"/><g transform="translate(6 12) scale(1.05)">${bas(0,1).replace(/<\/?svg[^>]*>/g,"")}</g><rect x="40" y="14" width="6" height="30" rx="1.5" fill="#2BB673"/><rect x="49" y="35" width="8" height="8" rx="1.5" fill="#FF9F43"/><rect x="49" y="25" width="8" height="8" rx="1.5" fill="#FF9F43"/></svg>`,
-  nivaer:[{id:1,namn:"Bygg talet",ex:"200 + 40 + 3",c:"#7B61FF",ny:byggTal},{id:2,namn:"Hundratal, tiotal och ental",ex:"3<u>5</u>2",c:"#2BB673",ny:lasTal},{id:3,namn:"Sifferkort",ex:"7 4 1",c:"#FF9F43",ny:sifferkort},{id:4,namn:"Ordna talen",ex:"83 &lt; 308",c:"#3D8BFD",ny:ordna},{id:5,namn:"Avrunda",ex:"47 ≈ 50",c:"#E0569B",ny:avrunda},{id:6,namn:"Dubbelt och hälften",ex:"34 + 34",c:"#17AFC4",ny:dubbelt},{id:7,namn:"Addera i huvudet",ex:"47 + 25",c:"#E5804D",ny:huvudadd},{id:8,namn:"Subtrahera i huvudet",ex:"102 − 98",c:"#5B7BD8",ny:huvudsub}]});
+  nivaer:[{id:1,namn:"Bygg talet",ex:"200 + 40 + 3",c:"#7B61FF",ny:byggTal},{id:2,namn:"Vad är siffran värd?",ex:"3<u>5</u>2",c:"#2BB673",ny:lasTal},{id:3,namn:"Sifferkort",ex:"7 4 1",c:"#FF9F43",ny:sifferkort},{id:4,namn:"Ordna talen",ex:"83 &lt; 308",c:"#3D8BFD",ny:ordna}]});
 </script>
 </body>
 </html>
