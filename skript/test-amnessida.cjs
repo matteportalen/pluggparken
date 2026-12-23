@@ -4,6 +4,7 @@ const{chromium}=require('playwright'),fs=require('fs');const S=process.argv[2]||
 (async()=>{const b=await chromium.launch();
 const ny=async(w,h,lugn,sen)=>{const c=await b.newContext({viewport:{width:w,height:h},reducedMotion:lugn?'reduce':'no-preference'}),p=await c.newPage();p.on('pageerror',e=>ok(false,'skriptfel: '+e.message));if(sen)await p.addInitScript(s=>{localStorage.setItem('mp-senast',JSON.stringify(s));localStorage.setItem('mattespel-brak-v1',JSON.stringify({stars:{a:3}}))},sen);return p;};
 const nu=p=>p.evaluate(()=>{const s=document.querySelector('.omr.nu');return s?s.dataset.o:''});
+ok(!/\ddvh/.test(fs.readFileSync('amne.css','utf8')),'ingen höjd följer adressfältet (dvh)');
 await Promise.all([
 (async()=>{for(const[w,h]of[[360,640],[390,844],[768,1024],[1024,768],[1366,650]]){const p=await ny(w,h,true);await p.goto(U);
   const r=await p.evaluate(()=>{const R=e=>e.getBoundingClientRect(),k=[...document.querySelectorAll('.fk')],titta=()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.am b,.am h2,.am small')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1).length===0;
