@@ -16,7 +16,7 @@ NO åk 4–6 delas: Biologi *Natur och miljö*, *Kropp och hälsa*, *Systematisk
 | Övning | Åk 1–3 | Åk 4–6 |
 | --- | --- | --- |
 | Sjön | Året runt i naturen (näringskedjor); Systematiska undersökningar | Biologi: Natur och miljö |
-| Vattnets kretslopp | Material och ämnen (vattnets former); Systematiska undersökningar | Kemi: Kemin i naturen… (vattnets kretslopp); Fysik: Fysiken i naturen och samhället (väder) |
+| Vattnets kretslopp | Material och ämnen (vattnets former och kretslopp, grundvatten); Systematiska undersökningar | Kemi: Kemin i naturen… (vattnets kretslopp); Fysik: Fysiken i naturen och samhället (väder) |
 | Brobygget | Kraft och rörelse (tyngdkraft, balans); Material och ämnen (materials egenskaper); teknik: hållfasta och stabila konstruktioner | Teknik: Tekniska lösningar (hållfasta och stabila konstruktioner, fackverk) |
 | Tornverkstan | Kraft och rörelse (tyngdkraft, vind som kraft); Material och ämnen (materials egenskaper); teknik: hållfasta och stabila konstruktioner (trianglar, stag, bred bas) | Teknik: Tekniska lösningar (hållfasta och stabila konstruktioner) |
 | Lasta båten | Material och ämnen (materials egenskaper, flyta/sjunka); Kraft och rörelse (tyngdkraft, balans, tyngdpunkt); Systematiska undersökningar | (ingen) |
