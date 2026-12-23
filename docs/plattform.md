@@ -12,7 +12,7 @@ _Det som gäller nu för startsidan, ämnessidorna, sidhuvudet, profiler och kon
 | `konto.js` | Molnkonton (`MPKonto`), **`PKEYS`** och sammanslagningen (`merge`, `progressOf`). |
 | `sok.js` | Sökningen (`IDX`). Specialares lektioner läggs in av `node skript/bygg-sok.js`. |
 | `tema.js` | Ljust och mörkt läge (`MPTema`). Första skriptet i `<head>`. |
-| `mittrum/` | Mitt rum (köp i `matteportalen-mynt`, val i `matteportalen-rum`). |
+| `mittrum/` | Mitt rum: dockhuset i 3D (köp i `matteportalen-mynt`, placering i `matteportalen-hus`). Se "Mitt rum" nedan. |
 | `rum.js` | Katalogen för Mitt rum och Mitt hus (`MPRum`): platser, saker, priser, säsong, `las/spara/owned/kanKopa`. Platser med `d3:true` finns bara i huset. |
 | `varlden/hus.js` | Mitt hus i världen: huset på huvudön (`byggHusUte`, `husPlats`), rummet inuti (scen `hus`, `byggHusInne`) och butiken 🛒 Inred (`husButik`). |
 | `varlden/` | Pluggparken-världen i 3D (three.js ur `lib/three/`). Data i `mattespel-pluggvarlden-v1`. |
@@ -91,8 +91,14 @@ Sajten loggar inget och har ingen analys eller kakor. Inga externa typsnitt elle
 - **Placering:** nya lekplatser väljs på plana, lediga ytor innanför kusten; hela åkbanan reserveras mot växtlighet. Trädkronor, portaler, gångvägar och samlarföremål ska ha marginal. Huvudöns större entréer har färgkodade skyltar och ämnessymboler.
 - **Test:** `skript/test-varlden-upptackter.cjs` kör Playwright mot lokal server (`WORLD_URL`, normalt port 8765; `PLAYWRIGHT_PATH` vid en separat installation). Kontrollerar öar, placering, aktiviteter, pek/tangentbord, åkavbrott, sparning och reducerad rörelse/lågt läge.
 
+- **Mitt rum (`mittrum/`, dec 2026):** ett dockhus med öppen framsida som ersätter det gamla 2D-rummet. `hus.js` (rum, tak, veranda, trädgård, årstid, dygn), `mobler.js` (alla saker i 3D och vad man kan göra med dem), `figur.js` (djuret med alla kläder), `liv.js` (djuret och kompisarna går, sitter, sover, äter, leker), `aktivitet.js` (stjärnkikaren och staffliet), `sida.js` (knappar, inredning, butik, instrument). Test: `skript/test-mittrum.cjs`. Prova med `?tid=22` och `?arstid=sommar`.
+  - Man bygger till för mynt (`rum:bygge:<id>`): kök, lekrum, extrarum, vind, veranda, trädgård. Den som redan köpt till exempel kylskåp eller piano får rummet på köpet.
+  - Sakerna provas gratis i rummet och betalas med Köp. Inga slumplådor och inga besök hos varandra. Djuret blir aldrig sjukt eller ledset av att man varit borta. Maten kostar 0–10 mynt.
+  - `matteportalen-hus` läser in det gamla `matteportalen-rum` första gången och slås ihop sak för sak mellan enheter. Världens hus använder fortfarande det gamla; köpen delas.
+  - Målningarna ligger bara på enheten (`pluggparken-tavlor`), aldrig i kontot: eleven kan ha skrivit namn i dem.
+  - Stjärnkikaren visar stjärnornas riktiga lägen (J2000), norr uppåt.
 - **Mitt hus:** dörren på huvudön leder till ett rum (scen `hus`) och ett lekrum (scen `lekrum`) som man inreder för mynt.
-  - **Köp och val delas med Mitt rum (2D)**, man ska aldrig behöva köpa samma sak två gånger: `rum:plats:id` i myntkassan och `matteportalen-rum`. Saker bara för huset har `d3:true` i `rum.js`.
+  - **Köp och val delades med det gamla Mitt rum**, man ska aldrig behöva köpa samma sak två gånger: `rum:plats:id` i myntkassan och `matteportalen-rum`. Saker bara för huset har `d3:true` i `rum.js`.
   - Möblerna flyttas fritt (`pos` i `matteportalen-rum`; i molnet vinner den senast flyttade per möbel). De stannar i rummet och får aldrig ställas framför dörren. Fönster, tavla, gardiner och tak sitter fast.
   - **Troféerna går inte att köpa**, de förtjänas. Bokhyllan öppnar minilektioner, och ✕ leder tillbaka till huset.
 

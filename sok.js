@@ -32,7 +32,7 @@ const IDX=[
  ['geometri/','Geometri','Former, kroppar, symmetri, area och tangram','🔷','former kroppar symmetri area omkrets tangram hörn vinklar sträcka mönster fjäril spegel','Matte'],
  ['taluppfattning/','Bedömningsstöd i taluppfattning','Åk 1 och 2, för lärare','📋','diagnos bedömning lärare åk 1 åk 2 tallinje','Matte'],
  ['np3/','Nationella prov','Övningsprov, blandade prov och nya uppgifter','📝','nationella prov åk 3 np prov övningsprov gamla prov delprov blandat prov','Matte'],
- ['mittrum/','Mitt rum','Inred med mynt','🏠','rum möbler inredning djur mynt sängen','Matte'],
+ ['mittrum/','Mitt rum','Bygg och inred ett hus','🏠','rum hus veranda trädgård stjärnkikare stjärnbilder måla tavla piano möbler inredning djur mynt sängen','Matte'],
  ['index.html#garderob','Garderoben','Köp kläder och saker till ditt djur','👗','kläder hatt djur mynt klistermärken stjärnor','Matte'],
  ['spel/','Spelhörnan','Spel där man räknar för att vinna','🎮','spel alla spel','Matte'],
  ['verktyg/','Verktygslådan','Verktyg att räkna och visa med','🧰','verktyg material laborativt','Matte'],

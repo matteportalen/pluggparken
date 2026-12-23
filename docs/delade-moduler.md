@@ -7,7 +7,7 @@ _Filerna i roten som flera sidor använder. **Kopiera dem aldrig in i en sida**:
 | `huvud.js` | `MPS`, `MPMynt`, `MPStjarnor` | Sidhuvud, ←, menyn, stjärnor och mynt. Se `docs/plattform.md`. |
 | `lista.css`, `lista.js` | `<div class="lista">`, `.lg`, `a.card` | Listade ämnessidor (alla sju): en rad per övning, grupperna i en till tre spalter. |
 | `konto.js` | `MPKonto` | Molnkonton och `PKEYS`. Se `docs/plattform.md`. |
-| `tema.js`, `sok.js`, `rum.js` | `MPTema`, `MPSok`, `MPRum` | Ljust/mörkt, sökning, katalogen för Mitt rum och Mitt hus. |
+| `tema.js`, `sok.js`, `rum.js` | `MPTema`, `MPSok`, `MPRum` | Ljust/mörkt, sökning, katalogen för Mitt rum och Mitt hus. `MPMynt.betala(pris)` i `huvud.js` är för sådant som förbrukas (mat). |
 | `delar.js` | `MPDelar` | Övningarnas delar i Uppdrag till klassen. Byggs av `node skript/bygg-delar.js`. |
 | `ljud.js` | `Ljud` | Ljudeffekter, laddas av alla sidor. |
 | `kartor.js`, `kartor.css` | `<div data-kartor="sverige">`, `<div data-hem="bred">`, `MPKartor` | De tre kartsidorna: raden för att byta karta, startsidan, Öva-motorn och resultatet. |

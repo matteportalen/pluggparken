@@ -8,7 +8,8 @@ const WARD={
     {id:"robot",name:"Robot",need:25,pris:100},{id:"drake",name:"Drake",need:40,pris:160},{id:"enhorning",name:"Enhörning",need:55,pris:220},
     {id:"groda",name:"Groda",pris:120},{id:"hund",name:"Hund",pris:150},{id:"bjorn",name:"Björn",pris:200},
     {id:"ren",name:"Ren",pris:100,s:"jul"},{id:"snogubbe",name:"Snögubbe",pris:110,s:"jul"},
-    {id:"nisse",name:"Tomtenisse",pris:120,s:"jul"},{id:"tomte",name:"Tomte",pris:140,s:"jul"}]},
+    {id:"nisse",name:"Tomtenisse",pris:120,s:"jul"},{id:"tomte",name:"Tomte",pris:140,s:"jul"},
+    {id:"isbjorn",name:"Isbjörn",pris:130,s:"sportlov"},{id:"kyckling",name:"Kyckling",pris:120,s:"pask"},{id:"nyckelpiga",name:"Nyckelpiga",pris:120,s:"midsommar"},{id:"spoke",name:"Spöke",pris:130,s:"halloween"}]},
   color:{name:"Färg",items:[
     {id:"natur",name:"Naturlig",need:0,pris:0},
     {id:"lila",name:"Lila",need:0,pris:0,c:["#8A6BC6","#6B4E9B"]},{id:"bla",name:"Blå",need:2,pris:8,c:["#4F8DF5","#2F63C9"]},
@@ -18,14 +19,15 @@ const WARD={
   glasses:{name:"Glasögon",items:[
     {id:"runda",name:"Runda",need:0,pris:0},{id:"inga",name:"Inga",need:0,pris:0},{id:"stjarn",name:"Stjärnor",need:8,pris:32},
     {id:"sol",name:"Solglasögon",need:15,pris:60},{id:"hjarta",name:"Hjärtan",need:40,pris:160},
-    {id:"dyk",name:"Dykarmask",pris:80},{id:"cool",name:"Coola glasögon",pris:120}]},
+    {id:"dyk",name:"Dykarmask",pris:80},{id:"cool",name:"Coola glasögon",pris:120},{id:"skid",name:"Skidglasögon",pris:70,s:"sportlov"}]},
   hat:{name:"Hatt",items:[
     {id:"ingen",name:"Ingen",need:0,pris:0},{id:"keps",name:"Keps",need:3,pris:12},{id:"mossa",name:"Mössa",need:10,pris:40},
     {id:"party",name:"Partyhatt",need:16,pris:64},{id:"troll",name:"Trollkarl",need:28,pris:112},{id:"krona",name:"Krona",need:50,pris:200},
     {id:"horlurar",name:"Hörlurar",pris:60},{id:"hjalm",name:"Cykelhjälm",pris:50},{id:"blomkrans",name:"Blomkrans",pris:70},{id:"pirat",name:"Pirathatt",pris:90},
     {id:"cowboy",name:"Cowboyhatt",pris:90},{id:"astronaut",name:"Rymdhjälm",pris:300},
     {id:"tomteluva",name:"Tomteluva",pris:80,s:"jul"},{id:"renhorn",name:"Renhorn",pris:90,s:"jul"},{id:"lucia",name:"Luciakrona",pris:100,s:"jul"},{id:"haxhatt",name:"Häxhatt",pris:90,s:"halloween"},{id:"harora",name:"Haröron",pris:70,s:"pask"},
-    {id:"solhatt",name:"Solhatt",pris:60,s:"sommar"},{id:"hjartband",name:"Hjärtdiadem",pris:60,s:"hjarta"}]},
+    {id:"solhatt",name:"Solhatt",pris:60,s:"sommar"},{id:"hjartband",name:"Hjärtdiadem",pris:60,s:"hjarta"},
+    {id:"toppluva",name:"Randig toppluva",pris:60,s:"sportlov"},{id:"paskhuckle",name:"Påskhuckle",pris:50,s:"pask"},{id:"midsommarkrans",name:"Midsommarkrans",pris:60,s:"midsommar"}]},
   neck:{name:"Halsband",items:[
     {id:"ingen",name:"Inget",need:0,pris:0},{id:"rosett",name:"Rosett",need:4,pris:16},{id:"halsduk",name:"Halsduk",need:14,pris:56},{id:"medalj",name:"Medalj",need:24,pris:96},
     {id:"julhalsduk",name:"Julhalsduk",pris:60,s:"jul"},{id:"tomteskagg",name:"Tomteskägg",pris:70,s:"jul"}]},
@@ -34,36 +36,41 @@ const WARD={
     {id:"pensel",name:"Pensel",pris:50},{id:"mikrofon",name:"Mikrofon",pris:80},{id:"fiskespo",name:"Fiskespö",pris:100},{id:"svard",name:"Träsvärd",pris:120},
     {id:"trollstav",name:"Trollstav",pris:150},
     {id:"polkagris",name:"Polkagris",pris:50,s:"jul"},{id:"julklapp",name:"Julklapp",pris:60,s:"jul"},{id:"pepparkaka",name:"Pepparkaka",pris:50,s:"jul"},{id:"pumpa",name:"Pumpalykta",pris:60,s:"halloween"},{id:"pagg",name:"Påskägg",pris:50,s:"pask"},
-    {id:"badboll",name:"Badboll",pris:50,s:"sommar"},{id:"hjartballong",name:"Hjärtballong",pris:50,s:"hjarta"}]},
+    {id:"badboll",name:"Badboll",pris:50,s:"sommar"},{id:"hjartballong",name:"Hjärtballong",pris:50,s:"hjarta"},
+    {id:"snoboll",name:"Snöboll",pris:40,s:"sportlov"},{id:"kvast",name:"Påskkvast",pris:60,s:"pask"},{id:"jordgubbe",name:"Jordgubbe",pris:40,s:"midsommar"}]},
   back:{name:"På ryggen",items:[
     {id:"ingen",name:"Inget",pris:0},{id:"ryggsack",name:"Ryggsäck",pris:60},{id:"mantel",name:"Mantel",pris:140},{id:"vingar",name:"Fjärilsvingar",pris:250},
     {id:"jetpack",name:"Jetpack",pris:600},
-    {id:"klappsack",name:"Klappsäck",pris:140,s:"jul"},{id:"fladder",name:"Fladdermusvingar",pris:150,s:"halloween"}]}
+    {id:"klappsack",name:"Klappsäck",pris:140,s:"jul"},{id:"fladder",name:"Fladdermusvingar",pris:150,s:"halloween"},{id:"snowboard",name:"Snowboard",pris:140,s:"sportlov"}]}
 };
 /* Säsonger (fas 3): saker med s:"jul" osv. går bara att köpa under säsongen, köpta saker behålls för alltid.
    Påsken räknas fram: två veckor före påskdagen till annandag påsk. Testa en säsong med ?sasong=jul (?sasong=av tar bort). */
-const SASONGER={hjarta:{namn:"Alla hjärtans dag",ikon:"💖",fran:[2,1],till:[2,14]},pask:{namn:"Påsk",ikon:"🐣"},
+/* Flera säsonger kan pågå samtidigt (sportlov och Alla hjärtans dag, midsommar och sommarlov). Den som står först här visas först. */
+const SASONGER={hjarta:{namn:"Alla hjärtans dag",ikon:"💖",fran:[2,1],till:[2,14]},sportlov:{namn:"Sportlov",ikon:"⛷️",fran:[2,8],till:[3,14]},pask:{namn:"Påsk",ikon:"🐣"},
+  midsommar:{namn:"Midsommar",ikon:"🌼",fran:[6,10],till:[6,27]},
   sommar:{namn:"Sommarlov",ikon:"☀️",fran:[6,1],till:[8,15]},halloween:{namn:"Halloween",ikon:"🎃",fran:[10,1],till:[11,7]},
   jul:{namn:"Jul",ikon:"🎄",fran:[12,1],till:[1,6]}};
 function paskdag(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
   h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;
   return new Date(y,Math.floor(n/31)-1,n%31+1);}
-// {id, slut: Date} för säsongen som pågår, annars null
-function sasongNu(nu){
+// [{id, slut: Date}] för säsongerna som pågår. sasongNu ger den första, eller null
+function sasongerNu(nu){const ut=[];
   try{const q=(location.search.match(/[?&]sasong=(\w+)/)||[])[1];if(q){if(q==="av")sessionStorage.removeItem("mp-sasong");else sessionStorage.setItem("mp-sasong",q);}
-    const t=sessionStorage.getItem("mp-sasong");if(t&&SASONGER[t])return{id:t,slut:new Date(2099,0,1),test:true};}catch(e){}
+    const t=sessionStorage.getItem("mp-sasong");if(t&&SASONGER[t])return[{id:t,slut:new Date(2099,0,1),test:true}];}catch(e){}
   const d=nu||new Date(),y=d.getFullYear(),dag=new Date(y,d.getMonth(),d.getDate());
   for(const [id,v] of Object.entries(SASONGER)){let a,b;
     if(id==="pask"){const p=paskdag(y);a=new Date(y,p.getMonth(),p.getDate()-14);b=new Date(y,p.getMonth(),p.getDate()+1);}
     else{a=new Date(y,v.fran[0]-1,v.fran[1]);b=new Date(y,v.till[0]-1,v.till[1]);if(b<a){if(dag<=b)a=new Date(y-1,v.fran[0]-1,v.fran[1]);else b=new Date(y+1,v.till[0]-1,v.till[1]);}}
-    if(dag>=a&&dag<=b)return{id,slut:b};}
-  return null;}
+    if(dag>=a&&dag<=b)ut.push({id,slut:b});}
+  return ut;}
+const sasongNu=nu=>sasongerNu(nu)[0]||null;
 const sasongSlut=sn=>sn.test?"(test)":"till "+sn.slut.getDate()+" "+["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"][sn.slut.getMonth()];
 /* Djurens egna färger när man väljer "Naturlig" */
 const NATUR={uggla:["#8A6BC6","#6B4E9B"],katt:["#F4A259","#C9772E"],kanin:["#D9D2E9","#A99CC9"],rav:["#FF7A3D","#C4531F"],panda:["#FFFFFF","#2B2B3A"],
   pingvin:["#2B3A67","#141D3D"],robot:["#AEB9CC","#6B7894"],drake:["#3FBF7F","#258A58"],enhorning:["#FFFFFF","#E0D8F5"],
   groda:["#5BC46A","#3A9A4A"],hund:["#D49A5A","#9A6534"],bjorn:["#9A6534","#5C3A1B"],
-  ren:["#B67A45","#7D4E24"],snogubbe:["#FFFFFF","#B8C6DF"],nisse:["#2BB673","#1B7F4E"],tomte:["#D9383E","#9E1F25"]};
+  ren:["#B67A45","#7D4E24"],snogubbe:["#FFFFFF","#B8C6DF"],nisse:["#2BB673","#1B7F4E"],tomte:["#D9383E","#9E1F25"],
+  isbjorn:["#F4F8FF","#B4C6E0"],kyckling:["#FFD84D","#E8AE1C"],nyckelpiga:["#E5383E","#1D2B53"],spoke:["#FFFFFF","#BFC8E8"]};
 const itemOf=(slot,id)=>WARD[slot].items.find(x=>x.id===id)||WARD[slot].items[0];
 function owlSVG(cfg,cls,standalone){
   const an=cfg.animal||"uggla",ci=itemOf("color",cfg.color),[c1,c2]=ci.c||NATUR[an]||NATUR.uggla,dark=["rymd"].includes(cfg.color)||(ci.id==="natur"&&an==="pingvin");
@@ -80,6 +87,7 @@ function owlSVG(cfg,cls,standalone){
   if(bk==="ryggsack")s+=`<rect x="12" y="56" width="96" height="46" rx="16" fill="#E5484D"/><rect x="12" y="56" width="96" height="10" rx="5" fill="#B8323A"/>`;
   if(bk==="fladder"){const w=`<path d="M36 60 L6 34 L10 52 L0 60 L12 66 L4 80 L18 80 L14 94 L36 86 Z" fill="#3B2B5C" stroke="#241A3A" stroke-width="2" stroke-linejoin="round"/>`;s+=w+`<g transform="translate(120 0) scale(-1 1)">${w}</g>`;}
   if(bk==="jetpack"){const t=x=>`<path d="M${x+2} 98 L${x+8} 120 L${x+14} 98 Z" fill="#FF9F43"/><path d="M${x+5} 98 L${x+8} 112 L${x+11} 98 Z" fill="#FFE07A"/><rect x="${x}" y="48" width="16" height="50" rx="7" fill="#AEB9CC" stroke="#6B7894" stroke-width="2"/><rect x="${x}" y="48" width="16" height="10" rx="5" fill="#E5484D"/>`;s+=t(6)+t(98);}
+  if(bk==="snowboard")s+=`<g transform="rotate(24 60 66)"><rect x="46" y="-2" width="28" height="120" rx="14" fill="#7B61FF" stroke="#4A35C0" stroke-width="2"/><path d="M46 12 L74 0 V14 L46 26Z M46 96 L74 84 V98 L46 110Z" fill="#FFC93C"/></g>`;
   if(bk==="klappsack")s+=`<g><rect x="14" y="30" width="18" height="18" rx="3" fill="#2BB673" stroke="#157548" stroke-width="1.5" transform="rotate(-14 23 39)"/><path d="M23 30 V48 M14 39 H32" stroke="#F2C230" stroke-width="2.5" transform="rotate(-14 23 39)"/><rect x="88" y="28" width="18" height="18" rx="3" fill="#3D8BFD" stroke="#2A62C0" stroke-width="1.5" transform="rotate(14 97 37)"/><path d="M97 28 V46 M88 37 H106" stroke="#FFE07A" stroke-width="2.5" transform="rotate(14 97 37)"/><path d="M10 64 Q8 42 26 42 H94 Q112 42 110 64 L112 92 Q112 108 92 108 H28 Q8 108 8 92 Z" fill="#C9333E" stroke="#8E1C26" stroke-width="2"/><path d="M16 48 Q60 54 104 48" stroke="#F2C230" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
   // bakom kroppen: svansar och vingar
   if(an==="katt")s+=`<path d="M92 92 Q116 88 108 58 Q104 50 100 58 Q106 80 88 84Z" fill="${c1}"/><path d="M106 60 L102 68 M104 70 L98 74" stroke="${c2}" stroke-width="3"/>`;
@@ -92,6 +100,9 @@ function owlSVG(cfg,cls,standalone){
   if(an==="katt")s+=`<path d="M24 46 Q25 14 30 13 Q42 18 52 32Z" fill="${c1}" stroke="${c2}" stroke-width="1.8" stroke-linejoin="round"/><path d="M30 38 L32 21 L44 32Z" fill="#FFB3C7"/><path d="M96 46 Q95 14 90 13 Q78 18 68 32Z" fill="${c1}" stroke="${c2}" stroke-width="1.8" stroke-linejoin="round"/><path d="M90 38 L88 21 L76 32Z" fill="#FFB3C7"/>`;
   if(an==="rav")s+=`<path d="M22 48 Q22 10 28 8 Q42 14 54 30Z" fill="${c1}" stroke="${c2}" stroke-width="1.8" stroke-linejoin="round"/><path d="M27 12 Q26 22 36 22 Q33 15 27 12Z" fill="#1D2B53"/><path d="M98 48 Q98 10 92 8 Q78 14 66 30Z" fill="${c1}" stroke="${c2}" stroke-width="1.8" stroke-linejoin="round"/><path d="M93 12 Q94 22 84 22 Q87 15 93 12Z" fill="#1D2B53"/>`;
   if(an==="kanin")s+=`<ellipse cx="44" cy="4" rx="10" ry="28" fill="${c1}" stroke="${c2}" stroke-width="1.8" transform="rotate(-10 44 30)"/><ellipse cx="44" cy="6" rx="5" ry="20" fill="#FFB3C7" transform="rotate(-10 44 30)"/><ellipse cx="76" cy="4" rx="10" ry="28" fill="${c1}" stroke="${c2}" stroke-width="1.8" transform="rotate(10 76 30)"/><ellipse cx="76" cy="6" rx="5" ry="20" fill="#FFB3C7" transform="rotate(10 76 30)"/>`;
+  if(an==="isbjorn")s+=`<circle cx="31" cy="32" r="11" fill="${c1}" stroke="${c2}" stroke-width="1.8"/><circle cx="31" cy="32" r="5.5" fill="#FFC9D9"/><circle cx="89" cy="32" r="11" fill="${c1}" stroke="${c2}" stroke-width="1.8"/><circle cx="89" cy="32" r="5.5" fill="#FFC9D9"/>`;
+  if(an==="kyckling")s+=`<path d="M60 30 Q50 14 54 8 Q60 12 60 18 Q62 8 69 9 Q70 18 63 30Z" fill="${c2}"/>`;
+  if(an==="nyckelpiga")s+=`<path d="M48 30 Q42 14 34 10 M72 30 Q78 14 86 10" stroke="#1D2B53" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="33" cy="9" r="5" fill="#1D2B53"/><circle cx="87" cy="9" r="5" fill="#1D2B53"/>`;
   if(an==="panda")s+=`<circle cx="30" cy="32" r="12" fill="${c2}"/><circle cx="90" cy="32" r="12" fill="${c2}"/>`;
   if(an==="robot")s+=`<line x1="60" y1="26" x2="60" y2="6" stroke="#56668F" stroke-width="3"/><circle cx="60" cy="5" r="5" fill="#FF6B6B"/><circle cx="58.5" cy="3.5" r="1.6" fill="rgba(255,255,255,.7)"/><rect x="14" y="50" width="10" height="22" rx="3" fill="${c2}"/><rect x="96" y="50" width="10" height="22" rx="3" fill="${c2}"/>`;
   if(an==="drake")s+=`<path d="M40 30 Q34 12 36 8 Q44 16 48 26Z" fill="#FFC93C" stroke="#D99B00" stroke-width="1.5" stroke-linejoin="round"/><path d="M80 30 Q86 12 84 8 Q76 16 72 26Z" fill="#FFC93C" stroke="#D99B00" stroke-width="1.5" stroke-linejoin="round"/>`;
@@ -106,6 +117,7 @@ function owlSVG(cfg,cls,standalone){
   if(an==="nisse")s+=`<path d="M22 50 Q8 44 10 54 Q14 62 24 60Z" fill="#FFE0C2" stroke="#D9A87E" stroke-width="1.6" stroke-linejoin="round"/><path d="M98 50 Q112 44 110 54 Q106 62 96 60Z" fill="#FFE0C2" stroke="#D9A87E" stroke-width="1.6" stroke-linejoin="round"/>`;
   // kroppen + mjuk volym (högdager upptill och skugga nertill)
   const bodyStroke=` stroke="${an==="panda"||an==="enhorning"||an==="snogubbe"?"#B8C6DF":c2}" stroke-width="2"`;
+  if(an==="spoke")s+=`<path d="M20 66 A40 40 0 0 1 100 66 L102 108 Q94 100 86 109 Q78 100 69 110 Q60 101 51 110 Q42 100 34 109 Q26 100 18 108 Z" fill="${c1}"${bodyStroke}/><ellipse cx="60" cy="40" rx="25" ry="9" fill="rgba(255,255,255,.35)"/>`;else
   if(an==="robot")s+=`<rect x="22" y="28" width="76" height="80" rx="18" fill="${c1}"${bodyStroke}/><rect x="29" y="31" width="62" height="9" rx="4.5" fill="rgba(255,255,255,.24)"/><path d="M23 93 V96 Q23 107 36 107 H84 Q97 107 97 96 V93 Q60 101 23 93 Z" fill="rgba(0,0,0,.08)"/>`;
   else s+=`<ellipse cx="60" cy="68" rx="40" ry="42" fill="${c1}"${bodyStroke}/><ellipse cx="60" cy="40" rx="25" ry="10" fill="rgba(255,255,255,${dark?.13:.2})"/><path d="M23 82 A40 42 0 0 0 97 82 A46 24 0 0 1 23 82 Z" fill="rgba(0,0,0,.08)"/>`;
   // mage
@@ -117,6 +129,8 @@ function owlSVG(cfg,cls,standalone){
   else if(an==="snogubbe")s+=`<circle cx="60" cy="81" r="3.2" fill="#1D2B53"/><circle cx="60" cy="91" r="3.2" fill="#1D2B53"/><circle cx="60" cy="101" r="3.2" fill="#1D2B53"/>`;
   else if(an==="nisse"){s+=`<ellipse cx="60" cy="54" rx="34" ry="25" fill="#FFE0C2"/><path d="M26 76 Q60 88 94 76 L94 84 Q60 96 26 84 Z" fill="#1D2B53"/><rect x="52" y="79" width="16" height="11" rx="2.5" fill="none" stroke="#F2C230" stroke-width="3"/><path d="M36 74 L48 80 L60 74 L72 80 L84 74" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;}
   else if(an==="tomte"){s+=`<ellipse cx="60" cy="52" rx="33" ry="24" fill="#FFE0C2"/><rect x="54" y="74" width="12" height="35" rx="4" fill="#fff"/><path d="M24 85 Q60 95 96 85 L96 93 Q60 103 24 93 Z" fill="#1D2B53"/><rect x="51" y="86" width="18" height="12" rx="2.5" fill="#1D2B53" stroke="#F2C230" stroke-width="3"/><path d="M31 64 Q30 89 60 96 Q90 89 89 64 Q74 71 60 67 Q46 71 31 64 Z" fill="#fff" stroke="#D5DDEC" stroke-width="1.6" stroke-linejoin="round"/>`;}
+  else if(an==="nyckelpiga")s+=`<path d="M23 54 Q28 26 60 26 Q92 26 97 54 Q60 70 23 54Z" fill="#1D2B53"/><path d="M60 62 V109" stroke="#1D2B53" stroke-width="2.5"/>${[[34,74],[42,92],[78,92],[86,74],[49,78],[71,78]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#1D2B53"/>`).join("")}`;
+  else if(an==="spoke")s+=``;
   else s+=`<ellipse cx="60" cy="84" rx="24" ry="24" fill="rgba(255,255,255,.75)"/>`;
   if(an==="hund")s+=`<path d="M30 30 Q12 34 16 68 Q26 70 36 46Z" fill="${c2}"/><path d="M90 30 Q108 34 104 68 Q94 70 84 46Z" fill="${c2}"/>`;
   if(an==="katt")s+=`<path d="M52 30 L54 40 M60 28 L60 40 M68 30 L66 40" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>`;
@@ -124,11 +138,14 @@ function owlSVG(cfg,cls,standalone){
   if(an==="enhorning")s+=`<path d="M78 30 Q98 36 98 60 Q92 48 84 46 Q96 66 90 82 Q86 64 78 58Z" fill="#FF7EB6"/><path d="M80 34 Q94 40 94 56" stroke="#FFC93C" stroke-width="4" fill="none"/><path d="M82 44 Q90 52 88 70" stroke="#7B61FF" stroke-width="4" fill="none"/>`;
   // armar, vingar, fötter
   if(an==="uggla")s+=`<path d="M22 72q-10 10 -2 24q8-6 10-16z" fill="${c2}"/><path d="M98 72q10 10 2 24q-8-6-10-16z" fill="${c2}"/>`;
+  if(an==="kyckling")s+=`<path d="M23 68 Q8 78 14 92 Q26 92 32 80Z" fill="${c2}"/><path d="M97 68 Q112 78 106 92 Q94 92 88 80Z" fill="${c2}"/>`;
+  if(an==="spoke")s+=`<path d="M22 74 Q8 74 7 84 Q14 90 24 86Z" fill="${c1}" stroke="${c2}" stroke-width="2"/><path d="M98 74 Q112 74 113 84 Q106 90 96 86Z" fill="${c1}" stroke="${c2}" stroke-width="2"/>`;
   if(an==="pingvin")s+=`<path d="M22 66 Q8 84 20 98 Q24 84 30 76Z" fill="${c2}"/><path d="M98 66 Q112 84 100 98 Q96 84 90 76Z" fill="${c2}"/>`;
   if(an==="panda")s+=`<ellipse cx="24" cy="80" rx="9" ry="16" fill="${c2}" transform="rotate(20 24 80)"/><ellipse cx="96" cy="80" rx="9" ry="16" fill="${c2}" transform="rotate(-20 96 80)"/>`;
   if(an==="snogubbe")s+=`<path d="M22 76 L6 66 M12 70 L9 62 M98 76 L114 66 M108 70 L111 62" stroke="#7D4E24" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
-  const foot=an==="uggla"||an==="pingvin"?"#FF9F43":an==="panda"?c2:an==="robot"?"#56668F":an==="tomte"||an==="nisse"?"#1D2B53":an==="ren"?"#5C3A1B":c2;
-  if(an==="uggla")s+=`<path d="M43 109 Q47 104 51 109 M47 109 V105 M69 109 Q73 104 77 109 M73 109 V105" stroke="${foot}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
+  const foot=an==="uggla"||an==="pingvin"||an==="kyckling"?"#FF9F43":an==="panda"?c2:an==="robot"?"#56668F":an==="tomte"||an==="nisse"?"#1D2B53":an==="ren"?"#5C3A1B":c2;
+  if(an==="spoke")s+=``;
+  else if(an==="uggla"||an==="kyckling")s+=`<path d="M43 109 Q47 104 51 109 M47 109 V105 M69 109 Q73 104 77 109 M73 109 V105" stroke="${foot}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
   else if(an==="pingvin")s+=`<ellipse cx="47" cy="108" rx="8.5" ry="4.5" fill="${foot}"/><ellipse cx="73" cy="108" rx="8.5" ry="4.5" fill="${foot}"/>`;
   else s+=`<ellipse cx="46" cy="107" rx="10" ry="6" fill="${foot}"/><ellipse cx="74" cy="107" rx="10" ry="6" fill="${foot}"/>`;
   // ögonplättar och rävkind
@@ -151,11 +168,13 @@ function owlSVG(cfg,cls,standalone){
     if(cfg.glasses==="hjarta"){const heart=cx=>`<path d="M${cx} 66 C${cx-26} 50 ${cx-18} 30 ${cx} 42 C${cx+18} 30 ${cx+26} 50 ${cx} 66Z" fill="none" stroke="#E5484D" stroke-width="3.5"/>`;s+=heart(42)+heart(78)}
   }
   // näbb, nos och mun
-  if(an==="uggla"||an==="pingvin")s+=`<path d="M55 62 L65 62 L60 71 Z" fill="#FF9F43"/>`;
+  if(an==="uggla"||an==="pingvin"||an==="kyckling")s+=`<path d="M55 62 L65 62 L60 71 Z" fill="#FF9F43"/>`;
   else if(an==="katt"||an==="kanin")s+=`<path d="M56 63 L64 63 L60 68Z" fill="#FF7EB6"/><path d="M60 68 Q56 73 52 70 M60 68 Q64 73 68 70" stroke="#1D2B53" stroke-width="2" fill="none" stroke-linecap="round"/>`+(an==="katt"?`<path d="M30 64 L48 66 M30 70 L48 69 M90 64 L72 66 M90 70 L72 69" stroke="#1D2B53" stroke-width="1.5"/>`:`<rect x="56.5" y="70" width="3" height="5" fill="#fff" stroke="#1D2B53" stroke-width="1"/><rect x="60.5" y="70" width="3" height="5" fill="#fff" stroke="#1D2B53" stroke-width="1"/>`);
   else if(an==="rav")s+=`<ellipse cx="60" cy="66" rx="5" ry="4" fill="#1D2B53"/><path d="M60 70 Q56 75 52 72 M60 70 Q64 75 68 72" stroke="#1D2B53" stroke-width="2" fill="none" stroke-linecap="round"/>`;
   else if(an==="panda")s+=`<ellipse cx="60" cy="65" rx="5" ry="3.5" fill="#1D2B53"/><path d="M60 68 Q56 73 52 70 M60 68 Q64 73 68 70" stroke="#1D2B53" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-  else if(an==="hund"||an==="bjorn")s+=`<ellipse cx="60" cy="67" rx="13" ry="9" fill="${an==="hund"?"#F3E2CC":"#D4A373"}"/><ellipse cx="60" cy="63" rx="5.5" ry="4" fill="#1D2B53"/><path d="M60 67 Q56 73 52 70 M60 67 Q64 73 68 70" stroke="#1D2B53" stroke-width="2" fill="none" stroke-linecap="round"/>`+(an==="hund"?`<path d="M57 72 Q60 80 63 72Z" fill="#FF7EB6"/>`:"");
+  else if(an==="hund"||an==="bjorn"||an==="isbjorn")s+=`<ellipse cx="60" cy="67" rx="13" ry="9" fill="${an==="hund"?"#F3E2CC":an==="isbjorn"?"#E3ECF8":"#D4A373"}"/><ellipse cx="60" cy="63" rx="5.5" ry="4" fill="#1D2B53"/><path d="M60 67 Q56 73 52 70 M60 67 Q64 73 68 70" stroke="#1D2B53" stroke-width="2" fill="none" stroke-linecap="round"/>`+(an==="hund"?`<path d="M57 72 Q60 80 63 72Z" fill="#FF7EB6"/>`:"");
+  else if(an==="nyckelpiga")s+=`<path d="M53 66 Q60 73 67 66" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  else if(an==="spoke")s+=`<ellipse cx="60" cy="71" rx="6" ry="7.5" fill="#1D2B53"/><ellipse cx="60" cy="75" rx="3.6" ry="3" fill="#FF7EA5"/>`;
   else if(an==="groda")s+=`<path d="M42 68 Q60 82 78 68" stroke="#1D2B53" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="36" cy="68" r="5" fill="#FF9FB8" opacity=".7"/><circle cx="84" cy="68" r="5" fill="#FF9FB8" opacity=".7"/>`;
   else if(an==="robot")s+=`<rect x="48" y="66" width="24" height="7" rx="2" fill="#1D2B53"/><path d="M54 66V73M60 66V73M66 66V73" stroke="#7CF0B1" stroke-width="1.5"/>`;
   else if(an==="drake")s+=`<ellipse cx="60" cy="67" rx="12" ry="7" fill="${c2}"/><circle cx="56" cy="66" r="1.8" fill="#1D2B53"/><circle cx="64" cy="66" r="1.8" fill="#1D2B53"/>`;
@@ -164,6 +183,8 @@ function owlSVG(cfg,cls,standalone){
   else if(an==="snogubbe")s+=`<path d="M58 60 L78 64 L58 68 Q55 64 58 60Z" fill="#FF8A1F" stroke="#D96B00" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48" cy="70" r="1.8" fill="#1D2B53"/><circle cx="54" cy="73" r="1.8" fill="#1D2B53"/><circle cx="60" cy="74" r="1.8" fill="#1D2B53"/><circle cx="66" cy="73" r="1.8" fill="#1D2B53"/><circle cx="72" cy="70" r="1.8" fill="#1D2B53"/>`;
   else if(an==="nisse")s+=`<ellipse cx="60" cy="62" rx="4.2" ry="3.2" fill="#F0A58A"/><path d="M52 68 Q60 74 68 68" stroke="#1D2B53" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
   else if(an==="tomte")s+=`<ellipse cx="60" cy="61" rx="5" ry="3.8" fill="#F08A8A"/><path d="M60 66 Q50 61 40 67 Q46 74 60 69 Q74 74 80 67 Q70 61 60 66 Z" fill="#fff" stroke="#D5DDEC" stroke-width="1.3" stroke-linejoin="round"/>`;
+  // skidglasögon ligger över nosen men under hatten
+  if(cfg.glasses==="skid")s+=`<path d="M17 45 H24 M96 45 H103" stroke="#1D2B53" stroke-width="7"/><path d="M34 33 H86 Q99 33 99 48 Q99 65 84 65 Q70 65 64 58 Q60 55 56 58 Q50 65 36 65 Q21 65 21 48 Q21 33 34 33Z" fill="#FF8A3D" fill-opacity=".62" stroke="#fff" stroke-width="5"/><path d="M34 33 H86 Q99 33 99 48 Q99 65 84 65 Q70 65 64 58 Q60 55 56 58 Q50 65 36 65 Q21 65 21 48 Q21 33 34 33Z" fill="none" stroke="#1D2B53" stroke-width="1.5"/><path d="M30 44 Q34 39 44 39" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
   // halsband
   if(cfg.neck==="rosett")s+=`<path d="M60 80 L46 72 L46 88 Z M60 80 L74 72 L74 88 Z" fill="#E5484D"/><circle cx="60" cy="80" r="4.5" fill="#B8323A"/>`;
   if(cfg.neck==="halsduk")s+=`<path d="M26 74 Q60 90 94 74 L94 83 Q60 99 26 83 Z" fill="#3D8BFD"/><path d="M70 86 L78 110 L88 106 L80 84 Z" fill="#3D8BFD"/><path d="M36 80 Q60 93 84 80" stroke="#fff" stroke-width="2.5" fill="none" stroke-dasharray="4 5"/>`;
@@ -204,8 +225,14 @@ function owlSVG(cfg,cls,standalone){
   if(cfg.hat==="solhatt")s+=`<ellipse cx="60" cy="30" rx="48" ry="8" fill="#F3D58A" stroke="#D9B35F" stroke-width="1.5"/><path d="M40 30 Q40 6 60 6 Q80 6 80 30 Z" fill="#F7E1A6"/><rect x="40" y="21" width="40" height="6" fill="#FF7EB6"/><circle cx="78" cy="22" r="5" fill="#FFC93C"/><circle cx="78" cy="22" r="2" fill="#E07A4E"/>`;
   if(cfg.hat==="hjartband"){const hj=(x,y)=>`<path d="M${x} ${y+6} C${x-10} ${y} ${x-7} ${y-8} ${x} ${y-3} C${x+7} ${y-8} ${x+10} ${y} ${x} ${y+6}Z" fill="#E5484D"/>`;
     s+=`<path d="M44 24 Q42 12 44 4 M60 20 V-2 M76 24 Q78 12 76 4" stroke="#1D2B53" stroke-width="1.5" fill="none"/>`+hj(44,2)+hj(60,-4)+hj(76,2)+`<path d="M30 32 Q60 16 90 32" stroke="#FF7EB6" stroke-width="5" fill="none" stroke-linecap="round"/>`;}
+  if(cfg.hat==="toppluva"){s+=`<path d="M33 34 Q42 -4 60 -10 Q78 -4 87 34 Z" fill="#3D5AFE"/><path d="M37 21 Q60 13 83 21 L85 28 Q60 20 35 28Z" fill="#fff"/><path d="M45 4 Q60 -2 75 4 L79 11 Q60 4 41 11Z" fill="#FF5FA2"/><rect x="30" y="27" width="60" height="10" rx="5" fill="#2A3DB8"/><circle cx="60" cy="-11" r="8" fill="#fff" stroke="#C6D6F2" stroke-width="1.5"/>`}
+  if(cfg.hat==="paskhuckle")s+=`<path d="M22 58 Q14 6 60 6 Q106 6 98 58 Q92 30 60 28 Q28 30 22 58Z" fill="#E5484D"/>${[[34,26],[47,16],[60,14],[73,16],[86,26],[25,42],[95,42]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="#fff"/>`).join("")}<path d="M60 88 L46 82 L48 95Z M60 88 L74 82 L72 95Z" fill="#E5484D"/><circle cx="60" cy="88" r="4" fill="#B8323A"/>`;
+  if(cfg.hat==="midsommarkrans"){let f="";[[28,36],[37,28],[48,23],[60,21],[72,23],[83,28],[92,36]].forEach(([x,y],i)=>{const c=["#fff","#4F7DF5","#fff","#FFD84D"][i%4==3?1:i%3];for(let k=0;k<6;k++){const a=k/6*6.283;f+=`<circle cx="${(x+Math.cos(a)*4.4).toFixed(1)}" cy="${(y+Math.sin(a)*4.4).toFixed(1)}" r="2.9" fill="${c}"/>`}f+=`<circle cx="${x}" cy="${y}" r="2.8" fill="${c==="#FFD84D"?"#E08A1F":"#FFC93C"}"/>`});s+=`<path d="M25 38 Q60 10 95 38" stroke="#2BA35C" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M27 32 l-6 -3 M40 22 l-3 -6 M54 17 l0 -6 M67 17 l2 -6 M80 22 l5 -5 M93 32 l6 -3" stroke="#2BA35C" stroke-width="4" stroke-linecap="round"/>`+f}
   // i handen (till höger om kroppen)
   const hd=cfg.hand;
+  if(hd==="snoboll")s+=`<circle cx="104" cy="86" r="12" fill="#fff" stroke="#A9BDDD" stroke-width="2"/><path d="M98 91 Q104 96 111 91" stroke="#D3DFF2" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(hd==="kvast")s+=`<path d="M104 110 V34" stroke="#8B5A2B" stroke-width="4" stroke-linecap="round"/><path d="M104 38 Q92 24 94 8 L100 14 L104 6 L109 14 L115 8 Q116 24 104 38Z" fill="#D9A24A" stroke="#A8742B" stroke-width="1.5" stroke-linejoin="round"/><path d="M98 30 H110" stroke="#E5484D" stroke-width="4"/>`;
+  if(hd==="jordgubbe")s+=`<path d="M104 104 Q88 92 91 80 Q104 72 117 80 Q120 92 104 104Z" fill="#E5383E" stroke="#B8262C" stroke-width="1.5"/><path d="M92 80 L99 76 L104 68 L109 76 L117 80 L108 82 L104 86 L100 82Z" fill="#2BA35C"/>${[[98,89],[106,91],[111,87],[103,97]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.3" fill="#FFE07A"/>`).join("")}`;
   if(hd==="flagga")s+=`<path d="M104 104 V36" stroke="#8B5A2B" stroke-width="3" stroke-linecap="round"/><path d="M104 36 H120 L114 44 L120 52 H104 Z" fill="#2BB673"/>`;
   if(hd==="ballong")s+=`<path d="M100 98 Q112 74 104 46" stroke="#56668F" stroke-width="1.5" fill="none"/><ellipse cx="106" cy="30" rx="12" ry="15" fill="#FF5FA2"/><path d="M103 45 L109 45 L106 49 Z" fill="#D94F8E"/><ellipse cx="101" cy="24" rx="3" ry="5" fill="#fff" opacity=".6"/>`;
   if(hd==="glass")s+=`<path d="M94 80 L112 80 L103 106 Z" fill="#E8B878" stroke="#C4904E" stroke-width="1.5"/><path d="M97 86 L109 92 M99 94 L107 86" stroke="#C4904E" stroke-width="1.2"/><circle cx="99" cy="76" r="7" fill="#FF9FD0"/><circle cx="108" cy="76" r="7" fill="#9EE6C9"/><circle cx="103.5" cy="68" r="7" fill="#FFF3B0"/>`;
@@ -227,7 +254,7 @@ function owlSVG(cfg,cls,standalone){
 }
 
 /* Djuret i bestämd form, för texter som "Kaninens egen skylt" */
-const PETNAME={uggla:"Ugglan",katt:"Katten",kanin:"Kaninen",rav:"Räven",panda:"Pandan",pingvin:"Pingvinen",robot:"Roboten",drake:"Draken",enhorning:"Enhörningen",groda:"Grodan",hund:"Hunden",bjorn:"Björnen",ren:"Renen",snogubbe:"Snögubben",nisse:"Tomtenissen",tomte:"Tomten"};
+const PETNAME={uggla:"Ugglan",katt:"Katten",kanin:"Kaninen",rav:"Räven",panda:"Pandan",pingvin:"Pingvinen",robot:"Roboten",drake:"Draken",enhorning:"Enhörningen",groda:"Grodan",hund:"Hunden",bjorn:"Björnen",ren:"Renen",snogubbe:"Snögubben",nisse:"Tomtenissen",tomte:"Tomten",isbjorn:"Isbjörnen",kyckling:"Kycklingen",nyckelpiga:"Nyckelpigan",spoke:"Spöket"};
 /* Läser elevens djur. Saknas det eller är datan trasig blir det ugglan. */
 function lasDjur(){
   const std={animal:"uggla",color:"lila",glasses:"runda",hat:"ingen",neck:"ingen",hand:"ingen",back:"ingen"};

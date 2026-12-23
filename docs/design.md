@@ -28,4 +28,5 @@ Figuren heter "Mitt djur"; ugglan är förvald men bara ett av djuren. Alla djur
 
 - **⭐ Stjärnor** visar vad man kan, samlas för alltid och ger titlar. **🪙 Mynt** tjänas och spenderas: 20 per ny stjärna, 6 per avklarad runda, 10 extra för dagens första (`MPMynt` i `huvud.js`).
 - Köpta saker behålls för alltid. Låsta saker syns i färg med pris, köp kräver två tryck.
+- **Säsonger:** jul, Alla hjärtans dag, sportlov, påsk, midsommar, sommarlov och Halloween. Flera kan pågå samtidigt (`sasongerNu()`). Nya djur och kläder ritas både i `djur.js` (2D) och `mittrum/figur.js` (3D).
 - **Säsongssaker** (`s:"jul"` osv. i `djur.js` och `rum.js`) går bara att köpa under säsongen, som räknas ut i `djur.js`. Prova med `?sasong=jul` i adressen, `?sasong=av` tar bort.

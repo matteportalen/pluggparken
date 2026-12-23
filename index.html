@@ -871,8 +871,8 @@ const M=()=>MPMynt.get();
 {const m=M();if(m.kopt===null){m.kopt=Object.entries(WARD).flatMap(([k,v])=>v.items.filter(it=>it.need>0&&S.stars>=it.need).map(it=>k+":"+it.id));MPMynt.spara(m);}}
 const owned=(k,it)=>!it.pris||(M().kopt||[]).includes(k+":"+it.id);
 // säsongssaker (djur.js): köps bara under säsongen, syns annars bara om man redan har dem
-const SN=sasongNu(),kanKopa=it=>!it.s||(SN&&SN.id===it.s),synlig=(k,it)=>owned(k,it)||kanKopa(it);
-const sasongItems=()=>SN?Object.entries(WARD).flatMap(([k,v])=>v.items.filter(it=>it.s===SN.id).map(it=>[k,it])):[];
+const SNS=sasongerNu(),kanKopa=it=>!it.s||SNS.some(s=>s.id===it.s),synlig=(k,it)=>owned(k,it)||kanKopa(it);
+const sasongItems=id=>Object.entries(WARD).flatMap(([k,v])=>v.items.filter(it=>id?it.s===id:it.s&&kanKopa(it)).map(it=>[k,it]));
 const unlockedItem=it=>{const k=Object.keys(WARD).find(k=>WARD[k].items.includes(it));return owned(k,it);};
 Object.keys(WARD).forEach(k=>{if(!owned(k,itemOf(k,owlCfg[k])))owlCfg[k]=WARD[k].items[0].id});
 // titlar efter stjärnorna, som aldrig tar slut
@@ -891,8 +891,8 @@ function wardBadge(){
   const nya=ej.filter(([k,it])=>it.pris<=m&&!owlCfg.seen.includes("rad:"+k+":"+it.id));
   $("newWard").hidden=!nya.length;
   const billig=ej.map(([,it])=>it.pris).sort((a,b)=>a-b)[0];
-  const nySasong=sasongItems().some(([k,it])=>!owned(k,it));
-  $("wardInfo").textContent=nySasong?`${SASONGER[SN.id].ikon} ${SASONGER[SN.id].namn}-saker!`:billig==null?"Allt är köpt!":billig<=m?"Något nytt att köpa!":`Nästa sak: ${billig} 🪙`;
+  const nySasong=SNS.find(s=>sasongItems(s.id).some(([k,it])=>!owned(k,it)));
+  $("wardInfo").textContent=nySasong?`${SASONGER[nySasong.id].ikon} ${SASONGER[nySasong.id].namn}: nya saker!`:billig==null?"Allt är köpt!":billig<=m?"Något nytt att köpa!":`Nästa sak: ${billig} 🪙`;
   visaMynt();
 }
 let wardTab="animal",kopFraga=null;
@@ -900,10 +900,10 @@ function renderWard(){
   $("wardPreview").innerHTML=owlSVG(owlCfg);
   $("wardStars").textContent=`Du har ${M().m} 🪙. Mynt får du när du tränar och tar stjärnor.`;
   const tabs=Object.entries(WARD).map(([k,v])=>[k,v.name]);
-  if(SN)tabs.unshift(["sasong",SASONGER[SN.id].ikon+" "+SASONGER[SN.id].namn]);
-  $("wardTabs").innerHTML=tabs.map(([k,n])=>`<button data-tab="${k}" aria-pressed="${k===wardTab}"${k==="sasong"?' class="sas"':""}>${n}</button>`).join("");
-  const lista=wardTab==="sasong"?sasongItems():WARD[wardTab].items.filter(it=>synlig(wardTab,it)).map(it=>[wardTab,it]);
-  $("wardItems").innerHTML=(wardTab==="sasong"?`<p class="sasinfo">Säsongssaker går bara att köpa ${sasongSlut(SN)}. Det du köper har du kvar för alltid.</p>`:"")+lista.map(([k,it])=>{
+  tabs.unshift(...SNS.map(s=>["sas:"+s.id,SASONGER[s.id].ikon+" "+SASONGER[s.id].namn]));const sasId=wardTab.startsWith("sas:")?wardTab.slice(4):"";
+  $("wardTabs").innerHTML=tabs.map(([k,n])=>`<button data-tab="${k}" aria-pressed="${k===wardTab}"${k.startsWith("sas:")?' class="sas"':""}>${n}</button>`).join("");
+  const lista=sasId?sasongItems(sasId):WARD[wardTab].items.filter(it=>synlig(wardTab,it)).map(it=>[wardTab,it]);
+  $("wardItems").innerHTML=(sasId?`<p class="sasinfo">Säsongssaker går bara att köpa ${sasongSlut(SNS.find(s=>s.id===sasId))}. Det du köper har du kvar för alltid.</p>`:"")+lista.map(([k,it])=>{
     const open=owned(k,it),cfg=Object.assign({},owlCfg,{[k]:it.id},k==="animal"?{color:"natur"}:{}),fraga=kopFraga===k+":"+it.id;
     return`<button class="item${owlCfg[k]===it.id?" sel":""}${open?"":" locked"}${fraga?" fraga":""}" data-slot="${k}" data-item="${it.id}">${owlSVG(cfg)}<small>${open?it.name:fraga?`Köp för ${it.pris} 🪙?`:`${it.name}<br>🪙 ${it.pris}`}</small>${it.s?`<span class="sasm" aria-hidden="true">${SASONGER[it.s].ikon}</span>`:""}</button>`;
   }).join("");
@@ -921,7 +921,7 @@ $("wardItems").onclick=e=>{const b=e.target.closest("[data-item]");if(!b)return;
   owlCfg[k]=it.id;if(k==="animal")owlCfg.color="natur";saveOwl();renderWard();drawOwl();wardBadge();window.Ljud&&Ljud.ok();};
 function openWard(){
   const m=M().m;owlCfg.seen=[...new Set([...(owlCfg.seen||[]),...Object.entries(WARD).flatMap(([k,v])=>v.items.filter(it=>it.pris<=m).map(it=>"rad:"+k+":"+it.id))])];
-  if(sasongItems().some(([k,it])=>!owned(k,it)))wardTab="sasong";else if(wardTab==="sasong"&&!SN)wardTab="animal";
+  const sasNy=SNS.find(s=>sasongItems(s.id).some(([k,it])=>!owned(k,it)));if(sasNy)wardTab="sas:"+sasNy.id;
   kopFraga=null;$("wardMsg").textContent="";saveOwl();wardBadge();renderWard();$("mWard").hidden=false;
   $("bubble").textContent=pickLine();
 }
