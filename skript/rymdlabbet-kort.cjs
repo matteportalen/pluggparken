@@ -12,7 +12,7 @@ const V={
  morker:['rymdlabbet/#morker','#jorden3',.3,.42,.62,"__jorden.M.a=Math.PI;document.head.insertAdjacentHTML('beforeend','<style>.o-topp,.o-sida,.o-ner,.o-namnen,.o-prick{visibility:hidden}</style>')",3000],
  storlek:['rymdlabbet/#storlek','#sScroll',.42,.42,.62,klick('De små'),2500],
  ar:['rymdlabbet/#ar','#yCv',.5,.5,.72,klick('1 sekund = 10 dygn'),8200],
- vikt:['rymdlabbet/#vikt','.vikt .lanes',.5,1,1,"document.querySelector('#laneB .pet').style.transform='translateY(-190px)'",300],
+ vikt:['rymdlabbet/#vikt','.vikt .lanes',.5,1,1,"(e=>{e.style.transform='translateY(-120px)';e.classList.add('upp')})(document.querySelector('#laneB .pet'))",700],
  hal:['rymdlabbet/#hal','#hCv',.5,.5,.8,klick('Jättesvart')+';'+klick('Släpp en planet')+';'+klick('Skicka ljus'),1500],
  avstand:['rymdlabbet/','#rh',.5,.5,1,"document.querySelector('.rh-tx').style.visibility='hidden';document.head.insertAdjacentHTML('beforeend','<style>.rh::after{display:none}.rh{height:900px!important}</style>');setTimeout(()=>{const h=__hem;h.stopp();setTimeout(()=>{const s=h.P[5].m.position,k=h.K;k.clearViewOffset();k.fov=30;k.position.set(s.x*1.33+1.1,1.05,s.z*1.33+1.1);k.lookAt(s.x*.45-.4,-.1,s.z*.45);k.updateProjectionMatrix();h.rita();},300);},3000)",4200],
  himmel:['rymdlabbet/#himmel','#nCv',.47,.36,.8,'',2500],
