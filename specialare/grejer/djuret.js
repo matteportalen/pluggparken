@@ -4,7 +4,8 @@
 const {lugn,ram,glid,pling}=GX,kl=(v,a,b)=>Math.max(a,Math.min(b,v)),P2=Math.PI*2;
 const B=[
  {src:"snoleopard1.jpg",w:1280,h:960,m:[618,458],r:46,d:"snöleoparden",tips:"Den tittar fram ur en glipa under berget.",knep:"Fläckar som bryter upp kroppen",f:"Snöleoparden bor högt upp i bergen i Asien. De grå fläckarna liknar stenar och skuggor, så ögat ser inte var kroppen börjar och slutar.",ant:"Foto: Ksuryawanshi · CC BY-SA 4.0 · Wikimedia Commons",l:""},
- {src:"djur-gecko.jpg",w:960,h:568,m:[450,280],r:190,d:"geckoödlan",tips:"Det som ser ut som en gren med lav är djuret.",knep:"Ingen skugga",f:"Mossgeckon bor på Madagaskar. Hudflikar längs kroppen ligger platt mot grenen och tar bort skuggan, som annars skulle avslöja den.",ant:"Foto: Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",l:""}];
+ {src:"djur-gecko.jpg",w:960,h:568,m:[450,280],r:190,d:"geckoödlan",tips:"Det som ser ut som en gren med lav är djuret.",knep:"Ingen skugga",f:"Mossgeckon bor på Madagaskar. Hudflikar längs kroppen ligger platt mot grenen och tar bort skuggan, som annars skulle avslöja den.",ant:"Foto: Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",l:""},
+{src:"djur-fisk.jpg",w:1920,h:1258,m:[1485,872],r:150,d:"fisken",tips:"Leta bland de gamla bladen på havsbotten.",knep:"Samma form som bladen",f:"Fisken är lång och smal som ett blad. Den ligger stilla åt samma håll som bladen runt den, och de ljusa fläckarna liknar sandkornen.",ant:"Foto: Paolo Gamba · CC BY 2.0 · Wikimedia Commons",l:"https://commons.wikimedia.org/wiki/File:Spot_the_fish!!_(48705719481).jpg"}];
 MPGrej.djuret=function(host){
   let i=0,z=1,cx=0,cy=0,bild=null,klar=false,sjalv=0,led=0,fel=null,ljus=0,av=null,slut=false,fall=0;const alla=[B[0],...B.slice(1).sort(()=>Math.random()-.5)];
   const R=ram(host,{label:"Foto av ett djur som gömmer sig. Zooma med plus och minus, flytta med piltangenterna.",rita}),d=()=>alla[i];
