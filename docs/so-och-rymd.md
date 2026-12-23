@@ -49,6 +49,9 @@ Röst till resorna: `ljud/resa/` (manus `manus/resa-manus.txt`) och `ljud/jattar
 
 ## Sverigekartan
 
+- **Hemmet (dec 2026, läraren: "svårnavigerad, inte pang på"):** en stor knapp, Öva, och kartan är menyn. Allt viktigt ryms på första skärmen, även 360 × 640. Kort utan ramar och skuggor där det går. Det är provbiten för en modernare meny; Europa och Världen ska få samma upplägg.
+- **Öva** (`startOva`) blandar "vad heter det?" och "var ligger det?", fyra nya i taget. Missade kommer tillbaka. Två rätt i rad = sitter (grönt). När hela landsdelen sitter får man stjärnorna för de två spelen.
+- `kartor.js` i roten ritar raden Sverige, Europa, Världen på alla tre sidorna. Test: `node skript/test-sverigekartan.cjs`.
 - Målningar för djur och blommor (inte emojis eller foton), källförteckning på sidan.
 - **Sätt nålen:** inom 80 km är bra (lärarens gräns).
 - Proven: alla landskap eller alla städer en gång, stjärna vid minst 90 %.
