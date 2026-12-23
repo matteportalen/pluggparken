@@ -15,8 +15,9 @@ _Det som gäller nu för Rymdlabbet, Solsystemet i 3D med resan ut i universum o
 | `sammaplats/` | Samma plats, 10 000 år: `tid.js` (tiden och havets nivå), `land.js` (landskapet i 3D, bygger på `labb3d.js`), `fakta.js` (alla texter), `sida.js` (de fyra delarna). Test: `skript/test-sammaplats.cjs` | `mattespel-sammaplats-v1` |
 | `kommunen/` | Styr kommunen: `spel.js` (reglerna, utan grafik), `stad.js` (staden i 3D, varje område i tre skick), `sida.js` (de fyra delarna). Husen byggs med `bygge3d.js` i roten, som Samma plats också använder. Test: `skript/test-kommunen.cjs` | `mattespel-kommunen-v1` |
 | `kallkollen/` | Källkollen: `fall.js` (allt innehåll), `regler.js` (beskärning och ryktets spridning, går att köra i Node), `sida.js` (de fyra delarna). Bilderna görs i 3D av `skript/kallkollen-bilder.cjs`, som också skriver ut var sakerna syns. Test: `skript/test-kallkollen.cjs` | `mattespel-kallkollen-v1` |
+| `religioner/` | Religionernas rum: `rum.js` (de fem rummen i 3D), `texter.js` (allt innehåll), `sida.js` (de fyra delarna). Bilderna av rummen och sakerna görs med `skript/religioner-bilder.cjs`. Test: `skript/test-religioner.cjs` | `mattespel-religioner-v1` |
 | `demokrati/` | Demokrati: Klassrådet, Valet, Rättigheter | `mattespel-demokrati-v1` |
-| `so/index.html` | Ämnessidan SO. Europa, Världen och Tidslinjen står i `docs/ovriga-amnen.md`. | – |
+| `so/index.html` | Ämnessidan SO, i grupperna Kartor, Historia samt Samhälle och religion. Europa, Världen och Tidslinjen står i `docs/ovriga-amnen.md`. | – |
 
 Röst till resorna: `ljud/resa/` (manus `manus/resa-manus.txt`) och `ljud/jattar/` (manus `manus/jattar-manus.txt`), rösten Tommy (samma som i Människokroppens resor, lite piggare; lärarens val dec 2026, Paul Axel lät för nedstämd). Det gäller även alla filmer i Rymdlabbet. Röst och inställningar står överst i varje manus. Filmerna står i `docs/specialare-filmer.md`.
 
@@ -89,6 +90,13 @@ Lärarens önskan: samma "extrema visuella stil" som nya Zooma in, men **fortfar
 - Kontroll: varje ord finns exakt en gång, inga ord inuti andra, inga fula ord i utfyllnaden.
 - Stjärna per tema bara utan tips.
 
+## Religionernas rum
+
+- Fem rum: kyrka, moské, synagoga, hindutempel, buddhisttempel. Fyra delar: Stig in (upptäck 36 saker, en stjärna per tredjedel, fynden sparas i `funna`), Guiden (besökare frågar, eleven hittar saken), Packa upp (vad hör hemma här?), Samma men olika (jämför).
+- **Respekt och balans:** skriv "kristna tror", "många hinduer", aldrig att något är sant eller falskt. Varje rum säger att det kan se annorlunda ut på riktigt. Inga bilder av Gud eller profeten Muhammed, inga påhittade människor som ber, inga skämt i rummen.
+- **Packa upp får bara ha säkra fel.** En sak som kan finnas i flera religioner (klocka, rökelse, blommor, Ganesha i ett thailändskt tempel) står inte som fel i det rummet. Se `FELPACK`.
+- Ny sak: lägg den i `rum.js` och `texter.js`, rendera bilden och lägg den i `bilder/s-<rum>-<sak>.webp`. `m` flyttar pricken om den täcker en annan sak.
+
 ## Källkollen
 
 - Fyra delar: Rama in (beskär en bild så att rubriken ser sann ut), Vem ligger bakom? (tre ledtrådar och syfte), Detektiven (undersök, bestäm, peka ut beviset), Stoppa ryktet (nätverk där en källkollare stoppar spridningen).
@@ -128,7 +136,6 @@ Sveriges landskap (frågeövning), Raketbygget och Månbasen. Det gamla Zooma ut
 
 ## Väntar
 
-- SO: Religionernas rum (beställd dec 2026).
 - Inte testat: mobil och äldre Chromebooks för universumresan och Jättarna i 3D, riktig röst i resorna.
 
 ## Zooma in och skalresan (14 nov 2026, lärarens önskan)

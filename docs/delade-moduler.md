@@ -38,4 +38,4 @@ Används av Kontinentaldrift, Lasta båten, Vattnets kretslopp, Sjön och Elkret
 - `labb.js`: `labb({nyckel,niv,starta,stopp})` sköter skärmar, stjärnor och sparande. `runda({P,upp,slut})` sköter uppdrag: fel förklaras, facit efter tre fel, missade uppdrag kommer tillbaka.
 - `labb3d.js`: `scen()` (three.js med kamera, sol och skärpa som sänks om enheten är långsam) och `hav()` (vattenblock i genomskärning med vågor).
 - `ansikten.js`: `ansikte(person, humör)` ger ett litet ansikte som svg (Styr kommunen, Källkollen).
-- `bygge3d.js`: `by(b=>b.kub(…).tak(…)).klar()` slår ihop färgade former till en enda geometri. Små hus, träd och människor i 3D (Samma plats, Styr kommunen).
+- `bygge3d.js`: `by(b=>b.kub(…).tak(…)).klar()` slår ihop färgade former till en enda geometri. Små hus, träd och människor i 3D (Samma plats, Styr kommunen, Källkollen, Religionernas rum).
