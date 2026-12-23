@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<script src="../tema.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kluringar – Pluggparken</title>
+<meta name="description" content="Kluringar: hitta alla sätt, lista ut det hemliga talet och ta reda på vem som kom först.">
+<link rel="canonical" href="https://pluggparken.se/kluringar/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pluggparken">
+<meta property="og:locale" content="sv_SE">
+<meta property="og:title" content="Kluringar – Pluggparken">
+<meta property="og:description" content="Kluringar: hitta alla sätt, lista ut det hemliga talet och ta reda på vem som kom först.">
+<meta property="og:url" content="https://pluggparken.se/kluringar/">
+<meta property="og:image" content="https://pluggparken.se/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1F3A35">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/apple-touch-icon.png" sizes="180x180">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="../ovning.css">
+<style>
+html:not([data-tema=mork]){--bg:#F3EEFF;--line:#D9CDF5}
+.led{list-style:none;margin:0 0 12px;padding:0;text-align:left;display:grid;gap:6px}.led li{background:var(--bg);border-radius:11px;padding:7px 12px;font-weight:700;line-height:1.25}
+.ko{display:flex;gap:6px}.ko>div{flex:1;min-width:0}.ko small{display:block;font-weight:700;color:var(--muted)}.ko .plats{width:100%;min-width:0;min-height:72px;padding:2px}
+.djur{display:inline-flex;flex-direction:column;align-items:center;font-size:.85rem;line-height:1.1}.djur img{width:46px;height:46px;object-fit:contain}
+.talen{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.talen button{min-height:52px;border-radius:13px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:1.3rem}.talen button.bort{opacity:.42;text-decoration:line-through;text-decoration-thickness:3px;background:var(--bg)}.talen button.kvar{border-color:var(--good);background:var(--good);color:#fff}
+.rakn{display:grid;gap:10px;max-width:400px;margin:0 auto}.rakn>div{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.2rem}.rakn>div>span:first-child{flex:1;display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;font-size:1.05rem}.rakn img{width:44px;height:44px;object-fit:contain}.rakn b{min-width:1.4em;text-align:center;font-size:1.4rem}
+.knapp{min-width:48px;height:48px;padding:0 12px;border-radius:12px;background:var(--bg);font-weight:800;font-size:1.4rem;box-shadow:0 3px 0 var(--line);border:3px solid transparent}.knapp:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}.knapp.vald{border-color:var(--accent)}.knapp.text{font-size:1.1rem;margin:10px auto 0;display:block;background:var(--accent);color:#fff}
+.plagg{display:flex;justify-content:center;gap:10px;margin:4px 0}.plagg button{padding:4px 8px;height:auto;min-height:64px}.plagg svg{width:52px;height:48px;display:block}
+.hittat{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}.hittat>*{border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:800;background:var(--card);min-height:48px;display:flex;align-items:center}.hittat svg{width:34px;height:32px}
+.hogar{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}.hog{background:var(--bg);border-radius:14px;padding:8px}.hog>div{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:5px;min-height:80px;align-content:start}.hog i{aspect-ratio:1;border-radius:50%;background:#FF9F43;border:1.5px solid #1D2B53}
+</style>
+</head>
+<body>
+<main id="ovning"></main>
+<script src="../ljud.js"></script>
+<script src="../djur.js"></script>
+<script src="../illustrationer.js"></script>
+<script src="../huvud.js" data-titel="Kluringar" data-ikon="🧠"></script>
+<script src="../ovning.js"></script>
+<script>
+"use strict";
+const {rnd,pick,shuffle,varde}=Ovning;
+const DJ=[["cat","Katten"],["dog","Hunden"],["pig","Grisen"],["frog","Grodan"],["horse","Hästen"],["cow","Kon"],["bird","Fågeln"]],bild=x=>PPBild.html(x);
+const led=l=>`<ul class="led">${l.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+const perm=a=>a.length<2?[a]:a.flatMap((x,i)=>perm(a.filter((_,j)=>j!==i)).map(p=>[x,...p]));
+/* ---------- 1 Kön: ledtrådar tills bara en ordning går, inga onödiga ---------- */
+function kon(i){const n=i<2?3:4,d=shuffle(DJ).slice(0,n),N=j=>d[j][1],alla=perm([...Array(n).keys()]),r=pick(alla),C=[];
+  for(let a=0;a<n;a++){const p=r.indexOf(a);if(p>0)C.push([`${N(a)} är inte först.`,o=>o[0]!==a]);if(p<n-1)C.push([`${N(a)} är inte sist.`,o=>o[n-1]!==a]);
+    if(p===n-1&&n>3)C.push([`${N(a)} är sist.`,o=>o[n-1]===a]);if(n>3&&p>0)C.push([`${N(a)} har precis ${["","ett","två","tre"][p]} djur framför sig.`,o=>o.indexOf(a)===p]);
+    for(let b=0;b<n;b++)if(a!==b&&p<r.indexOf(b)){C.push([`${N(a)} är någonstans framför ${N(b).toLowerCase()}.`,o=>o.indexOf(a)<o.indexOf(b)]);if(r.indexOf(b)===p+1)C.push([`${N(b)} är precis bakom ${N(a).toLowerCase()}.`,o=>o.indexOf(b)===o.indexOf(a)+1]);}}
+  let V=[],kvar=alla;for(const c of shuffle(C)){const k=kvar.filter(c[1]);if(k.length<kvar.length){V.push(c);kvar=k;}if(kvar.length===1)break;}
+  for(const c of V.slice()){const u=V.filter(x=>x!==c);if(alla.filter(o=>u.every(v=>v[1](o))).length===1)V=u;}
+  if(kvar.length!==1||V.length<2||V.length>4)return kon(i);
+  return{id:"k"+V.map(v=>v[0]),fraga:"Djuren står i kö. I vilken ordning står de?",las:`Djuren står i kö. I vilken ordning står de? ${V.map(v=>v[0]).join(" ")}`,html:led(V.map(v=>v[0]))+`<div class="ko">${r.map((_,j)=>`<div><small>${j===0?"Först":j===n-1?"Sist":"&nbsp;"}</small>⟨${j}⟩</div>`).join("")}</div>`,platser:n,brickor:shuffle(d.map((x,j)=>({v:j,h:`<span class="djur">${bild(x[0])}${x[1]}</span>`}))),ordning:r,
+    kolla:G=>{const o=r.map((_,j)=>varde(j));return V.every(v=>v[1](o));},tips:G=>{const o=r.map((_,j)=>varde(j));return`Den här ledtråden stämmer inte än: ”${V.find(v=>!v[1](o))[0]}”`;},forkl:"Alla ledtrådar stämmer."};}
+/* ---------- 2 Hemliga talet ---------- */
+function hemligt(i){const max=i<3?50:100,tal=shuffle(Array.from({length:max-10},(_,k)=>k+10)).slice(0,12).sort((a,b)=>a-b),h=pick(tal),t=Math.floor(h/10)%10,e=h%10,lo=Math.max(5,Math.floor((h-rnd(2,14))/5)*5),hi=Math.ceil((h+rnd(2,14))/5)*5,ds=x=>Math.floor(x/10)%10+x%10+(x>99?1:0);
+  const C=[[`Talet är större än ${lo}.`,x=>x>lo],[`Talet är mindre än ${hi}.`,x=>x<hi],[`Talet är ${h%2?"udda":"jämnt"}.`,x=>x%2===h%2],[`Siffrorna i talet blir ${ds(h)} tillsammans.`,x=>ds(x)===ds(h)]];
+  if(h%5===0)C.push(["Talet är med i femmans tabell.",x=>x%5===0]);if(h%3===0&&h<=30)C.push(["Talet är med i treans tabell.",x=>x%3===0]);if(h<100&&t>e)C.push(["Tiotalet är större än entalet.",x=>x>99?false:Math.floor(x/10)>x%10]);if(h<100&&t<e)C.push(["Entalet är större än tiotalet.",x=>x>99||Math.floor(x/10)<x%10]);
+  if(h>99||h<=lo||h>=hi)return hemligt(i);let V=[],k=tal;for(const c of shuffle(C)){const n=k.filter(c[1]);if(n.length<k.length&&V.length<4){V.push(c);k=n;}}for(const c of V.slice()){const u=V.filter(x=>x!==c);if(tal.filter(o=>u.every(v=>v[1](o))).length===1)V=u;}
+  if(k.length!==1||V.length<3)return hemligt(i);const kv=G=>tal.filter(x=>!G.d.b.includes(x));
+  return{id:"h"+tal,fraga:"Vilket är det hemliga talet?<br>Stryk alla tal som inte passar.",las:`Vilket är det hemliga talet? Stryk alla tal som inte passar. ${V.map(v=>v[0]).join(" ")}`,init:G=>G.d.b=[],html:G=>led(V.map(v=>v[0]))+`<div class="talen">${tal.map(x=>`<button type="button" class="${G.d.b.includes(x)?"bort":G.klar?"kvar":""}" data-d="${x}" aria-pressed="${G.d.b.includes(x)}">${x}</button>`).join("")}</div>`,
+    tryck:(d,G)=>{d=+d;G.d.b=G.d.b.includes(d)?G.d.b.filter(x=>x!==d):G.d.b.concat(d);},tom:G=>{const n=kv(G).length;return n>1?`Det är ${n} tal kvar. Stryk tills ett är kvar.`:n?"":"Du har strukit alla tal. Tryck på ett tal för att få tillbaka det.";},kolla:G=>kv(G)[0]===h,visa:G=>G.d.b=tal.filter(x=>x!==h),
+    tips:G=>`${kv(G)[0]} stämmer inte med ”${V.find(v=>!v[1](kv(G)[0]))[0]}” Ta tillbaka de andra talen och prova igen.`,forkl:`Bara ${h} passar med alla ledtrådar.`};}
+/* ---------- 3 Hitta alla sätt ---------- */
+const FG=[["röd","#E5484D"],["blå","#3D6FE0"],["gul","#F2C230"],["grön","#2BA866"],["lila","#8B5FD0"]],
+ troja=c=>`<svg viewBox="0 0 52 48" aria-hidden="true"><path d="M17 5L4 13l5 11 6-3v22h22V21l6 3 5-11L35 5q-9 7-18 0z" fill="${c}" stroke="#1D2B53" stroke-width="2.4" stroke-linejoin="round"/></svg>`,byxa=c=>`<svg viewBox="0 0 52 48" aria-hidden="true"><path d="M14 4h24l3 40H29l-3-26-3 26H11z" fill="${c}" stroke="#1D2B53" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+function satt(i){
+  const hitta=(alla,ut)=>({init:G=>{G.d.f=[];G.d.v=alla[0].map(()=>i%2?0:null);},ut,visa:G=>G.d.f=alla.map(String),kolla:G=>G.d.f.length===alla.length,tom:G=>G.d.f.length?"":"Bygg ett sätt och tryck på Lägg till."}),
+   lista=(G,ut)=>`<div class="hittat" aria-label="Sätt du har hittat">${G.d.f.map(s=>`<div>${ut(s.split(",").map(Number))}</div>`).join("")}</div>`,lagg=(G,s)=>{if(G.d.f.includes(s))Ovning.toast("Det sättet har du redan.");else G.d.f.push(s);},till=G=>G.klar?"":`<button type="button" class="knapp text" data-d="+">Lägg till</button>`;
+  if(i%2===0){const a=i<2?2:3,b=2,f=shuffle([0,1,2,3,4]),T=f.slice(0,a),B=f.slice(a,a+b),alla=T.flatMap(x=>B.map(y=>[x,y])),ut=v=>troja(FG[v[0]][1])+byxa(FG[v[1]][1]),h=hitta(alla,ut);
+    return{id:"s"+f,fraga:`Det finns ${a===2?"två":"tre"} tröjor och två par byxor.<br>Hitta <b>alla sätt</b> att klä sig.`,...h,html:G=>(G.klar?"":[T,B].map((L,r)=>`<div class="plagg">${L.map(x=>`<button type="button" class="knapp${G.d.v[r]===x?" vald":""}" data-d="${r}${x}" aria-label="${FG[x][0]} ${r?"byxor":"tröja"}">${(r?byxa:troja)(FG[x][1])}</button>`).join("")}</div>`).join(""))+till(G)+lista(G,ut),
+      tryck:(d,G)=>{if(d==="+"){if(G.d.v.includes(null))Ovning.toast("Välj både en tröja och ett par byxor.");else lagg(G,String(G.d.v));}else G.d.v[+d[0]]=+d[1];},tips:G=>`Du har hittat ${G.d.f.length} sätt, men det finns fler. Ta en tröja i taget och byt byxor.`,forkl:`Varje tröja passar till två par byxor: ${a} · 2 = ${a*2} sätt.`};}
+  const M=i<3?[10,5]:[20,10,5],S=i<3?pick([20,25,30]):pick([25,30]),alla=[];const g=(k,r,v)=>{if(k===M.length){if(!r)alla.push(v);return;}for(let n=0;n*M[k]<=r;n++)g(k+1,r-n*M[k],[...v,n]);};g(0,S,[]);if(alla.length>6||alla.length<3)return satt(i);
+  const ut=v=>M.flatMap((m,j)=>Array(v[j]).fill(m)).join(" + "),h=hitta(alla,ut);
+  return{id:"p"+S+M,fraga:`Något kostar <b>${S} kr</b>. Du har många ${M.length>2?"tjugor, ":""}tior och femmor.<br>Hitta <b>alla sätt</b> att betala jämnt.`,...h,html:G=>(G.klar?"":`<div class="rakn">${M.map((m,j)=>`<div><span>${m} kr</span><button type="button" class="knapp" data-d="${j}-" aria-label="Ta bort ${m} kr">−</button><b>${G.d.v[j]}</b><button type="button" class="knapp" data-d="${j}+" aria-label="Lägg till ${m} kr">+</button></div>`).join("")}</div>`)+till(G)+lista(G,ut),
+    tryck:(d,G)=>{if(d==="+"){const s=G.d.v.reduce((x,n,j)=>x+n*M[j],0);if(s!==S)Ovning.toast(`Det blir ${s} kr. Det ska vara ${S} kr.`);else lagg(G,String(G.d.v));}else{const n=G.d.v[+d[0]]+(d[1]==="+"?1:-1);if(n>=0&&n<=9)G.d.v[+d[0]]=n;}},
+    tips:G=>`Du har hittat ${G.d.f.length} sätt, men det finns fler. Börja med så många ${M[0]===20?"tjugor":"tior"} som möjligt och byt en i taget.`,forkl:`Det finns ${alla.length} sätt att betala ${S} kr.`};}
+/* ---------- 4 Huvuden och ben ---------- */
+function ben(i){const a=rnd(1,i<2?3:6),b=rnd(1,i<2?3:6),g=pick([["pig","grisar","gris"],["cow","kor","ko"],["horse","hästar","häst"],["dog","hundar","hund"]]),H=a+b,B=2*a+4*b,s=G=>G.d.n[0]+G.d.n[1],bn=G=>2*G.d.n[0]+4*G.d.n[1];
+  return{id:"b"+a+b,fraga:`Fåglar och ${g[1]} är på gården.<br>Det är <b>${H} huvuden</b> och <b>${B} ben</b>. Hur många är det av varje?`,init:G=>G.d.n=[0,0],html:G=>`<div class="rakn">${[["bird","fåglar","2 ben"],[g[0],g[1],"4 ben"]].map((x,j)=>`<div><span>${bild(x[0])}${x[1]}<br>${x[2]} var</span>${G.klar?"":`<button type="button" class="knapp" data-d="${j}-" aria-label="Ta bort">−</button>`}<b>${G.d.n[j]}</b>${G.klar?"":`<button type="button" class="knapp" data-d="${j}+" aria-label="Lägg till">+</button>`}</div>`).join("")}</div>`,
+    tryck:(d,G)=>{const n=G.d.n[+d[0]]+(d[1]==="+"?1:-1);if(n>=0&&n<=20)G.d.n[+d[0]]=n;},tom:G=>s(G)?"":"Tryck på + för att lägga till djur.",kolla:G=>G.d.n[0]===a&&G.d.n[1]===b,visa:G=>G.d.n=[a,b],
+    tips:G=>s(G)!==H?`Du har ${s(G)} huvuden. Det ska vara ${H}. Varje djur har ett huvud.`:`Huvudena stämmer, men du har ${bn(G)} ben och det ska vara ${B}. Byt ${bn(G)<B?`en fågel mot en ${g[2]}`:`en ${g[2]} mot en fågel`} och räkna igen.`,forkl:`${a} · 2 = ${2*a} och ${b} · 4 = ${4*b}. ${2*a} + ${4*b} = ${B} ben.`};}
+/* ---------- 5 Lika många ---------- */
+function lika(i){const[p,q]=shuffle(["Alma","Sam","Noor"]),d=rnd(1,i<2?3:5),b=rnd(2,15-2*d),a=b+2*d,D=rnd(3,9),b2=rnd(6,30),a2=b2+2*D,hog=(n,k)=>`<div class="hog"><b>${n}: ${k}</b><div>${"<i></i>".repeat(k)}</div></div>`;
+  return{id:"l"+a+b+D,fraga:`${p} har ${a} kulor och ${q} har ${b}. De vill ha lika många.<br><b>Flytta kulor</b> tills det blir lika.`,init:G=>G.d.k=[a,b],html:G=>`<div class="hogar">${hog(p,G.d.k[0])}<div><button type="button" class="knapp" data-d=">" aria-label="Flytta en kula till ${q}">→</button><br><br><button type="button" class="knapp" data-d="<" aria-label="Flytta en kula till ${p}">←</button></div>${hog(q,G.d.k[1])}</div>`,
+    tryck:(x,G)=>{const v=x===">"?1:-1;if(G.d.k[0]-v>=0&&G.d.k[1]+v>=0)G.d.k=[G.d.k[0]-v,G.d.k[1]+v];},tom:G=>G.d.k[0]===a?"Tryck på pilarna för att flytta kulor.":"",kolla:G=>G.d.k[0]===G.d.k[1],visa:G=>G.d.k=[a-d,a-d],tips:"Det är inte lika många än. När en kula flyttas får den ena en färre och den andra en fler.",
+    forkl:`${p} gav bort ${d}. Skillnaden var ${2*d}, och hälften av den är ${d}.`,steg:{fraga:`${p} har ${a2} kort och ${q} har ${b2}. De vill ha lika många.<br>Hur många kort ska ${p} ge till ${q}?`,html:`<div class="rad">⟦0⟧</div>`,ratt:[D],tips:G=>+G.v[0]===2*D?`Det är hela skillnaden. Om ${p} ger bort ${2*D} får ${q} fler än ${p}.`:`Räkna ut skillnaden först: ${a2} − ${b2}. Hur stor del av den ska flyttas?`,forkl:`Skillnaden är ${2*D}. Hälften är ${D}. Då har båda ${a2-D}.`}};}
+Ovning.start({titel:"Kluringar",ingress:"Problem där man får tänka efter.",nyckel:"mattespel-kluringar-v1",
+  bild:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#DDD2FA"/><path d="M12 14h15v5a5 5 0 1 0 8 0v-5h13v14h-5a5 5 0 1 0 0 9h5v11H12z" fill="#F2B707" stroke="#1D2B53" stroke-width="2.4" stroke-linejoin="round"/><text x="25" y="43" font-size="19" font-weight="800" text-anchor="middle" fill="#1D2B53" font-family="Baloo 2,sans-serif">?</text></svg>`,
+  nivaer:[{id:1,namn:"Djuren i kö",ex:"först … sist",c:"#3D8BFD",ny:kon},{id:2,namn:"Hemliga talet",ex:"<s>14</s> <s>27</s> 36",c:"#E5484D",ny:hemligt},{id:3,namn:"Hitta alla sätt",ex:"10 + 5 + 5",c:"#2BB673",antal:5,ny:satt},{id:4,namn:"Huvuden och ben",ex:"5 huvuden, 14 ben",c:"#FF9F43",ny:ben},{id:5,namn:"Lika många",ex:"9 → 5",c:"#7B61FF",ny:lika}]});
+</script>
+</body>
+</html>

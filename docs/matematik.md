@@ -26,6 +26,11 @@ _Det som gäller nu för matteövningarna, verktygen och Nationella prov. Orden 
 | `matning/` | Mätning: längd, vikt, volym | `mattespel-matning-v1` |
 | `geometri/` | Geometri, Tangram, Spegelmåla (galleri i `matteportalen-galleri`) | `mattespel-geometri-v1` |
 | `rutnat/` | Rutnät och koordinater (skattkartan) | `mattespel-rutnat-v1` |
+| `talverkstan/` | Talverkstan: bygga, ordna och avrunda tal, dubbelt och hälften, huvudräkning | `mattespel-talverkstan-v1` |
+| `raknehandelser/` | Räknehändelser: lägg talen i en bild och räkna | `mattespel-raknehandelser-v1` |
+| `kalendern/` | Kalendern: månader, veckodagar, almanacka, tidsenheter | `mattespel-kalendern-v1` |
+| `chansen/` | Chansen: säkert, möjligt, omöjligt | `mattespel-chansen-v1` |
+| `kluringar/` | Kluringar: ledtrådar och problem med flera sätt | `mattespel-kluringar-v1` |
 | `verktyg/` | Verktygslådan: Klockan, Kulramen, Bråkväggen, Tallinjen, länkar till Hundrarutan, Tiobas och Spegelmåla. Inga stjärnor, sparar inget. | – |
 | `tiobas/` | Tiobas (nås bara via Verktygslådan) | – |
 | `taluppfattning/` | Bedömningsstöd åk 1 och 2 | `mattespel-taluppfattning-v1` |
@@ -53,6 +58,8 @@ Delade ritningar (`klocka.js`, `vag.js`, `brak.js`, `klossar.js`, `bitar.js`) be
 - **Tiotalsövergång:** följer bokens steg, inga blandade uppgifter. 💯 Hundrarutan finns alltid som hjälp, visar aldrig svaret och påverkar inte stjärnorna.
 - **Hundrarutan:** alltid 1 överst. Styrkors för hoppen, gröna pilar för plus och röda för minus.
 - **Tallinjen:** 0–10, 0–20 eller 0–100, inte 1000 och ingen tom tallinje. Alla bågar ovanför linjen.
+- **Talverkstan, Räknehändelser, Kalendern, Chansen och Kluringar** (dec 2026, lärarens beställning: alla uppgiftstyper i Nationella prov ska gå att öva på i en övning på sajten) bygger på `ovning.js`. Räknehändelser går alltid i två steg: först lägger eleven talen och ? i bilden, sedan räknar eleven. Testas med `node skript/test-ovning.cjs [mapp]`.
+- **"Öva mer på" i Nationella prov:** varje färdighet i `np3/fardigheter.js` måste ha en länk i `FARDLANK` (`skript/test-np3.cjs` kollar det). Namnen är konkreta, som "Uppställning med minnessiffra".
 - **Pricka talet** (nov 2026, utökad dec 2026): eleven ställer sitt djur på tallinjen och trycker Klar, eller läser av talet i en ring under linjen ("Vilket tal ska stå i ringen?", knappsats som skriver direkt i ringen). Talet där djuret står visas aldrig medan man drar. Åtta nivåer (fasta id:n så gamla stjärnor på 1–6 alltid bevaras): 0–10 och 0–20 (alla streck, exakt), **Vilket tal? 0–20** (id 7, 1 per streck, längre streck vid 5/15, pil ner till ring), **Två per streck** (id 8, varje streck = 2 steg, 4 uppgifter på 0–20 och 4 på högre 20-intervall, ledtråd "Titta mellan X och Y – det är 5 steg. Varje streck är 2!"), 0–100 (tiotalsstreck, ±3), Vilket tal? 0–100 (id 4, inzoomade 20-bitar + 0–100 med 5 per streck), Tom tallinje 0–100 (±6) och 0–1000 (±30). Första felet visar var man hamnade och åt vilket håll talet ligger, andra felet visar svaret med hjälptal utskrivna. Heter inte Tallinjen, eftersom verktyget heter så. Verktygets regel "ingen tom tallinje" gäller verktyget, inte den här övningen.
 - **Talföljder** (utökad dec 2026): id 5 Växlande hopp (två hopp turas om, regeln har två rutor), id 6 Växande hopp ("Varje hopp blir _ längre"), id 7 Hitta felet (felet ligger nära rätt tal, så att det inte syns på storleken), id 8 Bygg mönstret (bygg figur 4 på ett 7 × 7-bräde, sedan antalet i figur 5, 6 eller 10; sex uppgifter; de nya klossarna blir orange först efter ett fel). Samma mönster spegelvänt räknas inte som rätt.
 - **Pricka talet, nya nivåer** (dec 2026): id 9 300 till 400 (linjer som inte börjar på 0), id 10 Hur långt är hoppet? (bara ändtalen står, eleven skriver först hoppets längd och läser sedan av talet).

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<script src="../tema.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chansen – Pluggparken</title>
+<meta name="description" content="Chansen: fyll påsar med kulor, måla lyckohjul och se vad som är säkert, möjligt och omöjligt.">
+<link rel="canonical" href="https://pluggparken.se/chansen/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pluggparken">
+<meta property="og:locale" content="sv_SE">
+<meta property="og:title" content="Chansen – Pluggparken">
+<meta property="og:description" content="Chansen: fyll påsar med kulor, måla lyckohjul och se vad som är säkert, möjligt och omöjligt.">
+<meta property="og:url" content="https://pluggparken.se/chansen/">
+<meta property="og:image" content="https://pluggparken.se/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1F3A35">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/apple-touch-icon.png" sizes="180x180">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="../ovning.css">
+<style>
+html:not([data-tema=mork]){--bg:#EDF8F1;--line:#C5E3D0}
+.tva{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.tva>div>b{display:block;margin-bottom:4px}
+.pase{width:150px;display:block;margin:0 auto}
+.fyll{display:grid;gap:5px;max-width:340px;margin:8px auto 0}.fyll>div{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;font-weight:800}.fyll button,.farger button{height:48px;min-width:48px;border-radius:12px;background:var(--bg);font-weight:800;font-size:1.5rem;box-shadow:0 3px 0 var(--line)}
+.farger{display:flex;justify-content:center;gap:10px;margin-top:10px}.farger button{padding:0 14px;color:#fff;font-size:1.05rem;border:4px solid transparent}.farger button.vald{border-color:var(--ink)}
+.hjul path[data-d]{cursor:pointer}.regler{margin:0 0 6px;padding:0;list-style:none;font-weight:700}
+.kort{display:flex;justify-content:center;gap:8px}.kort>div{flex:1;min-width:0}.kort small{display:block;font-weight:700;color:var(--muted)}.kort .plats{width:100%;min-width:0;min-height:100px;padding:2px}.bricka .pase,.plats .pase{width:84px}.bricka .pase{margin:0}
+</style>
+</head>
+<body>
+<main id="ovning"></main>
+<script src="../ljud.js"></script>
+<script src="../djur.js"></script>
+<script src="../illustrationer.js"></script>
+<script src="../huvud.js" data-titel="Chansen" data-ikon="🎲"></script>
+<script src="../ovning.js"></script>
+<script>
+"use strict";
+const {rnd,pick,shuffle,varde}=Ovning;
+const FA=[["röd","#E5484D","rött"],["blå","#3D6FE0","blått"],["gul","#F2C230","gult"],["grön","#2BA866","grönt"]],och=l=>l.length<2?l.join(""):l.slice(0,-1).join(", ")+" och "+l[l.length-1];
+const st=(n,f)=>`${n} ${FA[f][0]}${n===1||f===1?"":"a"}`;
+/* k = antal kulor per färg. Bokstaven i kulan hjälper den som har svårt att skilja färgerna åt. */
+function pase(k,ordn){const b=ordn||k.flatMap((n,f)=>Array(n).fill(f)),kula=(f,i)=>{const r=Math.floor(i/4),x=31+(i%4)*19+(r%2?4:-1),y=101-r*18;return`<circle cx="${x}" cy="${y}" r="8.6" fill="${FA[f][1]}" stroke="#1D2B53" stroke-width="1.4"/><text x="${x}" y="${y+3.6}" font-size="${f>1?8:10}" font-weight="800" text-anchor="middle" fill="${f===2?"#1D2B53":"#fff"}" font-family="Baloo 2,sans-serif">${["R","B","Gu","Gr"][f]}</text>`;};
+  return`<svg class="pase" viewBox="0 0 120 120" role="img" aria-label="Påse med ${b.length?och(k.map((n,f)=>n&&st(n,f)).filter(Boolean)):"inga kulor"}"><path d="M34 24Q10 50 10 84Q10 116 34 116H86Q110 116 110 84Q110 50 86 24Z" fill="#E9D3AE" stroke="#1D2B53" stroke-width="2.4"/><path d="M30 10L36 24H84L90 10Q60 20 30 10Z" fill="#D9BC8B" stroke="#1D2B53" stroke-width="2.4" stroke-linejoin="round"/><path d="M33 25H87" stroke="#B3452F" stroke-width="4" stroke-linecap="round"/>${b.map(kula).join("")}</svg>`;}
+const bl=k=>shuffle(k.flatMap((n,f)=>Array(n).fill(f)));
+function ord(i){const c=shuffle([0,1,2,3]),en=i%3===2,k=[0,0,0,0];if(en)k[c[0]]=rnd(4,7);else{k[c[0]]=rnd(1,5);k[c[1]]=rnd(2,5);}
+  const N=j=>FA[c[j]][0],o=bl(k),b=en?[{v:`Kulan är ${N(0)}`,till:0},{v:`Kulan är inte ${N(1)}`,till:0},{v:`Kulan är ${N(1)}`,till:2},{v:`Kulan är inte ${N(0)}`,till:2}]:[{v:`Kulan är ${N(0)}`,till:1},{v:`Kulan är ${N(0)} eller ${N(1)}`,till:0},pick([{v:`Kulan är inte ${N(1)}`,till:1},{v:`Kulan är inte ${N(2)}`,till:0}]),{v:`Kulan är ${N(2)}`,till:2}];
+  return{id:"o"+k+b[2].v,fraga:"Du drar en kula ur påsen utan att titta.<br>Lägg brickorna där de passar.",html:`${pase(k,o)}<div class="tva">${["Säkert","Möjligt","Omöjligt"].map((x,j)=>`<div><b>${x}</b>⟨${j}⟩</div>`).join("")}</div>`,platser:3,flera:true,brickor:shuffle(b),ordning:[0,1,2],
+    tips:"Titta i den röda rutan. Säkert: det blir alltid så. Möjligt: det kan bli så, men också något annat. Omöjligt: det kan aldrig bli så.",forkl:en?`Alla kulor är ${N(0)}${c[0]===1?"":"a"}, så det är säkert att den blir ${N(0)}.`:`Det finns ingen ${N(2)} kula. Då är det omöjligt att få en sådan.`};}
+/* Villkor för påsar och hjul: [text, prov, ledtråd] */
+function villkor(i,c,X){const n=j=>FA[c[j]][X?2:0],s=X?"få":"dra en",e=X?"":" kula";
+  return[[[`Det är <b>störst chans</b> att ${s} ${n(0)}${e}.`,k=>k[c[0]]>Math.max(...[1,2,3].map(j=>k[c[j]])),`Det måste finnas fler ${X?"rutor med":"kulor i färgen"} ${n(0)} än av varje annan färg.`],[`Det är <b>möjligt</b> att ${s} ${n(1)}${e}.`,k=>k[c[1]]>0,`Det måste finnas minst en med ${n(1)}.`]],
+   [[`Det är <b>lika stor chans</b> för ${n(0)} och ${n(1)}.`,k=>k[c[0]]===k[c[1]]&&k[c[0]]>0,`Det måste finnas lika många av ${n(0)} och ${n(1)}, minst en var.`],[`Det är <b>möjligt</b> att ${s} ${n(2)}${e}.`,k=>k[c[2]]>0,`Det måste finnas minst en med ${n(2)}.`]],
+   [[`Det är <b>säkert</b> att ${s} ${n(0)}${e}.`,k=>k[c[0]]>0&&[1,2,3].every(j=>!k[c[j]]),`Om det är säkert får det inte finnas någon annan färg än ${n(0)}.`]],
+   [[`Det är <b>omöjligt</b> att ${s} ${n(0)}${e}.`,k=>!k[c[0]],`Då får det inte finnas något alls av ${n(0)}.`],[`Det är <b>störst chans</b> för ${n(1)}.`,k=>k[c[1]]>Math.max(...[0,2,3].map(j=>k[c[j]])),`Det måste finnas mer av ${n(1)} än av varje annan färg.`],[`Det är <b>möjligt</b> att ${s} ${n(2)}${e}.`,k=>k[c[2]]>0,`Det måste finnas minst en med ${n(2)}.`]],
+   [[`Chansen är <b>hälften</b> att det blir ${n(0)}.`,(k,t)=>k[c[0]]*2===t,`Hälften av alla ska vara ${n(0)}.`],[`Det är <b>möjligt</b> att ${s} ${n(1)}${e} och ${n(2)}${e}.`,k=>k[c[1]]>0&&k[c[2]]>0,`Både ${n(1)} och ${n(2)} måste finnas.`]],
+   [[`${n(0)[0].toUpperCase()+n(0).slice(1)} har <b>minst chans</b>, men är möjligt.`,k=>k[c[0]]>0&&[1,2,3].every(j=>!k[c[j]]||k[c[j]]>k[c[0]])&&[1,2,3].some(j=>k[c[j]]),`Det ska finnas ${n(0)}, men mindre än av de andra färgerna.`],[`Det är <b>lika stor chans</b> för ${n(1)} och ${n(2)}.`,k=>k[c[1]]===k[c[2]]&&k[c[1]]>0,`Det måste finnas lika många av ${n(1)} och ${n(2)}.`]]][i%6];}
+function losning(V,t){for(let n=0;n<20000;n++){const k=[0,0,0,0];for(let j=0;j<t;j++)k[n<8000?rnd(0,3):pick(shuffle([0,1,2,3]).slice(0,2))]++;if(V.every(v=>v[1](k,t)))return k;}for(let f=0;f<4;f++){const k=[0,0,0,0];k[f]=t;if(V.every(v=>v[1](k,t)))return k;}}
+const regler=V=>`<ul class="regler">${V.map(v=>`<li>${v[0]}</li>`).join("")}</ul>`;
+function fyll(i){const c=shuffle([0,1,2,3]),V=villkor(i,c,0),t=i%6===5?8:pick([6,8]),lo=losning(V,t);
+  return{id:"f"+i+c+t,fraga:`Fyll påsen med <b>${t} kulor</b> så att det stämmer.`,las:`Fyll påsen med ${t} kulor. ${V.map(v=>v[0]).join(" ")}`,init:G=>G.d.k=[0,0,0,0],html:G=>regler(V)+pase(G.d.k)+`<div class="fyll">${FA.map((f,j)=>`<div>${G.klar?"<i></i>":`<button type="button" data-d="${j}-" aria-label="Ta bort en ${f[0]}">−</button>`}<span style="border-bottom:5px solid ${f[1]};justify-self:center;padding:0 10px">${f[0]}: ${G.d.k[j]}</span>${G.klar?"<i></i>":`<button type="button" data-d="${j}+" aria-label="Lägg i en ${f[0]}">+</button>`}</div>`).join("")}</div>`,
+    tryck:(d,G)=>{const s=G.d.k.reduce((a,b)=>a+b),n=G.d.k[+d[0]]+(d[1]==="+"?1:-1);if(d[1]==="+"&&s>=t)Ovning.toast(`Påsen är full. Den ska ha ${t} kulor.`);else if(n>=0)G.d.k[+d[0]]=n;},tom:G=>{const s=G.d.k.reduce((a,b)=>a+b);return s<t?`Det fattas ${t-s} ${t-s===1?"kula":"kulor"}.`:"";},
+    kolla:G=>V.every(v=>v[1](G.d.k,t)),visa:G=>G.d.k=lo.slice(),tips:G=>V.find(v=>!v[1](G.d.k,t))[2],forkl:G=>`Påsen har ${och(FA.map((f,j)=>G.d.k[j]&&st(G.d.k[j],j)).filter(Boolean))}. Alla regler stämmer.`};}
+function hjulSVG(a){const t=a.length,p=x=>{const v=x/t*2*Math.PI-Math.PI/2;return`${(100+88*Math.cos(v)).toFixed(1)} ${(106+88*Math.sin(v)).toFixed(1)}`;},m=x=>{const v=(x+.5)/t*2*Math.PI-Math.PI/2;return`x="${(100+60*Math.cos(v)).toFixed(1)}" y="${(111+60*Math.sin(v)).toFixed(1)}"`;};
+  return`<svg class="hjul" viewBox="0 0 200 200" style="width:260px"><g stroke="#1D2B53" stroke-width="2">${a.map((f,j)=>`<path data-d="s${j}" tabindex="-1" d="M100 106L${p(j)}A88 88 0 0 1 ${p(j+1)}Z" fill="${f==null?"#fff":FA[f][1]}"/>`).join("")}</g><g pointer-events="none" font-size="15" font-weight="800" text-anchor="middle" font-family="Baloo 2,sans-serif">${a.map((f,j)=>f==null?"":`<text ${m(j)} fill="${f===2?"#1D2B53":"#fff"}">${["R","B","Gu","Gr"][f]}</text>`).join("")}</g><circle cx="100" cy="106" r="9" fill="#1D2B53"/><path d="M100 24l-9-20h18z" fill="#1D2B53" stroke="#fff" stroke-width="1.5"/></svg>`;}
+function mala(i){const c=shuffle([0,1,2,3]),V=villkor(i,c,1),t=i%6===5?8:i%2?6:8,lo=losning(V,t),r=G=>G.d.a.reduce((k,f)=>(k[f]++,k),[0,0,0,0]);
+  return{id:"m"+i+c,fraga:"Måla lyckohjulet så att det stämmer.<br><small>Välj en färg och tryck i hjulet.</small>",las:`Måla lyckohjulet så att det stämmer. ${V.map(v=>v[0]).join(" ")}`,init:G=>{G.d.a=Array(t).fill(null);G.d.f=0;},html:G=>regler(V)+hjulSVG(G.d.a)+(G.klar?"":`<div class="farger">${FA.map((f,j)=>`<button type="button" class="${G.d.f===j?"vald":""}" data-d="f${j}" aria-pressed="${G.d.f===j}" style="background:${f[1]};${j===2?"color:#1D2B53":""}">${f[0]}</button>`).join("")}</div>`),
+    tryck:(d,G)=>{if(d[0]==="f")G.d.f=+d[1];else G.d.a[+d[1]]=G.d.f;},tom:G=>G.d.a.includes(null)?"Måla alla fält först.":"",kolla:G=>V.every(v=>v[1](r(G),t)),visa:G=>G.d.a=lo.flatMap((n,f)=>Array(n).fill(f)),tips:G=>V.find(v=>!v[1](r(G),t))[2],
+    forkl:G=>`Av ${t} fält är ${och(FA.map((f,j)=>r(G)[j]&&st(r(G)[j],j)).filter(Boolean))}.`};}
+function ordna(i){const f=rnd(0,3),g=pick([0,1,2,3].filter(x=>x!==f)),N=FA[f][0]+(f===1?"":"a");let P,n=0;
+  do{const T=rnd(5,8),R=rnd(2,3);P=[0,1,2].map(()=>i%3===0?(x=>[x,T-x])(rnd(1,T-1)):i%3===1?[R,rnd(1,7)]:[rnd(1,4),rnd(1,5)]);n++;}while(((q)=>q[1]-q[0]<.1||q[2]-q[1]<.1)(P.map(x=>x[0]/(x[0]+x[1])).sort((a,b)=>a-b))||P.some(x=>x[0]+x[1]<3));
+  const q=P.map(x=>x[0]/(x[0]+x[1])),o=q.slice().sort((a,b)=>b-a),b=shuffle(P.map((x,j)=>{const k=[0,0,0,0];k[f]=x[0];k[g]=x[1];return{v:q[j],h:pase(k,bl(k)),etikett:`Påse med ${x[0]} ${N} av ${x[0]+x[1]}`};}));
+  return{id:"r"+P+f,fraga:`Du vill dra en <b>${FA[f][0]}</b> kula utan att titta.<br>Ordna påsarna från störst chans till minst.`,html:`<div class="kort">${["Störst chans","","Minst chans"].map((x,j)=>`<div><small>${x||"&nbsp;"}</small>⟨${j}⟩</div>`).join("")}</div>`,platser:3,auto:true,brickor:b,ordning:o,
+    tips:i%3===0?`Alla påsar har lika många kulor. Vilken har flest ${N}?`:i%3===1?`Det är lika många ${N} i alla påsar. Var finns det minst av den andra färgen?`:`Tänk efter: hur stor del av kulorna är ${N}? Är det mer eller mindre än hälften?`,
+    forkl:o.map(v=>{const x=P[q.indexOf(v)];return`${x[0]} av ${x[0]+x[1]}`;}).join(", sedan ")+` är ${N}.`};}
+Ovning.start({titel:"Chansen",ingress:"Säkert, möjligt eller omöjligt?",nyckel:"mattespel-chansen-v1",
+  bild:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#CDEFDB"/><g transform="translate(5 5) scale(.42)">${pase([3,2,2,0],[0,1,2,0,2,1,0]).replace(/<\/?svg[^>]*>/g,"")}</g></svg>`,
+  nivaer:[{id:1,namn:"Säkert, möjligt, omöjligt",ex:"alltid – aldrig",c:"#3D8BFD",ny:ord},{id:2,namn:"Fyll påsen",ex:"mest rött",c:"#E5484D",ny:fyll},{id:3,namn:"Måla hjulet",ex:"lika stor chans",c:"#7B61FF",ny:mala},{id:4,namn:"Störst chans",ex:"3 av 5",c:"#2BB673",ny:ordna}]});
+</script>
+</body>
+</html>

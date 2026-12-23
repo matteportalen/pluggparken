@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<script src="../tema.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Räknehändelser – Pluggparken</title>
+<meta name="description" content="Räknehändelser: läs händelsen, lägg talen i en bild och räkna. Addition, subtraktion, multiplikation och division i text.">
+<link rel="canonical" href="https://pluggparken.se/raknehandelser/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pluggparken">
+<meta property="og:locale" content="sv_SE">
+<meta property="og:title" content="Räknehändelser – Pluggparken">
+<meta property="og:description" content="Räknehändelser: läs händelsen, lägg talen i en bild och räkna. Addition, subtraktion, multiplikation och division i text.">
+<meta property="og:url" content="https://pluggparken.se/raknehandelser/">
+<meta property="og:image" content="https://pluggparken.se/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1F3A35">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/apple-touch-icon.png" sizes="180x180">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="../ovning.css">
+<style>
+html:not([data-tema=mork]){--bg:#FFF3E6;--line:#F0DAC0}
+.stapel{display:grid;gap:6px;margin:4px auto;max-width:520px}.stapel .r{display:flex;gap:6px}.stapel .bit{flex:1 1 0;min-width:84px;display:flex;flex-direction:column;gap:2px;border-radius:12px;padding:5px;color:#1D2B53}
+.stapel .bit small,.grupp small{font-weight:700;font-size:.88rem;line-height:1.15}.stapel .bit .plats,.stapel .bit .ruta{width:100%;background:var(--card);color:var(--ink);border-radius:9px}.stapel .bit>b{min-height:52px;display:grid;place-items:center;font-size:1.5rem}
+.hel{background:#BFD0FF}.a{background:#FFD9A8}.b{background:#BDE8CF}.gap{background:none!important;border:2px dashed #8FA3D8;color:var(--ink)!important}
+.grupp{display:flex;align-items:flex-end;justify-content:center;gap:8px;flex-wrap:wrap}.grupp>div{display:flex;flex-direction:column;gap:3px;align-items:center;min-width:84px}.grupp>span{font-size:1.6rem;font-weight:800;line-height:54px}.grupp>div>b{font-size:1.6rem;line-height:54px}
+.prickar{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:4px 0 12px}.prickar>i{display:grid;grid-template-columns:repeat(5,8px);gap:3px;padding:6px;border:2px solid var(--line);border-radius:10px;min-width:30px;min-height:24px}.prickar b{width:8px;height:8px;border-radius:50%;background:#FF9F43}
+.utr{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:1.7rem;min-height:120px}.utr.brak{flex-direction:column;gap:5px}.utr.brak .op{min-width:110px;min-height:48px;padding:0}.brk{display:inline-flex;flex-direction:column;gap:3px;vertical-align:middle}.brk i{width:16px;height:9px;border:2px solid currentColor;border-radius:3px;margin:auto}.brk hr{width:24px;margin:0;border:0;border-top:3px solid currentColor}
+.del1{display:grid;gap:8px}.del1 .rr{display:flex;align-items:center;gap:6px;min-height:52px}.del1 .rr>span{width:4.2em;text-align:left;font-weight:800}.enh{width:52px;height:46px;border-radius:9px;background:#FFD9A8;border:2px solid #E9A95B;display:grid;place-items:center;font-weight:800;color:#1D2B53}.del1 button.pm{width:48px;height:48px;border-radius:12px;background:var(--bg);font-weight:800;font-size:1.5rem;box-shadow:0 3px 0 var(--line)}
+.q{margin:8px 0 2px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<main id="ovning"></main>
+<script src="../ljud.js"></script>
+<script src="../djur.js"></script>
+<script src="../illustrationer.js"></script>
+<script src="../huvud.js" data-titel="Räknehändelser" data-ikon="💬"></script>
+<script src="../ovning.js"></script>
+<script>
+"use strict";
+const {rnd,pick,shuffle,varde}=Ovning;
+const NM=["Alma","Sam","Noor"],par=()=>shuffle(NM),SAK=["kulor","klistermärken","samlarkort","snäckor","stenar"];
+const F="?",br=(...v)=>shuffle(v).map(x=>({v:x}));
+const ellerF=v=>v===F?"⟦0⟧":`<b>${v}</b>`;
+/* ---------- 1 Hela och delar ---------- */
+const HELA=[
+ (a,b,c)=>{const[p,q]=par(),s=pick(SAK);return[`${p} har ${a} ${s} och ${q} har ${b} ${s}.<br>Hur många ${s} har de tillsammans?`,"h",s];},
+ (a,b,c)=>[`På skolgården står ${c} cyklar. ${b} av dem hämtas.<br>Hur många cyklar är kvar?`,"d","cyklar"],
+ (a,b,c)=>{const[p]=par(),s=pick(SAK);return[`${p} ger bort ${b} ${s}. Då har ${p} ${a} ${s} kvar.<br>Hur många ${s} hade ${p} från början?`,"h",s];},
+ (a,b,c)=>{const[p]=par();return[`${p} ska samla ${c} poäng och har ${a} poäng.<br>Hur många poäng fattas?`,"d","poäng"];},
+ (a,b,c)=>[`Det går ${c} barn på en idrottsskola. ${a} spelar fotboll och resten simmar.<br>Hur många barn simmar?`,"d","barn"],
+ (a,b,c)=>[`En buss åker med några barn. ${b} barn går av. Då är det ${a} barn kvar.<br>Hur många barn var det först?`,"h","barn"]];
+function hela(i){const c=rnd(i<2?14:32,i<2?30:92),a=rnd(5,c-5),b=c-a;if(a===b)return hela(i);const[t,vad,s]=HELA[i%6](a,b,c),okB=vad==="d"&&(i%6===1);
+  const H=vad==="h"?F:c,A=okB||vad==="h"?(okB?b:a):a,B=vad==="h"?b:F,x=vad==="h"?c:okB?a:b,bild=(h,p,q,w)=>`<div class="stapel"><div class="r"><div class="bit hel"><small>Hela</small>${h}</div></div><div class="r"><div class="bit a" ${w?`style="flex-grow:${w[0]}"`:""}><small>En del</small>${p}</div><div class="bit b" ${w?`style="flex-grow:${w[1]}"`:""}><small>Den andra delen</small>${q}</div></div></div>`;
+  return{id:"h"+i%6+a+b,fraga:t,html:bild("⟨0⟩","⟨1⟩","⟨2⟩"),platser:3,brickor:br(H,A,B),ordning:[H,A,B],
+    kolla:G=>varde(0)===H,tips:vad==="h"?"Alla tillsammans är hela. Är det ett tal du vet, eller det du ska räkna ut?":`Vilket tal är alla tillsammans? Det ska ligga på Hela. ? är en av delarna.`,
+    forkl:"Nu ser du hur talen hör ihop.",steg:{fraga:t,ratt:[x],html:bild(ellerF(H),ellerF(A),ellerF(B),[okB?b:a,okB?a:b]),
+      tips:vad==="h"?`Hela är båda delarna ihop: ${a} + ${b}.`:`Ta bort delen du vet från hela: ${c} − ${okB?b:a}.`,forkl:vad==="h"?`${a} + ${b} = ${c} ${s}`:`${c} − ${okB?b:a} = ${x} ${s}`}};}
+/* ---------- 2 Jämför ---------- */
+function jamfor(i){const m=rnd(8,45),d=rnd(4,25),st=m+d,[p,q]=par(),s=pick(SAK);if(m===d)return jamfor(i);
+  const[t,S,M,D]=[[`${p} har ${st} ${s}. ${q} har ${m} ${s}.<br>Hur många fler har ${p}?`,st,m,F],[`${q} har ${m} ${s}. ${p} har ${d} fler än ${q}.<br>Hur många ${s} har ${p}?`,F,m,d],[`${p} har ${st} ${s}. ${q} har ${d} färre än ${p}.<br>Hur många ${s} har ${q}?`,st,F,d],[`${p} har ${st} ${s}. Det är ${d} fler än ${q}.<br>Hur många ${s} har ${q}?`,st,F,d],[`${q} har ${m} ${s}. Det är ${d} färre än ${p}.<br>Hur många ${s} har ${p}?`,F,m,d],[`Ett träd är ${st} meter högt. En buske är ${m} meter kortare än trädet.<br>Hur hög är busken?`,st,F,m]][i%6];
+  const mm=i%6===5?d:m,dd=i%6===5?m:d,bild=(a,b,c,w)=>`<div class="stapel"><div class="r"><div class="bit a"><small>Mest</small>${a}</div></div><div class="r"><div class="bit b" ${w?`style="flex-grow:${mm}"`:""}><small>Minst</small>${b}</div><div class="bit gap" ${w?`style="flex-grow:${dd}"`:""}><small>Skillnad</small>${c}</div></div></div>`;
+  const x=S===F?st:M===F?mm:dd;
+  return{id:"j"+i%6+st+m,fraga:t,html:bild("⟨0⟩","⟨1⟩","⟨2⟩"),platser:3,brickor:br(S,M,D),ordning:[S,M,D],
+    tips:i%6===5?"Busken är kortare. Då är trädet Mest. Vad är skillnaden mellan dem?":`Vem har mest, ${p} eller ${q}? Läs noga: ”fler” och ”färre” berättar om skillnaden.`,forkl:"Nu ser du skillnaden i bilden.",
+    steg:{fraga:t,ratt:[x],html:bild(ellerF(S),ellerF(M),ellerF(D),1),tips:S===F?`Den som har mest har ${mm} och ${dd} till.`:`${st} är störst. Räkna ${st} − ${M===F?dd:mm}.`,forkl:S===F?`${mm} + ${dd} = ${st}`:`${st} − ${M===F?dd:mm} = ${x}`}};}
+/* ---------- 3 Lika grupper ---------- */
+const GR=[["påsar","bullar","I varje påse ligger","På hur många påsar räcker det?","påse"],["lag","barn","I varje lag är det","Hur många lag blir det?","lag"],["rader","stolar","I varje rad står","Hur många rader blir det?","rad"],["burkar","pennor","I varje burk står","Hur många burkar behövs?","burk"],["askar","ägg","I varje ask ligger","Hur många askar behövs?","ask"]];
+const prickar=(g,n)=>`<div class="prickar" aria-hidden="true">${`<i>${"<b></b>".repeat(n)}</i>`.repeat(g)}</div>`;
+function grupper(i){const g=rnd(2,6),n=rnd(2,9),t=g*n,[G1,T,I,H,E]=GR[i%5];if(g===n)return grupper(i);
+  const slag=i%3,txt=slag===0?`Det finns ${g} ${G1}. ${I} ${n} ${T}.<br>Hur många ${T} är det tillsammans?`:slag===1?`${t} ${T} delas lika i ${g} ${G1}.<br>Hur många ${T} blir det i varje ${E}?`:`Det finns ${t} ${T}. ${I} ${n} ${T}.<br>${i%5?H:"Hur många påsar blir det?"}`;
+  const A=slag===2?F:g,B=slag===1?F:n,C=slag===0?F:t,bild=(a,b,c)=>`<div class="grupp"><div><small>Antal ${G1}</small>${a}</div><span>·</span><div><small>I varje ${E}</small>${b}</div><span>=</span><div><small>Alla ${T}</small>${c}</div></div>`,x=[t,n,g][slag];
+  return{id:"g"+slag+g+n,fraga:txt,html:bild("⟨0⟩","⟨1⟩","⟨2⟩"),platser:3,brickor:br(A,B,C),ordning:[A,B,C],tips:slag===0?"Det är alla tillsammans du inte vet. Där ska ? ligga.":`${t} är alla ${T} tillsammans. Vad är det du inte vet?`,forkl:"Talen ligger rätt.",
+    steg:{fraga:txt,ratt:[x],html:G=>(G.forsok||G.klar?prickar(g,n):"")+bild(ellerF(A),ellerF(B),ellerF(C)),tips:slag===0?`Räkna ${n} i taget, ${g} gånger.`:slag===1?`${g} gånger vad blir ${t}?`:`Hur många gånger får ${n} plats i ${t}?`,forkl:slag===0?`${g} · ${n} = ${t}`:`${slag===1?g:x} · ${n} = ${t}, så svaret är ${x}.`}};}
+/* ---------- 4 Välj uträkning ---------- */
+const brk='<span class="brk"><i></i><hr><i></i></span>';
+function valj(i){const op=["+","−","·","/","−","·"][i%6],[p,q]=par(),s=pick(SAK);let a,b,t,x;
+  if(op==="+"){a=rnd(12,48);b=rnd(12,48);x=a+b;t=pick([`${p} hittar ${a} ${s} på förmiddagen och ${b} på eftermiddagen.<br>Hur många ${s} blir det?`,`En kjol kostar ${a} kr mindre än en jacka. Kjolen kostar ${b} kr.<br>Vad kostar jackan?`]);}
+  else if(op==="−"){a=rnd(35,95);b=rnd(11,a-12);x=a-b;t=pick([`${p} är på sidan ${b} i en bok med ${a} sidor.<br>Hur många sidor är kvar?`,`${p} har ${a} ${s}. Det är ${b} fler än vad ${q} har.<br>Hur många har ${q}?`]);}
+  else if(op==="·"){a=rnd(3,8);b=rnd(3,9);x=a*b;t=pick([`${p} köper ${a} band. Varje band är ${b} meter långt.<br>Hur många meter band blir det?`,`Ett bord har ${b} stolar. Det finns ${a} bord.<br>Hur många stolar är det?`]);}
+  else{b=rnd(2,6);x=rnd(3,9);a=b*x;t=pick([`${b} vänner delar lika på ${a} ${s}.<br>Hur många får var och en?`,`${p} klipper ett snöre som är ${a} meter i bitar. Varje bit är ${b} meter.<br>Hur många bitar blir det?`]);}
+  if(a===b)return valj(i);
+  const brickor=[...shuffle([a,b]).map(v=>({v})),{v:"+",etikett:"addition"},{v:"−",etikett:"subtraktion"},{v:"·",etikett:"multiplikation"},{v:"/",h:brk,etikett:"division"}],ops="+−·/",
+   ram=(x1,o,x2,brak,sv)=>`<div class="utr"><div class="utr${brak?" brak":""}">${x1}${o}${x2}</div>${sv||""}</div>`,uts=op==="/"?ram(`<b>${a}</b>`,'<hr style="width:80px;margin:0;border:0;border-top:4px solid">',`<b>${b}</b>`,1," = ⟦0⟧"):`<div class="utr">${a} ${op} ${b} = ⟦0⟧</div>`,ihop=op==="/"?`${a} delat på ${b}`:`${a} ${op} ${b}`;
+  return{id:"v"+op+a+b,fraga:t,html:G=>ram("⟨0⟩","⟨1⟩","⟨2⟩",varde(1)==="/"),platser:3,brickor,ordning:[a,op,b],
+    kolla:G=>{const v=[0,1,2].map(varde);G.felp=v.map((x,j)=>j===1?x!==op:typeof x!=="number");if(v[1]!==op||G.felp.some(Boolean))return false;if((op==="−"||op==="/")&&v[0]!==a){G.felp=[true,false,true];return false;}return true;},
+    tips:G=>{const v=[0,1,2].map(varde);return typeof v[0]!=="number"||typeof v[2]!=="number"||typeof v[1]==="number"?"Lägg ett tal på varje sida och räknesättet i mitten.":v[1]===op?`Räknesättet är rätt, men talen ska byta plats. Det största talet först.`:({"+":"Det du söker är större än båda talen. Ska de läggas ihop?","−":"Det du söker är mindre än det stora talet. Är det något som tas bort eller skiljer?","·":"Det är lika många i varje grupp. Hur räknar man då?","/":"Något delas i lika stora delar. Hur räknar man då?"})[op];},
+    forkl:`Man räknar ${ihop}.`,steg:{fraga:t,html:uts,ratt:[x],tips:op==="/"?`${b} · ? = ${a}`:op==="·"?`Räkna ${b} i taget, ${a} gånger.`:"Räkna en gång till, ental och tiotal var för sig.",forkl:`${ihop} är ${x}.`}};}
+/* ---------- 5 Dubbelt så många ---------- */
+function dubbelt(i){const k=i%6===5?3:2,e=rnd(3,12),[p,q]=par(),s=pick(SAK),slag=i%4,ord=k===3?"tre gånger så många":"dubbelt så många",tot=(k+1)*e;
+  const t=[`${q} har ${e} ${s}. ${p} har ${ord}.<br>Hur många har de tillsammans?`,`${p} har ${ord} ${s} som ${q}. Tillsammans har de ${tot}.<br>Hur många har ${q}?`,k===2?`${p} har ${2*e} ${s}. ${q} har hälften så många.<br>Hur många har de tillsammans?`:`${p} har ${ord} ${s} som ${q}. ${p} har ${k*e}.<br>Hur många har ${q}?`,`${p} har ${ord} ${s} som ${q}. Tillsammans har de ${tot}.<br>Hur många har ${p}?`][slag],
+   x=[tot,e,k===2?tot:e,k*e][slag],rad=(n,c,ed,j,v)=>`<div class="rr"><span>${n}</span>${`<i class="enh">${v||""}</i>`.repeat(c)}${ed?`${c>1?`<button type="button" class="pm" data-d="${j}-" aria-label="Ta bort en ruta för ${n}">−</button>`:""}${c<4?`<button type="button" class="pm" data-d="${j}+" aria-label="Lägg till en ruta för ${n}">+</button>`:""}`:""}</div>`;
+  return{id:"d"+slag+k+e,fraga:t+`<br><small>Alla rutor är lika stora. Hur många rutor ska var och en ha?</small>`,init:G=>G.d.r=[1,1],html:G=>`<div class="del1">${rad(q,G.d.r[0],1,0)}${rad(p,G.d.r[1],1,1)}</div>`,tryck:(d,G)=>{G.d.r[+d[0]]+=d[1]==="+"?1:-1;},
+    kolla:G=>G.d.r[0]*k===G.d.r[1],visa:G=>G.d.r=[1,k],tips:`Den som har minst är ${q}. ${q} får en ruta. ${p} har ${k===3?"tre gånger så många":"dubbelt så många"}.`,forkl:`${q} har 1 ruta och ${p} har ${k} rutor.`,
+    steg:{fraga:t,ratt:[e,x],html:`<div class="del1">${rad(q,1)}${rad(p,k)}</div><div class="rad liten">En ruta är ⟦0⟧</div><div class="rad liten">Svar: ⟦1⟧ ${s}</div>`,
+      tips:G=>G.felv[0]?(slag===1||slag===3?`Det är ${k+1} rutor tillsammans. Dela ${tot} i ${k+1} lika delar.`:slag===0?`${q} har en ruta och ${e} ${s}.`:`${p} har ${k} rutor och ${k*e} ${s}. Hur mycket är en ruta?`):`En ruta är ${e}. Hur många rutor frågar de efter?`,forkl:`En ruta är ${e}. Svaret är ${x} ${s}.`}};}
+/* ---------- 6 Två steg ---------- */
+function tvasteg(i){const[p]=par(),g=rnd(3,6),n=rnd(3,8),t=g*n;
+  const U=[()=>{const b=rnd(2,t-2);return[`Det finns ${g} påsar med ${n} bullar i varje. ${b} bullar äts upp.`,"Hur många bullar fanns det från början?","Hur många bullar är kvar?",t,t-b,`${g} · ${n} = ${t}`,`${t} − ${b} = ${t-b}`];},
+   ()=>{const b=rnd(3,9);return[`${g} vänner delar lika på ${t} kort. Sedan får ${p} ${b} kort till.`,"Hur många kort får var och en?",`Hur många kort har ${p} sedan?`,n,n+b,`${g} · ${n} = ${t}, så var och en får ${n}`,`${n} + ${b} = ${n+b}`];},
+   ()=>{const pr=pick([10,20,30]),b=pick([5,12,15,18]);return[`${p} köper ${g} biljetter för ${pr} kr styck och en glass för ${b} kr.`,"Vad kostar biljetterna tillsammans?","Vad kostar allt?",g*pr,g*pr+b,`${g} · ${pr} = ${g*pr}`,`${g*pr} + ${b} = ${g*pr+b}`];},
+   ()=>{const m=pick([4,5,6]),h=rnd(3,6),r=rnd(1,m-1),b=m*h+r;return[`${b} barn ska åka båt. I varje båt får ${m} barn plats.`,"Hur många båtar blir helt fulla?","Hur många båtar behövs för alla?",h,h+1,`${h} · ${m} = ${m*h}`,`${r} ${r===1?"barn är":"barn är"} kvar och behöver en båt till`];},
+   ()=>{const b=rnd(11,29),c=rnd(11,29);return[`${p} har 100 kr. ${p} köper en bok för ${b} kr och en boll för ${c} kr.`,"Vad kostar boken och bollen tillsammans?",`Hur mycket pengar har ${p} kvar?`,b+c,100-b-c,`${b} + ${c} = ${b+c}`,`100 − ${b+c} = ${100-b-c}`];},
+   ()=>{const b=rnd(2,9);return[`I klassrummet står ${g} bord med ${n} stolar. Dessutom står ${b} stolar vid väggen.`,"Hur många stolar står vid borden?","Hur många stolar finns det i rummet?",t,t+b,`${g} · ${n} = ${t}`,`${t} + ${b} = ${t+b}`];}][i%6]();
+  return{id:"t"+U[0],fraga:U[0],las:`${U[0]} ${U[1]} ${U[2]}`,html:`<p class="q">1. ${U[1]}</p>⟦0⟧<p class="q">2. ${U[2]}</p>⟦1⟧`,ratt:[U[3],U[4]],tips:G=>G.felv[0]?"Börja med fråga 1. Vilka tal i texten behöver du till den?":`Fråga 1 är rätt: ${U[3]}. Använd det talet till fråga 2.`,forkl:`${U[5]}. ${U[6]}.`};}
+Ovning.start({titel:"Räknehändelser",ingress:"Rita upp händelsen, räkna sedan.",nyckel:"mattespel-raknehandelser-v1",
+  bild:`<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#FFE7CC"/><rect x="7" y="15" width="46" height="14" rx="4" fill="#8EA9FF"/><rect x="7" y="32" width="28" height="14" rx="4" fill="#FF9F43"/><rect x="37" y="32" width="16" height="14" rx="4" fill="#fff" stroke="#2BB673" stroke-width="2" stroke-dasharray="3 2"/><text x="45" y="43.5" font-size="12" font-weight="800" text-anchor="middle" fill="#157548" font-family="Baloo 2,sans-serif">?</text></svg>`,
+  nivaer:[{id:1,namn:"Hela och delar",ex:"42 = 18 + ?",c:"#3D8BFD",ny:hela},{id:2,namn:"Fler och färre",ex:"5 fler än",c:"#2BB673",ny:jamfor},{id:3,namn:"Lika grupper",ex:"4 påsar, 6 i varje",c:"#FF9F43",ny:grupper},{id:4,namn:"Välj uträkning",ex:"+ − · ?",c:"#7B61FF",ny:valj},{id:5,namn:"Dubbelt så många",ex:"▭ och ▭▭",c:"#E0569B",ny:dubbelt},{id:6,namn:"Två steg",ex:"först … sedan",c:"#17AFC4",ny:tvasteg}]});
+</script>
+</body>
+</html>

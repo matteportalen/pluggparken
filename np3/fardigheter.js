@@ -18,8 +18,8 @@ const FARD=Object.fromEntries(Object.entries({
   dubbla:["Dubbelt och hälften","huvud:dubbla"],
   saknas:["Tal som saknas","huvud:saknas huvud:till100"],
   likhet:["Likhetstecknet","huvud:likheter huvud:jamfor huvud:tecken huvud:skriv"],
-  uppadd:["Uppställning med addition","stall:add2 stall:add3 stall:jamnt stall:addtext"],
-  uppsub:["Uppställning med subtraktion","stall:sub2 stall:subtio stall:subhundra stall:sub3 stall:subtext"],
+  uppadd:["Uppställning med minnessiffra","stall:add2 stall:add3 stall:jamnt stall:addtext"],
+  uppsub:["Uppställning med växling","stall:sub2 stall:subtio stall:subhundra stall:sub3 stall:subtext"],
   klocka:["Klockan","tid:klockan"],
   tidrakna:["Att räkna med tid","tid:framme tid:kvart tid:taget tid:kvar tid:hurlange tid:entimme tid:varv"],
   tidord:["Minuter, dagar och månader","tid:ungefar tid:fakta tid:manader tid:almanacka"],
@@ -45,9 +45,16 @@ const FARD=Object.fromEntries(Object.entries({
 }).map(([id,[namn,s]])=>[id,{namn,sorter:s.split(" ")}]));
 /* Övningar på resten av sajten som tränar samma sak. ?del= öppnar rätt nivå (samma nycklar som delar.js). */
 const FARDLANK={
-  tallinje:["prickatalet/","📍","Pricka talet"],talfoljd:["talfoljd/","🐸","Talföljder"],monster:["talfoljd/?del=l:8","🐸","Bygg mönstret"],
-  saknas:["vagen/?del=l:2","⚖️","Vågen"],likhet:["vagen/?del=l:3","⚖️","Vågen"],klocka:["klockan/","🕒","Klockan"],
+  tallinje:["prickatalet/","📍","Pricka talet"],storlek:["talverkstan/?del=l:3","🛠️","Sifferkort"],position:["talverkstan/?del=l:2","🛠️","Hundratal, tiotal och ental"],avrunda:["talverkstan/?del=l:5","🛠️","Avrunda"],
+  rhaddsub:["raknehandelser/?del=l:1","💬","Hela och delar"],rhmuldiv:["raknehandelser/?del=l:3","💬","Lika grupper"],uttryck:["raknehandelser/?del=l:4","💬","Välj uträkning"],
+  hadd:["talverkstan/?del=l:7","🛠️","Addera i huvudet"],hsub:["talverkstan/?del=l:8","🛠️","Subtrahera i huvudet"],mult:["multiplikation/","✖️","Multiplikation"],div:["division/","➗","Division"],dubbla:["talverkstan/?del=l:6","🛠️","Dubbelt och hälften"],
+  saknas:["vagen/?del=l:2","⚖️","Vågen"],likhet:["vagen/?del=l:3","⚖️","Vågen"],
   uppadd:["uppstallning/?del=l:2","🧮","Uppställning"],uppsub:["uppstallning/?del=l:4","🧮","Uppställning"],
-  mult:["multiplikation/","✖️","Multiplikation"],div:["division/","➗","Division"]
+  klocka:["klockan/","🕒","Klockan"],tidrakna:["klockan/?del=l:mata","🕒","Mäta tid"],tidord:["kalendern/","📅","Kalendern"],
+  former:["geometri/?del=a:former","📐","Former"],omkrets:["geometri/?del=a:matt","📐","Omkrets och area"],area:["geometri/?del=a:matt","📐","Omkrets och area"],symmetri:["geometri/?del=a:symmetri","📐","Symmetri"],
+  volym:["matning/?del=l:4","📏","Volym"],langd:["matning/?del=l:2","📏","Längd"],enhet:["matning/?del=l:5","📏","Vilken enhet?"],kod:["rutnat/","🗺️","Rutnät och koordinater"],
+  monster:["talfoljd/?del=l:8","🐸","Bygg mönstret"],talfoljd:["talfoljd/","🐸","Talföljder"],bildtal:["gomda/?del=l:1","🕵️","Gömda tal"],diagram:["diagram/?del=l:3","📊","Läs av diagrammet"],chans:["chansen/","🎲","Chansen"],
+  del:["brak/?del=a:antal","🍕","Del av antal"],pdubbelt:["raknehandelser/?del=l:5","💬","Dubbelt så många"],pmuldiv:["raknehandelser/?del=l:6","💬","Två steg"],pengar:["spel/affaren/","🛒","Affären"],
+  flera:["kluringar/?del=l:3","🧠","Hitta alla sätt"],ledtrad:["kluringar/?del=l:1","🧠","Djuren i kö"]
 };
 const FARDAV=Object.fromEntries(Object.entries(FARD).flatMap(([id,f])=>f.sorter.map(s=>[s,id])));
