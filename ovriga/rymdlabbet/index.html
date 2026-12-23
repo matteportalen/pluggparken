@@ -724,54 +724,64 @@ async function openGiants(){JATTAR=JATTAR||await import('./jattar.js?v=2');if(cu
 /* =====================================================================
    Svarta hål: gummiduken
    ===================================================================== */
-const HOBJ=[{k:'sol',n:'☀️ Solen',GM:.03,rr:.09},{k:'hal',n:'🕳️ Svart hål, lika tungt',GM:.03,rr:.012},{k:'jatte',n:'🕳️ Jättesvart hål',GM:.09,rr:.03}];
-let hObj=HOBJ[0],hBalls=[],hRays=[],hRaf=0,hLast=0,hDrag=null,hMsg='',hMsgT=0;
-const hDepth=r=>-hObj.GM*1.6/Math.max(r,hObj.rr);
-function hProj(x,y,z){const cv=$('hCv'),W=cv.width,H=cv.height;const zz=Math.max(z,-4.2);return[W/2+x*W*.44,H*.42+y*H*.3-zz*H*.17];}
-function drawHole(){const cv=$('hCv'),W=cv.width,H=cv.height,c=cv.getContext('2d');c.fillStyle='#05070F';c.fillRect(0,0,W,H);
+/* rs = händelsehorisontens radie. Dragningen är Paczyński–Wiitas, GM/(r−rs)²: långt bort som vanligt, men nära hålet finns inga hållbara banor innanför 3 rs, som i verkligheten.
+   Ljuset följer den riktiga ekvationen för ljus runt ett svart hål. Solen böjer ljuset lika mycket som ett lika tungt hål. */
+const HOBJ=[{k:'sol',n:'☀️ Solen',GM:.03,rr:.09,rs:0,bk:.04},{k:'hal',n:'🕳️ Svart hål, lika tungt',GM:.03,rr:.04,rs:.04,bk:.04},{k:'jatte',n:'🕳️ Jättesvart hål',GM:.09,rr:.12,rs:.12,bk:.12}];
+let hObj=HOBJ[0],hBalls=[],hRays=[],hRaf=0,hLast=0,hDrag=null,hMsg='',hMsgT=0,hPuls=0,hSvalt=0;
+/* gropen är 2,5 djup precis vid horisonten, så att gränsen alltid syns i bilden */
+const hDepth=r=>{const k=1.6*hObj.GM;return hObj.rs?-k/(Math.max(r,hObj.rs)-hObj.rs+k/2.5):-k/Math.max(r,hObj.rr)};
+function hProj(x,y,z){const cv=$('hCv'),W=cv.width,H=cv.height;return[W/2+x*W*.44,H*.36+y*H*.28-z*H*.19];}
+function hRing(c,r){c.beginPath();for(let i=0;i<=72;i++){const a=i/72*2*Math.PI,p=hProj(Math.cos(a)*r,Math.sin(a)*r,hDepth(r));i?c.lineTo(...p):c.moveTo(...p);}}
+function drawHole(){const cv=$('hCv'),W=cv.width,H=cv.height,c=cv.getContext('2d'),nu=performance.now();c.fillStyle='#05070F';c.fillRect(0,0,W,H);
   stjarnor(c,W,H*.4,90);
   /* duken: ringar och ekrar som ritas bakifrån och fram. Färgen följer djupet */
-  const NR=26,NA=56,rr=i=>.03+1.22*Math.pow(i/NR,1.7),pk=[];for(let i=0;i<=NR;i++){pk[i]=[];const r=rr(i),z=hDepth(r);for(let j=0;j<=NA;j++){const a=j/NA*2*Math.PI;pk[i][j]=hProj(Math.cos(a)*r,Math.sin(a)*r,z);}}
+  const NR=30,NA=56,r0=hObj.rs||.03,rr=i=>r0+(1.25-r0)*Math.pow(i/NR,1.8),pk=[];for(let i=0;i<=NR;i++){pk[i]=[];const r=rr(i),z=hDepth(r);for(let j=0;j<=NA;j++){const a=j/NA*2*Math.PI;pk[i][j]=hProj(Math.cos(a)*r,Math.sin(a)*r,z);}}
   const rut=[];for(let i=0;i<NR;i++)for(let j=0;j<NA;j++){const a=(j+.5)/NA*2*Math.PI;rut.push([Math.sin(a)*rr(i+.5),i,j,a]);}rut.sort((p,q)=>p[0]-q[0]);
-  c.lineWidth=1.3;rut.forEach(([,i,j,a])=>{const d=Math.min(1,-hDepth(rr(i+.5))/1.5),k=1-i/NR,A=pk[i][j],B=pk[i][j+1],C=pk[i+1][j+1],D=pk[i+1][j],l=.75+.25*Math.cos(a+.6);
-    const f=(u,v)=>Math.round((u+(v-u)*Math.pow(d,.7))*l);c.fillStyle=`rgb(${f(22,150)},${f(34,52)},${f(92,110)})`;c.beginPath();c.moveTo(...A);c.lineTo(...B);c.lineTo(...C);c.lineTo(...D);c.closePath();c.fill();
-    c.strokeStyle=`rgba(${f(110,255)},${f(150,170)},${f(255,140)},${.28+.45*k})`;c.stroke();});
-  // föremålet i mitten
-  const [cx,cy]=hProj(0,0,hDepth(0));
-  if(hObj.k==='sol'){glowBall(c,cx,cy-W*.01,W*.045,'rgb(255,200,60)',2.2);}
-  else{const rr=hObj.k==='jatte'?W*.04:W*.022;c.save();c.translate(cx,cy);c.scale(1,.35);const g=c.createRadialGradient(0,0,rr*.9,0,0,rr*2.8);g.addColorStop(0,'rgba(255,170,60,.95)');g.addColorStop(.5,'rgba(255,90,30,.5)');g.addColorStop(1,'rgba(255,60,0,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,rr*2.8,0,7);c.fill();c.restore();
-    c.fillStyle='#000';c.beginPath();c.arc(cx,cy,rr,0,7);c.fill();}
-  // kulor och ljus
-  hBalls.forEach(b=>{c.strokeStyle='rgba(120,200,255,.35)';c.lineWidth=2;c.beginPath();b.tr.forEach(([x,y],i)=>{const r=Math.hypot(x,y),[px,py]=hProj(x,y,hDepth(r));i?c.lineTo(px,py):c.moveTo(px,py);});c.stroke();
-    const r=Math.hypot(b.x,b.y),[px,py]=hProj(b.x,b.y,hDepth(r));glowBall(c,px,py,W*.012,b.col,1.8);});
-  hRays.forEach(b=>{c.strokeStyle='rgba(255,230,120,.9)';c.lineWidth=2.5;c.beginPath();b.tr.forEach(([x,y],i)=>{const r=Math.hypot(x,y),[px,py]=hProj(x,y,hDepth(r)*.0+0);i?c.lineTo(px,py):c.moveTo(px,py);});c.stroke();});
+  c.lineWidth=1.3;rut.forEach(([,i,j,a])=>{const d=Math.min(1,-hDepth(rr(i+.5))/2),k=1-i/NR,A=pk[i][j],B=pk[i][j+1],C=pk[i+1][j+1],D=pk[i+1][j],l=.75+.25*Math.cos(a+.6);
+    const f=(u,v)=>Math.round((u+(v-u)*Math.pow(d,.7))*l);c.fillStyle=`rgb(${f(22,120)},${f(34,40)},${f(92,96)})`;c.beginPath();c.moveTo(...A);c.lineTo(...B);c.lineTo(...C);c.lineTo(...D);c.closePath();c.fill();
+    c.strokeStyle=`rgba(${f(110,255)},${f(150,150)},${f(255,130)},${.26+.34*k})`;c.stroke();});
+  if(hObj.k==='sol'){const[cx,cy]=hProj(0,0,hDepth(0));glowBall(c,cx,cy-W*.01,W*.045,'rgb(255,200,60)',2.2);}
+  else{/* händelsehorisonten: svart innanför, lysande ring på gränsen */
+    c.setLineDash([9,9]);c.strokeStyle='rgba(255,201,60,.85)';c.lineWidth=3;hRing(c,3*hObj.rs);c.stroke();c.setLineDash([]);
+    hRing(c,hObj.rs);c.fillStyle='#000';c.fill();const p=Math.max(0,1-(nu-hPuls)/900);
+    c.save();c.shadowColor='#FF7A2A';c.shadowBlur=22+50*p;c.strokeStyle=`rgb(255,${150+90*p|0},${70+150*p|0})`;c.lineWidth=5+7*p;c.stroke();c.stroke();c.restore();
+    const[ex,ey]=hProj(hObj.rs,0,hDepth(hObj.rs)),u=cv.clientWidth<520?1.42:1,tx=W*(u>1?.57:.66);c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=2;c.beginPath();c.moveTo(ex+8,ey);c.lineTo(tx-10,ey+H*.03);c.stroke();
+    c.textAlign='left';c.fillStyle='#fff';c.font=`800 ${H*.043*u}px "Baloo 2",sans-serif`;c.fillText('Händelsehorisonten',tx,ey+H*.03);c.font=`600 ${H*.034*u}px "Baloo 2",sans-serif`;c.fillStyle='#FFD3B0';c.fillText('Härifrån kommer inget ut.',tx,ey+H*(.03+.045*u));}
+  /* kulor och ljus. Nära horisonten blir de rödare och svagare, som i verkligheten */
+  const rod=b=>hObj.rs?Math.max(0,Math.min(1,1-(Math.hypot(b.x,b.y)/hObj.rs-1)/1.4)):0;
+  const spar=(b,f)=>{c.beginPath();b.tr.forEach(([x,y],i)=>{const p=hProj(x,y,hDepth(Math.hypot(x,y)));i?c.lineTo(...p):c.moveTo(...p);});c.strokeStyle=f;c.stroke();};
+  hBalls.forEach(b=>{c.lineWidth=2.5;spar(b,'rgba(140,210,255,.45)');const[px,py]=hProj(b.x,b.y,hDepth(Math.hypot(b.x,b.y))),q=rod(b);c.globalAlpha=1-.75*q;glowBall(c,px,py,W*.012*(1-.4*q),q>.35?'rgb(255,90,60)':b.col,1.8);c.globalAlpha=1;});
+  hRays.forEach(b=>{c.lineWidth=2.5;spar(b,b.dead?'rgba(255,120,60,.55)':'rgba(255,230,120,.9)');});
   if(hDrag&&hDrag.cur){const[a,b]=hProj(hDrag.x,hDrag.y,0),[e,f]=hProj(hDrag.cur[0],hDrag.cur[1],0);c.strokeStyle='#FFC93C';c.lineWidth=4;c.beginPath();c.moveTo(a,b);c.lineTo(e,f);c.stroke();glowBall(c,a,b,W*.012,'rgb(120,200,255)',1.8);}
-  if(hMsg&&performance.now()-hMsgT<2200){c.fillStyle='rgba(0,0,0,.6)';c.fillRect(W/2-W*.3,H*.04,W*.6,H*.09);c.fillStyle='#FFC93C';c.font=`800 ${H*.05}px "Inter", sans-serif`;c.textAlign='center';c.fillText(hMsg,W/2,H*.105);}}
-function hStep(dt){const GM=hObj.GM,rr=hObj.rr;
-  const acc=(b,k)=>{const r=Math.hypot(b.x,b.y),a=-GM*k/Math.pow(r*r+.0004,1.5);return[a*b.x,a*b.y];};
-  for(let s=0;s<10;s++){const h=dt/10;
-    hBalls.forEach(b=>{const[ax,ay]=acc(b,1);b.vx+=ax*h;b.vy+=ay*h;b.x+=b.vx*h;b.y+=b.vy*h;});
-    hRays.forEach(b=>{const[ax,ay]=acc(b,2.2);b.vx+=ax*h;b.vy+=ay*h;const sp=Math.hypot(b.vx,b.vy);b.vx*=1.6/sp;b.vy*=1.6/sp;b.x+=b.vx*h;b.y+=b.vy*h;});}
-  const gone=b=>Math.hypot(b.x,b.y)<rr*(hObj.k==='sol'?1:1.2);
-  hBalls=hBalls.filter(b=>{b.tr.push([b.x,b.y]);if(b.tr.length>140)b.tr.shift();if(gone(b)){hMsg=hObj.k==='sol'?'Kulan krockade med solen!':'Kulan slukades av det svarta hålet!';hMsgT=performance.now();return false;}return Math.abs(b.x)<1.6&&Math.abs(b.y)<1.6;});
-  hRays=hRays.filter(b=>{b.tr.push([b.x,b.y]);if(gone(b)){b.dead=true;if(hObj.k!=='sol'){hMsg='Ljuset kom inte ut igen!';hMsgT=performance.now();}}b.life-=dt;return b.life>0;});
-  hRays.forEach(b=>{if(b.dead){b.vx=0;b.vy=0;}});}
+  if(hMsg&&nu-hMsgT<2600){c.fillStyle='rgba(0,0,0,.7)';c.fillRect(W*.12,H*.03,W*.76,H*.1);c.fillStyle='#FFC93C';c.font=`800 ${H*.05}px "Baloo 2",sans-serif`;c.textAlign='center';c.fillText(hMsg,W/2,H*.098);}}
+function hStep(dt){const{GM,rr,rs,bk}=hObj,gr=rs?rs*1.03:rr;
+  const slut=b=>Math.hypot(b.x,b.y)<gr;
+  for(let s=0;s<16;s++){const h=dt/16;
+    hBalls.forEach(b=>{if(b.slut)return;const r=Math.hypot(b.x,b.y),a=-GM/Math.pow(Math.max(r-rs,.004),2)/r;b.vx+=a*b.x*h;b.vy+=a*b.y*h;b.x+=b.vx*h;b.y+=b.vy*h;if(slut(b))b.slut=true;});
+    hRays.forEach(b=>{if(b.dead)return;const r=Math.hypot(b.x,b.y),L=b.x*b.vy-b.y*b.vx,a=-1.5*bk*L*L/Math.pow(r,5);b.vx+=a*b.x*h;b.vy+=a*b.y*h;b.x+=b.vx*h;b.y+=b.vy*h;if(slut(b))b.dead=true;});}
+  const sag=m=>{hMsg=m;hMsgT=performance.now();};
+  hBalls=hBalls.filter(b=>{b.tr.push([b.x,b.y]);if(b.tr.length>140)b.tr.shift();
+    if(b.slut){if(rs){hSvalt++;hPuls=performance.now();sag('Planeten passerade händelsehorisonten!');}else sag('Planeten krockade med solen!');return false;}
+    const r=Math.hypot(b.x,b.y),ut=b.x*b.vx+b.y*b.vy>0;if(rs){b.min=Math.min(b.min??9,r);if(!b.sagt&&ut&&b.min<3*rs&&r>4*rs){b.sagt=true;sag('Nära! Den vände utanför horisonten.');}}
+    return Math.abs(b.x)<1.6&&Math.abs(b.y)<1.6;});
+  hRays=hRays.filter(b=>{if(!b.dead||!b.kl)b.tr.push([b.x,b.y]);if(b.dead&&!b.kl){b.kl=true;if(rs){hPuls=performance.now();sag('Ljuset som kom för nära kom inte ut igen!');}}b.life-=dt;return b.life>0;});}
 function hLoop(n){if(cur!=='hal'){hRaf=0;return;}const dt=Math.min(.05,(n-hLast)/1000);hLast=n;hStep(dt);drawHole();hRaf=requestAnimationFrame(hLoop);}
 function hText(){const k=hObj.k;
   $('hBig').textContent=k==='sol'?'Solen gör en grop i rymden.':k==='hal'?'Ett svart hål lika tungt som solen.':'Ett jättesvart hål.';
   $('hTxt').textContent=k==='sol'?'Planeterna rullar runt i gropen. De faller inte in, eftersom de rör sig snabbt åt sidan. Släpp en planet och se!':
-    k==='hal'?'Det väger lika mycket som solen, men allt är hoptryckt till en liten prick. Långt ifrån märks ingen skillnad, planeterna går runt precis som förut. Men nära mitten blir gropen så djup att ingenting kommer upp igen, inte ens ljus. Därför är det svart.':
-    'Mitt i Vintergatan finns ett svart hål som är fyra miljoner gånger tyngre än solen. Gropen är jättedjup, och allt som kommer för nära slukas.';
+    k==='hal'?'Det väger lika mycket som solen, men allt är hoptryckt till en liten prick. Långt ifrån märks ingen skillnad, planeterna går runt precis som förut. Den lysande ringen är händelsehorisonten. Utanför den kan något snabbt vända och komma undan. Innanför kan ingenting det, inte ens ljus. Därför är det svart.':
+    'Mitt i Vintergatan finns ett svart hål som är fyra miljoner gånger tyngre än solen. Innanför den streckade ringen finns inga trygga banor. Där måste man ha hög fart för att komma undan. Innanför den lysande ringen, händelsehorisonten, räcker ingen fart alls.';
   $('hPick').innerHTML=HOBJ.map(o=>`<button class="b" aria-pressed="${o===hObj}" data-k="${o.k}">${o.n}</button>`).join('');
-  $('hPick').querySelectorAll('button').forEach(b=>b.onclick=()=>{hObj=HOBJ.find(o=>o.k===b.dataset.k);hText();});}
+  $('hPick').querySelectorAll('button').forEach(b=>b.onclick=()=>{hObj=HOBJ.find(o=>o.k===b.dataset.k);hBalls=hBalls.filter(b=>Math.hypot(b.x,b.y)>hObj.rr*1.6);hBalls.forEach(b=>{b.min=9;b.sagt=false;b.tr=[];});hRays=[];hText();});}
+window.__hal={HOBJ,hStep,hPlanet,satt:o=>{hObj=o;hBalls=[];hRays=[];hMsg='';},tom:()=>{hBalls=[];hRays=[];},paus:()=>{cancelAnimationFrame(hRaf);hRaf=0;},kor:()=>{hLast=performance.now();if(!hRaf)hRaf=requestAnimationFrame(hLoop);},get b(){return hBalls},ljus:y=>{hRays=[{x:-1.4,y,vx:1.6,vy:0,tr:[],life:9}];return hRays[0];}};
 function openHole(){hText();kDraw(null,0);$('kTxt').textContent='Vad skulle hända om man tryckte ihop jorden eller solen tills de blev svarta hål?';hLast=performance.now();if(!hRaf)hRaf=requestAnimationFrame(hLoop);}
 const HCOL=['rgb(120,200,255)','rgb(140,230,160)','rgb(255,160,200)','rgb(255,210,120)','rgb(190,160,255)'];
 function hPlanet(x,y,vx,vy){hBalls.push({x,y,vx,vy,tr:[],col:HCOL[hBalls.length%HCOL.length]});if(hBalls.length>12)hBalls.shift();}
-$('hPlanet').onclick=()=>{const r=.45+Math.random()*.4,a=Math.random()*7,v=Math.sqrt(hObj.GM/r)*(.92+Math.random()*.16);hPlanet(Math.cos(a)*r,Math.sin(a)*r,-Math.sin(a)*v,Math.cos(a)*v);};
+$('hPlanet').onclick=()=>{const r=.5+Math.random()*.38,a=Math.random()*7,v=Math.sqrt(hObj.GM*r)/(r-hObj.rs)*(.9+Math.random()*.16);hPlanet(Math.cos(a)*r,Math.sin(a)*r,-Math.sin(a)*v,Math.cos(a)*v);};
 $('hLight').onclick=()=>{[-.5,-.3,-.18,-.1,-.05,.05,.1,.18,.3,.5].forEach(b=>hRays.push({x:-1.4,y:b,vx:1.6,vy:0,tr:[],life:2.2}));};
 $('hClear').onclick=()=>{hBalls=[];hRays=[];};
-function hFrom(e){const cv=$('hCv'),b=cv.getBoundingClientRect(),s=cv.width/b.width,X=(e.clientX-b.left)*s,Y=(e.clientY-b.top)*s;return[(X-cv.width/2)/(cv.width*.44),(Y-cv.height*.42)/(cv.height*.3)];}
-$('hCv').addEventListener('pointerdown',e=>{const[x,y]=hFrom(e);hDrag={x,y,cur:[x,y]};$('hCv').setPointerCapture(e.pointerId);});
+function hFrom(e){const cv=$('hCv'),b=cv.getBoundingClientRect(),s=cv.width/b.width,X=(e.clientX-b.left)*s,Y=(e.clientY-b.top)*s;return[(X-cv.width/2)/(cv.width*.44),(Y-cv.height*.36)/(cv.height*.28)];}
+$('hCv').addEventListener('pointerdown',e=>{const[x,y]=hFrom(e);if(Math.hypot(x,y)<hObj.rr*1.3)return;hDrag={x,y,cur:[x,y]};$('hCv').setPointerCapture(e.pointerId);});
 $('hCv').addEventListener('pointermove',e=>{if(hDrag)hDrag.cur=hFrom(e);});
 $('hCv').addEventListener('pointerup',()=>{if(!hDrag)return;const d=hDrag;hDrag=null;const vx=(d.cur[0]-d.x)*.9,vy=(d.cur[1]-d.y)*.9;hPlanet(d.x,d.y,vx,vy);});
 // krympmaskinen
