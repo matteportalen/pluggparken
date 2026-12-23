@@ -337,7 +337,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     </div>
     <div class="panel">
       <div class="say"><div><p class="big" id="hBig"></p><p id="hTxt"></p></div><button class="spk" data-say="hal" aria-label="Läs upp">🔊</button></div>
-      <p class="note">Rymden är som en gummiduk. Tunga saker gör en grop i duken, och allt som rullar förbi böjer av mot gropen. Dra med fingret på duken för att rulla iväg en kula.</p>
+      <p class="note">Rymden är som en gummiduk. Tunga saker gör en grop i duken, och allt som rullar förbi böjer av mot gropen. Dra med fingret på duken för att rulla iväg en kula. Prickarna visar vart den ska. Dra åt sidan, inte mot hålet, så kan den gå runt.</p>
       <p class="skycap" style="margin-top:14px">🗜️ Krympmaskinen</p>
       <div class="stage"><canvas id="kCv" width="640" height="300"></canvas></div>
       <div class="ctrl"><button class="b" id="kJord">🌍 Tryck ihop jorden</button><button class="b" id="kSol">☀️ Tryck ihop solen</button></div>
@@ -751,8 +751,13 @@ function drawHole(){const cv=$('hCv'),W=cv.width,H=cv.height,c=cv.getContext('2d
   const spar=(b,f)=>{c.beginPath();b.tr.forEach(([x,y],i)=>{const p=hProj(x,y,hDepth(Math.hypot(x,y)));i?c.lineTo(...p):c.moveTo(...p);});c.strokeStyle=f;c.stroke();};
   hBalls.forEach(b=>{c.lineWidth=2.5;spar(b,'rgba(140,210,255,.45)');const[px,py]=hProj(b.x,b.y,hDepth(Math.hypot(b.x,b.y))),q=rod(b);c.globalAlpha=1-.75*q;glowBall(c,px,py,W*.012*(1-.4*q),q>.35?'rgb(255,90,60)':b.col,1.8);c.globalAlpha=1;});
   hRays.forEach(b=>{c.lineWidth=2.5;spar(b,b.dead?'rgba(255,120,60,.55)':'rgba(255,230,120,.9)');});
-  if(hDrag&&hDrag.cur){const[a,b]=hProj(hDrag.x,hDrag.y,0),[e,f]=hProj(hDrag.cur[0],hDrag.cur[1],0);c.strokeStyle='#FFC93C';c.lineWidth=4;c.beginPath();c.moveTo(a,b);c.lineTo(e,f);c.stroke();glowBall(c,a,b,W*.012,'rgb(120,200,255)',1.8);}
+  if(hDrag&&hDrag.cur){const[a,b]=hProj(hDrag.x,hDrag.y,0),[e,f]=hProj(hDrag.cur[0],hDrag.cur[1],0);const S=hSikt(hDrag.x,hDrag.y,(hDrag.cur[0]-hDrag.x)*HV,(hDrag.cur[1]-hDrag.y)*HV),[fg,tx]={bana:['#6EE7A0','Den går runt!'],in:['#FF8A5C',hObj.rs?'Den dras in':'Den krockar'],ut:['#9CC4FF','Den far iväg']}[S.s];
+    c.fillStyle=fg;S.p.forEach(([x,y],i)=>{if(i%3)return;const q=hProj(x,y,hDepth(Math.hypot(x,y)));c.beginPath();c.arc(q[0],q[1],W*.0032,0,7);c.fill();});
+    c.strokeStyle='#fff';c.lineWidth=4;c.beginPath();c.moveTo(a,b);c.lineTo(e,f);c.stroke();glowBall(c,a,b,W*.012,'rgb(120,200,255)',1.8);c.font=`800 ${H*(cv.clientWidth<520?.066:.05)}px "Baloo 2",sans-serif`;c.textAlign='left';c.fillStyle=fg;c.fillText(tx,W*.03,H*.95);}
   if(hMsg&&nu-hMsgT<2600){c.fillStyle='rgba(0,0,0,.7)';c.fillRect(W*.12,H*.03,W*.76,H*.1);c.fillStyle='#FFC93C';c.font=`800 ${H*.05}px "Baloo 2",sans-serif`;c.textAlign='center';c.fillText(hMsg,W/2,H*.098);}}
+/* vart kulan skulle ta vägen: räknar fram till ett och ett halvt varv, eller tills den slukas eller lämnar bilden */
+const HV=.5;   // fart per dragen sträcka
+function hSikt(x,y,vx,vy){const{GM,rr,rs}=hObj,gr=rs?rs*1.03:rr,h=1/200,p=[[x,y]];let v=0,o=Math.atan2(y,x);for(let i=1;i<14000;i++){const r=Math.hypot(x,y),a=-GM/Math.pow(Math.max(r-rs,.004),2)/r;vx+=a*x*h;vy+=a*y*h;x+=vx*h;y+=vy*h;if(i%10===0&&Math.abs(v)<6.4)p.push([x,y]);const n=Math.atan2(y,x);let d=n-o;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;v+=d;o=n;if(Math.hypot(x,y)<gr)return{p,s:'in'};if(Math.abs(x)>1.55||Math.abs(y)>1.55)return{p,s:'ut'};if(Math.abs(v)>9.4)break;}return{p,s:'bana'};}
 function hStep(dt){const{GM,rr,rs,bk}=hObj,gr=rs?rs*1.03:rr;
   const slut=b=>Math.hypot(b.x,b.y)<gr;
   for(let s=0;s<16;s++){const h=dt/16;
@@ -761,28 +766,31 @@ function hStep(dt){const{GM,rr,rs,bk}=hObj,gr=rs?rs*1.03:rr;
   const sag=m=>{hMsg=m;hMsgT=performance.now();};
   hBalls=hBalls.filter(b=>{b.tr.push([b.x,b.y]);if(b.tr.length>140)b.tr.shift();
     if(b.slut){if(rs){hSvalt++;hPuls=performance.now();sag('Planeten passerade händelsehorisonten!');}else sag('Planeten krockade med solen!');return false;}
-    const r=Math.hypot(b.x,b.y),ut=b.x*b.vx+b.y*b.vy>0;if(rs){b.min=Math.min(b.min??9,r);if(!b.sagt&&ut&&b.min<3*rs&&r>4*rs){b.sagt=true;sag('Nära! Den vände utanför horisonten.');}}
+    const r=Math.hypot(b.x,b.y),ut=b.x*b.vx+b.y*b.vy>0;if(rs){b.min=Math.min(b.min??9,r);if(!b.sagt&&ut&&b.min<3*rs&&r>4*rs){b.sagt=true;sag('Hög fart! Den kom undan.');}}
     return Math.abs(b.x)<1.6&&Math.abs(b.y)<1.6;});
   hRays=hRays.filter(b=>{if(!b.dead||!b.kl)b.tr.push([b.x,b.y]);if(b.dead&&!b.kl){b.kl=true;if(rs){hPuls=performance.now();sag('Ljuset som kom för nära kom inte ut igen!');}}b.life-=dt;return b.life>0;});}
 function hLoop(n){if(cur!=='hal'){hRaf=0;return;}const dt=Math.min(.05,(n-hLast)/1000);hLast=n;hStep(dt);drawHole();hRaf=requestAnimationFrame(hLoop);}
 function hText(){const k=hObj.k;
   $('hBig').textContent=k==='sol'?'Solen gör en grop i rymden.':k==='hal'?'Ett svart hål lika tungt som solen.':'Ett jättesvart hål.';
   $('hTxt').textContent=k==='sol'?'Planeterna rullar runt i gropen. De faller inte in, eftersom de rör sig snabbt åt sidan. Släpp en planet och se!':
-    k==='hal'?'Det väger lika mycket som solen, men allt är hoptryckt till en liten prick. Långt ifrån märks ingen skillnad, planeterna går runt precis som förut. Den lysande ringen längst ner är händelsehorisonten. Utanför den kan något snabbt vända och komma undan. Innanför kan ingenting det, inte ens ljus. Därför är det svart.':
-    'Mitt i Vintergatan finns ett svart hål som är fyra miljoner gånger tyngre än solen. Nära hålet finns inga trygga banor. Där måste man ha hög fart för att komma undan. Den lysande ringen längst ner är händelsehorisonten. Innanför den räcker ingen fart alls.';
+    k==='hal'?'Det väger lika mycket som solen, men allt är hoptryckt till en liten prick. Långt ifrån märks ingen skillnad, planeterna går runt precis som förut. Den lysande ringen längst ner är händelsehorisonten. Utanför den kan något med hög fart vända och komma undan. Innanför kan ingenting det, inte ens ljus. Därför är det svart.':
+    'Mitt i Vintergatan finns ett svart hål som är fyra miljoner gånger tyngre än solen. Nära hålet finns inga trygga banor. En långsam planet dras in, men en med hög fart kan vända och komma undan. Den lysande ringen längst ner är händelsehorisonten. Innanför den räcker ingen fart alls.';
   $('hPick').innerHTML=HOBJ.map(o=>`<button class="b" aria-pressed="${o===hObj}" data-k="${o.k}">${o.n}</button>`).join('');
   $('hPick').querySelectorAll('button').forEach(b=>b.onclick=()=>{hObj=HOBJ.find(o=>o.k===b.dataset.k);hBalls=hBalls.filter(b=>Math.hypot(b.x,b.y)>hObj.rr*1.6);hBalls.forEach(b=>{b.min=9;b.sagt=false;b.tr=[];});hRays=[];hText();});}
-window.__hal={HOBJ,hStep,hPlanet,satt:o=>{hObj=o;hBalls=[];hRays=[];hMsg='';},tom:()=>{hBalls=[];hRays=[];},paus:()=>{cancelAnimationFrame(hRaf);hRaf=0;},kor:()=>{hLast=performance.now();if(!hRaf)hRaf=requestAnimationFrame(hLoop);},get b(){return hBalls},ljus:y=>{hRays=[{x:-1.4,y,vx:1.6,vy:0,tr:[],life:9}];return hRays[0];}};
+window.__hal={HOBJ,hSikt,hStep,hPlanet,satt:o=>{hObj=o;hBalls=[];hRays=[];hMsg='';},tom:()=>{hBalls=[];hRays=[];},paus:()=>{cancelAnimationFrame(hRaf);hRaf=0;},kor:()=>{hLast=performance.now();if(!hRaf)hRaf=requestAnimationFrame(hLoop);},get b(){return hBalls},ljus:y=>{hRays=[{x:-1.4,y,vx:1.6,vy:0,tr:[],life:9}];return hRays[0];}};
 function openHole(){hText();kDraw(null,0);$('kTxt').textContent='Vad skulle hända om man tryckte ihop jorden eller solen tills de blev svarta hål?';hLast=performance.now();if(!hRaf)hRaf=requestAnimationFrame(hLoop);}
 const HCOL=['rgb(120,200,255)','rgb(140,230,160)','rgb(255,160,200)','rgb(255,210,120)','rgb(190,160,255)'];
 function hPlanet(x,y,vx,vy){hBalls.push({x,y,vx,vy,tr:[],col:HCOL[hBalls.length%HCOL.length]});if(hBalls.length>12)hBalls.shift();}
-$('hPlanet').onclick=()=>{const r=.5+Math.random()*.38,a=Math.random()*7,v=Math.sqrt(hObj.GM*r)/(r-hObj.rs)*(.9+Math.random()*.16);hPlanet(Math.cos(a)*r,Math.sin(a)*r,-Math.sin(a)*v,Math.cos(a)*v);};
+/* var tredje planet vid ett svart hål kommer utifrån med hög fart och vänder 2,2–2,8 horisontradier från mitten, så att man ser att det går att komma undan */
+let hNr=0;
+function hForbi(){const{GM,rs}=hObj,rp=rs*(2.2+Math.random()*.6),v2=r=>.16+2*GM/(r-rs),r=1.2,v=Math.sqrt(v2(r)),t=rp*Math.sqrt(v2(rp))/r,i=Math.sqrt(v*v-t*t),a=Math.random()*7,c=Math.cos(a),s=Math.sin(a);hPlanet(c*r,s*r,-c*i-s*t,-s*i+c*t);hBalls[hBalls.length-1].forbi=true;}
+$('hPlanet').onclick=()=>{if(hObj.rs&&++hNr%3===0){hForbi();return;}const r=.5+Math.random()*.38,a=Math.random()*7,v=Math.sqrt(hObj.GM*r)/(r-hObj.rs)*(.9+Math.random()*.16);hPlanet(Math.cos(a)*r,Math.sin(a)*r,-Math.sin(a)*v,Math.cos(a)*v);};
 $('hLight').onclick=()=>{[-.5,-.3,-.18,-.1,-.05,.05,.1,.18,.3,.5].forEach(b=>hRays.push({x:-1.4,y:b,vx:1.6,vy:0,tr:[],life:2.2}));};
 $('hClear').onclick=()=>{hBalls=[];hRays=[];};
 function hFrom(e){const cv=$('hCv'),b=cv.getBoundingClientRect(),s=cv.width/b.width,X=(e.clientX-b.left)*s,Y=(e.clientY-b.top)*s;return[(X-cv.width/2)/(cv.width*.44),(Y-cv.height*.36)/(cv.height*.28)];}
 $('hCv').addEventListener('pointerdown',e=>{const[x,y]=hFrom(e);if(Math.hypot(x,y)<hObj.rr*1.3)return;hDrag={x,y,cur:[x,y]};$('hCv').setPointerCapture(e.pointerId);});
 $('hCv').addEventListener('pointermove',e=>{if(hDrag)hDrag.cur=hFrom(e);});
-$('hCv').addEventListener('pointerup',()=>{if(!hDrag)return;const d=hDrag;hDrag=null;const vx=(d.cur[0]-d.x)*.9,vy=(d.cur[1]-d.y)*.9;hPlanet(d.x,d.y,vx,vy);});
+$('hCv').addEventListener('pointerup',()=>{if(!hDrag)return;const d=hDrag;hDrag=null;const vx=(d.cur[0]-d.x)*HV,vy=(d.cur[1]-d.y)*HV;hPlanet(d.x,d.y,vx,vy);});
 // krympmaskinen
 let kAnim=0;
 function kDraw(which,k){const cv=$('kCv'),W=cv.width,H=cv.height,c=cv.getContext('2d');c.fillStyle='#05070F';c.fillRect(0,0,W,H);
