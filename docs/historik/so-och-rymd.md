@@ -137,3 +137,5 @@ Validering: `skript/test-illustrationer.cjs` passerar på 390×844 och 1200×844
 - De platta bilderna vände sig alltid mot kameran och såg ut som en stillbild när man vred. Varje moln bakas nu till en 3D-textur (160³, 96³ på svaga enheter), några skivor per bildruta, sammanlagt cirka 0,1 s på M1.
 - Mjukt brus gav bara färgad dimma. Slöjorna kom först med åsbrus upphöjt till 3 och två varv förvridning. En gemensam ljus gammakurva gjorde allt blekt och togs bort.
 - 64 steg i halv upplösning gav 50–55 bilder/s på 1440 × 900 @2x; 48 steg i 0,36 gav 56–61 utan synlig skillnad. Inte provat på skol-iPad eller Chromebook.
+
+- **Jättarna, storlekar rättade (dec 2026):** UY Scuti ca 909 solradier och 5 900 ljusår (tidigare räknad som störst, ca 1 700), Polstjärnan 46, Stephenson 2-18 ca 1 840 (osäkert). Källor: Wikipedia (UY Scuti, Stephenson 2 DFK 1, TON 618) och CHARA 2024 om Polstjärnan. Betelgeuse 764, så "tusen gånger" i En stjärnas liv ändrades till "över 700".

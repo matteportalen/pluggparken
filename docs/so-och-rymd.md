@@ -6,7 +6,7 @@ _Det som gäller nu för Rymdlabbet, Solsystemet i 3D med resan ut i universum o
 
 | Mapp | Innehåll | localStorage-nyckel |
 | --- | --- | --- |
-| `ovriga/rymdlabbet/` | Rymdlabbet: menyn och alla lägen (Dag och natt, Årstiderna, Förmörkelser, Hur stora, Hur långt bort, Ett år, Väg dig och hoppa, Jättarna, Svarta hål, Stjärnhimlen) och filmerna. `jattar3d.js` ritar Jättarna i 3D. | – (inga stjärnor) |
+| `ovriga/rymdlabbet/` | Rymdlabbet: menyn och alla lägen (Dag och natt, Årstiderna, Förmörkelser, Hur stora, Hur långt bort, Ett år, Väg dig och hoppa, Jättarna, Svarta hål, Stjärnhimlen) och filmerna. `hem.css` och `hem3d.js` är startsidan, `jattar.js`, `jattar.css` och `jattar3d.js` är Jättarna. Test: `skript/test-rymdhem.cjs`, `skript/test-jattar.cjs`. | – (inga stjärnor) |
 | `ovriga/solsystemet/` | Solsystemet i 3D (three.js ur `lib/three/`): översikt, planetvy, jordvy med månens faser, universumresan. `stockholm.js` = kartvyn. `foton/` = landmärkenas bilder. | – |
 | `ovriga/vintergatan/` | Bara en omdirigering till `solsystemet/#vintergatan`. | – |
 | `ovriga/sverigekartan/` | Sverigekartan: landskap, städer, älvar, Sätt nålen, två prov | `mattespel-sverigekartan-v1` |
@@ -15,13 +15,15 @@ _Det som gäller nu för Rymdlabbet, Solsystemet i 3D med resan ut i universum o
 | `demokrati/` | Demokrati: Klassrådet, Valet, Rättigheter | `mattespel-demokrati-v1` |
 | `so/index.html` | Ämnessidan SO. Europa, Världen och Tidslinjen står i `docs/ovriga-amnen.md`. | – |
 
-Röst till resorna: `ljud/resa/` (manus `manus/resa-manus.txt`) och `ljud/jattar/` (manus `manus/jattar-manus.txt`), rösten Paul Axel (omgjord 17 nov 2026 med piggare inställningar, se `docs/specialare-filmer.md`). Filmerna står i `docs/specialare-filmer.md`.
+Röst till resorna: `ljud/resa/` (manus `manus/resa-manus.txt`) och `ljud/jattar/` (manus `manus/jattar-manus.txt`), just nu rösten Paul Axel. **Hela Rymdlabbet ska byta till Tommy, samma röst som i Människokroppens resor men piggare** (lärarens beslut dec 2026: Paul låter nedstämd). Manusen är klara; gör så här: `manus/rymdrosten.md`. Filmerna står i `docs/specialare-filmer.md`.
 
 ## Rymdlabbet
 
 - **En interaktiv lärmiljö, inga poäng, pass eller uppdrag** (rymdpass och rymduppdrag valdes bort).
-- **Får prioritera dator.** Jättarna och Solsystemet har liggande läge på mobil och ett tips om att vrida mobilen.
-- **Mörk, filmisk och museal stil:** Inter och Source Serif 4 (inte Baloo 2), menykort som plaketter med riktiga foton, glasknappar, guldsiffror. Sidan laddar inte `tema.js`.
+- **Får prioritera dator.** Solsystemet har liggande läge på mobil och ett tips om att vrida mobilen. Jättarna fungerar i båda lägena.
+- **Startsidan:** ett levande solsystem överst med knappen till Solsystemet i 3D, sedan Prova själv, Res i rymden och Filmer. Korten har bild och titel under, som i Specialare. Bilderna är tagna ur övningarna med `skript/rymdlabbet-kort.cjs`; gör om dem när en övning byter utseende. Bildkällorna ligger bakom en knapp.
+- **Jättarna i rymden** är en sammanhängande flygtur i helskärm med lägena Res, Gissa storleken, Byt ut solen och Jämför. Kort text i bild, fakta bakom en knapp. Röstfilens nummer är inte ordningen (se manuset).
+- **Mörk, filmisk och museal stil:** Inter och Source Serif 4 (inte Baloo 2), glasknappar, guldsiffror. Sidan laddar inte `tema.js`.
 - Varje läge har en förklaring med 🔊 som ändras efter vad eleven gör.
 - **Säg öppet när något inte är i skala eller är en modell** (ℹ️-texterna gör det).
 - Fart visas som "1 sekund = 12 dygn", aldrig "Normalt".
@@ -35,7 +37,7 @@ Röst till resorna: `ljud/resa/` (manus `manus/resa-manus.txt`) och `ljud/jattar
 - **Guidad resa: man väljer Zooma in eller Zooma ut** (lärarens önskan 14 nov 2026, rutan `#resaVal`, `valjResa()` i `ovriga/solsystemet/index.html`). **Zooma in:** kartan öppnas vid Smedslättsskolan, förstoras och tonas bort, och filmen Zooma in tar vid på handen (`zoomaIn()`, laddar `svarthal.js`, `zoominfilm.js`, `skalresa.js` först då). Filmens sista scen landar då på en ritad skolgård (`hem:"skola"`), och "🚀 Fortsätt ut i universum" startar Zooma ut-berättelsen (`startStory`). Utan karta (inget nät) eller med minskade rörelser startar filmen direkt på handen. Kortet i Rymdlabbet börjar fortfarande på handen (lärarens val). `window.MPStory` = `{start:valjResa, ut, in}`.
 - **Zooma ut** börjar vid Smedslättsskolan i Alvik och berättar sig utåt till universums kant. Den startar alltid från början; prickarna på reglaget startar från vald station. Pausa, ⏭ Nästa del och hastighet (delas med filmerna, `pluggparken-resa-fart`).
 - Är sajtens ljud av går resan på timer. Saknas en röstfil blir det tystnad vid det steget.
-- **Byts en röstfil: höj `?v=`** i `tourVoice` (index.html), `tAudio` (stockholm.js) eller `gVoice` (Jättarna). Höj också `?v=` på `stockholm.js` när den filen ändras.
+- **Byts en röstfil: höj `?v=`** i `tourVoice` (index.html), `tAudio` (stockholm.js) eller `ljud/jattar` i `jattar.js` (Jättarna). Höj också `?v=` på `stockholm.js` när den filen ändras.
 - **Solen ska försvinna i Vintergatan**, bara "Du är här" visar var den är.
 - Landmärken visas diskret: en mjuk glöd och ett glaskort med foto, ingen ring eller pil över bilden. Knappen Namn stänger av både namn och foton.
 - **Bara fria bildlicenser som också tillåter betalande sajt** (PD, CC BY, CC BY-SA; aldrig CC BY-NC). Bilder som inte är foton märks "konstnärlig bild" eller "beräknad karta".

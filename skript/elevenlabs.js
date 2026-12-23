@@ -4,13 +4,14 @@
      node skript/elevenlabs.js manus/titanic-manus.txt ljud/titanic            (hoppar över filer som redan finns)
      node skript/elevenlabs.js manus/titanic-manus.txt ljud/titanic --om s3-2   (gör om bara en eller flera, t.ex. --om s3-2 s5-1)
      node skript/elevenlabs.js manus/titanic-manus.txt ljud/titanic --torrt     (visar bara vad som skulle göras)
+     node skript/elevenlabs.js manus/titanic-manus.txt ljud/titanic --alla      (gör om alla repliker och skriver över filerna)
    Manusfilen har rader som "s3-2   Texten som ska läsas." (filnamnet blir s3-2.mp3).
    Nyckeln läses ur miljövariabeln ELEVENLABS_API_KEY eller filen .env.local i repots rot (står i .gitignore, läggs aldrig på GitHub).
    Röst: Paul Axel (8vE32fWOR99kGIH4Vg1s), modell eleven_multilingual_v2, samma som alla filmer hittills. */
 const fs=require("fs"),path=require("path");
 const VOICE=process.env.ELEVEN_VOICE||"8vE32fWOR99kGIH4Vg1s",MODEL=process.env.ELEVEN_MODEL||"eleven_multilingual_v2";
 /* ELEVEN_SETTINGS='{"stability":0.35,"style":0.4,"speed":1.08}' eller en rad "SETTINGS: {...}" i manuset */
-const args=process.argv.slice(2),pos=args.filter(a=>!a.startsWith("--")&&!/^s\d+-\d+$/.test(a)),torrt=args.includes("--torrt");
+const args=process.argv.slice(2),pos=args.filter(a=>!a.startsWith("--")&&!/^s\d+-\d+$/.test(a)),torrt=args.includes("--torrt"),alla=args.includes("--alla");
 const omIdx=args.indexOf("--om"),om=omIdx>=0?args.slice(omIdx+1).filter(a=>/^s\d+-\d+$/.test(a)):[];
 if(pos.length<2){console.log("Användning: node skript/elevenlabs.js <manus.txt> <utmapp> [--om s3-2 …] [--torrt]");process.exit(1);}
 const [manus,ut]=pos;
@@ -21,7 +22,7 @@ function nyckel(){if(process.env.ELEVENLABS_API_KEY)return process.env.ELEVENLAB
   const f=path.join(__dirname,"..",".env.local");if(fs.existsSync(f)){const m=fs.readFileSync(f,"utf8").match(/^\s*ELEVENLABS_API_KEY\s*=\s*(.+?)\s*$/m);if(m)return m[1].replace(/^["']|["']$/g,"");}return null;}
 const rader=manusText.split("\n").map(r=>r.match(/^(s\d+-\d+)(?:\.mp3)?\s+(.+)$/)).filter(Boolean).map(m=>({id:m[1],text:m[2].trim()}));
 if(!rader.length){console.log("Hittade inga repliker i "+manus);process.exit(1);}
-const att=rader.filter(r=>om.length?om.includes(r.id):!fs.existsSync(path.join(ut,r.id+".mp3")));
+const att=rader.filter(r=>om.length?om.includes(r.id):alla||!fs.existsSync(path.join(ut,r.id+".mp3")));
 console.log(`${rader.length} repliker i manuset, ${att.length} att generera till ${ut}/`);
 if(torrt||!att.length){att.forEach(r=>console.log("  "+r.id+": "+r.text));process.exit(0);}
 const key=nyckel();if(!key){console.log("Ingen nyckel. Lägg ELEVENLABS_API_KEY=... i filen .env.local i repots rot (eller som miljövariabel).");process.exit(1);}
