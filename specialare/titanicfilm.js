@@ -3,6 +3,7 @@
    Röst: ../ljud/titanic/s<scen>-<replik>.mp3 (ElevenLabs, samma röst som de andra filmerna).
    Bilderna: bilder/titanic-1..7.jpg (public domain, källa under varje foto i filmen och i lektionen).
    MPTitanicFilm.start(host,{overlay,onClose}). */
+/* 3D-bilderna: ../film/titanic3d.js. */
 (function(){
 const ROOT=(()=>{try{return new URL("./",document.currentScript.src).href;}catch(e){return "/specialare/";}})();
 const TAU=Math.PI*2;
@@ -16,7 +17,7 @@ const SC=[
  {k:"06 · Vraket",d:11.7,cap:[[0.8,"Vraket hittades först 1985, nästan fyra kilometer ner på havsbotten."],[6.7,"Där är det kolsvart och iskallt. Skeppet ligger i två delar."]]}
 ];
 const META={mat:"vagor",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Titanic",under:"En film i sex steg · ca 2 minuter",
-  slutRubrik:"Tack för att du har följt med",slutText:"Många kallade Titanic osänkbart, och just därför blev nyheten om olyckan så stor. Filmen bygger på riktiga foton och målningar ur Wikimedia Commons. Källor står under bilderna.",igen:"↻ Se filmen igen"};
+  slutRubrik:"Tack för att du har följt med",slutText:"Många kallade Titanic osänkbart, och just därför blev nyheten om olyckan så stor. Skeppet i filmen följer Titanics riktiga mått, men små detaljer är förenklade. Fotona kommer från Wikimedia Commons.",igen:"↻ Se filmen igen"};
 const KR=[
  "Foto: Robert John Welch · Public domain · Wikimedia Commons",
  "Foto: Public domain · Wikimedia Commons",
@@ -184,6 +185,19 @@ function scenes(E){
       c.save();c.beginPath();c.rect(px+sl*.02,py-sl,sl*1.5,sl*2);c.clip();c.translate(px+sl*.1*tt,py+sl*.03*tt);c.rotate(.09*tt);c.translate(-px,-py);ship(px,py,sl,"#9aa6ba",1);c.restore();
       c.restore();}};
 
-  return[s0,s1,s2,s3,s4,s5,s6];
+  /* ---------- 3D-versionen (film/titanic3d.js). Scenerna ovan är reserv för datorer utan grafikkort ---------- */
+  const inram=(n,t,a,b,text)=>{const im=img(n),v=Math.min(cl((t-a)/.7,0,1),cl((b-t)/.6,0,1));if(v<=.01||!ok(im))return;const c=x(),port=E.W<E.H*.9,w=port?Math.min(170,E.W*.44):Math.min(270,E.W*.25),h=Math.min(w*im.naturalHeight/im.naturalWidth,E.H*.3),px=E.W-w-(port?14:34),py=port?E.H*.43:76;
+    c.save();c.globalAlpha*=v;c.fillStyle="#f4efe2";c.fillRect(px-6,py-6,w+12,h+12);const k=Math.max(w/im.naturalWidth,h/im.naturalHeight),sw=w/k,sh=h/k;c.drawImage(im,(im.naturalWidth-sw)/2,(im.naturalHeight-sh)/2,sw,sh,px,py,w,h);c.shadowColor="rgba(0,0,0,.8)";c.shadowBlur=5;tx(text,px+w+4,py+h+22,"#fff","right",12,700);tx(KR[n-1].replace(" · Wikimedia Commons",""),px+w+4,py+h+37,"rgba(255,255,255,.75)","right",10,600);c.restore();};
+  const OVER=[
+   (t,k,h)=>{const{W,H}=h,c=h.x,s=Math.min(W*.14,H*.16,120);h.tona(h.vis(t,1),()=>{c.font=`700 ${Math.round(s)}px "Source Serif 4",Georgia,serif`;c.textAlign="center";c.fillStyle="#fff";c.shadowColor="rgba(0,0,0,.8)";c.shadowBlur=18;c.fillText("TITANIC",W/2,H*.13+s*.4);c.shadowBlur=0;h.tx("14–15 april 1912",W/2,H*.13+s*.4+28,"#ffd86b","center",h.port?15:19,700);});},
+   (t,k,h)=>{const{W,H,port}=h;inram(1,t,1.2,5.4,"Så såg hon ut på riktigt");h.tona(h.vis(t,8.4),()=>{const a=h.P("akt"),b=h.P("bog"),c=h.x;if(!a||!b)return;const y=Math.min(a[1],b[1])-(port?34:46);c.strokeStyle="#ffd86b";c.lineWidth=2;c.beginPath();c.moveTo(a[0],y);c.lineTo(b[0],y);c.moveTo(a[0],y-7);c.lineTo(a[0],y+7);c.moveTo(b[0],y-7);c.lineTo(b[0],y+7);c.stroke();h.tx("269 meter",(a[0]+b[0])/2,y-12,"#ffd86b","center",port?20:28,800);const f=h.P("f1");if(f&&t>9)h.tona(h.vis(t,9),()=>h.tx("2,5 fotbollsplaner",f[0],f[1]+(port?22:28),"#b8f0c4","center",port?15:20,800));});},
+   (t,k,h)=>{const{W,H,port}=h;inram(2,t,1.2,6.2,"Titanic på väg ut");h.tona(h.vis(t,7.6),()=>{h.pek("so","Southampton",port?-8:10,-10,"#fff","England");h.pek("ny","New York",port?6:-8,port?12:-10,"#ffd86b","målet");const n=Math.round(2000*eo((t-7.8)/2.4)/50)*50;h.tx("över "+n.toLocaleString("sv-SE"),W/2,H*(port?.13:.14),"#ffd86b","center",port?34:46,800);h.tx("människor ombord",W/2,H*(port?.13:.14)+24,"#fff","center",15,700);});},
+   (t,k,h)=>{const{W,H,port}=h;h.tona(h.vis(t,3.4,8.2),()=>h.pek("berg","Isberget",10,-9,"#a8e4ff"));h.tona(h.vis(t,10.2,17.6),()=>{h.pek("topp","1/10 syns",port?9:12,-11,"#fff");h.pek("under","9/10 under vattnet",port?6:14,8,"#a8e4ff");});h.tona(h.vis(t,15.2),()=>h.pek("skrap","Isberget skrapar längs sidan",-12,14,"#ffb27a"));},
+   (t,k,h)=>{const{W,H,port}=h;h.tona(h.vis(t,1.6,7),()=>{h.tx("16 vattentäta rum",W/2,H*.12,"#fff","center",port?20:28,800);if(!port)for(let i=0;i<16;i++){const p=h.P("r"+i);if(p&&t>2+i*.12)h.tx(String(i+1),p[0],i<5?h.P("r15")[1]:p[1],"#a8e4ff","center",14,700);}});
+     h.tona(h.vis(t,8.6),()=>{for(let i=0;i<5;i++){const p=h.P("r"+i);if(p)h.tx(String(i+1),p[0],p[1],i<4?"#dff5ff":"#ffd0c4","center",port?14:22,800);}h.tx("Klarar 4 fyllda rum",W/2,H*(port?.1:.12),"#8fd8ff","center",port?17:24,800);if(t>11.4)h.tona(h.vis(t,11.4),()=>h.tx("Rum 5: ett för mycket",W/2,H*(port?.1:.12)+(port?26:34),"#ff9a86","center",port?17:24,800));});},
+   (t,k,h)=>{const{W,H,port}=h,z=port?17:26;h.tona(h.vis(t,1.8,5.8),()=>{h.tx("20 livbåtar",W/2,H*.11,"#ffd86b","center",z*1.2,800);h.tx("Plats för ungefär hälften",W/2,H*.11+z*1.35,"#fff","center",z*.75,700);});h.tona(h.vis(t,6.6),()=>{h.tx("Så många hade behövts",W/2,H*.11,"#9be3b0","center",z*1.1,800);h.tx("Nu är regeln: plats för alla ombord",W/2,H*.11+z*1.35,"#fff","center",z*.75,700);h.pek("b1","Fanns",-3,-10,"#ffd86b");h.pek("b2","Saknades",3,-10,"#9be3b0");});},
+   (t,k,h)=>{const{W,H,port}=h,d=Math.round(3800*ease(cl(t/3.4,0,1))/50)*50;h.tona(h.vis(t,.3),()=>{h.tx(d.toLocaleString("sv-SE")+" meter ner",port?W/2:34,H*.12+(port?0:14),"#a8e4ff",port?"center":"left",port?24:32,800);if(t>4)h.tona(h.vis(t,4),()=>h.tx("Hittades 1985",port?W/2:34,H*.12+(port?24:42),"#fff",port?"center":"left",15,700));});inram(6,t,4,7.4,"Vraket på riktigt");h.tona(h.vis(t,8.2),()=>{h.pek("fo","Fören",port?4:8,-12,"#ffd86b");h.pek("ak","Aktern",port?3:8,-8,"#ffd86b");});h.tona(h.vis(t,8.8),()=>h.tx("Delarna ligger egentligen ungefär 600 meter isär",port?W/2:W-90,H*(port?.12:.1)+(port?46:14),"rgba(255,255,255,.85)",port?"center":"right",12));}
+  ];
+  return MPSvartHal.film3d(E,{fil:"titanic3d.js",v:"1",reserv:[s0,s1,s2,s3,s4,s5,s6],over:OVER});
 }
 })();

@@ -76,7 +76,7 @@ function makeStars(){let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;STA
 makeStars();
 
 /* 3D-filmer: film/film3d.js hämtas först när en film behöver den. film3d(E,o) ger scenerna (se film/film3d.js) */
-let f3=null;function film3d(E,o){if(!window.MPFilm3D&&!f3)f3=new Promise(k=>{const s=document.createElement("script");s.src=ROOT+"film/film3d.js?v=1";s.onload=()=>k(1);s.onerror=()=>k(0);document.head.appendChild(s);});
+let f3=null;function film3d(E,o){if(!window.MPFilm3D&&!f3)f3=new Promise(k=>{const s=document.createElement("script");s.src=ROOT+"film/film3d.js?v=2";s.onload=()=>k(1);s.onerror=()=>k(0);document.head.appendChild(s);});
   let R=null,nej=false;const bygg=()=>{R=MPFilm3D(E,o);};if(window.MPFilm3D)bygg();else{E.vanta=()=>!R&&!nej;f3.then(k=>{if(!E.levande())return;if(k&&window.MPFilm3D)bygg();else nej=true;});}
   return o.reserv.map((f,i)=>(t,k)=>{if(R)R[i](t,k);else if(nej)f(t,k);});}
 /* det som ritas ovanpå 3D-bilden i Inuti ett svart hål */
@@ -298,7 +298,7 @@ window.MPSvartHal={film3d,start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Ob
   ];
   // hjälpmedel som en ny film (o.def) kan rita med
   const E={get x(){return x;},get W(){return W;},get H(){return H;},get dpr(){return dpr;},A,hole,planet,arrow,glowDot,label,tag,serif,font,eo,cl,lerp,ease,seg,TAU,get si(){return si;},get overlay(){return !!o.overlay;},fart,levande:()=>alive,bg};
-  const SCN=D?D.scenes(E):film3d(E,{fil:"svarthal3d.js",v:"1",reserv:SCN0,over:OVER0});
+  const SCN=D?D.scenes(E):film3d(E,{fil:"svarthal3d.js",v:"2",reserv:SCN0,over:OVER0});
   function cleanup(){if(!alive)return;alive=false;cancelAnimationFrame(raf);voiceStop();const L=snd();if(L)matStop(L);document.removeEventListener("keydown",key);document.removeEventListener("visibilitychange",vis);window.removeEventListener("mpfart",fartUI);if(ro)ro.disconnect();root.remove();}
   root.__slut=()=>{if(!started)start();finish();};
   // för tester: hoppa till en scen och en tid

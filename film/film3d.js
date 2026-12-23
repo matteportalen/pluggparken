@@ -17,7 +17,7 @@ window.MPFilm3D=function(E,o){
     duk=document.createElement("canvas");duk.setAttribute("aria-hidden","true");duk.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden";far.insertBefore(duk,DUK);
     duk.addEventListener("webglcontextlost",()=>{if(E.levande()&&Z)ge("grafiken gav upp");});
     const m=await import(ROOT+o.fil+"?v="+(o.v||1));if(!duk)return;const z=await m.start(duk,ROOT,vy);
-    for(let i=0;i<z.antal;i++){if(!duk)return z.bort();await z.forbered(i);klart=(i+1)/z.antal;await new Promise(r=>setTimeout(r,12));}
+    for(let i=0;i<z.antal;i++){if(!duk)return z.bort();const t0=performance.now();await z.forbered(i);if(VAL==="ja")console.info("scen",i,Math.round(performance.now()-t0),"ms",z.info&&z.info());klart=(i+1)/z.antal;await new Promise(r=>setTimeout(r,12));}
     if(!duk||!E.levande())return z.bort();Z=z;q=Math.min(1.25,Math.max(1,window.devicePixelRatio||1))*(z.kvalitet||1);lage="klar";
   })().catch(e=>{console.error(e);ge(e);});
   setTimeout(()=>{if(lage==="laddar"&&VAL!=="ja")ge("laddade för länge");},30000);

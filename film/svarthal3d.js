@@ -1,7 +1,7 @@
 /* Filmen Inuti ett svart hål i 3D. Det svarta hålet är strålspårat: ljusets väg räknas ut för varje bildpunkt i den krökta rumtiden
    (Schwarzschild, a = -1,5·h²·r/r⁵, horisontens radie = 1), så gasskivan böjs över hålet och stjärnorna dras ut av sig själva.
    Skivans färg och ljusstyrka tar hänsyn till farten (dopplereffekt) och tyngdkraften. Bilderna på planeterna är Solsystemets. */
-import{THREE,TAU,kl,mx,sm,v3,rgb,slump,kurva,brus,GB,yta,SDF,ihop,MAT4,ror,lada,yt,punkter,band,glod,himmel,motor}from"./bas3d.js?v=1";
+import{THREE,TAU,kl,mx,sm,v3,rgb,slump,kurva,brus,GB,yta,SDF,ihop,MAT4,ror,lada,yt,punkter,band,glod,himmel,jorden,motor}from"./bas3d.js?v=2";
 let BILD={};
 const RYMD=`{float lo=atan(r.z,r.x)/6.2831853+.5,la=acos(clamp(r.y,-1.,1.))/3.14159265;vec3 m=textureLod(uV,vec2(lo,1.-la),0.).rgb;c+=m*m*.62*vec3(1.,.94,.98)+m*.03;c+=(stj(r,70.)*vec3(1.,.93,.84)+stj(r.zxy,120.)*vec3(.75,.86,1.)*.7);}`;
 const rymd=()=>himmel(RYMD,{uV:{value:BILD.vinter}});
@@ -29,9 +29,6 @@ function hal(M,o={}){const U={uV:{value:BILD.vinter},iP:{value:new THREE.Matrix4
 const O0=v3();
 
 /* ---------- Himlakroppar ---------- */
-function jorden(moln=true){const g=new THREE.Group(),U={L:{value:v3(1,.3,.6).normalize()},D:{value:BILD.dag},N:{value:BILD.natt},C:{value:BILD.moln},rot:{value:0},lj:{value:1}};
-  const m=new THREE.Mesh(new THREE.SphereGeometry(1,128,96),new THREE.ShaderMaterial({uniforms:U,vertexShader:"varying vec2 w;varying vec3 n,q;void main(){w=uv;n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);q=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}",fragmentShader:`varying vec2 w;varying vec3 n,q;uniform vec3 L;uniform sampler2D D,N,C;uniform float rot,lj;void main(){vec3 N1=normalize(n),V=normalize(cameraPosition-q);vec3 d=texture2D(D,w).rgb;float m=texture2D(C,w+vec2(rot,0.)).r,sk=texture2D(C,w+vec2(rot+.0022,.001)).r;float l=dot(N1,L),dl=smoothstep(-.12,.35,l);float hav=smoothstep(.02,.12,d.b-d.r*1.1);vec3 c=d*d*1.15*dl*(1.-sk*.45);c+=hav*pow(max(dot(reflect(-L,N1),V),0.),38.)*vec3(1.,.86,.66)*1.3*(1.-m)*dl;c=mix(c,vec3(1.05)*(dl*1.02+.01),smoothstep(.12,.85,m)*.92);vec3 nt=texture2D(N,w).rgb;c*=lj;c+=nt*nt*vec3(1.5,1.1,.65)*(1.-smoothstep(-.18,.1,l*step(.02,lj)))*(1.-m*.7)*1.5;float f=1.-max(dot(N1,V),0.);c+=vec3(.16,.42,1.)*pow(f,3.)*smoothstep(-.3,.5,l)*1.7*lj;gl_FragColor=vec4(c,1.);}`}));
-  const a=new THREE.Mesh(new THREE.SphereGeometry(1.028,128,96),new THREE.ShaderMaterial({side:1,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,uniforms:U,vertexShader:"varying vec3 n,q;void main(){n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);q=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}",fragmentShader:"varying vec3 n,q;uniform vec3 L;uniform float lj;void main(){vec3 N1=normalize(n),V=normalize(cameraPosition-q);float f=clamp(-dot(N1,V)/.34,0.,1.),l=smoothstep(-.35,.45,dot(N1,L));gl_FragColor=vec4(vec3(.16,.45,1.)*pow(f,2.2)*l*2.1*lj,0.);}"}));g.add(m,a);g.u=U;g.klot=m;return g;}
 const planet=(bild,o={})=>{const U={B:{value:bild},L:{value:v3(1,.4,.7).normalize()},e:{value:o.lys||0},t:{value:0}};const m=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.ShaderMaterial({uniforms:U,vertexShader:"varying vec2 w;varying vec3 n,q,o;void main(){w=uv;o=position;n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);q=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}",fragmentShader:GB+`varying vec2 w;varying vec3 n,q,o;uniform sampler2D B;uniform vec3 L;uniform float e,t;void main(){vec3 N=normalize(n),V=normalize(cameraPosition-q),d=texture2D(B,w).rgb;float f=max(dot(N,V),0.);vec3 c;if(e>.5){float k=fb(o*9.+vec3(0.,t*.12,t*.05)),k2=fb(o*26.-vec3(t*.2));c=mix(vec3(1.,.24,.03),vec3(1.,.72,.26),smoothstep(.25,.75,k*.6+k2*.4+d.r*.25-.1))*(.5+3.4*k*k2)*mix(.3,1.15,sqrt(f))*e;}else{c=d*d*(smoothstep(-.05,.6,dot(N,L))*1.05+.006);c+=d*pow(1.-f,3.)*.15*smoothstep(-.2,.5,dot(N,L));}gl_FragColor=vec4(c,1.);}`}));m.u=U;return m;};
 
 /* ---------- Astronauten: en enda mjuk yta (avståndsfunktion), med visir, ryggsäck och slang ---------- */
@@ -56,7 +53,7 @@ const BYGG=[
 async M=>{const S=new THREE.Scene(),h=hal(M);S.add(h);const d=kurva([0,27],[8,15.5]),e=kurva([0,17],[8,7]);
   return{S,d:7,svall:.95,upp(t){M.kam(O0,-28+t*3.4,e(t),d(t),{fov:42,bredd:1.3,roll:-9});h.uppd(t+20);}};},
 /* 1 flykthastighet: tre kast från jorden */
-async M=>{const S=new THREE.Scene(),J=jorden();S.add(rymd(),J);const st=M.solGlod=glod([1,.85,.6],3.2,2.2);J.rotation.set(.62,2.92,0);J.u.L.value.set(-.85,.42,.42).normalize();
+async M=>{const S=new THREE.Scene(),J=jorden(BILD);S.add(rymd(),J);const st=M.solGlod=glod([1,.85,.6],3.2,2.2);J.rotation.set(.62,2.92,0);J.u.L.value.set(-.85,.42,.42).normalize();
   const topp=v3(0,1,0),B=[];const boll=()=>{const g=glod([1,.9,.7],.03,5);S.add(g);return g;};
   /* banor i jordradier: litet hopp, ellips upp till ca 1 600 km, och en som aldrig vänder */
   const bana=(vin,hojd,sida,ut)=>{const P=[];for(let i=0;i<=120;i++){const u=i/120;let a,r;if(ut){r=1.004+3.6*Math.pow(u,1.45);a=sida*(.03+.52*(1-Math.exp(-u*2.2)));}else{r=1.004+hojd*4*u*(1-u);a=sida*(.02+vin*u);}P.push(v3(Math.sin(a)*r,Math.cos(a)*r,.02+.05*Math.abs(sida)*u));}return P;};
@@ -67,7 +64,7 @@ async M=>{const S=new THREE.Scene(),J=jorden();S.add(rymd(),J);const st=M.solGlo
     M.pkt.b1=D[0].P[60];M.pkt.b2=D[1].P[60];M.pkt.b3=D[2].g.position;M.pkt.jord=v3(-.5,.86,.1);}};},
 /* 2 mer tyngdkraft: från månen till ett svart hål */
 async M=>{const S=new THREE.Scene(),h=hal(M,{skiva:1}),r=rymd();S.add(r);h.visible=false;S.add(h);const K=[],X=[0,3.6,8.6,17,26,30.5,42],R=[.62,1.1,2.1,3.4,.42,.2,1];
-  const L=v3(-.7,.45,.75).normalize();const ma=planet(BILD.mane);const jo=jorden();jo.u.L.value.copy(L);const ju=planet(BILD.jupiter),so=planet(BILD.sol,{lys:1});[ma,ju].forEach(q=>q.u.L.value.copy(L));K.push(ma,jo,ju,so);
+  const L=v3(-.7,.45,.75).normalize();const ma=planet(BILD.mane);const jo=jorden(BILD);jo.u.L.value.copy(L);const ju=planet(BILD.jupiter),so=planet(BILD.sol,{lys:1});[ma,ju].forEach(q=>q.u.L.value.copy(L));K.push(ma,jo,ju,so);
   const vd=new THREE.Mesh(new THREE.SphereGeometry(1,64,48),new THREE.ShaderMaterial({uniforms:{t:{value:0},f:{value:rgb(.75,.86,1)}},vertexShader:"varying vec3 n,q,o;void main(){o=position;n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);q=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}",fragmentShader:GB+"varying vec3 n,q,o;uniform vec3 f;uniform float t;void main(){float k=max(dot(normalize(n),normalize(cameraPosition-q)),0.);gl_FragColor=vec4(f*(.35+1.1*sqrt(k))*(.45+1.1*fb(o*7.+t*.1)),1.);}"}));
   const ns=vd.clone();ns.material=vd.material.clone();ns.material.uniforms.f.value=rgb(.55,.75,1);K.push(vd,ns);K.forEach((q,i)=>{q.position.set(X[i],0,0);q.scale.setScalar(R[i]);S.add(q);});
   const gs=glod([1,.42,.1],8.4,.4);gs.position.set(X[3],0,-.5);const gv=glod([.5,.7,1],1.5,.7);gv.position.set(X[4],0,0);const gn=glod([.35,.6,1],1.3,1.1);gn.position.set(X[5],0,0);S.add(gs,gv,gn);
@@ -91,7 +88,7 @@ async M=>{const S=new THREE.Scene(),N=1024,C=document.createElement("canvas");C.
       c.fillStyle="#fff";c.beginPath();c.arc(px(lx),px(ly),9,0,TAU);c.fill();}
     T.needsUpdate=true;M.inn=this.inn||0;M.kam(O0,14+t*1.1,mx(34,52,sm(3,12,t)),mx(19,mx(15.5,10.5,sm(9,16,t)),sm(0,7,t)),{fov:40,bredd:1.05});h.uppd(t);const e=1+.62/Math.max(1,r);M.pkt.lampa=v3(lx*e,0,ly*e);const kk=v3().setFromMatrixColumn(M.kamera.matrixWorld,0),uu=v3().setFromMatrixColumn(M.kamera.matrixWorld,1);M.pkt.hor=kk.multiplyScalar(-1.55).addScaledVector(uu,1.45);}};},
 /* 4 ingen dammsugare: solen blir ett svart hål och jorden fortsätter i sin bana */
-async M=>{const S=new THREE.Scene(),h=hal(M,{skiva:0,rm:1,ut:5.5});S.add(h);const so=planet(BILD.sol,{lys:1}),J=jorden(),g1=glod([1,.55,.18],10,.75),g2=glod([1,.93,.8],2.6,0);S.add(so,J,g1,g2);const RB=13;
+async M=>{const S=new THREE.Scene(),h=hal(M,{skiva:0,rm:1,ut:5.5});S.add(h);const so=planet(BILD.sol,{lys:1}),J=jorden(BILD),g1=glod([1,.55,.18],10,.75),g2=glod([1,.93,.8],2.6,0);S.add(so,J,g1,g2);const RB=13;
   const bn=[];for(let i=0;i<=200;i++){const a=i/200*TAU;bn.push(v3(Math.cos(a)*RB,0,Math.sin(a)*RB));}const ring=band(bn,.03,[.35,.65,1],{svans:0,huvud:0});ring.u.st.value=.8;S.add(ring);
   const D=punkter(260),r=slump(4),q=[...Array(260)].map(()=>[r.u(0,TAU),r.u(-1,1),r.u(.4,1)]);S.add(D);const dm=kurva([0,30],[4.5,27],[7.5,11],[11,6],[14,22],[17,21],[21,10]);
   const mal=v3();return{S,d:21,svall:1,upp(t){const c=sm(5.6,8.2,t),kv=1-c;const A=.55+t*.085;const jp=v3(Math.cos(A)*RB,0,Math.sin(A)*RB);so.visible=g1.visible=c<1;so.u.t.value=t;const sr=mx(3,.06,c**1.6);so.scale.setScalar(sr);so.rotation.y=t*.05;g1.u.s.value=sr*3.4+.4;g1.u.a.value=.75+3*c*kv;g2.u.a.value=Math.exp(-(((t-8.2)/.42)**2))*14;g2.u.s.value=1+kl(t-7.8,0,3)*3.5;

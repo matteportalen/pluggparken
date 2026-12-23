@@ -17,7 +17,7 @@ _Det som gäller nu för Specialare (minilektioner, quiz, prova själv) och alla
 | `specialare/filmreg.js` | `MPFilmReg`: lektionens `film` → [fil, global]. Används av Biografen i 3D-världen, som bara laddar den valda filmen. |
 | `specialare/filmlib.js`, `filmfx.js`, `klot.js` | Delade ritverktyg för filmerna: foton, paneler, kamerarörelse, glöd, klot. |
 | `svarthal.js` (roten) | **Filmmotorn** för alla filmer med röst (`MPSvartHal.start(host,{def,extra,onClose})`), och filmen Inuti ett svart hål. |
-| `film/film3d.js`, `film/bas3d.js` | **3D-motorn för filmer** (dec 2026). `film3d.js` kopplar 3D-bilden till filmmotorn, `bas3d.js` har ljus, ytor, partiklar och efterbehandling. Varje film har en egen fil: `film/svarthal3d.js`. |
+| `film/film3d.js`, `film/bas3d.js` | **3D-motorn för filmer** (dec 2026). `film3d.js` kopplar 3D-bilden till filmmotorn, `bas3d.js` har ljus, ytor, partiklar och efterbehandling. Varje film har en egen fil: `film/svarthal3d.js`, `film/titanic3d.js`. |
 | `zoomfilm.js`, `stjarnfilm.js` (roten) | Zooma ut i universum, En stjärnas liv (Rymdlabbet). |
 | `zoominfilm.js`, `skalresa.js` (roten) | Zooma in (hand till kvarkar, helt animerad) och linjalen som kopplar ihop den med Zooma ut. Se `docs/so-och-rymd.md`. |
 | `manus/<film>-manus.txt` | Rösttexten per replik. Raden `VOICE: <id>` överst väljer röst. |
@@ -65,6 +65,7 @@ Specialare sparar ingenting: inga stjärnor, mynt eller `PKEYS`. Sidan är mörk
 - Prova med `?film3d=ja` (3D utan grafikkort, för skärmbilder) och `?film3d=nej` (reserven). `__seek(scen, sekund)` fungerar som vanligt.
 - Ändras en 3D-fil: höj `v` där filmen startas, och `?v=` på `film3d.js` i `svarthal.js` eller `bas3d.js` i 3D-filerna.
 - **Inuti ett svart hål:** ljusets väg runt hålet är uträknad (Schwarzschild), även strålarna från lampan och fallet innanför sista stabila banan. Astronauten delas i lysande snitt, aldrig blodigt.
+- **Titanic:** skeppet är i riktiga mått (269 m) men förenklat i detaljerna. Två riktiga foton visas inramade i 3D-bilden, så att eleverna ser det verkliga skeppet och vraket. Inga människor visas i nöd, och livbåtarna visas som en jämförelse (20 som fanns, 18 till som hade behövts).
 
 ## Instruktionsfilmer utan röst
 
