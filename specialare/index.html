@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="specialare.css">
-<link rel="stylesheet" href="hem.css?v=2">
+<link rel="stylesheet" href="hem.css?v=3">
 </head>
 <body>
 <main id="hem">
@@ -50,6 +50,7 @@
 <script src="bilder.js?v=9"></script>
 <script src="ledtradar.js"></script>
 <script src="quiz.js"></script>
+<script src="myter.js"></script>
 <script src="../ljud.js"></script>
 <script src="filmreg.js?v=8"></script>
 <script src="omslag.js"></script>
@@ -111,7 +112,7 @@ let sokT="";
 function radHtml(r,hel){let L=radLista(r);if(!hel&&L[0]&&L[0].id===DAGENS)L=[...L.slice(1,6),L[0],...L.slice(6)];   // filmen i stora rutan får inte vara först i sin rad också
   return `<section class="rad-s${hel?" hel":""}" id="rad-${r.id}"><div class="rad-h"><h2>${r.namn}</h2>${hel?"":`<button class="rad-alla" data-k="${r.id}">Visa alla ${L.length}</button>`}</div><div class="rad-y">${hel?"":`<button class="pil v" aria-label="Bläddra åt vänster" tabindex="-1" hidden>‹</button><button class="pil h" aria-label="Bläddra åt höger" tabindex="-1">›</button>`}<div class="rad-l">${L.map(kort).join("")}</div></div></section>`}
 const mystHtml=()=>{myst=myst||slumpMyst();return `<button class="myst" id="myst"><img src="${omslag(myst)}" alt="" loading="lazy"><span class="myst-f" aria-hidden="true">?</span><span class="myst-t"><b>Mysteriet</b><small>Tre ledtrådar till en hemlig film. Kan du lista ut vilken?</small></span></button>`};
-const extraHtml=()=>`<section class="extra">${mystHtml()}<a class="myst myt" href="sant-eller-myt/"><span class="myst-f" aria-hidden="true">✓✗</span><span class="myst-t"><b>Sant eller myt?</b><small>Gissa vad som stämmer.</small></span></a><button class="myst slump" id="slump"><span class="myst-f" aria-hidden="true">🎲</span><span class="myst-t"><b>Överraska mig</b><small>Slumpa fram en film.</small></span></button></section>`;
+const extraHtml=()=>`<section class="extra">${mystHtml()}</section>`;
 function hem(){
   const V=RADER,r=V.find(x=>x.id===filter),q=sokT.trim().toLowerCase();
   $("#chips").innerHTML=[{id:"Alla",namn:"Alla",e:""},...V].map(x=>`<button class="chip${!q&&x.id===filter?" on":""}" data-k="${x.id}"${!q&&x.id===filter?' aria-current="true"':""}>${x.e?x.e+" ":""}${x.kort||x.namn}</button>`).join("");
@@ -128,10 +129,11 @@ function pilar(y){const l=y.querySelector(".rad-l"),v=y.querySelector(".pil.v"),
 function valj(k){filter=k;sokT="";$("#sok").value="";hem()}
 $("#chips").onclick=e=>{const b=e.target.closest(".chip");if(b){valj(b.dataset.k);const p=$("#chips .on");p&&p.focus({preventScroll:true})}};
 $("#rader").addEventListener("click",e=>{const a=e.target.closest(".rad-alla");if(a){valj(a.dataset.k);scrollTo({top:0});return}const q=e.target.closest("[data-q]");if(q){$("#sok").value=sokT=q.dataset.q;hem();return}
-  if(e.target.closest("#myst")){nyttMyst();return}
-  if(e.target.closest("#slump")){const P=pool().filter(x=>x.typ==="l");location.hash=vHref(P[Math.random()*P.length|0])}});
+  if(e.target.closest("#myst")){nyttMyst();return}});
 $("#sok").addEventListener("input",e=>{sokT=e.target.value;hem()});
 /* filmens ruta: #v/<id>. Film, bildspel, quiz och det man kan prova själv samlat */
+const BLIND=`<div class="i-blind" role="img" aria-label="Ett kryss till vänster och en prick till höger"><span>✚</span><span>●</span></div><p>Blunda med vänster öga och titta på krysset med det högra. Flytta dig sakta närmare eller längre bort. Till slut försvinner pricken!</p>`;
+const mytHtml=l=>MYTER[l.id]?`<section class="i-myter"><h3>Många tror att …</h3><div>${MYTER[l.id].map(m=>`<details><summary><span>… ${m[0]}.</span><i>Hur är det?</i></summary><div class="i-svar"><p><b>Nej!</b> ${m[1]}</p>${m[3]?BLIND:""}${m[2]?`<a href="${m[2]}" target="_blank" rel="noopener">Källa</a>`:""}</div></details>`).join("")}</div></section>`:"";
 let infoFran=null;
 function oppnaV(l){
   stangAlla();nu=l.id;const ny=!$("#info").classList.contains("on");
@@ -140,6 +142,7 @@ function oppnaV(l){
   $("#info").style.setProperty("--c",l.c);
   $("#infoR").innerHTML=`<button class="rund i-x" id="infoX" aria-label="Stäng">✕</button><div class="i-bild"><img src="${HJALTAR.includes(l.id)?"omslag/"+l.id+"-stor.webp":omslag(l)}" alt=""></div><div class="i-tx"><small class="i-kat">${rad.namn}${TREDE.includes(l.id)?" · Film i 3D":""}</small><h2 id="infoT">${l.titel}</h2><p>${l.beskr}</p>
    <div class="i-rad">${film?`<button class="h-kn vit" id="iF">▶ Se filmen</button>`:""}<a class="h-kn" href="#l/${l.id}/${ledtLista(l)?2:1}">📖 Läs med bilder</a>${QS(l)?`<a class="h-kn" href="#l/${l.id}/q">🧠 Testa dig själv</a>`:""}${g?`<a class="h-kn" href="#g/${g.id}">🧪 ${g.titel}</a>`:""}</div>
+   ${mytHtml(l)}
    <div class="i-fot"><span class="tum" data-tum></span><span class="i-kalla">${bi?`Omslag, beskuret: <a href="${bi.s}" target="_blank" rel="noopener">${bi.k}</a>`:"Omslag: bild ur en av våra 3D-filmer"}</span></div>
    ${fler.length?`<h3>Fler om ${rad.namn.toLowerCase()}</h3><div class="i-fler">${fler.map(kort).join("")}</div>`:""}</div>`;
   $("#infoX").onclick=()=>{location.hash=""};if(film)$("#iF").onclick=()=>startaFilm(l);

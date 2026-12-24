@@ -6,11 +6,12 @@ _Det som gäller nu för Specialare (minilektioner, quiz, prova själv) och alla
 
 | Fil | Innehåll |
 | --- | --- |
-| `specialare/index.html` + `hem.css` | Startsidan: en ny film varje dag i stora rutan (`HJALTAR`, varannan i 3D), sedan Mysteriet, Sant eller myt och 🎲, rader per ämne (`RADER`) och sök. 3D-filmerna (`TREDE`) har en egen knapp men ingen egen rad, eftersom samma film annars syns tre gånger; en rad först vid sex–åtta filmer. `#v/<id>` är filmens ruta (film, bildspel, quiz, prova själv), `#l/<id>` bildspelet från ledtrådarna. Test: `node skript/test-specialare.cjs`. |
+| `specialare/index.html` + `hem.css` | Startsidan: en ny film varje dag i stora rutan (`HJALTAR`, varannan i 3D), sedan Mysteriet, rader per ämne (`RADER`) och sök. 3D-filmerna (`TREDE`) har en egen knapp men ingen egen rad, eftersom samma film annars syns tre gånger; en rad först vid sex–åtta filmer. `#v/<id>` är filmens ruta (film, bildspel, quiz, prova själv), `#l/<id>` bildspelet från ledtrådarna. Test: `node skript/test-specialare.cjs`. |
 | `specialare/omslag/`, `omslag.js` | Omslagen, 800 × 450. Skapas av `skript/specialare-omslag.py` som ger alla samma ljus och färgstyrka. Bilder ur de äldre 2D-filmerna duger inte som omslag, använd ett starkt foto. |
 | `specialare/lektioner.js` | `LEKTIONER`: varje bild `[emoji, rubrik, text]`, fälten `film`, `grej`, `lank`. Nya lektioner läggs **sist**. |
 | `specialare/bilder.js` | `BILDER[lektion][n]` = fil, källa, licens. Bilderna i `specialare/bilder/<lektion>-<n>.jpg`. |
 | `specialare/ledtradar.js` | Tre ledtrådar per lektion, från svår till lätt. |
+| `specialare/myter.js` | `MYTER[lektion]`: "Många tror att …" i filmens ruta, två eller tre per film. Ersätter sidan Sant eller myt (dec 2026), som var ett mallat quiz; dess adress skickar vidare. |
 | `specialare/quiz.js` | `QUIZ[lektion]` = tre frågor med förklaring. |
 | `specialare/grejer.js` | `GREJER`: listan över Prova själv (`#g/<id>`). Varje del ligger i `specialare/grejer/<id>.js` och laddas när den öppnas. `grejer/gx.js` och `gx.css` är gemensamma. Höj `V` i `grejer.js` när en del ändras. Test: `node skript/test-provasjalv.cjs [del]`. |
 | `specialare/klippl.js` | `KLIPPL`: kuriosaklipp som läraren själv valt. |
@@ -28,7 +29,7 @@ _Det som gäller nu för Specialare (minilektioner, quiz, prova själv) och alla
 | `skript/elevenlabs.js` | Skapar röstfiler ur ett manus. |
 | `skript/bygg-sok.js` | Lägger lektionerna i `sok.js`. |
 
-Specialare sparar ingenting utom rekordet i Hitta den udda: inga stjärnor, mynt eller `PKEYS`. Sidan är mörk och laddar inte `huvud.js` eller `tema.js`.
+Specialare sparar bara rekordet i Hitta den udda, tummarna (`sp-betyg`) och sedda mysterier (`sp-myst`): inga stjärnor, mynt eller `PKEYS`. Sidan är mörk och laddar inte `huvud.js` eller `tema.js`.
 
 ## Regler för minilektioner
 
