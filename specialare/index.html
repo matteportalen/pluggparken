@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="specialare.css">
-<link rel="stylesheet" href="hem.css">
+<link rel="stylesheet" href="hem.css?v=2">
 </head>
 <body>
 <main id="hem">
@@ -73,45 +73,53 @@ function href(a,i){return a.typ==="k"?"#k/"+a.id:a.typ==="l"?"#l/"+a.id+(i?"/"+i
 const omslag=a=>"omslag/"+(a.typ==="g"?"g-":"")+a.id+".webp";
 const REDUCE=matchMedia("(prefers-reduced-motion:reduce)").matches;
 /* raderna på startsidan. En lektion som inte står här hamnar i Mer att upptäcka */
-const HJALTAR=["svartahal","titanic","vulkan"];   // har en stor stillbild: omslag/<id>-stor.webp
+const TREDE=["svartahal","titanic","vulkan"];   // 3D-filmerna
+const HJALTAR=["svartahal","hajar","titanic","mammutar","vulkan","vikingar"];   // stora rutan, varannan i 3D. Har en stor bild: omslag/<id>-stor.webp
+const KANSLIGA=["elfte","tjernobyl","digerdoden"];   // aldrig i Mysteriet eller i stora rutan
 const RADER=[
- {id:"3d",namn:"Filmer i 3D",stor:true,l:["svartahal","titanic","vulkan"]},
+ {id:"3d",namn:"Filmer i 3D",kort:"3D",bara:true,l:TREDE},
  {id:"rymden",namn:"Rymden",e:"🚀",l:["svartahal","manen","mars","raket","iss","webb","dygn","norrsken","morkmateria","vanallen"]},
  {id:"djur",namn:"Djur och växter",e:"🦈",l:["dinosaurier","hajar","mammutar","blaval","blackfisk","snabbast","spinnande","bin","svampar","ananas"]},
  {id:"prova",namn:"Prova själv",e:"🧪",prova:true},
  {id:"jorden",namn:"Jorden och vädret",e:"🌋",l:["vulkan","blixt","orkan","everest","marianer","antarktis","kontinenter","regnbage","himlen","petrichor"]},
  {id:"historia",namn:"Historia",e:"🏛️",l:["titanic","vikingar","pirater","pyramid","vasa","leonardo","bermuda","krakatau","dans","curie","nobel","digerdoden","tjernobyl","elfte"]},
  {id:"kroppen",namn:"Kroppen och hjärnan",e:"🧠",l:["hjarnan","kroppen","illusioner","smaklokar","vaccin","penicillin"]},
- {id:"teknik",namn:"Teknik och vetenskap",e:"⚙️",l:["chip","gps","atom","kvant","sjokablar","bitcoin","stora-tal","jast"]}];
+ {id:"teknik",namn:"Teknik och vetenskap",kort:"Teknik",e:"⚙️",l:["chip","gps","atom","kvant","sjokablar","bitcoin","stora-tal","jast"]}];
 const LL=id=>ALLA.find(a=>a.typ==="l"&&a.id===id),GG=ALLA.filter(a=>a.typ==="g"&&a.id!=="svarthal");   // svarta hål-filmen ligger bland filmerna
 {const med=new Set(RADER.flatMap(r=>r.l||[])),rest=ALLA.filter(a=>a.typ==="l"&&!med.has(a.id)).map(a=>a.id);if(rest.length)RADER.push({id:"mer",namn:"Mer att upptäcka",e:"✨",l:rest})}
 const radLista=r=>r.prova?GG:r.l.map(LL).filter(Boolean);
 const vHref=a=>a.typ==="g"?"#g/"+a.id:"#v/"+a.id;
 const filmAv=l=>l.id==="svartahal"?["","MPSvartHal"]:l.film&&MPFilmReg[l.film]||null;
 const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-const kort=a=>`<a class="fk${BET[a.id]===-1?" nej":""}" href="${vHref(a)}" style="--c:${a.c}"><span class="fk-bild"><img src="${omslag(a)}" alt="" width="800" height="450" loading="lazy">${HJALTAR.includes(a.id)?`<i class="fk-3d">3D</i>`:""}${BET[a.id]?`<i class="fk-bet" aria-label="${BET[a.id]===1?"Du gillade":"Du gillade inte"}">${BET[a.id]===1?"👍":"👎"}</i>`:""}</span><b>${a.titel}</b></a>`;
-const mystDag=()=>{const p=pool().filter(a=>a.typ==="l"&&ledtLista(a)&&!HJALTAR.includes(a.id));return p.length?p[(dagNr()*7+3)%p.length]:LL("mammutar")};
-/* den stora rutan: en av 3D-filmerna, en ny varje dag. Man kan bläddra själv */
-let hj=dagNr()%HJALTAR.length;
+const kort=a=>`<a class="fk${BET[a.id]===-1?" nej":""}" href="${vHref(a)}" style="--c:${a.c}"><span class="fk-bild"><img src="${omslag(a)}" alt="" width="800" height="450" loading="lazy">${TREDE.includes(a.id)?`<i class="fk-3d">3D</i>`:""}${BET[a.id]?`<i class="fk-bet" aria-label="${BET[a.id]===1?"Du gillade":"Du gillade inte"}">${BET[a.id]===1?"👍":"👎"}</i>`:""}</span><b>${a.titel}</b></a>`;
+/* den stora rutan: en ny film varje dag. Man kan bläddra själv */
+let hj=dagNr()%HJALTAR.length;const DAGENS=HJALTAR[hj];
+/* Mysteriet: en ny slumpad film varje gång. Alla filmer kommer en gång innan någon kommer igen */
+let MSETT=[];try{MSETT=JSON.parse(localStorage.getItem("sp-myst")||"[]")||[]}catch(e){}
+function slumpMyst(){const alla=ALLA.filter(a=>a.typ==="l"&&LEDTRADAR[a.id]&&!KANSLIGA.includes(a.id)&&a.id!==DAGENS&&BET[a.id]!==-1),ny=alla.filter(a=>!MSETT.includes(a.id));
+  if(!ny.length&&alla.length)MSETT=MSETT.slice(-1);const p=ny.length?ny:alla.filter(a=>!MSETT.includes(a.id));return p.length?p[Math.random()*p.length|0]:LL("mammutar")}
+let myst=null;
+function nyttMyst(){MSETT=MSETT.filter(x=>x!==myst.id).concat(myst.id);try{localStorage.setItem("sp-myst",JSON.stringify(MSETT))}catch(e){}location.hash="#l/"+myst.id;myst=slumpMyst();const i=$("#myst img");if(i)i.src=omslag(myst)}
 function hjalte(){
   const l=LL(HJALTAR[hj]);
   $("#hjalte").style.setProperty("--c",l.c);
-  $("#hjalte").innerHTML=`<img class="hj-bild" src="omslag/${l.id}-stor.webp" alt="" width="1600" height="900"><div class="hj-tx"><small>Film i 3D</small><h2>${l.titel}</h2><p>${l.beskr}</p><div class="hj-rad"><button class="h-kn vit" id="hjS">▶ Se filmen</button><a class="h-kn" href="${vHref(l)}">Mer om filmen</a></div></div><div class="hj-prick">${HJALTAR.map((h,i)=>`<button data-h="${i}" class="${i===hj?"on":""}" aria-label="Visa ${LL(h).titel}"${i===hj?' aria-current="true"':""}></button>`).join("")}</div>`;
+  $("#hjalte").innerHTML=`<img class="hj-bild${TREDE.includes(l.id)?"":" hoger"}" src="omslag/${l.id}-stor.webp" alt="" width="1600" height="900"><div class="hj-tx"><small>${TREDE.includes(l.id)?"Film i 3D":RADER.find(r=>!r.bara&&(r.l||[]).includes(l.id)).namn}</small><h2>${l.titel}</h2><p>${l.beskr}</p><div class="hj-rad"><button class="h-kn vit" id="hjS">▶ Se filmen</button><a class="h-kn" href="${vHref(l)}">Mer om filmen</a></div></div><div class="hj-prick">${HJALTAR.map((h,i)=>`<button data-h="${i}" class="${i===hj?"on":""}" aria-label="Visa ${LL(h).titel}"${i===hj?' aria-current="true"':""}></button>`).join("")}</div>`;
   $("#hjS").onclick=()=>startaFilm(l);
 }
 $("#hjalte").addEventListener("click",e=>{const p=e.target.closest("[data-h]");if(p){hj=+p.dataset.h;hjalte();$(`#hjalte [data-h="${hj}"]`).focus()}});
 let sokT="";
-function radHtml(r,hel){const L=radLista(r);return `<section class="rad-s${r.stor?" trio":""}${hel?" hel":""}" id="rad-${r.id}"><div class="rad-h"><h2>${r.namn}</h2>${hel?"":r.stor?"":`<button class="rad-alla" data-k="${r.id}">Visa alla ${L.length}</button>`}</div><div class="rad-y">${hel?"":`<button class="pil v" aria-label="Bläddra åt vänster" tabindex="-1" hidden>‹</button><button class="pil h" aria-label="Bläddra åt höger" tabindex="-1">›</button>`}<div class="rad-l">${L.map(kort).join("")}</div></div></section>`}
-const mystHtml=()=>{const m=mystDag();return `<a class="myst" href="#l/${m.id}"><img src="${omslag(m)}" alt="" loading="lazy"><span class="myst-f" aria-hidden="true">?</span><span class="myst-t"><b>Dagens mysterium</b><small>Tre ledtrådar. Kan du gissa vad bilden visar?</small></span></a>`};
+function radHtml(r,hel){let L=radLista(r);if(!hel&&L[0]&&L[0].id===DAGENS)L=[...L.slice(1,6),L[0],...L.slice(6)];   // filmen i stora rutan får inte vara först i sin rad också
+  return `<section class="rad-s${hel?" hel":""}" id="rad-${r.id}"><div class="rad-h"><h2>${r.namn}</h2>${hel?"":`<button class="rad-alla" data-k="${r.id}">Visa alla ${L.length}</button>`}</div><div class="rad-y">${hel?"":`<button class="pil v" aria-label="Bläddra åt vänster" tabindex="-1" hidden>‹</button><button class="pil h" aria-label="Bläddra åt höger" tabindex="-1">›</button>`}<div class="rad-l">${L.map(kort).join("")}</div></div></section>`}
+const mystHtml=()=>{myst=myst||slumpMyst();return `<button class="myst" id="myst"><img src="${omslag(myst)}" alt="" loading="lazy"><span class="myst-f" aria-hidden="true">?</span><span class="myst-t"><b>Mysteriet</b><small>Tre ledtrådar till en hemlig film. Kan du lista ut vilken?</small></span></button>`};
 const extraHtml=()=>`<section class="extra">${mystHtml()}<a class="myst myt" href="sant-eller-myt/"><span class="myst-f" aria-hidden="true">✓✗</span><span class="myst-t"><b>Sant eller myt?</b><small>Gissa vad som stämmer.</small></span></a><button class="myst slump" id="slump"><span class="myst-f" aria-hidden="true">🎲</span><span class="myst-t"><b>Överraska mig</b><small>Slumpa fram en film.</small></span></button></section>`;
 function hem(){
-  const V=RADER.filter(r=>!r.stor),r=V.find(x=>x.id===filter),q=sokT.trim().toLowerCase();
-  $("#chips").innerHTML=[{id:"Alla",namn:"Alla",e:""},...V].map(x=>`<button class="chip${!q&&x.id===filter?" on":""}" data-k="${x.id}"${!q&&x.id===filter?' aria-current="true"':""}>${x.e?x.e+" ":""}${x.namn}</button>`).join("");
+  const V=RADER,r=V.find(x=>x.id===filter),q=sokT.trim().toLowerCase();
+  $("#chips").innerHTML=[{id:"Alla",namn:"Alla",e:""},...V].map(x=>`<button class="chip${!q&&x.id===filter?" on":""}" data-k="${x.id}"${!q&&x.id===filter?' aria-current="true"':""}>${x.e?x.e+" ":""}${x.kort||x.namn}</button>`).join("");
   $("#hjalte").hidden=!!(q||r);
   if(q){const T=ALLA.filter(a=>a.id!=="svarthal"&&(a.titel+" "+a.kat+" "+V.filter(x=>radLista(x).includes(a)).map(x=>x.namn).join(" ")+" "+(a.rutor?a.rutor.map(z=>z[1]).join(" "):a.beskr)).toLowerCase().includes(q)).sort((a,b)=>b.titel.toLowerCase().includes(q)-a.titel.toLowerCase().includes(q));
     $("#rader").innerHTML=`<section class="rad-s hel"><div class="rad-h"><h2>${T.length?T.length+(T.length===1?" träff":" träffar"):"Inga träffar"}</h2></div>${T.length?`<div class="rad-l">${T.map(kort).join("")}</div>`:`<p class="tomt">Prova ett annat ord, till exempel <button class="lank" data-q="rymden">rymden</button> eller <button class="lank" data-q="djur">djur</button>.</p>`}</section>`}
   else if(r)$("#rader").innerHTML=radHtml(r,true);
-  else $("#rader").innerHTML=radHtml(RADER[0])+extraHtml()+V.map(x=>radHtml(x)).join("");
+  else $("#rader").innerHTML=extraHtml()+V.filter(x=>!x.bara).map(x=>radHtml(x)).join("");
   document.querySelectorAll(".rad-y").forEach(pilar);
   $("#foot").textContent=LEKTIONER.length+" filmer med bilder och frågor, och "+GG.length+" saker att prova själv";
 }
@@ -120,6 +128,7 @@ function pilar(y){const l=y.querySelector(".rad-l"),v=y.querySelector(".pil.v"),
 function valj(k){filter=k;sokT="";$("#sok").value="";hem()}
 $("#chips").onclick=e=>{const b=e.target.closest(".chip");if(b){valj(b.dataset.k);const p=$("#chips .on");p&&p.focus({preventScroll:true})}};
 $("#rader").addEventListener("click",e=>{const a=e.target.closest(".rad-alla");if(a){valj(a.dataset.k);scrollTo({top:0});return}const q=e.target.closest("[data-q]");if(q){$("#sok").value=sokT=q.dataset.q;hem();return}
+  if(e.target.closest("#myst")){nyttMyst();return}
   if(e.target.closest("#slump")){const P=pool().filter(x=>x.typ==="l");location.hash=vHref(P[Math.random()*P.length|0])}});
 $("#sok").addEventListener("input",e=>{sokT=e.target.value;hem()});
 /* filmens ruta: #v/<id>. Film, bildspel, quiz och det man kan prova själv samlat */
@@ -127,9 +136,9 @@ let infoFran=null;
 function oppnaV(l){
   stangAlla();nu=l.id;const ny=!$("#info").classList.contains("on");
   const k=typeof OMSLAG!=="undefined"&&OMSLAG[l.id],bi=k&&(BILDER[l.id]||[]).find(b=>b.f===k),film=filmAv(l),g=l.grej&&GREJER.find(x=>x.id===l.grej);
-  const rad=RADER.find(r=>!r.stor&&(r.l||[]).includes(l.id)),lika=radLista(rad).filter(a=>a!==l),st=radLista(rad).indexOf(l),fler=[0,1,2,3].map(i=>lika[(st+i)%lika.length]).filter((a,i,A)=>a&&A.indexOf(a)===i);
+  const rad=RADER.find(r=>!r.bara&&(r.l||[]).includes(l.id)),lika=radLista(rad).filter(a=>a!==l),st=radLista(rad).indexOf(l),fler=[0,1,2,3].map(i=>lika[(st+i)%lika.length]).filter((a,i,A)=>a&&A.indexOf(a)===i);
   $("#info").style.setProperty("--c",l.c);
-  $("#infoR").innerHTML=`<button class="rund i-x" id="infoX" aria-label="Stäng">✕</button><div class="i-bild"><img src="${HJALTAR.includes(l.id)?"omslag/"+l.id+"-stor.webp":omslag(l)}" alt=""></div><div class="i-tx"><small class="i-kat">${rad.namn}${HJALTAR.includes(l.id)?" · Film i 3D":""}</small><h2 id="infoT">${l.titel}</h2><p>${l.beskr}</p>
+  $("#infoR").innerHTML=`<button class="rund i-x" id="infoX" aria-label="Stäng">✕</button><div class="i-bild"><img src="${HJALTAR.includes(l.id)?"omslag/"+l.id+"-stor.webp":omslag(l)}" alt=""></div><div class="i-tx"><small class="i-kat">${rad.namn}${TREDE.includes(l.id)?" · Film i 3D":""}</small><h2 id="infoT">${l.titel}</h2><p>${l.beskr}</p>
    <div class="i-rad">${film?`<button class="h-kn vit" id="iF">▶ Se filmen</button>`:""}<a class="h-kn" href="#l/${l.id}/${ledtLista(l)?2:1}">📖 Läs med bilder</a>${QS(l)?`<a class="h-kn" href="#l/${l.id}/q">🧠 Testa dig själv</a>`:""}${g?`<a class="h-kn" href="#g/${g.id}">🧪 ${g.titel}</a>`:""}</div>
    <div class="i-fot"><span class="tum" data-tum></span><span class="i-kalla">${bi?`Omslag, beskuret: <a href="${bi.s}" target="_blank" rel="noopener">${bi.k}</a>`:"Omslag: bild ur en av våra 3D-filmer"}</span></div>
    ${fler.length?`<h3>Fler om ${rad.namn.toLowerCase()}</h3><div class="i-fler">${fler.map(kort).join("")}</div>`:""}</div>`;
@@ -169,11 +178,11 @@ function visaBild(){
   if(L&&idx===0){
     const bi=bildar[0];
     const tips=L.slice(0,ledt).map((t,i)=>`<li><small>LEDTRÅD ${i+1}</small>${t}</li>`).join("");
-    $("#vyT").textContent=svarat?l.titel:"Mysterium";$("#vy").style.setProperty("--bi",bi?`url(bilder/${bi.f})`:"none");
+    $("#vyT").textContent=svarat?l.titel:"Mysteriet";$("#vy").style.setProperty("--bi",bi?`url(bilder/${bi.f})`:"none");
     $("#vyS").classList.remove("sist");
     $("#vyS").innerHTML=(bi?`<figure class="foto"><div class="rama"><img class="${svarat?"":"susig"}" src="bilder/${bi.f}" alt="" decoding="async"></div>${svarat?`<figcaption><a href="${bi.s}" target="_blank" rel="noopener">${bi.k}</a></figcaption>`:""}</figure>`:`<div class="e" aria-hidden="true">${svarat?l.e:"❓"}</div>`)+
-     `<div class="tx">${kick(svarat?"SVARET":"MYSTERIUM")}<h2>${svarat?l.titel:"Vad handlar det om?"}</h2>${tips?`<ul class="led">${tips}</ul>`:"<p>Tryck på knappen för första ledtråden.</p>"}<div class="slut">${svarat?(filmAv(l)?`<button class="btn guld" id="filmB">🎬 Starta filmen</button>`:""):(ledt<L.length?`<button class="btn guld" id="ledB">🔎 ${ledt?"Nästa ledtråd":"Första ledtråden"}</button>`:"")+`<button class="btn" id="svarB">Visa svaret</button>`}</div></div>`;
-    $("#filmB")&&($("#filmB").onclick=()=>startaFilm(l));
+     `<div class="tx">${kick(svarat?"SVARET":"MYSTERIET")}<h2>${svarat?l.titel:"Vad handlar det om?"}</h2>${tips?`<ul class="led">${tips}</ul>`:"<p>Tryck på knappen för första ledtråden.</p>"}<div class="slut">${svarat?(filmAv(l)?`<button class="btn guld" id="filmB">🎬 Starta filmen</button>`:"")+`<button class="btn" id="mystB">❓ Nytt mysterium</button>`:(ledt<L.length?`<button class="btn guld" id="ledB">🔎 ${ledt?"Nästa ledtråd":"Första ledtråden"}</button>`:"")+`<button class="btn" id="svarB">Visa svaret</button>`}</div></div>`;
+    $("#mystB")&&($("#mystB").onclick=()=>{myst=myst||slumpMyst();nyttMyst()});$("#filmB")&&($("#filmB").onclick=()=>startaFilm(l));
     $("#ledB")&&($("#ledB").onclick=()=>{ledt++;visaBild()});$("#svarB")&&($("#svarB").onclick=()=>{svarat=true;visaBild();gnistor()});
   }else{
     const i=idx-o,r=l.rutor[i];$("#vyT").textContent=l.titel;

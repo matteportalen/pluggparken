@@ -8,6 +8,7 @@ import json, os, sys
 import numpy as np
 from PIL import Image
 ROT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "specialare")
+# De vanliga filmerna i stora rutan (hajar, mammutar, vikingar) har också <id>-stor.webp: samma foto som omslaget, hämtat 1920 px brett från Wikimedia Commons, beskuret till 1600 x 900 med ton().
 STOR = {"svartahal": (.5, .5, 1.1), "titanic": (.51, .47, 1.65), "vulkan": (.5, .5, 1.15)}
 VAL = {
  "bermuda": ("bermuda-3", .45, .5, 1), "himlen": ("himlen-3", .55, .45, 1), "marianer": ("marianer-6", .45, .5, 1.05), "dinosaurier": ("dinosaurier-1", .55, .4, 1.1),

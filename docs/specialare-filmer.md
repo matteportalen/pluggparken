@@ -6,7 +6,7 @@ _Det som gäller nu för Specialare (minilektioner, quiz, prova själv) och alla
 
 | Fil | Innehåll |
 | --- | --- |
-| `specialare/index.html` + `hem.css` | Startsidan: dagens 3D-film överst (`HJALTAR`), rader per ämne (`RADER`), sök, Dagens mysterium, 🎲. `#v/<id>` är filmens ruta (film, bildspel, quiz, prova själv), `#l/<id>` bildspelet från ledtrådarna. Test: `node skript/test-specialare.cjs`. |
+| `specialare/index.html` + `hem.css` | Startsidan: en ny film varje dag i stora rutan (`HJALTAR`, varannan i 3D), sedan Mysteriet, Sant eller myt och 🎲, rader per ämne (`RADER`) och sök. 3D-filmerna (`TREDE`) har en egen knapp men ingen egen rad, eftersom samma film annars syns tre gånger; en rad först vid sex–åtta filmer. `#v/<id>` är filmens ruta (film, bildspel, quiz, prova själv), `#l/<id>` bildspelet från ledtrådarna. Test: `node skript/test-specialare.cjs`. |
 | `specialare/omslag/`, `omslag.js` | Omslagen, 800 × 450. Skapas av `skript/specialare-omslag.py` som ger alla samma ljus och färgstyrka. Bilder ur de äldre 2D-filmerna duger inte som omslag, använd ett starkt foto. |
 | `specialare/lektioner.js` | `LEKTIONER`: varje bild `[emoji, rubrik, text]`, fälten `film`, `grej`, `lank`. Nya lektioner läggs **sist**. |
 | `specialare/bilder.js` | `BILDER[lektion][n]` = fil, källa, licens. Bilderna i `specialare/bilder/<lektion>-<n>.jpg`. |
@@ -34,7 +34,7 @@ Specialare sparar ingenting utom rekordet i Hitta den udda: inga stjärnor, mynt
 
 - **Kort:** högst sex bilder, en eller två korta meningar per bild. Texten visas som punkter.
 - **Alla bilder är riktiga foton** från Wikimedia Commons med fri licens, en per bild, med källa och licens under. Ny lektion: riktig bild till varje bild, på samma sätt.
-- **Varje lektion börjar med tre ledtrådar** som inte får innehålla lektionens namn. Dagens mysterium avslöjar inte titeln.
+- **Varje lektion börjar med tre ledtrådar** som inte får innehålla lektionens namn. **Mysteriet** slumpar en ny film varje gång och tar alla innan någon kommer igen (`sp-myst`). Titeln avslöjas inte förrän svaret visas, och känsliga ämnen (`KANSLIGA`) är aldrig med.
 - **Ny lektion behöver:** post i `lektioner.js` (sist), `bilder.js`, `ledtradar.js`, `quiz.js` (annars ingen quizknapp), och `node skript/bygg-sok.js`.
 - **Quiz:** rätt svar får inte vara längst, svaren slumpas av sidan, varje fråga har en förklaring, en bonusfråga med fakta utöver lektionen.
 - **En grej får inte ha samma id som en lektion eller ett klipp.**
