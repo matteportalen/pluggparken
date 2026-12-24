@@ -15,10 +15,12 @@ const jobb = [...['skog', 'oken', 'is', 'spok', 'djungel', 'uppfinn'].map(v => [
       if (typ === 'kallare') { for (const satt of [0, 1]) { if (L() !== lv) break; P.x = 2.5 * T; P.y = 9 * T; P.vx = P.vy = 0; let k = 0; // två spelsätt: hoppa när det tar stopp, eller hoppa hela tiden
           while (L() === lv && k++ < 60 * 12) { const m = rum.kista.oppen ? lv.returPortal.x : rum.kista.x; I.h = P.x < m - 10; I.v = P.x > m + 10; I.u = satt ? P.mark && k % 7 < 5 && Math.abs(P.x - m) > 90 : k % 40 < 14 && (I.u || Math.abs(P.vx) < 40); MPSaga.steg(1); } }
         I.h = I.v = I.u = false; ut.oppen = rum.kista.oppen > 0; }
-      else { P.x = lv.returPortal.x; P.y = lv.returPortal.y + 30; P.vx = P.vy = 0; MPSaga.steg(1); }
+      else { // går att ta sig igenom med vanliga hopp: hoppa vid kanter, dubbelhopp när det sjunker, flera försök med olika takt
+        ut.forsok = 0; for (; ut.forsok < 40 && L() === lv; ut.forsok++) { P.x = 2 * T; P.y = 9 * T - 1; P.vx = P.vy = 0; let k = 0; const takt = 20 + ut.forsok * 3, vila = ut.forsok * 7; MPSaga.steg(vila);
+          while (L() === lv && k++ < 60 * 12) { const x = P.x, kant = P.mark && lv.grid[Math.min(11, Math.floor((P.y + 8) / T))][Math.floor((x + 40) / T)] === '.'; I.h = P.x < lv.returPortal.x; I.v = !I.h; const nu = kant || (P.mark && k % takt === 0) || (!P.mark && P.vy > 120 && P.y > 6.5 * T); I.uT = nu && !I.u; I.u = nu || (I.u && P.vy < 0); if (P.y > 11.5 * T) break; MPSaga.steg(1); } I.h = I.v = I.u = false; } }
       ut.tillbaka = L() !== lv && !L().rum && L().V.dim !== true; return ut; }, typ);
     await p.waitForTimeout(150); assert.deepEqual(r.fel, [], typ + ' ' + v); assert(r.kvarIRum && r.kvar === 0 && r.klar, typ + ' ' + v + ' ' + JSON.stringify(r)); assert(r.tillbaka, typ + ' ' + v + ': portalen leder inte tillbaka'); if (typ === 'kallare') assert(r.oppen, v + ': kistan öppnas inte');
-    if (UT) { await p.goto(BAS + `/spel/sagoriket/?${typ}=${v}`); await p.waitForTimeout(500); await p.evaluate(typ => { const P = MPSaga.p(); P.x = (typ === 'kallare' ? 21 : 19) * 64; P.y = 5 * 64; document.getElementById('tips').style.display = 'none'; MPSaga.steg(20); MPSaga.manuell = true; }, typ); await p.waitForTimeout(400); await p.screenshot({ path: `${UT}/${typ}-${v}.png` }); }
-    console.log(typ, v, mobil ? 'mobil' : 'dator', r.n + ' skatter', r.poang + ' p'); await p.close(); } };
+    if (UT) { await p.goto(BAS + `/spel/sagoriket/?${typ}=${v}`); await p.waitForTimeout(500); await p.evaluate(typ => { const P = MPSaga.p(); P.x = (typ === 'kallare' ? 13 : 12) * 64; P.y = 5 * 64; document.getElementById('tips').style.display = 'none'; MPSaga.steg(20); MPSaga.manuell = true; }, typ); await p.waitForTimeout(400); await p.screenshot({ path: `${UT}/${typ}-${v}.png` }); }
+    console.log(typ, v, mobil ? 'mobil' : 'dator', r.n + ' skatter', r.poang + ' p', r.forsok ? 'försök ' + r.forsok : ''); await p.close(); } };
   try { await Promise.all([kor(), kor(), kor(), kor()]); assert.deepEqual(fel, []); console.log('Källaren och Stjärndimensionen OK'); } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -4,7 +4,7 @@ const RUM_LUGN=matchMedia("(prefers-reduced-motion:reduce)").matches;let RUM_BIL
 const rumSlump=n=>()=>{n=(n*9301+49297)%233280;return n/233280;};
 /* Gör ett rum av en färdig bana: världens egen mark, juveler på vart tredje mynt och en kista i källaren */
 function rumKlar(typ){const v=LV.vid,sv=LV.sparad.V;LV.V=Object.assign({},sv,LV.V,{mark:v==="oken"?"sand":v==="is"?"snow":"grass",vatten:false,vulkan:false,hog:false});
-  LV.rum={typ,vid:v,t:0,tagna:0,alla:LV.mynt.length};LV.mynt.forEach((m,i)=>{if(i%3===1)m.juvel=1+i%4;});if(typ==="kallare")LV.rum.kista={x:(LV.grid[8][19]==="="?15.5:22.6)*T,y:10*T,oppen:0};}
+  LV.rum={typ,vid:v,t:0,tagna:0,alla:LV.mynt.length};LV.mynt.forEach((m,i)=>{if(i%3===1)m.juvel=1+i%4;});if(typ==="kallare")LV.rum.kista={x:(LV.grid[8][14]==="="?11.5:15.8)*T,y:10*T,oppen:0};}
 function rumSteg(dt){const R=LV.rum;R.t+=dt;
   if(R.kista&&!R.kista.oppen&&Math.abs(P.x-R.kista.x)<58&&P.y>R.kista.y-70){R.kista.oppen=.01;P.poang+=150;glitterSkur(R.kista.x,R.kista.y-40,RUM_LUGN?14:44);L().fanfare&&L().fanfare();tips("Skattkistan! +150 p",1600);}
   if(R.kista&&R.kista.oppen)R.kista.oppen=Math.min(1,R.kista.oppen+dt*4);
@@ -77,7 +77,7 @@ function dimPlanet(c,v,q,r){const cirkel=(x,y,s,f)=>{c.fillStyle=f;c.beginPath()
   c.globalAlpha=1;const s=c.createRadialGradient(-q*.45,-q*.5,q*.5,0,0,q*1.25);s.addColorStop(0,"rgba(10,8,50,0)");s.addColorStop(1,"rgba(10,8,50,.7)");c.fillStyle=s;c.fillRect(-q,-q,q*2,q*2);c.restore();}
 function stj2(c,x,y,r){c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}c.closePath();c.fill();}
 /* ---------- Det som ligger i rummet ---------- */
-const RUM_FACKLA=[3.2,10,18,24.2];
+const RUM_FACKLA=[3.2,9.6,16];
 function rumBakom(tt){const R=LV.rum;if(RUM_LUGN)tt=1;
   if(R.typ==="kallare")RUM_FACKLA.forEach((q,i)=>{const x=q*T,y=3.6*T,f=1+Math.sin(tt*11+i*2)*.12,is=R.vid==="is";ctx.fillStyle=is?"#D7F6FF":"#5A3A1C";ctx.beginPath();ctx.moveTo(x-9,y);ctx.lineTo(x+9,y);ctx.lineTo(x+4,y+48);ctx.lineTo(x-4,y+48);ctx.fill();const a=is?["#4CC9F0","#C7F5FF"]:["#FF8A1E","#FFE680"];[[24,a[0]],[13,a[1]]].forEach(([s,c],j)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-s*.6,y);ctx.quadraticCurveTo(x-s,y-s*.9,x+Math.sin(tt*9+i)*4,y-s*2.1*f);ctx.quadraticCurveTo(x+s,y-s*.9,x+s*.6,y);ctx.fill();});});
   else{// öarnas undersidor, så att marken svävar i stället för att fortsätta neråt
