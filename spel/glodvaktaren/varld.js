@@ -1,8 +1,8 @@
 // Världen i ett enda pixelrutnät: allt ritas i låg upplösning och förstoras lika mycket, så att figurer, mark och bilder hör ihop.
-import { createFrame, clearFrame, createFx, composite, posed, toHex } from '../../../lib/pixelfx/core/index.js';
+import { createFrame, clearFrame, createFx, composite, posed, toHex } from '../../lib/pixelfx/core/index.js';
 export const hash = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7 + 31.7) * 43758.5453; return x - Math.floor(x); };
 const duk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
-const las = src => new Promise((ok, nej) => { const i = new Image(); i.onload = () => (i.decode ? i.decode() : Promise.resolve()).then(() => ok(i), () => ok(i)); i.onerror = () => nej(Error(src)); i.src = '../bilder/' + src; });
+const las = src => new Promise((ok, nej) => { const i = new Image(); i.onload = () => (i.decode ? i.decode() : Promise.resolve()).then(() => ok(i), () => ok(i)); i.onerror = () => nej(Error(src)); i.src = './bilder/' + src; });
 
 // Målad bild → pixelfigur: skär tätt kring figuren, krymp till höjden h, få nivåer per färg och mörk kontur.
 // Behåll bara den största sammanhängande figuren (rutorna i bildarken har lösa rester från grannen).

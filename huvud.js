@@ -143,6 +143,7 @@ body.mph-mini #quit{display:none}
     if(k==='spelhornan')return SPELSUB.reduce((a,x)=>a+stjFor('spel:'+x),0)+SPELHORNAN.reduce((a,x)=>a+stjFor(x),0);
     // Huvudräkning låg först i talverkstan/ (nu Hundratal, tiotal och ental) och delar nyckel med den: nivå 5–8
     if(k==='talverkstan'||k==='huvudrakning'){const d=get('mattespel-talverkstan-v1'),s=(d&&d.stars)||{};return(k==='talverkstan'?[1,2,3,4]:[5,6,7,8]).reduce((a,i)=>a+(+s[i]||0),0);}
+    if(k==='glodvaktaren'){const g=get('mattespel-glodvaktaren-v1'),n=get('pluggparken-glodvaktaren-ny-v1');return sum((g&&g.stars)||{})+sum((n&&n.stars)||{});} // gamla spelets stjärnor + dagens
     if(STJ.includes(k)){const d=get('mattespel-'+k+'-v1');return sum((d&&d.stars)||{});}
     return null;}
   window.MPStjarnorFor=stjFor;
@@ -250,7 +251,7 @@ body.mph-mini #quit{display:none}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',stjLappar);else setTimeout(stjLappar,0);
   // konton i molnet: konto.js laddas bara om profilen på enheten har ett konto
   try{const ow=localStorage.getItem('mp-owner'),ps=JSON.parse(localStorage.getItem('mp-profiles')||'[]'),p=ow&&ps.find(x=>x.id===ow);
-    if(p&&p.konto&&!window.MPKonto){const k=document.createElement('script');k.src=rotUrl+'konto.js?v=11';document.head.appendChild(k);}}catch(e){}
+    if(p&&p.konto&&!window.MPKonto){const k=document.createElement('script');k.src=rotUrl+'konto.js?v=12';document.head.appendChild(k);}}catch(e){}
   window.MPSokOpen=function(){
     if(window.MPSok)return MPSok.open();
     const sc=document.createElement('script');sc.src=rotUrl+'sok.js?v=2';sc.onload=()=>MPSok.open();document.head.appendChild(sc);};

@@ -1,8 +1,8 @@
 // Smedjan: här blir gnistorna till kraftrunor och bättre svärd. Man smider själv genom att slå på städet.
 import { ritaSvard, effekt, ritaFx, ritaPose, bakgrund } from './varld.js?v=3';
-import { READY } from '../../../lib/pixelfx/core/index.js';
-import * as slag from '../../../lib/pixelfx/fx/impacts/hit-spark.js';
-import * as samla from '../../../lib/pixelfx/fx/pickups/collect-burst.js';
+import { READY } from '../../lib/pixelfx/core/index.js';
+import * as slag from '../../lib/pixelfx/fx/impacts/hit-spark.js';
+import * as samla from '../../lib/pixelfx/fx/pickups/collect-burst.js';
 export const VAROR = [
   { id: 'd', pris: 6, namn: 'Dubbelt', ikon: '5<i>dubbelt</i>', text: 'Gör en runa dubbelt så stor. 5 blir 10.' },
   { id: 's2', pris: 12, namn: 'Glödsvärdet', svard: 2, text: 'Rätt på första försöket ger 1 extra gnista.' },

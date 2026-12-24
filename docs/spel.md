@@ -17,11 +17,11 @@ _Det som gäller nu för Spelhörnan och alla spel. Hur varje spel byggdes, alla
 | `spel/affaren/` | Affären: kassa, kundärenden, Min affär. | `mattespel-affaren-v1` |
 | `spel/slungan/` | Slungan: 36 banor i sex världar. | `mattespel-slungan-v1` |
 | `spel/tradgard/` | Trädgårdsvakten: försvarsspel, 18 banor i tre världar. | `mattespel-tradgard-v1` |
-| `spel/glodvaktaren/` | Glödväktaren: mörkt riddaräventyr (Gläntan, Bergspasset, Klockstaden, Djupen). | `mattespel-glodvaktaren-v1` |
+| `spel/glodvaktaren/` | Glödväktaren: riddaräventyr i tre korta banor med smedja. | `pluggparken-glodvaktaren-ny-v1` (och gamla spelets `mattespel-glodvaktaren-v1`, vars stjärnor fortfarande räknas) |
 | `schack/`, `trerirad/`, `sudoku/`, `trafikstockning/` | Logik och strategi. Ligger under **Fler ämnen** (`data-portal="ovriga"`), inte i Spelhörnan. | `mattespel-<namn>-v1` |
 | `gissastorlek/`, `fylltillstrecket/` | Hur stor är den? och Fyll till kanten (mappen heter kvar `fylltillstrecket`). Under 🎯 Gissa och uppskatta i Fler ämnen. | `mattespel-<namn>-v1` |
 
-Delad kod: `spel/plattform.js` (`MPPlatt`: fysik, styrning, musik, djuret) används av Sagoriket, Sifferslottet och Glödväktaren. Matter.js ligger i `lib/` (Tornbygget, Slungan). Glödväktaren använder `lib/pixelfx/` (MIT).
+Delad kod: `spel/plattform.js` (`MPPlatt`: fysik, styrning, musik, djuret) används av Sagoriket och Sifferslottet. Matter.js ligger i `lib/` (Tornbygget, Slungan). Glödväktaren använder `lib/pixelfx/` (MIT).
 
 ## Regler som gäller alla spel
 
@@ -42,12 +42,11 @@ Delad kod: `spel/plattform.js` (`MPPlatt`: fysik, styrning, musik, djuret) anvä
 
 ## Testning
 
-- Spel med fysik eller banor testas med en robot som spelar med spelets egen fysik: alla banor ska gå att klara. Slungan har testkroken `window.__sl`, Glödväktaren `MPGlod`.
+- Spel med fysik eller banor testas med en robot som spelar med spelets egen fysik: alla banor ska gå att klara. Slungan har testkroken `window.__sl`, Glödväktaren `GlodNy`.
 - Testskripten ligger i `skript/test-*.cjs` och körs ett i taget mot lokal server på port 8765: `NODE_PATH=/opt/homebrew/lib/node_modules node skript/test-<namn>.cjs` (`BASE_URL` byter adress).
 - **Testa alltid stående mobil (390 × 800) för spel med verktygsrad**, och liggande mobil för plattformsspelen.
 - Förhandsfönstret kör inte `requestAnimationFrame` när det är dolt. Driv spelet med en timer vid skärmbilder.
-- Fel som bara syns på den publicerade sajten finns (filer som börjar med `_` föll bort före `.nojekyll`). `skript/test-glodvaktaren-start.cjs` kan köras mot `https://pluggparken.se`.
-- Två Glödväktartester föll redan före WebP-bytet och är inte åtgärdade: `test-glodvaktaren-pratbubblor.cjs` och `test-glodvaktaren-varld.cjs`.
+- Fel som bara syns på den publicerade sajten finns (filer som börjar med `_` föll bort före `.nojekyll`).
 - Nästan inget är provat på riktig pekskärm eller med barn. Skriv det i svaret när det gäller.
 
 ## Beslut per spel
@@ -77,18 +76,15 @@ Delad kod: `spel/plattform.js` (`MPPlatt`: fysik, styrning, musik, djuret) anvä
 - **Slungan:** skylten visar avståndet, aldrig faktorerna. Division passar inte i spelet: Vulkanön har enheter i stället. Banor från 13 ska inte gå att "dundra igenom" med ett platt skott. Flera mål per bana (läraren: en sak att träffa per bana känns tomt).
 - **Trädgårdsvakten:** spelet startar direkt, bana 1 är en handledning steg för steg som visas varje gång. Skadetal visas som uträkningar ("15 − 3 = 12") och ligger kvar i 2,2 s.
 - **Racerbanan:** arkadkänsla, men faktisk fart, avstånd och svarstid får inte ändras av presentationen. Deterministiska körningar jämförs mot en baseline (`test-racerbanan-fart.cjs`).
-- **Glödväktaren, vägvisaren** (nov 2026, lärarens fynd: eleverna förstod inte vad de skulle göra, t.ex. sparka ner bron på första banan): i Gläntan och Bergspasset leder ett glödljus till nästa mål, en ljuspelare med romb och namnskylt står över målet, en pil i bildkanten visar hållet, och framme visas knappen (E, eller pulsande Använd-knapp på pekskärm). Måltexten har "Mål 2 av 6" och en skylt NYTT MÅL när målet byts. Bron vid bäcken **sparkas ner** (ordet "fälla" används inte) och faller synligt; utan stövlar står "SITTER FAST · BEHÖVER GLÖDSTÖVLAR" på den. Var målet ligger bestäms i `guideTarget()` i `index.html`, ritningen ligger i `vagvisare.js`. Nya uppdrag i de två områdena ska läggas in i `guideTarget()`. Klockstaden och Djupen har inte vägvisaren än.
-- **Glödväktaren, kartan i Djupen** (nov 2026, lärarens fynd: dörrarna i sista banan är en labyrint): journalen ("Din resa") visar överst en karta över de nio rummen när man har varit i Djupen. Rum man inte har hittat visas som "?", låsta gångar är streckade, rummet man står i är markerat "DU ÄR HÄR", och under kartan står vart rummets dörrar leder och vad som låser dem. Kartan ritas av `depthMap` i `djupen.js` ur samma `ROOMS` som spelet, så den kan inte bli fel när rum ändras. Vägvisaren i Gläntan och Bergspasset ska vara kvar som den är, utan avstängningsknapp (lärarens val).
-- **Glödväktaren, Djupens uppgifter och vägledning** (nov 2026, lärarens fynd: för många och för svåra uppgifter, flerledsuppgifterna i "Multiplikation 2–5" var för svåra, och eleverna behövde vägledning): **en uppgift per mekanism och ett räknesteg per uppgift** i alla fyra lägen (8 uppgifter i stället för 14; inga uttryck med två räknetecken, kontrolleras i `test-glodvaktaren-djupen-data.mjs`). Ett sigill bryter alla tre kedjorna, Hjärtvalvet har två ventiler (A och B) i stället för tre villkor. Multiplikation skrivs med **·** i hela Glödväktaren (strider, klockverket och Djupen), aldrig ×. Fel svar ger alltid ett konkret tips direkt. Vägvisaren (glödljuset) finns nu även i Djupen: den leder till nästa mekanism eller rätt dörr, måltexten säger "Mål n av 7 · …" och skylten NYTT MÅL visas när målet byts. Stegen står i `DEPTH_STEPS` i `djupen.js`. Förrådet i Bostäderna är fortfarande valfritt och ingår inte i målen.
-- **Glödväktaren, provversionen `spel/glodvaktaren/ny/`** (dec 2026, lärarens dom över spelet: jobbigt, svårt att förstå, fult): Gläntan ombyggd som tre korta banor, olänkad och `noindex` tills läraren har provat. Det gamla spelet är orört. Gäller i provversionen:
+- **Glödväktaren** (ombyggd dec 2026, lärarens dom över det gamla: jobbigt, svårt att förstå, fult; bytet beställt 24 dec). Det gamla spelet finns bara i git (`5161dc4`). `ny/` skickar vidare. Gäller:
   - **Smid ditt hugg** i stället för tre svarsalternativ: eleven bygger sköldens tal av runor, det finns flera rätta svar, och en stapel visar vad som fattas eller blev för mycket. Subtraktion: svärdet har för mycket och ska tömmas. Multiplikation: två faktorer, i gruvan delas `7 · 6` upp i `5 · 6 + 2 · 6`. Bron lagas på samma sätt. Stenväktaren kräver två olika uppdelningar av samma tal och befrias, han besegras inte.
   - Tryck dit riddaren ska gå, han hoppar själv. Ett mål i taget, överst. Hela världen ritas i ett pixelrutnät (`varld.js`), även de målade bilderna.
   - **Smedjan** (`smedja.js`, lärarens ja): gnistorna är valuta. Kraftrunorna Dubbelt, Hälften (bara jämna tal) och En till ändrar en vald runa, en gång var per sköld, och ger en extra gnista vid rätt på första försöket. Runan visar sitt gamla tal med en lapp, så att eleven räknar själv. Glödsvärdet och Stjärnsvärdet ger 1 och 2 extra gnistor vid rätt på första försöket och syns på riddaren. Priser 6, 12, 15, 18 och 20; första banan räcker till den första runan.
   - **Fiendernas knep** (från bana 1:s krabba, aldrig första fienden): krabban håller en runa och släpper den efter två missar, larven kräver exakt tre runor eller låser en faktor, mossglimten delar talet i två sköldar. Alltid lösbart utan kraftrunor. Förklaras första gången (`sett` i sparningen).
   - **Fynd och liv** (`liv.js`): två valfria fynd per bana, högst 4 gnistor. Djur, löv, droppar och damm.
   - Beslut efter granskning: `→` visas före måltalet tills hugget är rätt, först då `=`. Antalet tomma rutor är den kortaste lösningen. Gruvans tabellsköld visar produkten (42), inte 7 · 6. Upprepade tryck på 💡 kostar högst en miss per uppgift. Läraren vill inte lägga mycket mer arbete på spelet.
-  - Matten ligger i `smid.js` utan DOM. Egen nyckel `pluggparken-glodvaktaren-ny-v1`, inte i `PKEYS`; stjärnorna räknas inte på sajten. Blir den godkänd: registrera nyckeln och bygg resten av områdena likadant.
-  - Tester: `test-glodvaktaren-ny-data.mjs`, `test-glodvaktaren-ny.cjs [mobil|liggande|dator] [räknesätt]`, `test-glodvaktaren-ny-smedja.cjs [mobil|liggande|dator]`, `test-glodvaktaren-ny-knep.cjs [form] [räknesätt]`, `test-glodvaktaren-ny-fynd.cjs [mobil|liggande|dator|stilla]`.
+  - Matten ligger i `smid.js` utan DOM. Nyckeln `pluggparken-glodvaktaren-ny-v1` heter så för alltid. Stjärnor från gamla och nya spelet läggs ihop i `huvud.js` och `index.html`; egen sammanslagning i `konto.js`.
+  - Tester: `test-glodvaktaren-data.mjs`, `test-glodvaktaren.cjs [mobil|liggande|dator] [räknesätt]`, `test-glodvaktaren-smedja.cjs [mobil|liggande|dator]`, `test-glodvaktaren-knep.cjs [form] [räknesätt]`, `test-glodvaktaren-fynd.cjs [mobil|liggande|dator|stilla]`.
 - **Glödväktaren:** mörkt men inte läskigt, inget blod. Att dö kostar ingenting. Känslan kommer från pixelfx-riggen (silvergrå riddare); PatchPixel-typsnittet får inte användas (inte MIT). Frågor väntar alltid, ingen tidspress medan man tänker. Text i världen visas som mörka pixelbubblor, inga ljusa rutor ("Word-dokument"). Inga knappar får ligga över spelvärlden på pekskärm: stående har en remsa under bilden, liggande har fält vid sidorna. Bildmanifest och kvalitetskrav ligger som `*.md` i spelets mapp.
 - **Schack:** pjäserna är Cburnetts set (CC BY-SA 3.0, källan står på sidan). Regelmotorn `schack/motor.js` är kontrollerad med perft. I jaktläget går bara en bonde åt gången, bönder står aldrig på första eller sista raden. Schackklocka bara i Två spelare.
 - **Sudoku:** bara siffror. Lätt och Mellan ska gå att lösa utan gissning.
@@ -102,7 +98,6 @@ Asteroidstormen, Ugglans flygtur, Skattkartan och Kiosken (ersatt av Affären). 
 
 ## Väntar
 
-- Glödväktaren: gruvan och ruinerna har inga extra rum, balansen är inte provad med elever.
 - Slungan om det känns tomt: fler material och former, sprängkistor, djurens olika krafter.
 - Bredare sidor på dator är inte gjort för matteövningarna, Hundrarutan, Tallinjen och Tidslinjen.
 

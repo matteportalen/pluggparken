@@ -2,14 +2,14 @@ import { MODES, uppgift, prova, solutions, nyckel, fraga, KRAFT, kanKraft, medKr
 import { bilder, bakgrund, mark, fyr, effekt, ritaFx, ritaPose, skold, hash, UPP } from './varld.js?v=3';
 import { skapaLiv } from './liv.js?v=1';
 import { VAROR, svardniva, smedja } from './smedja.js?v=3';
-import { poseAt, READY } from '../../../lib/pixelfx/core/index.js';
-import * as campfire from '../../../lib/pixelfx/fx/fire/campfire.js';
-import * as slash from '../../../lib/pixelfx/fx/melee/sword-slash.js';
-import * as slem from '../../../lib/pixelfx/fx/critters/slime.js';
-import * as gnista from '../../../lib/pixelfx/fx/impacts/hit-spark.js';
-import * as parad from '../../../lib/pixelfx/fx/impacts/parry.js';
-import * as samla from '../../../lib/pixelfx/fx/pickups/collect-burst.js';
-import * as glodvag from '../../../lib/pixelfx/fx/arcane/mana-burst.js';
+import { poseAt, READY } from '../../lib/pixelfx/core/index.js';
+import * as campfire from '../../lib/pixelfx/fx/fire/campfire.js';
+import * as slash from '../../lib/pixelfx/fx/melee/sword-slash.js';
+import * as slem from '../../lib/pixelfx/fx/critters/slime.js';
+import * as gnista from '../../lib/pixelfx/fx/impacts/hit-spark.js';
+import * as parad from '../../lib/pixelfx/fx/impacts/parry.js';
+import * as samla from '../../lib/pixelfx/fx/pickups/collect-burst.js';
+import * as glodvag from '../../lib/pixelfx/fx/arcane/mana-burst.js';
 
 const $ = id => document.getElementById(id), KEY = 'pluggparken-glodvaktaren-ny-v1', stilla = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FART = Math.max(1, Math.min(4, Number(new URLSearchParams(location.search).get('fart')) || 1)); // bara för testerna: samma fysik, fler steg per bild
@@ -55,7 +55,7 @@ function meny() {
   $('val').querySelectorAll('button').forEach(b => b.onclick = () => { data.mode = b.dataset.m; spara(); ljud('tick'); meny(); $('val').querySelector(`[data-m=${data.mode}]`).focus({ preventScroll: true }); });
   $('tillSm').innerHTML = `⚒️ Smedjan <span>🔥 ${data.gnistor}</span>`; $('tillSm').onclick = () => oppnaSmedja(meny); $('tillSm').classList.toggle('lockar', rad()); 
   const nasta = BANOR.findIndex((b, i) => !stj(i));
-  $('banor').innerHTML = BANOR.map((b, i) => `<button data-b="${i}" class="${i === nasta ? 'nasta' : ''}" aria-label="Bana ${i + 1}, ${b.namn}, ${stj(i)} av 3 stjärnor"><i style="background-image:url(../bilder/${b.bild}.webp)"></i><b>${i + 1}. ${b.namn}</b><span><em>${'★'.repeat(stj(i))}</em>${'★'.repeat(3 - stj(i))}</span></button>`).join('');
+  $('banor').innerHTML = BANOR.map((b, i) => `<button data-b="${i}" class="${i === nasta ? 'nasta' : ''}" aria-label="Bana ${i + 1}, ${b.namn}, ${stj(i)} av 3 stjärnor"><i style="background-image:url(./bilder/${b.bild}.webp)"></i><b>${i + 1}. ${b.namn}</b><span><em>${'★'.repeat(stj(i))}</em>${'★'.repeat(3 - stj(i))}</span></button>`).join('');
   $('banor').querySelectorAll('button').forEach(b => b.onclick = () => borja(+b.dataset.b));
 }
 const rad = () => VAROR.some(v => !data.smitt.includes(v.id) && v.pris <= data.gnistor && (!v.kraver || data.smitt.includes(v.kraver)));

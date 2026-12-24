@@ -1,6 +1,6 @@
-// Matten i Glödväktarens provversion: varje uppgift går att lösa, hjälptexten stämmer och ingen ensam runa är svaret.
+// Matten i Glödväktaren: varje uppgift går att lösa, hjälptexten stämmer och ingen ensam runa är svaret.
 import assert from 'node:assert/strict';
-import { MODES, uppgift, solutions, nyckel, prova, fraga, medKraft, kanKraft, utanKnep, knepFor, antal, hallen, last, NYTT } from '../spel/glodvaktaren/ny/smid.js';
+import { MODES, uppgift, solutions, nyckel, prova, fraga, medKraft, kanKraft, utanKnep, knepFor, antal, hallen, last, NYTT } from '../spel/glodvaktaren/smid.js';
 const ord = t => assert(!/undefined|NaN|×|\*/.test(t), t);
 for (const mode of MODES) for (const slag of ['latt', 'vanlig', 'kyl', 'bro', 'tva']) {
   const mult = mode === 'tabell' || mode === 'stor', max = mode === 'plus' ? 20 : 100, mal = new Set();
@@ -36,4 +36,4 @@ for (const mode of MODES) for (const slag of ['vanlig', 'kyl']) for (const typ o
   assert(mal.size >= 3, `för lite variation: ${mode} ${slag} ${typ} ${mal.size}`); console.log(mode, slag, typ, mal.size, 'olika tal, t.ex.', fraga(uppgift(mode, slag, [], typ)));
 }
 assert.equal(knepFor('vaktare', 'plus', 'tva'), null); assert.equal(knepFor('larv', 'stor', 'vanlig'), 'las'); assert.equal(knepFor('larv', 'stor', 'kyl'), 'tre'); assert.equal(knepFor('larv', 'plus', 'vanlig'), 'tre'); Object.values(NYTT).forEach(ord);
-console.log('Uppgifterna i provversionen OK');
+console.log('Uppgifterna i Glödväktaren OK');

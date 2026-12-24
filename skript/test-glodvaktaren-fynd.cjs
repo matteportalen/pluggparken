@@ -1,8 +1,8 @@
-// Fynden och livet mellan striderna i Glödväktarens provversion: varje fynd öppnas med ett riktigt tryck (eller hopptangenten), ger gnistor en gång och stoppar aldrig vägen.
-//   node skript/test-glodvaktaren-ny-fynd.cjs [mobil|liggande|dator|stilla] [bana 1–3 …]      SHOT=mapp sparar bilder
+// Fynden och livet mellan striderna i Glödväktaren: varje fynd öppnas med ett riktigt tryck (eller hopptangenten), ger gnistor en gång och stoppar aldrig vägen.
+//   node skript/test-glodvaktaren-fynd.cjs [mobil|liggande|dator|stilla] [bana 1–3 …]      SHOT=mapp sparar bilder
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), [form = 'mobil', ...bl] = process.argv.slice(2), banor = bl.length ? bl.map(n => n - 1) : [0, 1, 2], shot = process.env.SHOT, KEY = 'pluggparken-glodvaktaren-ny-v1';
 const F = { mobil: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, liggande: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, dator: { viewport: { width: 1280, height: 800 } }, stilla: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' } }[form];
-const URL_ = (process.env.BASE_URL || 'http://127.0.0.1:8765') + '/spel/glodvaktaren/ny/?fart=2', st = p => p.evaluate(() => GlodNy.state()), stopp = setTimeout(() => { console.error('Tog för lång tid'); process.exit(2); }, 100000);
+const URL_ = (process.env.BASE_URL || 'http://127.0.0.1:8765') + '/spel/glodvaktaren/?fart=2', st = p => p.evaluate(() => GlodNy.state()), stopp = setTimeout(() => { console.error('Tog för lång tid'); process.exit(2); }, 100000);
 async function bana(b, n) {
   const c = await b.newContext(F), p = await c.newPage(), fel = []; p.setDefaultTimeout(12000); p.on('pageerror', e => fel.push(e.message)); await p.addInitScript(([k]) => localStorage.getItem(k) || localStorage.setItem(k, JSON.stringify({ mode: 'plus', stars: { plus: { 0: 2 } }, gnistor: 4 })), [KEY]);
   await p.goto(URL_); await p.waitForFunction(() => window.GlodNy?.klar); await p.click(`[data-b="${n}"]`); await p.waitForFunction(() => GlodNy.state()); await p.waitForTimeout(400);

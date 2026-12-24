@@ -1,7 +1,7 @@
-// Fiendernas knep i Glödväktarens provversion, med riktiga tryck: krabban håller, larven kräver tre eller låser en runa, mossglimten delar sig.
-//   node skript/test-glodvaktaren-ny-knep.cjs [mobil|liggande|dator] [räknesätt …]      SHOT=mapp sparar bilder
+// Fiendernas knep i Glödväktaren, med riktiga tryck: krabban håller, larven kräver tre eller låser en runa, mossglimten delar sig.
+//   node skript/test-glodvaktaren-knep.cjs [mobil|liggande|dator] [räknesätt …]      SHOT=mapp sparar bilder
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), [form = 'mobil', ...ml] = process.argv.slice(2), modes = ml.length ? ml : ['plus', 'tabell'], shot = process.env.SHOT, KEY = 'pluggparken-glodvaktaren-ny-v1';
-const F = { mobil: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, liggande: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, dator: { viewport: { width: 1280, height: 800 } } }[form], URL_ = (process.env.BASE_URL || 'http://127.0.0.1:8765') + '/spel/glodvaktaren/ny/?fart=4';
+const F = { mobil: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, liggande: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, dator: { viewport: { width: 1280, height: 800 } } }[form], URL_ = (process.env.BASE_URL || 'http://127.0.0.1:8765') + '/spel/glodvaktaren/?fart=4';
 const stopp = setTimeout(() => { console.error('Tog för lång tid'); process.exit(2); }, 110000), st = p => p.evaluate(() => GlodNy.state()), text = p => p.locator('.fr p').textContent();
 async function bana(b, mode, n) {
   const c = await b.newContext({ ...F, reducedMotion: n === 2 ? 'reduce' : 'no-preference' }), p = await c.newPage(), fel = [], sedda = new Set(); p.on('pageerror', e => fel.push(e.message)); p.setDefaultTimeout(10000);
