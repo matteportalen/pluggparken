@@ -22,11 +22,11 @@ function pixla(img, ruta, h, ljus = 1.12) {
   g.putImageData(m, 0, 0); return b;
 }
 export async function bilder() {
-  const [fi, ch, lo, gruva, smedja, fri, skog, berg] = await Promise.all(['depth-enemies-v1.webp', 'depth-characters-v1.webp', 'depth-loot-v1.webp', 'entrance-mine-v1.webp', 'forge-exterior-v2.webp', 'depth-guardian-free-v1.webp', 'forest-landscape-v2.webp', 'mine-landscape-v2.webp'].map(las));
+  const [fi, ch, lo, gruva, smedja, fri, skog, berg, inne] = await Promise.all(['depth-enemies-v1.webp', 'depth-characters-v1.webp', 'depth-loot-v1.webp', 'entrance-mine-v1.webp', 'forge-exterior-v2.webp', 'depth-guardian-free-v1.webp', 'forest-landscape-v2.webp', 'mine-landscape-v2.webp', 'forge-landscape-v2.webp'].map(las));
   const hel = i => [0, 0, i.width, i.height], c = (i, k, r, K, Rr) => [k * i.width / K, r * i.height / Rr, i.width / K, i.height / Rr];
   return {
     krabba: [30, 34, 28].map((h, k) => pixla(fi, c(fi, k, 0, 3, 2), h, 1.45)), larv: [24, 33, 28].map((h, k) => pixla(fi, c(fi, k, 1, 3, 2), h, 1.5)),
-    vaktare: pixla(ch, c(ch, 2, 0, 3, 1), 78), fri: pixla(fri, hel(fri), 104), kista: pixla(lo, c(lo, 0, 0, 2, 2), 28), kista2: pixla(lo, c(lo, 1, 0, 2, 2), 36), gruva: pixla(gruva, hel(gruva), 84), smedja: pixla(smedja, hel(smedja), 104), land: { skog, berg }
+    vaktare: pixla(ch, c(ch, 2, 0, 3, 1), 78), fri: pixla(fri, hel(fri), 104), kista: pixla(lo, c(lo, 0, 0, 2, 2), 28), kista2: pixla(lo, c(lo, 1, 0, 2, 2), 36), gruva: pixla(gruva, hel(gruva), 84), smedja: pixla(smedja, hel(smedja), 104), land: { skog, berg, inne }
   };
 }
 export function bakgrund(img, h, spegla, ton) {
@@ -68,7 +68,14 @@ export function fyr(g, x, y, F = 0) { // stentorn med eldskål
 const N = 256, OX = 128, OY = 200, ram = createFrame(N, N), fc = duk(N, N), fg = fc.getContext('2d'), fp = new ImageData(N, N), hex = new Map(), smedfarg = new Map(), brun = c => { const [r, g, b] = c.match(/\w\w/g).map(v => parseInt(v, 16)); return `rgb(${Math.min(255, r * 1.02) | 0},${g * .72 | 0},${b * .5 | 0})`; };
 export const effekt = (mod, o = {}) => createFx(mod, { x: OX, y: OY, ...o });
 export function ritaFx(g, f, x, y) { clearFrame(ram); f.draw(ram); composite(ram, fp.data); fg.putImageData(fp, 0, 0); g.drawImage(fc, Math.round(x - OX), Math.round(y - OY)); }
-export function ritaPose(g, pose, x, y, dir = 1, smed) { const r = posed(pose); x = Math.round(x); y = Math.round(y); for (let i = 0; i < r.n; i++) { const c = r.color[i]; if (!hex.has(c)) { hex.set(c, toHex(c)); smedfarg.set(c, brun(toHex(c))); } g.fillStyle = (smed ? smedfarg : hex).get(c); g.fillRect(x + (dir < 0 ? -r.xs[i] - 1 : r.xs[i]), y + r.ys[i], 1, 1); } }
+export function ritaPose(g, pose, x, y, dir = 1, smed = false, svard = 1) { const r = posed(pose); x = Math.round(x); y = Math.round(y); for (let i = 0; i < r.n; i++) { const c = r.color[i]; if (!hex.has(c)) { hex.set(c, toHex(c)); smedfarg.set(c, brun(toHex(c))); } const h = hex.get(c), k = KLINGA[h]; g.fillStyle = k && svard > 1 ? k[svard - 2] : smed ? smedfarg.get(c) : h; g.fillRect(x + (dir < 0 ? -r.xs[i] - 1 : r.xs[i]), y + r.ys[i], 1, 1); } }
+// klingans tre färger: [glödsvärdet, stjärnsvärdet]
+const KLINGA = { '#ffffff': ['#fff1b0', '#e6fbff'], '#e8edf6': ['#ffa53d', '#5fd9f5'], '#68748f': ['#c2411c', '#5a5fd0'] };
+export function ritaSvard(g, niva) { // svärdet i smedjans lista, 17 × 38
+  const [a, b, c] = ['#ffffff', '#e8edf6', '#68748f'].map(f => niva > 1 ? KLINGA[f][niva - 2] : f), P = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
+  for (let y = 0; y < 25; y++) { const w = y < 1 ? 1 : y < 3 ? 3 : 5; P(8 - (w >> 1) - 1, y + 1, w + 2, 1, '#100c18'); P(8 - (w >> 1), y + 1, w, 1, c); P(8 - (w >> 1), y + 1, Math.max(1, w - 2), 1, b); if (y > 2) P(7, y + 1, 1, 1, a); } P(8, 0, 1, 1, '#100c18');
+  P(1, 25, 15, 5, '#100c18'); P(2, 26, 13, 3, '#b8862a'); P(2, 26, 13, 1, '#ffd84a'); P(6, 29, 5, 6, '#100c18'); P(7, 29, 3, 5, '#7a3a24'); P(5, 33, 7, 5, '#100c18'); P(6, 34, 5, 3, '#ffd84a');
+}
 export function skold(g, x, y, varm) { // 34 bred, 36 hög, mitten i x
   for (let i = 0; i < 37; i++) { const w = i < 20 ? 34 : Math.round(34 * Math.sqrt(Math.max(0, 1 - ((i - 20) / 17) ** 2))); if (w < 2) continue; const X = Math.round(x - w / 2), Y = Math.round(y + i); g.fillStyle = '#100c18'; g.fillRect(X - 1, Y, w + 2, 1); g.fillStyle = i < 1 || i > 34 ? '#100c18' : '#c7d1de'; g.fillRect(X, Y, w, 1); if (i > 2 && w > 6) { g.fillStyle = varm ? '#6b3040' : i < 16 ? '#3f4c68' : '#35405a'; g.fillRect(X + 2, Y, w - 4, 1); } }
 }

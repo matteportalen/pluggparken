@@ -89,3 +89,10 @@ export function fraga(t) {
   if (t.op === 'mul') return `Skölden är ${t.target}. Välj två tal som blir ${t.target} när du multiplicerar dem.`;
   return `Skölden är ${t.target}. Välj runor som blir ${t.target} tillsammans.`;
 }
+
+// Kraftrunor från smedjan: ändrar en vald runa. d dubbelt, h hälften (bara jämna), e en till. kraft = {plats: 'd'|'h'|'e'}
+export const KRAFT = { d: 'dubbelt', h: 'hälften', e: 'en till' };
+export const kanKraft = (t, i, k) => k !== 'h' || t.tiles[i].v % 2 === 0;
+export function medKraft(t, kraft = {}) { // samma uppgift, men med runornas nya värden: all rättning går på den
+  return { ...t, tiles: t.tiles.map((x, i) => { const k = kraft[i]; if (!k || !kanKraft(t, i, k)) return x; const v = k === 'd' ? x.v * 2 : k === 'h' ? x.v / 2 : x.v + 1; return { v, label: t.op === 'cool' ? '−' + v : t.op === 'grp' ? `${v} · ${t.unit}` : String(v) }; }) };
+}

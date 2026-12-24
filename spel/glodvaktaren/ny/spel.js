@@ -1,5 +1,6 @@
-import { MODES, uppgift, prova, solutions, nyckel, fraga } from './smid.js';
-import { bilder, bakgrund, mark, fyr, effekt, ritaFx, ritaPose, skold, hash, UPP } from './varld.js';
+import { MODES, uppgift, prova, solutions, nyckel, fraga, KRAFT, kanKraft, medKraft } from './smid.js?v=2';
+import { bilder, bakgrund, mark, fyr, effekt, ritaFx, ritaPose, skold, hash, UPP } from './varld.js?v=2';
+import { VAROR, svardniva, smedja } from './smedja.js?v=2';
 import { poseAt, READY } from '../../../lib/pixelfx/core/index.js';
 import * as campfire from '../../../lib/pixelfx/fx/fire/campfire.js';
 import * as slash from '../../../lib/pixelfx/fx/melee/sword-slash.js';
@@ -12,8 +13,8 @@ import * as glodvag from '../../../lib/pixelfx/fx/arcane/mana-burst.js';
 const $ = id => document.getElementById(id), KEY = 'pluggparken-glodvaktaren-ny-v1', stilla = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FART = Math.max(1, Math.min(4, Number(new URLSearchParams(location.search).get('fart')) || 1)); // bara för testerna: samma fysik, fler steg per bild
 const LAGE = { plus: ['3 + 4', 'Tal till 20'], hundra: ['30 + 15', 'Tal till 100'], tabell: ['3 · 4', 'Tabell 2–5'], stor: ['7 · 8', 'Tabell 6–10'] };
-let data = { mode: 'plus', stars: {} };
-try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'), g = JSON.parse(localStorage.getItem('mattespel-glodvaktaren-v1') || 'null'), m = r?.mode || g?.mode; if (MODES.includes(m)) data.mode = m; if (r?.stars && typeof r.stars === 'object') data.stars = r.stars; } catch { }
+let data = { mode: 'plus', stars: {}, gnistor: 0, smitt: [] };
+try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'), g = JSON.parse(localStorage.getItem('mattespel-glodvaktaren-v1') || 'null'), m = r?.mode || g?.mode; if (MODES.includes(m)) data.mode = m; if (r?.stars && typeof r.stars === 'object') data.stars = r.stars; data.gnistor = Math.max(0, Math.min(9999, Math.floor(Number(r?.gnistor) || 0))); if (Array.isArray(r?.smitt)) data.smitt = VAROR.map(v => v.id).filter(id => r.smitt.includes(id)); } catch { }
 const spara = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { } };
 const stj = (n, m = data.mode) => Math.max(0, Math.min(3, Number(data.stars[m]?.[n]) || 0));
 const ljud = k => window.Ljud?.glod?.(k);
@@ -46,22 +47,30 @@ const handelse = () => G.hand[G.i];
 function ljudknapp() { const p = window.Ljud?.on !== false; document.querySelectorAll('.ljudk').forEach(b => { b.textContent = p ? '🔔' : '🔕'; b.setAttribute('aria-pressed', p); }); }
 document.querySelectorAll('.ljudk').forEach(b => b.onclick = () => { window.Ljud?.set?.(window.Ljud.on === false); if (window.Ljud?.on === false) window.Ljud.glodStop?.(); ljudknapp(); });
 function meny() {
-  cancelAnimationFrame(raf); G = null; tyst(); window.Ljud?.glodStop?.(); $('spel').hidden = true; $('slut').hidden = true; $('brasa').hidden = true; $('start').hidden = false; ljudknapp();
+  cancelAnimationFrame(raf); G = null; tyst(); window.Ljud?.glodStop?.(); $('spel').hidden = true; $('smedja').hidden = true; $('slut').hidden = true; $('brasa').hidden = true; $('start').hidden = false; ljudknapp();
   $('val').innerHTML = MODES.map(m => `<button data-m="${m}" aria-pressed="${m === data.mode}">${LAGE[m][0]}<small>${LAGE[m][1]}</small></button>`).join('');
   $('val').querySelectorAll('button').forEach(b => b.onclick = () => { data.mode = b.dataset.m; spara(); ljud('tick'); meny(); $('val').querySelector(`[data-m=${data.mode}]`).focus({ preventScroll: true }); });
+  $('tillSm').innerHTML = `⚒️ Smedjan <span>🔥 ${data.gnistor}</span>`; $('tillSm').onclick = () => oppnaSmedja(meny); $('tillSm').classList.toggle('lockar', rad()); 
   const nasta = BANOR.findIndex((b, i) => !stj(i));
   $('banor').innerHTML = BANOR.map((b, i) => `<button data-b="${i}" class="${i === nasta ? 'nasta' : ''}" aria-label="Bana ${i + 1}, ${b.namn}, ${stj(i)} av 3 stjärnor"><i style="background-image:url(../bilder/${b.bild}.webp)"></i><b>${i + 1}. ${b.namn}</b><span><em>${'★'.repeat(stj(i))}</em>${'★'.repeat(3 - stj(i))}</span></button>`).join('');
   $('banor').querySelectorAll('button').forEach(b => b.onclick = () => borja(+b.dataset.b));
 }
+const rad = () => VAROR.some(v => !data.smitt.includes(v.id) && v.pris <= data.gnistor && (!v.kraver || data.smitt.includes(v.kraver)));
+async function laddat() { window.Ljud?.glodWarm?.(); try { B ||= await bilder(); return true; } catch { document.querySelectorAll('.laddfel').forEach(e => e.remove()); $('banor').insertAdjacentHTML('beforebegin', '<p class="ingress laddfel" role="alert">Bilderna kunde inte laddas. Kolla nätet och prova igen.</p>'); return false; } }
+async function oppnaSmedja(sedan) {
+  if (!await laddat()) return; cancelAnimationFrame(raf); G = null; tyst(); $('start').hidden = true; $('spel').hidden = true; $('slut').hidden = true; $('brasa').hidden = true; $('smedja').hidden = false;
+  smedja({ host: $('smedja'), bild: B.land.inne, har: () => data.smitt, gnistor: () => data.gnistor, ljud, las, stilla, stang: () => { tyst(); $('smedja').hidden = true; sedan(); },
+    kop: v => { if (data.smitt.includes(v.id) || data.gnistor < v.pris || (v.kraver && !data.smitt.includes(v.kraver))) return false; data.gnistor -= v.pris; data.smitt.push(v.id); spara(); return true; } });
+}
 async function borja(n) {
-  window.Ljud?.glodWarm?.(); try { B ||= await bilder(); } catch { $('banor').insertAdjacentHTML('beforebegin', '<p class="ingress" role="alert">Bilderna kunde inte laddas. Kolla nätet och prova igen.</p>'); return; }
+  if (!await laddat()) return;
   const b = BANOR[n];
-  G = { n, b, i: 0, hand: b.hand.map(h => ({ ...h, slag: h.slag && [...h.slag], klar: false, x0: h.x })), hx: 34, hy: 0, vy: 0, dir: 1, ga: 0, tx: null, hopp: null, lage: 'ga', bro: false, t: 0, cam: 0, fel: 0, aterkom: [], svit: 0, glod: 0, tagna: new Set(), fx: [], bitar: [], skak: 0, anim: null, eld: effekt(campfire), fyrT: 0,
+  G = { n, b, i: 0, hand: b.hand.map(h => ({ ...h, slag: h.slag && [...h.slag], klar: false, x0: h.x })), hx: 34, hy: 0, vy: 0, dir: 1, ga: 0, tx: null, hopp: null, lage: 'ga', bro: false, t: 0, cam: 0, fel: 0, aterkom: [], svit: 0, glod: 0, bonus: 0, kraft: {}, laddad: null, pop: [], tagna: new Set(), fx: [], bitar: [], skak: 0, anim: null, eld: effekt(campfire), fyrT: 0,
     gn: [...b.gnistor.map(x => ({ x, d: 20 })), ...b.hoga.map(x => ({ x, d: 66 }))], mark: mark(b.langd, x => { let h = 0; for (const [a, c] of b.steg) if (x >= a) h = c; return h; }, b.tema, b.hal) };
   G.hand.forEach(h => { if (h.art === 'slem') h.fx = effekt(slem, { hop: 12 }); }); G.eld.update(.5);
   $('start').hidden = true; $('slut').hidden = true; $('brasa').hidden = true; $('spel').hidden = false; $('bank').hidden = true; matt(); mal(); window.Ljud?.glodScene?.('forest'); cv.focus({ preventScroll: true }); IN.clear(); sist = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(snurra);
 }
-function mal() { const h = handelse(); if (!h) return; $('malI').textContent = h.mal[0]; $('malT').textContent = h.mal[1]; $('steg').innerHTML = G.hand.map((_, i) => `<s class="${i < G.i ? 'k' : ''}"></s>`).join(''); }
+function mal() { const h = handelse(); if (!h) return; $('malI').textContent = h.mal[0]; $('malT').textContent = h.mal[1]; $('steg').innerHTML = G.hand.map((_, i) => `<s class="${i < G.i ? 'k' : ''}"></s>`).join('') + `<span class="gn">🔥 ${G.glod + G.bonus}</span>`; }
 
 // ---- uppläsning, bara på tryck
 const tyst = () => { try { speechSynthesis.cancel(); } catch { } };
@@ -79,18 +88,19 @@ function nyUppgift() {
   if (slag === 'minns') u = { ...G.upp, minns: G.sistaNyckel };
   else if (typeof slag === 'object') u = slag; // en tidigare missad uppgift som kommer tillbaka
   else u = uppgift(data.mode, slag, [G.upp?.label]);
-  G.upp = u; G.val = []; G.miss = 0; G.tips = null; G.bar = null; G.kort = null; G.lage = 'tank'; bank(true); ritaBank();
+  G.upp = u; G.kraft = {}; G.laddad = null; G.eff = u; G.val = []; G.miss = 0; G.tips = null; G.bar = null; G.kort = null; G.lage = 'tank'; bank(true); ritaBank();
 }
 function ritaBank(fokus) {
   const t = G.upp, res = G.kort, bro = t.slag === 'bro', sista = !!res?.ok;
-  const vald = i => `<button class="tal fylld ${t.op === 'cool' ? 'kall' : ''}" data-av="${i}" aria-label="Ta bort ${t.tiles[i].label}">${t.tiles[i].label}</button>`;
-  let eq = G.val.map(vald), plats = t.op === 'mul' ? 2 : Math.max(2, eq.length); while (eq.length < plats) eq.push('<span class="tal">?</span>'); if (t.op === 'cool') eq = [`<span class="tal varm">${t.start}</span>`, ...eq.map(e => e)];
+  const vald = i => `<button class="tal fylld ${t.op === 'cool' ? 'kall' : ''}" data-av="${i}" aria-label="Ta bort ${t.tiles[i].label}${G.kraft[i] ? ', ' + KRAFT[G.kraft[i]] : ''}">${t.tiles[i].label}${G.kraft[i] ? `<small>${KRAFT[G.kraft[i]]}</small>` : ''}</button>`;
+  const har = ['d', 'h', 'e'].filter(k => data.smitt.includes(k)); let eq = G.val.map(vald), plats = t.op === 'mul' ? 2 : Math.max(2, eq.length); while (eq.length < plats) eq.push('<span class="tal">?</span>'); if (t.op === 'cool') eq = [`<span class="tal varm">${t.start}</span>`, ...eq.map(e => e)];
   const h = handelse(), start = h.nytt && !G.miss && !res ? '<b>Nytt!</b> ' : '';
-  $('bi').innerHTML = `<div class="fr ${res ? (sista ? 'ratt' : 'fel') : ''}"><div class="fq"><p aria-live="polite">${res ? (sista ? '✓ ' : '') + res.text : start + fraga(t)}</p>${G.bar ? stapel(t, G.bar) : ''}</div><button class="rund" id="lasU" aria-label="Läs upp uppgiften">🔊</button></div>
+  $('bi').innerHTML = `<div class="fr ${res ? (sista ? 'ratt' : 'fel') : ''}"><div class="fq"><p aria-live="polite">${res ? (sista ? '✓ ' : '') + res.text : start + fraga(t)}</p>${G.bar ? stapel(G.eff, G.bar) : ''}</div><button class="rund" id="lasU" aria-label="Läs upp uppgiften">🔊</button></div>
   <div class="eq">${eq.join(t.op === 'mul' ? '<span>·</span>' : t.op === 'cool' ? '' : '<span>+</span>')}<span>=</span><span class="tal mals">${t.label}</span></div>
   <div class="runor ${t.op === 'cool' ? 'kall' : ''} ${t.op === 'grp' ? 'sma' : ''}">${t.tiles.map((x, i) => `<button data-r="${i}" class="${G.val.includes(i) ? 'vald' : ''} ${G.tips === i ? 'tips' : ''}" aria-label="Runa ${x.label}">${x.label}</button>`).join('')}</div>
+  ${har.length ? `<div class="kraft">${har.map(k => `<button data-k="${k}" aria-pressed="${G.laddad === k || Object.values(G.kraft).includes(k)}" class="${G.laddad === k ? 'laddad' : ''}">✦ ${KRAFT[k]}</button>`).join('')}</div>` : ''}
   <div class="gor"><button class="rund" id="hjalp" aria-label="Tips">💡</button><button class="kn" id="hugg" ${G.val.length >= (t.op === 'mul' ? 2 : 1) && !sista ? '' : 'disabled'}>${bro ? 'Lägg plankorna' : 'Hugg!'}</button></div>`;
-  $('bi').querySelectorAll('[data-r]').forEach(b => b.onclick = () => valj(+b.dataset.r)); $('bi').querySelectorAll('[data-av]').forEach(b => b.onclick = () => avvalj(+b.dataset.av)); $('hugg').onclick = hugg; $('hjalp').onclick = () => { if (G.lage !== 'tank') return; tips(); G.fel++; G.missad = true; ritaBank(); }; $('lasU').onclick = () => las(res ? res.text : fraga(t));
+  $('bi').querySelectorAll('[data-r]').forEach(b => b.onclick = () => valj(+b.dataset.r)); $('bi').querySelectorAll('[data-av]').forEach(b => b.onclick = () => avvalj(+b.dataset.av)); $('bi').querySelectorAll('[data-k]').forEach(b => b.onclick = () => krafta(b.dataset.k)); $('hugg').onclick = hugg; $('hjalp').onclick = () => { if (G.lage !== 'tank') return; tips(); G.fel++; G.missad = true; ritaBank(); }; $('lasU').onclick = () => las(res ? res.text : fraga(t));
   if (fokus) $('bi').querySelector(fokus)?.focus({ preventScroll: true }); matt();
 }
 // stapeln visar efter ett fel hur mycket som fattas eller blev för mycket
@@ -100,20 +110,27 @@ function stapel(t, p) {
   else { M = Math.max(m, s); let x = 0; const delar = t.op === 'mul' ? Array(v[0]).fill(v[1]) : v; for (const b of delar) { if (x < m && x + b > m) ut += d(x, m) + d(m, x + b, 'over'); else ut += d(x, x + b, x >= m ? 'over' : ''); x += b; } if (s < m) ut += d(s, m, 'lucka'); }
   return `<div class="stapel" aria-hidden="true">${ut}<u style="left:${m / M * 100}%"></u></div>`;
 }
-function valj(i) { if (G?.lage !== 'tank' || !Number.isInteger(i) || i < 0 || i >= G.upp.tiles.length) return; if (G.val.includes(i)) return avvalj(i); if (G.upp.op === 'mul' && G.val.length === 2) return; G.val.push(i); if (G.tips === i) { G.tips = null; if (G.miss > 2 || G.styr) tips(); } G.kort = null; G.bar = null; ljud('latch'); ritaBank('#hugg'); }
-function avvalj(i) { if (G?.lage !== 'tank') return; G.val = G.val.filter(x => x !== i); G.kort = null; G.bar = null; ljud('tick'); ritaBank(`[data-r="${i}"]`); }
-function tips() { // lyser på nästa runa i en lösning som passar det som redan är valt
+function valj(i) { if (G?.lage !== 'tank' || !Number.isInteger(i) || i < 0 || i >= G.upp.tiles.length) return; if (G.val.includes(i)) return avvalj(i); if (G.upp.op === 'mul' && G.val.length === 2) return; G.val.push(i); if (G.laddad && kanKraft(G.upp, i, G.laddad)) { G.kraft = { ...G.kraft, [i]: G.laddad }; G.laddad = null; } if (G.tips === i) { G.tips = null; if (G.miss > 2 || G.styr) tips(); } G.kort = null; G.bar = null; ljud('latch'); ritaBank('#hugg'); }
+function avvalj(i) { if (G?.lage !== 'tank') return; G.val = G.val.filter(x => x !== i); { const { [i]: _, ...kvar } = G.kraft; G.kraft = kvar; } G.kort = null; G.bar = null; ljud('tick'); ritaBank(`[data-r="${i}"]`); }
+function krafta(k) { // på den senast valda runan, eller på nästa om ingen är vald. Tryck igen tar bort den. En gång per sköld.
+  if (G?.lage !== 'tank') return; G.kort = null; G.bar = null; const pa = Object.keys(G.kraft).find(i => G.kraft[i] === k);
+  if (pa !== undefined) { const { [pa]: _, ...kvar } = G.kraft; G.kraft = kvar; } else if (G.laddad === k) G.laddad = null;
+  else { const i = [...G.val].reverse().find(i => !G.kraft[i]); if (i === undefined) G.laddad = k; else if (kanKraft(G.upp, i, k)) { G.kraft = { ...G.kraft, [i]: k }; ljud('ember'); } else G.kort = { ok: false, text: `${G.upp.op === 'grp' ? G.upp.tiles[i].label : G.upp.tiles[i].v} går inte att dela på hälften här. Välj en jämn runa.` }; }
+  ritaBank(`[data-k="${k}"]`);
+}
+function tips() { if (Object.keys(G.kraft).length) { G.kraft = {}; G.val = []; } G.laddad = null; // lyser på nästa runa i en lösning som passar det som redan är valt
   const t = G.upp, L = solutions(t).filter(p => nyckel(t, p) !== t.minns), pass = L.find(p => G.val.every(i => p.includes(i)) && p.length > G.val.length); G.styr = true;
   if (!pass && !L.some(p => p.length === G.val.length && G.val.every(i => p.includes(i)))) G.val = []; const s = pass || (G.val.length ? null : L[0]); G.tips = s ? s.find(i => !G.val.includes(i)) : null; G.kort = null; G.bar = null;
 }
 function hugg() {
-  if (G?.lage !== 'tank' || !G.val.length) return; const t = G.upp, r = prova(t, G.val); if (r.tom) return; G.svar = [...G.val]; G.kort = r; G.lage = 'anim'; G.anim = { t: 0, ok: r.ok, r, gjort: 0 }; G.dir = 1;
+  if (G?.lage !== 'tank' || !G.val.length) return; const t = G.upp; G.eff = medKraft(t, G.kraft); const r = prova(G.eff, G.val); if (r.tom) return; G.svar = [...G.val]; G.kort = r; G.lage = 'anim'; G.anim = { t: 0, ok: r.ok, r, gjort: 0 }; G.dir = 1;
   if (r.ok) ritaBank(); else $('hugg').disabled = true; if (t.slag === 'bro') ljud('lift'); else ljud('swing');
 }
 function efterHugg() {
   const a = G.anim, h = handelse(), t = G.upp; G.anim = null;
-  if (!a.ok) { G.miss++; G.styr = false; if (!a.r.upprepning) { G.fel++; G.missad = true; } G.svit = 0; G.lage = 'tank'; G.bar = a.r.upprepning ? null : [...G.svar]; G.kort = a.r; if (a.r.upprepning) G.val = []; if (G.miss >= 2) { const k = G.kort, b = G.bar; tips(); G.kort = k; G.bar = b; } ritaBank(); return; }
-  G.styr = false; if (!G.missad) G.svit++; else if (!t.igen && t.slag !== 'bro' && !t.minns && t.slag !== 'tva') G.aterkom.push({ ...t, igen: true, minns: undefined }); G.missad = false; G.sistaNyckel = nyckel(t, G.svar);
+  if (!a.ok) { G.miss++; G.styr = false; if (!a.r.upprepning) { G.fel++; G.missad = true; } G.svit = 0; G.lage = 'tank'; G.bar = a.r.upprepning ? null : [...G.svar]; G.kort = a.r; if (a.r.upprepning) { G.val = []; G.kraft = {}; } if (G.miss >= 2) { const k = G.kort, b = G.bar; tips(); G.kort = k; G.bar = b; } ritaBank(); return; }
+  { const b = (!G.missad ? svardniva(data.smitt) - 1 : 0) + (Object.keys(G.kraft).length ? 1 : 0); if (b) { G.bonus += b; G.pop.push({ x: h.x, y: hojd(h.x) + (h.typ === 'bro' ? 40 : hog(h) + 50), s: `+${b}`, t: 0 }); ljud('relic'); mal(); } }
+  G.styr = false; if (!G.missad) G.svit++; else if (!t.igen && t.slag !== 'bro' && !t.minns && t.slag !== 'tva') G.aterkom.push({ ...t, igen: true, minns: undefined }); G.missad = false; G.sistaNyckel = nyckel(G.eff, G.svar);
   if (h.typ === 'bro') return vidare(); h.slag.shift(); if (h.slag.length) return nyUppgift();
   h.dod = .001; if (h.art === 'vaktare') { ljud('chain'); ljud('stone'); } else ljud(h.art === 'slem' ? 'slime' : 'fall'); G.fx.push({ f: effekt(samla), x: h.x, y: hojd(h.x) + 16 }); vidare();
 }
@@ -128,9 +145,9 @@ function mot(h) { // riddaren är framme vid nästa händelse
 }
 function framme(h) { G.lage = 'mal'; G.anim = { t: 0 }; ljud(h.art === 'gruva' ? 'door' : h.art === 'kista' ? 'latch' : 'ember'); }
 function klar() {
-  G.lage = 'klar'; const s = G.fel <= 1 ? 3 : G.fel <= 4 ? 2 : 1, forr = stj(G.n); data.stars[data.mode] = { ...(data.stars[data.mode] || {}), [G.n]: Math.max(s, forr) }; spara(); ljud('bell'); const n = G.n, sist = n === BANOR.length - 1;
-  $('slut').innerHTML = `<div class="kort"><div class="stj" role="img" aria-label="${s} av 3 stjärnor"><em>${'★'.repeat(s)}</em>${'★'.repeat(3 - s)}</div><h2 id="slutH">${G.b.slut}</h2><p>🔥 ${G.glod} av ${G.gn.length} gnistor</p>${s < 3 ? '<p>Färre missar ger fler stjärnor.</p>' : ''}<button class="kn" id="sN">${sist ? 'Till banorna' : 'Nästa bana'}</button><button class="kn lugn" id="sI">Spela igen</button>${sist ? '' : '<button class="kn lugn" id="sB">Till banorna</button>'}</div>`; $('slut').hidden = false;
-  const oppnad = performance.now(), f = (id, g) => $(id) && ($(id).onclick = () => { if (performance.now() - oppnad > 600) g(); }); f('sN', () => sist ? meny() : borja(n + 1)); f('sI', () => borja(n)); f('sB', meny); $('sN').focus({ preventScroll: true }); if (G.fel === 0) konfetti();
+  G.lage = 'klar'; const s = G.fel <= 1 ? 3 : G.fel <= 4 ? 2 : 1, forr = stj(G.n), fick = G.glod + G.bonus; data.gnistor = Math.min(9999, data.gnistor + fick); data.stars[data.mode] = { ...(data.stars[data.mode] || {}), [G.n]: Math.max(s, forr) }; spara(); ljud('bell'); const n = G.n, sist = n === BANOR.length - 1;
+  $('slut').innerHTML = `<div class="kort"><div class="stj" role="img" aria-label="${s} av 3 stjärnor"><em>${'★'.repeat(s)}</em>${'★'.repeat(3 - s)}</div><h2 id="slutH">${G.b.slut}</h2><p class="fick">🔥 +${fick} gnistor <small>Du har ${data.gnistor}</small></p>${s < 3 ? '<p>Färre missar ger fler stjärnor.</p>' : ''}${rad() ? '<button class="kn" id="sS">⚒️ Till smedjan</button>' : ''}<button class="kn ${rad() ? 'lugn' : ''}" id="sN">${sist ? 'Till banorna' : 'Nästa bana'}</button><button class="kn lugn" id="sI">Spela igen</button>${sist ? '' : '<button class="kn lugn" id="sB">Till banorna</button>'}</div>`; $('slut').hidden = false;
+  const oppnad = performance.now(), f = (id, g) => $(id) && ($(id).onclick = () => { if (performance.now() - oppnad > 600) g(); }); f('sN', () => sist ? meny() : borja(n + 1)); f('sI', () => borja(n)); f('sS', () => oppnaSmedja(sist ? meny : () => borja(n + 1))); f('sB', meny); ($('sS') || $('sN')).focus({ preventScroll: true }); if (G.fel === 0) konfetti();
 }
 $('slut').addEventListener('keydown', e => { if (e.key === 'Tab') { const b = [...$('slut').querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); } });
 function konfetti() { if (stilla) return; const c = $('brasa'), g = c.getContext('2d'); c.hidden = false; c.width = innerWidth; c.height = innerHeight; const b = Array.from({ length: 110 }, () => ({ x: Math.random() * c.width, y: c.height + Math.random() * 200, v: 160 + Math.random() * 320, s: 4 + Math.random() * 6, f: ['#ffc14d', '#ff8b3d', '#fff0c0', '#58c98a'][Math.floor(Math.random() * 4)], p: Math.random() * 6 })); let t0 = 0; const st = performance.now(); (function kor(t) { if (c.hidden) return; const d = Math.min(.05, (t - (t0 || t)) / 1000); t0 = t; g.clearRect(0, 0, c.width, c.height); for (const q of b) { q.y -= q.v * d; q.x += Math.sin(t / 300 + q.p) * 1.4; g.globalAlpha = Math.max(0, Math.min(1, q.y / c.height * 1.6)); g.fillStyle = q.f; g.fillRect(q.x, q.y, q.s, q.s); } if (t - st < 4500) requestAnimationFrame(kor); else c.hidden = true; })(st); }
@@ -157,10 +174,10 @@ function steg(dt) {
   if (v) { G.dir = v; const f = golv(G.hx + v * 10); if (f > G.hy + 2) hoppa(f - G.hy + 9); let nx = G.hx + v * 92 * dt; if (golv(nx + v * 4) > G.hy + 1.5) nx = G.hx; nx = Math.max(12, Math.min(G.b.langd - 12, nx)); if (h && nx >= stopp(h)) { nx = stopp(h); } if (Math.floor(G.ga) !== Math.floor(G.ga + dt * 3.2) && !G.vy) ljud('softstep'); G.ga += dt * 3.2; G.hx = nx; } else G.ga = 0;
   const f = golv(G.hx); G.vy -= GRAV * dt; G.hy += G.vy * dt; if (G.hy <= f) { if (G.vy < -200) ljud('land'); G.hy = f; G.vy = 0; }
   if (G.lage === 'ga' && h && G.hx >= stopp(h) - .5 && G.vy === 0) mot(h);
-  G.gn.forEach((g, i) => { if (!G.tagna.has(i) && Math.abs(g.x - G.hx) < 15 && Math.abs(hojd(g.x) + g.d - (G.hy + 24)) < 26) { G.tagna.add(i); G.glod++; ljud('relic'); G.bitar.push(...skarvor(g.x, hojd(g.x) + g.d, ['#ffc14d', '#fff0c0'], 7)); } });
+  G.gn.forEach((g, i) => { if (!G.tagna.has(i) && Math.abs(g.x - G.hx) < 15 && Math.abs(hojd(g.x) + g.d - (G.hy + 24)) < 26) { G.tagna.add(i); G.glod++; mal(); ljud('relic'); G.bitar.push(...skarvor(g.x, hojd(g.x) + g.d, ['#ffc14d', '#fff0c0'], 7)); } });
   const a = G.anim; if (a) { a.t += dt; if (G.lage === 'mal') { if (h.art === 'fyr') G.fyrT = Math.max(0, a.t - .5); if (!a.gjort && a.t > .5) { a.gjort = 1; if (h.art === 'fyr') { ljud('ember'); G.skak = .3; G.fx.push({ f: effekt(glodvag), x: h.x, y: hojd(h.x) + 104 }); } if (h.art === 'kista') { ljud('ember'); h.oppen = 1; G.fx.push({ f: effekt(samla), x: h.x, y: hojd(h.x) + 24 }); } } if (a.t > (h.art === 'fyr' ? 2.6 : 1.5)) { G.anim = null; G.i++; klar(); } } else if (G.lage === 'anim') hugganim(a, h); }
   for (const q of G.hand) { if (q.dod) q.dod += dt; if (q.fx && !stilla) q.fx.update(dt); q.traff = Math.max(0, (q.traff || 0) - dt); }
-  if (!stilla) G.eld.update(dt); for (const q of G.fx) q.f.update(dt); G.fx = G.fx.filter(q => (q.t = (q.t || 0) + dt) < 1.1); for (const q of G.bitar) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy -= 420 * dt; } G.bitar = G.bitar.filter(q => q.t < .9); G.skak = Math.max(0, G.skak - dt); if (G.ring && (G.ring.t += dt) > .5) G.ring = null;
+  if (!stilla) G.eld.update(dt); for (const q of G.fx) q.f.update(dt); G.fx = G.fx.filter(q => (q.t = (q.t || 0) + dt) < 1.1); for (const q of G.bitar) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy -= 420 * dt; } G.bitar = G.bitar.filter(q => q.t < .9); for (const q of G.pop) q.t += dt; G.pop = G.pop.filter(q => q.t < 1.2); G.skak = Math.max(0, G.skak - dt); if (G.ring && (G.ring.t += dt) > .5) G.ring = null;
   const strid = ['tank', 'anim'].includes(G.lage) && h, m = strid ? (stopp(h) + (h.typ === 'bro' ? G.b.hal[1] : h.x)) / 2 - VW / 2 : G.lage === 'mal' || G.lage === 'klar' || G.lage === 'prat' ? G.hx + 25 - VW / 2 : G.hx - VW * (G.dir > 0 ? .36 : .56), mk = Math.max(0, Math.min(Math.max(0, G.b.langd - VW), m)); G.cam += (mk - G.cam) * Math.min(1, dt * (stilla ? 60 : 4.5)); if (G.t < .1) G.cam = mk;
 }
 const skarvor = (x, y, f, n) => Array.from({ length: stilla ? 0 : n }, (_, i) => ({ x, y, vx: (Math.random() - .5) * 190, vy: 40 + Math.random() * 130, s: 1 + i % 3, f: f[i % f.length], t: 0 }));
@@ -184,7 +201,7 @@ function rita() {
   const [h0, h1] = G.b.hal, hb = h1 - h0, hy = Y(hojd(h0 - 1)); for (const x of [h0 - 5, h1 + 2]) { P(X(x) - 1, hy - 13, 6, 14, '#100c18'); P(X(x), hy - 12, 4, 12, '#8a6a4a'); P(X(x), hy - 12, 1, 12, '#c79a68'); }
   const planka = (x, w2, dy = 0, i = 0) => { P(X(x), hy + dy, w2, 6, '#100c18'); P(X(x) + 1, hy + 1 + dy, w2 - 2, 4, i % 2 ? '#8a6040' : '#a3734a'); P(X(x) + 1, hy + 1 + dy, w2 - 2, 1, '#d8a26a'); P(X(x) + 2, hy + 3 + dy, 1, 1, '#33241c'); P(X(x) + w2 - 3, hy + 3 + dy, 1, 1, '#33241c'); };
   const brodel = (t, val, a) => { const v = val.map(i => t.tiles[i].v), d = t.op === 'mul' ? Array(v[0]).fill(v[1]) : v; let x = h0; const s = d.reduce((p, q) => p + q, 0); d.forEach((n, i) => { const w2 = n / t.target * hb, in0 = Math.min(1, a.t / .5 * d.length - i); if (in0 > 0 && x < VW + cam) planka(x, Math.max(3, Math.round(w2) - 1), a.ok ? -Math.round((1 - in0) * 18) : a.t > .6 && s < t.target ? Math.round((a.t - .6) ** 2 * 260) : -Math.round((1 - in0) * 18) - (s > t.target ? 3 : 0), i); x += w2; }); };
-  if (G.upp?.slag === 'bro' && G.lage === 'anim') brodel(G.upp, G.svar, G.anim); else if (G.bro) for (let i = 0; i < 6; i++)planka(h0 + i * hb / 6, Math.ceil(hb / 6) - 1, 0, i);
+  if (G.upp?.slag === 'bro' && G.lage === 'anim') brodel(G.eff, G.svar, G.anim); else if (G.bro) for (let i = 0; i < 6; i++)planka(h0 + i * hb / 6, Math.ceil(hb / 6) - 1, 0, i);
   if (G.n === 0) { sken(56, 12, 60, '#ff9a3d', .35); ritaFx(L, G.eld, X(56), Y(0)); ritaPose(L, { ...READY, weapon: 'hammer', sa: -1.2 + (stilla ? 0 : Math.sin(G.t * 3) * .12), fx: 13, fy: -22, bx: -6, by: -22, crouch: 2 }, X(232), Y(0), -1, true); }
   if (slutm.art === 'fyr' && G.fyrT) { const y = hojd(slutm.x) + 98; sken(slutm.x, y + 14, Math.min(170, 40 + G.fyrT * 130), '#ffae45', .7); ritaFx(L, G.eld, X(slutm.x), Y(y)); }
   if (slutm.art === 'kista') { sprite(slutm.oppen ? B.kista2 : B.kista, slutm.x, hojd(slutm.x)); sken(slutm.x, hojd(slutm.x) + 14, 46, '#ffae45', slutm.oppen ? .75 : .25); }
@@ -199,7 +216,7 @@ function rita() {
   // riddaren
   let hx = G.hx, pose = RIDDARE; const a = G.lage === 'anim' && G.upp.slag !== 'bro' ? G.anim : null; if (a) { const mitt = handelse().x - (handelse().art === 'vaktare' ? 44 : 30), fram = Math.min(1, a.t / .22), bak = Math.max(0, Math.min(1, (a.t - .6) / .35)); hx += (mitt - hx) * (fram - bak * 1) - (!a.ok && a.t > .36 && a.t < .6 ? 6 : 0); pose = a.t < .62 ? poseAt(slash.act.poses, -.3 + a.t * .95) : GARD; }
   else if (G.lage === 'tank' && G.upp.slag !== 'bro') pose = GARD; else if (G.ga) { const s = Math.sin(G.ga * Math.PI), c = Math.cos(G.ga * Math.PI); pose = { ...RIDDARE, lean: 3, crouch: 2 + Math.abs(s), ffx: s * 8, fbx: -s * 8, ffy: -4 - Math.max(0, c) * 5 + 4, fby: -4 - Math.max(0, -c) * 5 + 4, bx: -s * 8, by: -20 }; } if (G.vy) pose = { ...RIDDARE, crouch: 4, ffx: 6, fbx: -5, ffy: -6, fby: -2, bx: -9, by: -28 };
-  L.fillStyle = '#0006'; if (!G.vy) L.fillRect(X(hx) - 10, Y(G.hy), 20, 2); const ladd = ['tank', 'anim'].includes(G.lage) ? G.val.length : 0; if (ladd) sken(hx + 8, G.hy + 26, 26 + ladd * 6, G.upp.op === 'cool' ? '#5ec8ff' : '#ffae45', .28 + ladd * .1); ritaPose(L, pose, X(hx), Y(G.hy), G.dir);
+  L.fillStyle = '#0006'; if (!G.vy) L.fillRect(X(hx) - 10, Y(G.hy), 20, 2); const ladd = ['tank', 'anim'].includes(G.lage) ? G.val.length : 0; if (ladd) sken(hx + 8, G.hy + 26, 26 + ladd * 6, G.upp.op === 'cool' ? '#5ec8ff' : '#ffae45', .28 + ladd * .1); { const n = svardniva(data.smitt); if (n > 1) sken(hx + G.dir * 14, G.hy + 34, 24, n > 2 ? '#5fd9f5' : '#ff8b3d', .4); ritaPose(L, pose, X(hx), Y(G.hy), G.dir, false, n); }
   const h = handelse(); if (h?.typ === 'fiende' && ['tank', 'anim'].includes(G.lage) && !(G.anim?.ok && G.anim.gjort)) skoldar(h, X, Y);
   for (const q of G.bitar) P(X(q.x), Y(q.y), q.s, q.s, q.f); for (const q of G.fx) ritaFx(L, q.f, X(q.x), Y(q.y));
   if (G.ring) { const r = 4 + G.ring.t * 22; L.strokeStyle = '#ffe9a8'; L.globalAlpha = 1 - G.ring.t * 2; L.beginPath(); L.ellipse(X(G.ring.x) + .5, Y(hojd(G.ring.x)) + 1, r, r * .35, 0, 0, 7); L.stroke(); L.globalAlpha = 1; }
@@ -213,11 +230,12 @@ function skrift(h, cam) {
     const mx = h.typ === 'bro' ? (G.b.hal[0] + G.b.hal[1]) / 2 : h.x, x = mx - cam, ut = x > VW - 14 || x < 14, st = stilla ? 0 : Math.sin(G.t * 5) * 2, px = ut ? (x < 14 ? 13 : VW - 13) : x, py = ut ? GY - 62 : Y(hojd(mx) + ({ gruva: 96, fyr: 128, vaktare: 92 }[h.art] || 60)) + st; ctx.save(); ctx.translate((px + (ut ? st : 0)) * S, py * S); if (ut) ctx.rotate(x < 14 ? Math.PI / 2 : -Math.PI / 2); ctx.beginPath(); for (const [i, p] of [[-4, -9], [4, -9], [4, -1], [9, -1], [0, 9], [-9, -1], [-4, -1]].entries()) ctx[i ? 'lineTo' : 'moveTo'](p[0] * S, p[1] * S); ctx.closePath(); ctx.lineJoin = 'round'; ctx.lineWidth = S * 2.5; ctx.strokeStyle = '#100c18'; ctx.stroke(); ctx.fillStyle = '#ffc14d'; ctx.fill(); ctx.restore();
     if (!G.rort && G.n === 0) T('Tryck dit du vill gå', VW / 2, Math.max(16, VH * .16), Math.min(11, VW / 15), '#ffe9a8');
   }
+  for (const q of G.pop) { ctx.globalAlpha = Math.min(1, (1.2 - q.t) * 2); T(`🔥${q.s}`, Math.max(20, Math.min(VW - 20, q.x - cam)), Y(q.y + q.t * 18), 14, '#ffe9a8'); ctx.globalAlpha = 1; }
   if (!['tank', 'anim'].includes(G.lage) || !h) return; const t = G.upp;
   if (h.typ === 'fiende' && !(G.anim?.ok && G.anim.gjort)) T(t.label, Math.round(h.x - cam), Y(hojd(h.x) + hog(h) + 23), t.label.length > 3 ? 11 : 17);
   if (h.typ === 'bro' && !(G.anim?.ok && G.anim.gjort)) { const x = (G.b.hal[0] + G.b.hal[1]) / 2 - cam, y = Y(hojd(G.b.hal[0] - 1)); T(`${t.target} m`, x, y - 24, 14); ctx.fillStyle = '#ffe9a8'; ctx.fillRect((G.b.hal[0] - cam) * S, (y - 12) * S, (G.b.hal[1] - G.b.hal[0]) * S, S); for (const q of G.b.hal) ctx.fillRect((q - cam - .5) * S, (y - 15) * S, S, 7 * S); }
 }
 function snurra(t) { if (!G) return; const dt = sist ? Math.min(.05, (t - sist) / 1000) : 0; sist = t; for (let i = 0; i < FART && G; i++) steg(dt); if (!G) return; rita(); raf = requestAnimationFrame(snurra); }
 
-window.GlodNy = { klar: true, borja, state: () => G && ({ bana: G.n, lage: G.lage, x: G.hx, y: G.hy, i: G.i, antal: G.hand.length, upp: G.upp && { ...G.upp }, val: [...(G.val || [])], tips: G.tips, fel: G.fel, glod: G.glod, slag: handelse()?.slag?.length, tagna: G.gn.filter((g, i) => G.tagna.has(i)).map(g => g.x) }), skarm: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + (x - G.cam) * S / dpr, y: r.top + (GY - hojd(x) - y) * S / dpr }; }, losning: () => { const t = G.upp; return solutions(t).find(p => nyckel(t, p) !== t.minns); }, data: () => structuredClone(data) };
+window.GlodNy = { klar: true, borja, state: () => G && ({ bana: G.n, lage: G.lage, x: G.hx, y: G.hy, i: G.i, antal: G.hand.length, upp: G.upp && { ...G.upp }, val: [...(G.val || [])], tips: G.tips, fel: G.fel, glod: G.glod, bonus: G.bonus, kraft: { ...G.kraft }, slag: handelse()?.slag?.length, tagna: G.gn.filter((g, i) => G.tagna.has(i)).map(g => g.x) }), skarm: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + (x - G.cam) * S / dpr, y: r.top + (GY - hojd(x) - y) * S / dpr }; }, losning: () => { const t = G.upp; return solutions(t).find(p => nyckel(t, p) !== t.minns); }, data: () => structuredClone(data) };
 document.fonts?.load('700 20px "Baloo 2"'); meny();
