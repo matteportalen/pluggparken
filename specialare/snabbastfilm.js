@@ -1,132 +1,35 @@
-/* Snabbaste djuren: minilektionen som film (sju scener), foton ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js (MPSvartHal.start med o.def). Röst: ../ljud/snabbast/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
-   Bilderna: bilder/snabbast-1..6.jpg. MPSnabbastFilm.start(host,{overlay,onClose}). Ljudmatta: meta.mat = "vind" finns inte i Ljud.ambient och ger standardljudet (vind med mjuka toner). */
-(function(){
-const ROOT=(()=>{try{return new URL("./",document.currentScript.src).href;}catch(e){return "/specialare/";}})();
-const TAU=Math.PI*2;
-const SC=[
- {k:"Inledning",d:7,cap:[[0.5,"Vem är snabbast av alla? Här är en tävling mellan jordens snabbaste djur."]]},
- {k:"01 · Pilgrimsfalken",d:9.4,cap:[[0.8,"Snabbast i världen är pilgrimsfalken. När den störtdyker efter en fågel kan den komma upp i över 300 kilometer i timmen."]]},
- {k:"02 · Geparden",d:8.2,cap:[[0.8,"Snabbast på marken är geparden, upp till ungefär 100 kilometer i timmen. Men bara i korta sprintar."]]},
- {k:"03 · Seglarfisken",d:8.9,cap:[[0.8,"Seglarfisken är en av de snabbaste fiskarna, kanske runt 100 kilometer i timmen. Den är svår att mäta."]]},
- {k:"04 · Långsam och snabb",d:14.7,cap:[[0.8,"Trädsengångaren rör sig sakta och sover mycket. Den spar energi på det sättet."],[7,"Den snabbaste människan har sprungit ungefär 44 kilometer i timmen, men bara en liten stund."]]},
- {k:"05 · Tävlingen",d:8.4,cap:[[0.8,"Så här ser tävlingen ut om alla fick tävla sida vid sida. Pilgrimsfalken är långt före de andra."]]},
- {k:"06 · Räkna ut",d:14.9,cap:[[0.8,"En gepard som springer 100 kilometer i timmen tar ungefär 36 sekunder på sig för en kilometer."],[8,"Kan du springa en kilometer så fort? Den snabbaste människan behöver mer än två minuter."]]}
-];
-const META={mat:"vind",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Snabbaste djuren",under:"En film i sju steg · ca 1,5 minut",
-  slutRubrik:"Tack för att du har följt med",slutText:"Naturen är full av rekord. Filmen bygger på riktiga foton ur Wikimedia Commons. Källor står under bilderna.",igen:"↻ Se filmen igen"};
-const KR={1:"Foto: Kytabu · CC BY-SA 4.0 · Wikimedia Commons",2:"Foto: Alexander Klink · CC BY 4.0 · Wikimedia Commons",3:"Foto: 出羽雀台 · CC BY-SA 4.0 · Wikimedia Commons",4:"Foto: Urak-Tou · CC BY 4.0 · Wikimedia Commons",5:"Foto: Ibex73 · CC BY 4.0 · Wikimedia Commons",6:"Foto: Ansgar Koreng · CC BY-SA 4.0 · Wikimedia Commons"};
-const IMG={};function img(n){const u=ROOT+"bilder/snabbast-"+n+".jpg";if(!IMG[u]){const i=new Image();i.src=u;IMG[u]=i;}return IMG[u];}
-[1,2,3,4,5,6].forEach(img);
-const ok=i=>i&&i.complete&&i.naturalWidth;
-
-window.MPSnabbastFilm={start(host,o){
-  return MPSvartHal.start(host,Object.assign({},o||{},{def:{SC,meta:META,ljud:"snabbast",scenes:E=>scenes(E)}}));
-}};
-
-function scenes(E){
-  const {A,eo,cl,lerp,font}=E;
-  const x=()=>E.x;
-  const tx=(t,px,py,col,al,sz,w)=>{const c=x();c.font=font(w||600,sz||12);c.fillStyle=col||"rgba(255,255,255,.88)";c.textAlign=al||"left";c.fillText(t,px,py);};
-  const tg=(t,px,py,col,al)=>tx(t.toUpperCase(),px,py,col||"#7fd6ff",al,11,700);
-  const S=()=>{const a=A();return{a,s:Math.min(a.w,a.h),cx:a.x+a.w/2,cy:a.y+a.h/2,port:E.W<E.H*.9};};
-  const cred=(n,a)=>{const c=x();c.save();c.globalAlpha=a==null?.6:a;c.fillStyle="#fff";c.font=font(600,11);c.textAlign="right";c.fillText(KR[n],E.W-Math.max(14,E.W*.03),E.H-Math.max(96,E.H*.13));c.restore();};
-  const photo=(n,t,dur,zoom,dim)=>{const c=x(),a=A(),im=img(n);if(!ok(im))return;const k=cl(t/Math.max(1,dur),0,1),z=lerp(1,zoom||1.12,k);
-    const sc=Math.max(a.w/im.naturalWidth,a.h/im.naturalHeight)*z,iw=im.naturalWidth*sc,ih=im.naturalHeight*sc,ir=im.naturalWidth/im.naturalHeight;
-    c.save();c.beginPath();c.rect(a.x,a.y,a.w,a.h);c.clip();c.globalAlpha=eo(t/1.6);
-    if(ir<a.w/a.h*.85){const sb=Math.max(a.w/im.naturalWidth,a.h/im.naturalHeight)*1.15;try{c.filter="blur(22px)";}catch(e){}c.globalAlpha*=.55;c.drawImage(im,a.x+a.w/2-im.naturalWidth*sb/2,a.y+a.h/2-im.naturalHeight*sb/2,im.naturalWidth*sb,im.naturalHeight*sb);c.filter="none";c.globalAlpha=eo(t/1.6);const hh=a.h*.9*(1+(z-1)*.35),ww=hh*ir;c.shadowColor="rgba(0,0,0,.6)";c.shadowBlur=30;c.drawImage(im,a.x+a.w/2-ww/2,a.y+a.h/2-hh/2,ww,hh);c.shadowBlur=0;}
-    else c.drawImage(im,a.x+a.w/2-iw/2,a.y+a.h/2-ih/2,iw,ih);
-    c.fillStyle=`rgba(2,4,12,${dim||0})`;c.fillRect(a.x,a.y,a.w,a.h);
-    const g=c.createRadialGradient(a.x+a.w/2,a.y+a.h/2,Math.min(a.w,a.h)*.3,a.x+a.w/2,a.y+a.h/2,Math.max(a.w,a.h)*.62);g.addColorStop(0,"rgba(2,3,10,0)");g.addColorStop(1,"rgba(2,3,10,.82)");c.fillStyle=g;c.fillRect(a.x,a.y,a.w,a.h);c.restore();};
-  const panel=(a,al)=>{const c=x();c.save();c.globalAlpha=al;const g=c.createLinearGradient(0,a.y,0,a.y+a.h);g.addColorStop(0,"#0b1830");g.addColorStop(1,"#10223e");c.fillStyle=g;c.fillRect(a.x,a.y,a.w,a.h);c.restore();};
-
-  /* fartmätare: halvcirkel 0..MAX km/h */
-  const MAX=350;
-  const gauge=(cx,cy,R,val,col,label,jit,t)=>{const c=x();c.save();c.lineCap="round";
-    c.strokeStyle="rgba(255,255,255,.12)";c.lineWidth=Math.max(8,R*.12);c.beginPath();c.arc(cx,cy,R,Math.PI,TAU);c.stroke();
-    const v=Math.max(0,val+(jit?Math.sin(t*9)*jit:0)),a1=Math.PI+Math.PI*cl(v/MAX,0,1);
-    c.strokeStyle=col;c.shadowColor=col;c.shadowBlur=12;c.beginPath();c.arc(cx,cy,R,Math.PI,a1);c.stroke();c.shadowBlur=0;
-    c.lineWidth=1.5;c.strokeStyle="rgba(255,255,255,.55)";c.fillStyle="rgba(255,255,255,.7)";c.font=font(600,Math.max(11,R*.1));c.textAlign="center";
-    for(let m=0;m<=MAX;m+=50){const an=Math.PI+Math.PI*m/MAX,r0=R*.8,r1=R*.9;c.beginPath();c.moveTo(cx+Math.cos(an)*r0,cy+Math.sin(an)*r0);c.lineTo(cx+Math.cos(an)*r1,cy+Math.sin(an)*r1);c.stroke();c.fillText(m,cx+Math.cos(an)*R*.68,cy+Math.sin(an)*R*.68+4);}
-    // visare
-    c.strokeStyle="#fff";c.lineWidth=Math.max(3,R*.035);c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a1)*R*.9,cy+Math.sin(a1)*R*.9);c.stroke();c.fillStyle="#fff";c.beginPath();c.arc(cx,cy,R*.06,0,TAU);c.fill();
-    c.fillStyle=col;c.font=font(700,Math.max(22,R*.3));c.textAlign="center";c.fillText(Math.round(v),cx,cy+R*.38);
-    tx("km/h",cx,cy+R*.38+Math.max(16,R*.14),"rgba(255,255,255,.8)","center",Math.max(12,R*.1),700);
-    if(label)tx(label,cx,cy-R*1.25,col,"center",Math.max(15,R*.14),700);
-    c.restore();};
-  /* falk som störtdyker, spetsen riktad åt ner-höger; L = längd */
-  const falcon=(px,py,L,col,ang)=>{const c=x(),u=L/100;c.save();c.translate(px,py);c.rotate(ang);c.fillStyle=col;
-    c.beginPath();c.moveTo(50*u,0);c.quadraticCurveTo(20*u,-8*u,-30*u,-3*u);c.lineTo(-48*u,0);c.lineTo(-30*u,3*u);c.quadraticCurveTo(20*u,8*u,50*u,0);c.fill();   // kropp
-    c.beginPath();c.moveTo(14*u,-2*u);c.lineTo(-30*u,-26*u);c.lineTo(-18*u,-2*u);c.closePath();c.fill();                                                     // vinge
-    c.beginPath();c.moveTo(14*u,2*u);c.lineTo(-30*u,26*u);c.lineTo(-18*u,2*u);c.closePath();c.fill();
-    c.fillStyle="#e8d8b4";c.beginPath();c.arc(40*u,-1*u,3*u,0,TAU);c.fill();c.restore();};
-
-  /* 0 · Inledning */
-  const s0=(t)=>{const{s,cx,cy,a}=S();photo(1,t,7,1.12,.35);const f=eo((t-.8)/2),c=x();c.save();c.globalAlpha=f;c.textAlign="center";c.fillStyle="#fff";c.font=`700 ${Math.round(Math.min(a.w*.085,s*.17))}px "Source Serif 4",Georgia,serif`;c.shadowColor="rgba(0,0,0,.7)";c.shadowBlur=18;c.fillText("SNABBASTE DJUREN",cx,cy+s*.05);c.shadowBlur=0;
-    tx("EN TÄVLING I RÄKNING",cx,cy+s*.05+Math.max(26,s*.07),"#ffcf8a","center",Math.max(13,s*.03),700);c.restore();cred(1,.55*f);};
-
-  /* 1 · Pilgrimsfalken: foto, sedan störtdykning och fartmätare mot 300+ */
-  const s1=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-3.2)/1.1);photo(1,t,9.4,1.1,.1+.5*g);cred(1,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;panel(a,1);
-      const R=Math.min(a.w*(port?.38:.22),a.h*(port?.2:.34)),gx=port?cx:a.x+a.w*.72,gy=port?a.y+a.h*.76:cy+R*.35;
-      // störtdykning
-      const sx=a.x+a.w*.1,sy=a.y+a.h*.1,ex=port?a.x+a.w*.85:a.x+a.w*.5,ey=port?a.y+a.h*.5:a.y+a.h*.74,p=eo((t-4)/3);
-      c.strokeStyle="rgba(255,255,255,.18)";c.lineWidth=2;c.setLineDash([6,8]);c.beginPath();c.moveTo(sx,sy);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);
-      const fx=lerp(sx,ex,p),fy=lerp(sy,ey,p),ang=Math.atan2(ey-sy,ex-sx),L=Math.min(a.w*.14,s*.2);
-      for(let i=1;i<9;i++){c.strokeStyle=`rgba(255,255,255,${.25*(1-i/9)*cl(p*3,0,1)})`;c.lineWidth=2;const o=i*L*.28;c.beginPath();c.moveTo(fx-Math.cos(ang)*(o+L*.5),fy-Math.sin(ang)*(o+L*.5)+i*1.5);c.lineTo(fx-Math.cos(ang)*(o+L*.9),fy-Math.sin(ang)*(o+L*.9)+i*1.5);c.stroke();}
-      falcon(fx,fy,L,"#cfd8e3",ang);
-      gauge(gx,gy,R,320*eo((t-4)/3.4),"#ffd86b","Pilgrimsfalken",0,t);
-      if(t>7.4)tx("över 300 km/h",gx,gy+R*.38+Math.max(40,R*.38),"#fff","center",Math.max(15,R*.14),700);
-      c.restore();}};
-
-  /* 2 · Geparden: foto, sedan fartmätare mot 100 och en kort sprint */
-  const s2=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-3.2)/1.1);photo(2,t,8.2,1.1,.1+.5*g);cred(2,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;panel(a,1);
-      const R=Math.min(a.w*(port?.38:.26),a.h*(port?.22:.38));gauge(cx,cy+R*.15,R,100*eo((t-3.6)/2),"#ffa24a","Geparden",0,t);
-      if(t>5.6){const q=eo((t-5.6)/1),w=Math.min(a.w*.6,s*1.2),y=cy+R*.15+R*.9;c.globalAlpha=g*q;
-        c.fillStyle="rgba(255,255,255,.12)";c.fillRect(cx-w/2,y,w,12);c.fillStyle="#ffa24a";c.fillRect(cx-w/2,y,w*.12,12);
-        tx("bara en kort sprint",cx,y+Math.max(32,s*.07),"#ffd0a0","center",Math.max(14,s*.034),700);}
-      c.restore();}};
-
-  /* 3 · Seglarfisken: foto, sedan fartmätare som darrar (svår att mäta) */
-  const s3=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-3.2)/1.1);photo(3,t,8.9,1.1,.1+.5*g);cred(3,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;panel(a,1);
-      const R=Math.min(a.w*(port?.38:.26),a.h*(port?.22:.38)),k=eo((t-3.6)/2);gauge(cx,cy+R*.15,R,100*k,"#5cc8e8","Seglarfisken",t>5.8?14*k:0,t);
-      if(t>5.8){const q=eo((t-5.8)/1);c.globalAlpha=g*q;tx("kanske runt 100 · svår att mäta",cx,cy+R*.15+R*.9,"#bfeaf7","center",Math.max(14,s*.034),700);}
-      c.restore();}};
-
-  /* 4 · Sengångaren och människan */
-  const s4=(t)=>{const{s,cx,cy,a,port}=S(),c=x();
-    if(t<6.8){photo(4,t,6.8,1.12,.2);cred(4,.55);const f=eo((t-1.2)/1);c.save();c.globalAlpha=f;c.textAlign="center";c.fillStyle="rgba(6,10,22,.72)";c.fillRect(a.x,a.y+a.h*.74,a.w,a.h*.14);tx("Trädsengångaren: långsam och sparsam",cx,a.y+a.h*.74+a.h*.09,"#cfe8ff","center",Math.max(15,s*.04),700);c.restore();}
-    else{const g=eo((t-7)/1.1);photo(5,t-6.8,8,1.1,.15+.4*eo((t-9.6)/1));cred(5,.55*g);
-      if(t>9.8){const q=eo((t-9.8)/1.2);c.save();c.globalAlpha=q;c.fillStyle="rgba(6,10,22,.78)";c.fillRect(a.x,a.y+a.h*.38,a.w,a.h*.5);const R=Math.min(a.w*(port?.3:.18),a.h*.2);gauge(cx,a.y+a.h*.76,R,44*eo((t-10)/1.6),"#9be3b0","Snabbaste människan",0,t);c.restore();}}};
-
-  /* 5 · Tävlingen: fyra banor, falken långt före */
-  const s5=(t)=>{const{s,cx,cy,a,port}=S(),c=x();panel(a,1);
-    const lanes=[["Pilgrimsfalken",320,"#ffd86b"],["Geparden",100,"#ffa24a"],["Seglarfisken",100,"#5cc8e8"],["Människan",44,"#9be3b0"]];
-    const w=Math.min(a.w*.8,s*1.7),lx=cx-w/2+(port?0:30),lh=Math.min(a.h*.14,s*.14),y0=a.y+a.h*.2,fin=lx+w*.92;
-    tg("Km/h",cx,a.y+a.h*.1,"#7fd6ff","center");
-    c.strokeStyle="rgba(255,255,255,.4)";c.lineWidth=2;c.beginPath();c.moveTo(lx,y0-8);c.lineTo(lx,y0+lanes.length*lh);c.stroke();
-    c.strokeStyle="#fff";c.setLineDash([6,6]);c.beginPath();c.moveTo(fin,y0-8);c.lineTo(fin,y0+lanes.length*lh);c.stroke();c.setLineDash([]);
-    const run=cl((t-1.2)/5.4,0,1);
-    lanes.forEach(([n,v,col],i)=>{const y=y0+i*lh+lh*.5,reach=Math.min(1,v/320*run*1.0);c.fillStyle="rgba(255,255,255,.07)";c.fillRect(lx,y-lh*.28,fin-lx,lh*.56);
-      const px=lx+(fin-lx)*reach;c.fillStyle=col;c.fillRect(lx,y-lh*.1,px-lx,lh*.2);c.beginPath();c.arc(px,y,lh*.26,0,TAU);c.fill();
-      tx(n,lx+6,y-lh*.34,col,"left",Math.max(12,s*.028),700);if(run>.97||i===0&&reach>.5)tx(v>300?"över 300":("ca "+v),Math.min(px+lh*.4,fin+6)+(i===0?-lh*1.8:0),y+lh*.07,i===0?"#06121f":col,"left",Math.max(12,s*.028),700);});};
-
-  /* 6 · Räkna ut: stoppur-foto, sedan gepard mot människa på 1 km */
-  const s6=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-3.2)/1.1);photo(6,t,14.9,1.1,.15+.45*g);cred(6,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;panel(a,1);
-      const w=Math.min(a.w*.8,s*1.6),lx=cx-w/2,y1=cy-s*.1,bh=Math.max(24,s*.07);
-      tg("1 kilometer",cx,a.y+a.h*.1,"#7fd6ff","center");
-      c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=2;c.beginPath();c.moveTo(lx,y1-bh);c.lineTo(lx,y1+bh*3.2);c.moveTo(lx+w,y1-bh);c.lineTo(lx+w,y1+bh*3.2);c.stroke();
-      const run=cl((t-3.8)/4,0,1),sec=Math.round(36*run);
-      c.fillStyle="rgba(255,255,255,.08)";c.fillRect(lx,y1,w,bh);c.fillStyle="#ffa24a";c.fillRect(lx,y1,w*run,bh);tx("Gepard",lx+6,y1-8,"#ffa24a","left",Math.max(13,s*.032),700);
-      tx(sec+" s",lx+w*run,y1+bh*.7,run>.98?"#06121f":"#fff",run>.98?"right":"left",Math.max(14,s*.036),700);
-      if(t>8){const q=eo((t-8)/1),y2=y1+bh*2.2,hr=cl((t-8.6)/4.5,0,1)*(36/131);c.globalAlpha=g*q;c.fillStyle="rgba(255,255,255,.08)";c.fillRect(lx,y2,w,bh);c.fillStyle="#9be3b0";c.fillRect(lx,y2,w*hr,bh);tx("Snabbaste människan",lx+6,y2-8,"#9be3b0","left",Math.max(13,s*.032),700);
-        tx("efter 36 s",lx+w*Math.max(.04,hr)+8,y2+bh*.7,"#fff","left",Math.max(12,s*.03),700);tx("hela sträckan tar över 2 minuter",cx,y2+bh*1.65,"#cfe8ff","center",Math.max(12,s*.03),600);
-        if(t>10.2){const q2=eo((t-10.2)/1);c.globalAlpha=g*q2;tx("Geparden är nästan 4 gånger snabbare",cx,y2+bh*3.1,"#ffd86b","center",Math.max(14,s*.034),700);}}
-      c.restore();}};
-
-  return[s0,s1,s2,s3,s4,s5,s6];
-}
-})();
+/* Snabbaste djuren: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/snabbast/ (ElevenLabs, Tommy), manus i manus/snabbast-manus.txt. */
+window.MPSnabbastFilm=MPFotoFilm.gor({ljud:"snabbast",prefix:"snabbast-",farg:"#ffd35a",extra:["falk"],
+ meta:{mat:"vind",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Snabbaste djuren",under:"En tävling · ca 1,5 minut",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",slutText:"Naturen är full av rekord. Filmen bygger på riktiga foton ur Wikimedia Commons."},
+ KR:{blick:"Bild: Sevenstxrsquid · CC BY-SA 4.0 · Wikimedia Commons",falk:"Bild: Kytabu · CC BY-SA 4.0 · Wikimedia Commons",dyk:"Bild: Andy Reago & Chrissy McClarren · CC BY 2.0 · Wikimedia Commons",gepard:"Bild: Charles Barilleaux · CC BY 2.0 · Wikimedia Commons",segelfisk:"Bild: 出羽雀台 · CC BY-SA 4.0 · Wikimedia Commons",sengang:"Bild: Urak-Tou · CC BY 4.0 · Wikimedia Commons",bolt:"Bild: Fernando Frazão/Agência Brasil · CC BY 3.0 · Wikimedia Commons",gepard2:"Bild: Malene Thyssen · CC BY-SA 3.0 · Wikimedia Commons",ur:"Bild: Ansgar Koreng · CC BY-SA 4.0 · Wikimedia Commons"},
+ scener:[
+ {k:"Inledning",cap:["Vem är snabbast av alla? Här är en tävling mellan jordens snabbaste djur."],
+  bild:[{n:"blick",k:[2.1,.26,.32,1.05,.45,.45],m:[1.5,.25,.38,1.05,.3,.5]}],fx:["damm"],lag:[["titel",{vid:.42,t:"Snabbaste djuren",u:"En tävling"}]]},
+ {k:"01 · Pilgrimsfalken",cap:["Snabbast i världen är pilgrimsfalken. När den störtdyker efter en fågel kan den komma upp i över 300 kilometer i timmen."],
+  bild:[{n:"falk",k:[1.05,.5,.45,1.4,.5,.45],m:[1.02,.5,.5,1.3,.52,.48]},{n:"dyk",vid:.38,luta:-.3,k:[1.0,.5,.5,1.12,.42,.5],m:[1,.55,.5,1.12,.52,.5]}],rita:(t,h)=>fart(t,h,"dyk",1.9,1),
+  lag:[["tal",{vid:.55,fran:0,mal:300,e:"km/h",u:"i en störtdykning",x:.94,y:.24,my:.57,dur:2.2}]]},
+ {k:"02 · Geparden",cap:["Snabbast på marken är geparden, upp till ungefär 100 kilometer i timmen. Men bara i korta sprintar."],
+  bild:[{n:"gepard",k:[1.05,.35,.45,1.3,.6,.42],m:[1,.58,.5,1,.68,.5]}],rita:(t,h)=>fart(t,h,"gepard",0,.8),
+  lag:[["tal",{vid:.3,fran:0,mal:100,e:"km/h",u:"snabbast på marken",x:.05,v:1,y:.2,my:.57,dur:2}]]},
+ {k:"03 · Seglarfisken",cap:["Seglarfisken är en av de snabbaste fiskarna, kanske runt 100 kilometer i timmen. Den är svår att mäta."],
+  bild:[{n:"segelfisk",k:[1.05,.55,.5,1.4,.65,.45],m:[1.02,.65,.5,1.2,.7,.45]}],fx:["bubblor"],
+  lag:[["pek",{vid:.14,p:[.82,.24],t:"ryggfenan är som ett segel",dx:-.36,dy:-.08,m:[-.2,-.2]}],["tal",{vid:.48,t:"ca 100",e:"km/h",u:"svårt att mäta",x:.05,v:1,y:.3,my:.57}]]},
+ {k:"04 · Långsam och snabb",cap:["Trädsengångaren rör sig sakta och sover mycket. Den spar energi på det sättet.","Den snabbaste människan har sprungit ungefär 44 kilometer i timmen, men bara en liten stund."],
+  bild:[{n:"sengang",k:[1.05,.5,.45,1.25,.55,.4],m:[1.02,.55,.5,1.15,.6,.45]},{n:"bolt",vid:.97,k:[1.12,.45,.2,1.28,.4,.16],m:[1.02,.5,.4,1.15,.5,.32]}],rita:(t,h)=>fart(t,h,"bolt",0,.5),
+  lag:[["tal",{vid:.2,till:.93,t:"ca 0,2",e:"km/h",u:"i trädet",x:.05,v:1,y:.24,my:.57}],["tal",{vid:1.25,fran:0,mal:44,e:"km/h",u:"Usain Bolt, 100 meter",x:.05,v:1,y:.24,my:.57,dur:1.6}]]},
+ {k:"05 · Tävlingen",cap:["Så här ser tävlingen ut om alla fick tävla sida vid sida. Pilgrimsfalken är långt före de andra."],efter:1.6,bild:[],rita:(t,h)=>lopp(t,h)},
+ {k:"06 · Räkna ut",cap:["En gepard som springer 100 kilometer i timmen tar ungefär 36 sekunder på sig för en kilometer.","Kan du springa en kilometer så fort? Den snabbaste människan behöver mer än två minuter."],
+  bild:[{n:"gepard2",k:[1.05,.4,.5,1.3,.62,.48],m:[1,.6,.5,1.05,.68,.5]},{n:"ur",vid:.97,k:[1.05,.5,.5,1.3,.4,.5],m:[1.02,.6,.5,1.25,.6,.5]}],rita:(t,h)=>fart(t,h,"gepard2",0,.6),
+  lag:[["tal",{vid:.45,till:.94,fran:0,mal:36,e:"sekunder",u:"för en kilometer",x:.05,v:1,y:.24,my:.57,dur:2}],["tal",{vid:1.35,t:"över 2",e:"minuter",u:"världens snabbaste människa",x:.05,v:1,y:.24,my:.57}]]}
+ ]});
+/* fartstreck som sveper förbi; vinkel i radianer */
+function fart(t,h,n,v,al){const P=h.P;if(!P||P.n!==n||h.lugn)return;const x=h.x,R=h.FX.srand(12),Y=h.yta(),D=Math.hypot(Y.w,Y.h);x.save();x.beginPath();x.rect(0,0,Y.w,Y.h);x.clip();x.translate(Y.w/2,Y.h/2);x.rotate(v);x.lineCap="round";for(let i=0;i<34;i++){const z=R(),y=(R()-.5)*D,q=((R()-t*(1.1+z*1.4))%1+1)%1,X=(q-.5)*D*1.4,l=h.s*(.12+z*.3),g=x.createLinearGradient(X,0,X+l,0);if(Math.abs(y)<h.s*.1)continue;g.addColorStop(0,`rgba(255,255,255,${al*(.12+z*.3)})`);g.addColorStop(1,"rgba(255,255,255,0)");x.strokeStyle=g;x.lineWidth=1+z*2.4;x.beginPath();x.moveTo(X,y);x.lineTo(X+l,y);x.stroke();}x.restore();}
+/* loppet: fem banor, rätt fart i förhållande till varandra */
+const LOPP=[["falk",300,"Pilgrimsfalk",.5,.42,.42],["gepard",100,"Gepard",.72,.38,.5],["segelfisk",100,"Seglarfisk",.68,.36,.55],["bolt",44,"Människa",.6,.15,.42],["sengang",.2,"Sengångare",.62,.24,.42]];
+function lopp(t,h){const x=h.x,Y=h.yta(),n=LOPP.length,y0=Y.h*(h.port?.14:.1),bh=(Y.h*(h.port?.97:.7)-y0)/n,x0=h.W*(h.port?.1:.07),x1=h.W*(h.port?.9:.94),r=Math.min(bh*.4,h.s*.075),g=x.createLinearGradient(0,0,0,Y.h);g.addColorStop(0,"#0d2a4a");g.addColorStop(1,"#071426");x.save();x.fillStyle=g;x.fillRect(0,0,h.W,h.H);
+ const st=.9,d=Math.max(3,h.T(.92)-st),q=Math.max(0,Math.min(1.35,(t-st)/d));
+ LOPP.forEach(([b,v,namn,cx,cy,w],i)=>{const y=y0+bh*(i+.5);x.fillStyle=i%2?"rgba(255,255,255,.045)":"rgba(255,255,255,.085)";x.fillRect(0,y-bh/2,h.W,bh);const k=Math.min(1,(h.lugn?1:q)*v/300),X=x0+r+(x1-x0-2*r)*k;
+  if(k>.02){const s=x.createLinearGradient(x0,0,X,0);s.addColorStop(0,"rgba(255,211,90,0)");s.addColorStop(1,"rgba(255,211,90,.42)");x.fillStyle=s;x.fillRect(x0,y-r*.28,X-x0,r*.56);}
+  const im=h.L.img(b);x.save();x.beginPath();x.arc(X,y,r,0,7);x.fillStyle="#24476d";x.fill();x.clip();if(h.L.ok(im)){const S=2*r/(Math.min(im.naturalWidth,im.naturalHeight)*w*1.15),W=im.naturalWidth*S,H=im.naturalHeight*S;const L=Math.min(X-r,Math.max(X+r-W,X-cx*W)),T=Math.min(y-r,Math.max(y+r-H,y-cy*H));x.drawImage(im,L,T,W,H);}x.restore();h.FX.ring(X,y,r,1,i?"#cfe2ff":"#ffd35a",2.5);
+  const sz=Math.max(12,Math.min(19,h.s*.028)),hog=X+r+h.s*.34<h.W;x.font=h.E.font(700,sz);x.textAlign=hog?"left":"right";x.fillStyle="#fff";const tx=hog?X+r+10:X-r-12;x.shadowColor="#000";x.shadowBlur=6;x.fillText(namn,tx,y-2);x.font=h.E.font(600,sz*.85);x.fillStyle="#ffd35a";x.fillText((v<1?"0,2":i===0?"300":"ca "+v)+" km/h",tx,y+sz*1.05);x.shadowBlur=0;});
+ x.strokeStyle="rgba(255,255,255,.6)";x.setLineDash([8,8]);x.lineWidth=3;x.beginPath();x.moveTo(x1,y0);x.lineTo(x1,y0+bh*n);x.stroke();x.restore();}

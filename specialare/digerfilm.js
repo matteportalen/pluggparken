@@ -1,91 +1,28 @@
-/* Digerdöden: minilektionen som film (sex scener), foton ur Wikimedia Commons blandade med egen grafik (canvas). Lugn och saklig ton, inga upprörande bilder.
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/digerdoden/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
-   Bilderna: bilder/digerdoden-1,2,3,5,6.jpg (Bruegels Dödens triumf, bild 4, används inte). MPDigerFilm.start(host,{overlay,onClose}). */
-(function(){
-const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;
-const SC=[
- {k:"Inledning",d:8.5,cap:[[0.5,"För nästan 700 år sedan drabbades Europa av en sjukdom som förändrade världen. Det här är berättelsen om digerdöden."]]},
- {k:"01 · Från Asien",d:11.5,cap:[[0.8,"Digerdöden spreds över Europa på 1300-talet. Den kom med handelsvägar och skepp."],[7.6,"Den nådde Europa omkring år 1347."]]},
- {k:"02 · Pest",d:7.5,cap:[[0.8,"Sjukdomen kallas pest. Bakterien spreds av loppor som levde på råttor och på människor."]]},
- {k:"03 · Många dog",d:8,cap:[[0.8,"Mellan en tredjedel och hälften av alla i Europa dog. Det var kanske 25 miljoner människor."]]},
- {k:"04 · Världen förändrades",d:8.5,cap:[[0.8,"Efteråt var det brist på arbetare. De som levde kunde kräva bättre betalt, och samhället förändrades."]]},
- {k:"05 · I dag",d:8.6,cap:[[0.8,"Digerdöden nådde Sverige omkring år 1350."],[5.1,"I dag kan pest botas med antibiotika."]]}
-];
-const META={mat:"klockor",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Digerdöden",under:"En film i sex steg · ca 1 minut",
-  slutRubrik:"Tack för att du har följt med",slutText:"Tack vare forskning och medicin kan vi i dag bota pest. Filmen bygger på bilder ur Wikimedia Commons. Källor står under bilderna.",igen:"↻ Se filmen igen"};
-const KR={1:"Medeltida bokmålning, Pierart dou Tielt · Public domain · Wikimedia Commons",2:"Foto: Qkiel · CC BY-SA 4.0 · Wikimedia Commons",3:"Foto: Alex O'Neal · CC BY-SA 2.0 · Wikimedia Commons",5:"Medeltida bokmålning, 1200-talet · Public domain · Wikimedia Commons",6:"Foto: Maksym Kozlenko · CC BY-SA 4.0 · Wikimedia Commons"};
-
-window.MPDigerFilm={start(host,o){
-  return MPSvartHal.start(host,Object.assign({},o||{},{def:{SC,meta:META,ljud:"digerdoden",scenes:E=>scenes(E)}}));
-}};
-
-function scenes(E){
-  const {eo,cl,lerp,font}=E;
-  const L=MPFilmLib.make(E,{ROOT,prefix:"digerdoden-",names:[1,2,3,5,6],KR});
-  const {x,tx,tg,S,cred,photo,panel,man,title}=L;
-  const cog=(cx,gy,Ln,col)=>{const c=x(),u=Ln/100;c.save();c.fillStyle=col||"#b88a52";c.beginPath();c.moveTo(cx-40*u,gy-8*u);c.quadraticCurveTo(cx-30*u,gy+4*u,cx-10*u,gy+5*u);c.lineTo(cx+22*u,gy+5*u);c.quadraticCurveTo(cx+38*u,gy+2*u,cx+44*u,gy-10*u);c.lineTo(cx-40*u,gy-8*u);c.fill();
-    c.strokeStyle="#5a3a1e";c.lineWidth=Math.max(1.5,1.4*u);c.beginPath();c.moveTo(cx,gy-8*u);c.lineTo(cx,gy-46*u);c.stroke();c.fillStyle="#efe6d2";c.beginPath();c.moveTo(cx-18*u,gy-42*u);c.quadraticCurveTo(cx,gy-38*u,cx+18*u,gy-42*u);c.lineTo(cx+16*u,gy-14*u);c.quadraticCurveTo(cx,gy-10*u,cx-16*u,gy-14*u);c.closePath();c.fill();c.restore();};
-  const rat=(cx,gy,Ln,col)=>{const c=x(),u=Ln/100;c.save();c.fillStyle=col;c.strokeStyle=col;c.lineCap="round";c.beginPath();c.ellipse(cx,gy-14*u,24*u,12*u,0,0,TAU);c.fill();c.beginPath();c.moveTo(cx+22*u,gy-16*u);c.lineTo(cx+44*u,gy-10*u);c.lineTo(cx+22*u,gy-6*u);c.fill();c.beginPath();c.arc(cx+24*u,gy-22*u,4*u,0,TAU);c.fill();
-    c.lineWidth=Math.max(2,2.4*u);c.beginPath();c.moveTo(cx-22*u,gy-12*u);c.bezierCurveTo(cx-44*u,gy-6*u,cx-50*u,gy-24*u,cx-62*u,gy-16*u);c.stroke();c.fillStyle="#fff";c.beginPath();c.arc(cx+34*u,gy-14*u,1.6*u,0,TAU);c.fill();c.restore();};
-  const flea=(cx,cy,r,col)=>{const c=x();c.save();c.fillStyle=col;c.strokeStyle=col;c.lineWidth=Math.max(1.5,r*.18);c.lineCap="round";c.beginPath();c.ellipse(cx,cy,r,r*.7,0,0,TAU);c.fill();for(let i=-1;i<=1;i++){c.beginPath();c.moveTo(cx+i*r*.4,cy+r*.5);c.lineTo(cx+i*r*.9,cy+r*1.3);c.stroke();}c.restore();};
-  const arrow=(x1,y1,x2,y2,col,q)=>{const c=x();if(q<=0)return;const ex=lerp(x1,x2,q),ey=lerp(y1,y2,q);c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=3;c.lineCap="round";c.beginPath();c.moveTo(x1,y1);c.lineTo(ex,ey);c.stroke();if(q>.95){const an=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-Math.cos(an-.45)*12,y2-Math.sin(an-.45)*12);c.lineTo(x2-Math.cos(an+.45)*12,y2-Math.sin(an+.45)*12);c.fill();}c.restore();};
-
-  const s0=(t)=>{photo(2,t,8.5,1.12,.4);const f=title(t,"DIGERDÖDEN","EN SJUKDOM SOM FÖRÄNDRADE EUROPA","#cfd8ff");cred(2,.55*f);};
-
-  /* 1 · Från Asien: handelsväg med skepp */
-  const s1=(t)=>{const{s,cx,cy,a,port}=S(),c=x();panel(a,1);
-    const w=Math.min(a.w*.84,s*1.7),lx=cx-w/2,y=cy-s*.04;
-    tx("Asien",lx+w,y-s*.15,"#ffcf8a","right",Math.max(15,s*.04),700);tx("Europa",lx,y-s*.15,"#9fd0ff","left",Math.max(15,s*.04),700);
-    c.strokeStyle="rgba(255,255,255,.25)";c.setLineDash([6,8]);c.lineWidth=2;c.beginPath();c.moveTo(lx,y);c.lineTo(lx+w,y);c.stroke();c.setLineDash([]);
-    [0,.33,.66,1].forEach(p=>{c.fillStyle=p===0?"#9fd0ff":p===1?"#ffcf8a":"rgba(255,255,255,.5)";c.beginPath();c.arc(lx+w*p,y,7,0,TAU);c.fill();});
-    const p=cl((t-1.2)/8,0,1),sx=lerp(lx+w,lx+w*.02,eo(p)),Ln=Math.min(a.w*.14,s*.2);cog(sx,y-4,Ln);
-    for(let i=1;i<14;i++){c.fillStyle=`rgba(255,255,255,${.18*(1-i/14)})`;c.beginPath();c.arc(sx+Ln*.3+i*9,y+2,2,0,TAU);c.fill();}
-    tx("handelsvägar och skepp",cx,y+s*.2,"#fff","center",Math.max(15,s*.038),700);
-    if(t>7.6){const q=eo((t-7.6)/1);c.save();c.globalAlpha=q;tx("1347",cx,a.y+a.h*.14,"#ffd86b","center",Math.max(30,s*.1),700);c.restore();}};
-
-  /* 2 · Pest: råtta, loppa, människa */
-  const s2=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.6)/1.1);photo(3,t,7.5,1.1,.1+.5*g);cred(3,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;panel(a,1);
-      const gy=cy+s*.12,dx=Math.min(a.w*.3,s*.52),Ln=Math.min(a.w*.18,s*.3),h=Math.min(s*.3,a.h*.3);
-      const k1=eo((t-3.2)/.8);c.globalAlpha=g*k1;rat(cx-dx,gy,Ln,"#8f8a82");tx("Råtta",cx-dx,gy+Math.max(26,s*.058),"#cfc9bd","center",Math.max(14,s*.034),700);
-      const k2=eo((t-4.3)/.8);c.globalAlpha=g*k2;flea(cx,gy-h*.2+Math.abs(Math.sin(t*5))*-8,Math.max(7,s*.02),"#d9b36a");tx("Loppa",cx,gy+Math.max(26,s*.058),"#e8cf93","center",Math.max(14,s*.034),700);
-      const k3=eo((t-5.4)/.8);c.globalAlpha=g*k3;man(cx+dx,gy,h,"#9fd0ff",t,false);tx("Människa",cx+dx,gy+Math.max(26,s*.058),"#9fd0ff","center",Math.max(14,s*.034),700);
-      c.globalAlpha=g;arrow(cx-dx+Ln*.5,gy-h*.3,cx-Math.max(24,s*.05),gy-h*.3,"#ffd86b",eo((t-4)/.6));arrow(cx+Math.max(24,s*.05),gy-h*.3,cx+dx-Ln*.3,gy-h*.3,"#ffd86b",eo((t-5.1)/.6));
-      c.restore();}};
-
-  /* 3 · Många dog: figurer som tonar bort, en tredjedel till hälften */
-  const s3=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(1,t,8,1.1,.45+.3*g);cred(1,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;panel(a,1);
-      const n=12,cols=port?6:12,rows=n/cols,hm=Math.min(s*(port?.14:.2),a.w/(cols+1)*1.6),gx=Math.min(a.w*.9,hm*.62*cols),lx=cx-gx/2,y0=cy-s*.06;
-      for(let i=0;i<n;i++){const col=i%cols,row=Math.floor(i/cols),px=lx+(col+.5)*gx/cols,py=y0+row*hm*1.15;
-        const out=(i<4&&t>3.8)||(i>=4&&i<6&&t>5.6);man(px,py,hm,out?"rgba(255,255,255,.18)":"#cfd8ff",t,false);}
-      tx("1/3 till 1/2",cx,a.y+a.h*.14,"#ffd86b","center",Math.max(22,s*.065),700);
-      if(t>5){const q=eo((t-5)/1);c.globalAlpha=g*q;tx("kanske 25 miljoner människor",cx,y0+rows*hm*1.15+Math.max(34,s*.08),"#fff","center",Math.max(15,s*.038),700);}
-      c.restore();}};
-
-  /* 4 · Världen förändrades: färre arbetare, högre lön */
-  const s4=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-3.4)/1.1);photo(5,t,8.5,1.08,.15+.4*g);cred(5,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;panel(a,1);
-      const w=Math.min(a.w*.7,s*1.2),lx=cx-w/2,base=a.y+a.h*.72,bh=a.h*.4,bw=w*.14,gap=w*.12;
-      const bars=[["Arbetare","före",1,"#9fd0ff"],["Arbetare","efter",.55,"#9fd0ff"],["Lön","före",.45,"#ffd86b"],["Lön","efter",.95,"#ffd86b"]];
-      const k=eo((t-4)/1.6);
-      bars.forEach(([n,w2,v,col],i)=>{const bx=lx+i*(bw+gap)+(i>1?gap:0),h=bh*v*(i%2?k:1)*(i%2?1:eo((t-3.8)/.8));c.fillStyle=col;c.globalAlpha=g*(i%2?.95:.55);c.fillRect(bx,base-h,bw,h);c.globalAlpha=g;tx(w2,bx+bw/2,base+Math.max(22,s*.05),"rgba(255,255,255,.75)","center",Math.max(12,s*.028),600);if(i%2===0)tx(n,bx+bw+gap/2,base+Math.max(46,s*.1),col,"center",Math.max(14,s*.034),700);});
-      if(t>5.6){const q=eo((t-5.6)/1);c.globalAlpha=g*q;tx("färre arbetare, högre lön",cx,a.y+a.h*.14,"#fff","center",Math.max(16,s*.042),700);}
-      c.restore();}};
-
-  /* 5 · I dag: Sverige 1350, sedan antibiotika */
-  const pill=(px,py,Ln,al)=>{const c=x();c.save();c.globalAlpha=al;c.translate(px,py);c.rotate(-.5);const r=Ln*.22;c.fillStyle="#e8eef7";c.beginPath();c.roundRect?c.roundRect(-Ln/2,-r,Ln,r*2,r):c.rect(-Ln/2,-r,Ln,r*2);c.fill();c.fillStyle="#d85b5b";c.beginPath();c.roundRect?c.roundRect(0,-r,Ln/2,r*2,[0,r,r,0]):c.rect(0,-r,Ln/2,r*2);c.fill();c.restore();};
-  const s5=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-4.6)/1.1);panel(a,1);if(t>4.6)photo(6,t-4.6,4,1.05,.62);
-    const w=Math.min(a.w*.78,s*1.5),lx=cx-w/2,y=a.y+a.h*.32,px=yr=>lx+(yr-1340)/(1360-1340)*w;
-    c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=2;c.beginPath();c.moveTo(lx,y);c.lineTo(lx+w,y);c.stroke();
-    [[1340,"1340"],[1350,"1350"],[1360,"1360"]].forEach(([yr,l])=>{c.beginPath();c.moveTo(px(yr),y-6);c.lineTo(px(yr),y+6);c.stroke();tx(l,px(yr),y+Math.max(26,s*.06),"rgba(255,255,255,.7)","center",Math.max(12,s*.03),600);});
-    const k1=eo((t-1)/1),k2=eo((t-2.2)/1);
-    if(k1>0){c.save();c.globalAlpha=k1;c.fillStyle="#ffb070";c.beginPath();c.arc(px(1347),y,9,0,TAU);c.fill();tx("Europa 1347",px(1347),y-22,"#ffb070","center",Math.max(13,s*.032),700);c.restore();}
-    if(k2>0){c.save();c.globalAlpha=k2;c.fillStyle="#ffd86b";c.beginPath();c.arc(px(1350),y,9,0,TAU);c.fill();tx("Sverige 1350",px(1350)+Math.max(10,s*.02),y+Math.max(52,s*.12),"#ffd86b","left",Math.max(13,s*.032),700);c.restore();}
-    if(g>0){c.save();c.globalAlpha=g;const py=a.y+a.h*.68,Ln=Math.min(a.w*.16,s*.26);
-      for(let i=-1;i<=1;i++)pill(cx+i*Ln*1.2,py+Math.sin(t*2+i)*4,Ln,1);
-      tx("Idag: antibiotika botar pest",cx,py+Math.max(54,s*.12),"#9be3b0","center",Math.max(17,s*.045),700);c.restore();cred(6,.55*g);}};
-
-  return[s0,s1,s2,s3,s4,s5];
-}
-})();
+/* Digerdöden: film av riktiga foton och gamla bilder (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/digerdoden/ (ElevenLabs, Malin), manus i manus/digerdoden-manus.txt. Lugn och saklig ton. */
+window.MPDigerFilm=MPFotoFilm.gor({ljud:"digerdoden",prefix:"digerdoden-",farg:"#f0c987",
+ meta:{mat:"klockor",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Digerdöden",under:"Sjukdomen som förändrade Europa · ca 1 minut",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",slutText:"Tack vare forskning och medicin kan vi i dag bota sjukdomen. Filmen bygger på bilder ur Wikimedia Commons."},
+ KR:{begrav:"Bild: Pierart dou Tielt, 1300-talet · Public domain · Wikimedia Commons",skepp:"Bild: Quinto Cenni · Public domain · Wikimedia Commons",karta:"Bild: NASA Blue Marble (beskuren och omräknad) · Public domain · Wikimedia Commons",bakterie:"Bild: CDC/Larry Stauffer · Public domain · Wikimedia Commons",loppa:"Bild: Daniel J. Drew · CC0 · Wikimedia Commons",ratta:"Bild: Davidvraju · CC0 · Wikimedia Commons",kors:"Bild: Wellcome Collection · CC BY 4.0 · Wikimedia Commons",arbete:"Bild: bokmålning från 1200-talet · Public domain · Wikimedia Commons",piller:"Bild: Maksym Kozlenko · CC BY-SA 4.0 · Wikimedia Commons"},
+ scener:[
+ {k:"Inledning",cap:["För nästan 700 år sedan drabbades Europa av en sjukdom som förändrade världen. Det här är berättelsen om digerdöden."],
+  bild:[{n:"begrav",k:[1.7,.75,.4,1.05,.5,.5],m:[1.35,.75,.45,1.05,.6,.5]}],fx:["damm"],lag:[["titel",{vid:.62,t:"Digerdöden",u:"Sjukdomen som förändrade Europa"}]]},
+ {k:"01 · Från Asien",cap:["Digerdöden spreds över Europa på 1300-talet. Den kom med handelsvägar och skepp.","Den nådde Europa omkring år 1347."],efter:2.6,
+  bild:[{n:"skepp",k:[1.6,.4,.55,1.05,.5,.5],m:[1.3,.4,.5,1.02,.45,.5]},{n:"karta",vid:.8,k:[1.35,.66,.62,1.12,.55,.5],m:[1.05,.55,.5,1,.52,.5]}],rita:(t,h)=>spridning(t,h,h.T(.86),1346.8,1350.6,6.2)},
+ {k:"02 · Pest",cap:["Sjukdomen kallas pest. Bakterien spreds av loppor som levde på råttor och på människor."],
+  bild:[{n:"bakterie",k:[1.02,.5,.5,1.35,.5,.45],m:[1.02,.5,.5,1.3,.5,.45]},{n:"loppa",vid:.36,k:[1.05,.6,.5,1.4,.62,.5],m:[1.02,.6,.5,1.25,.6,.5]},{n:"ratta",vid:.62,k:[1.3,.25,.6,1.05,.5,.5],m:[1.1,.25,.55,1.02,.35,.5]}],
+  lag:[["pek",{n:"bakterie",vid:.1,till:.34,p:[.72,.38],t:"bakterien, förstorad",dx:.18,dy:.16,m:[-.15,.3]}],["pek",{n:"loppa",vid:.42,till:.6,p:[.55,.5],t:"en loppa, några millimeter",dx:-.34,dy:-.2,m:[-.05,.36]}],["pek",{n:"ratta",vid:.7,p:[.5,.46],t:"svartråtta",dx:.2,dy:-.2,m:[.0,-.24]}]]},
+ {k:"03 · Många dog",cap:["Mellan en tredjedel och hälften av alla i Europa dog. Det var kanske 25 miljoner människor."],
+  bild:[{n:"kors",mork:.42,k:[1.05,.5,.5,1.4,.5,.45],m:[1.02,.5,.5,1.25,.52,.45]}],fx:["damm"],rita:(t,h)=>ljus(t,h),lag:[["pek",{vid:.05,till:.3,p:[.6,.42],t:"små blykors från gravar i London",dx:-.2,dy:.26,m:[0,.32]}]]},
+ {k:"04 · Världen förändrades",cap:["Efteråt var det brist på arbetare. De som levde kunde kräva bättre betalt, och samhället förändrades."],
+  bild:[{n:"arbete",k:[1.05,.5,.16,1.12,.5,.82],m:[1.25,.5,.25,1.25,.5,.72]}],fx:["damm"]},
+ {k:"05 · I dag",cap:["Digerdöden nådde Sverige omkring år 1350.","I dag kan pest botas med antibiotika."],
+  bild:[{n:"karta",k:[1.6,.48,.3,2.5,.53,.2],m:[1.3,.52,.35,2.2,.53,.2]},{n:"piller",vid:.97,k:[1.05,.5,.5,1.3,.45,.45],m:[1.05,.45,.5,1.2,.42,.5]}],rita:(t,h)=>spridning(t,h,.2,1349,1350.8,h.T(.7))}
+ ]});
+/* kartan: lon −25…55, lat 30…64 (Mercator). Varje stad börjar glöda det år pesten nådde dit. */
+const merc=b=>Math.log(Math.tan(Math.PI/4+b*Math.PI/360)),PK=(lo,la)=>[(lo+25)/80,(merc(64)-merc(la))/(merc(64)-merc(30))];
+const STAD=[[29,41,1347.2,"Konstantinopel"],[35.4,45,1346.9],[15.6,38.2,1347.5,"Sicilien"],[5.4,43.3,1347.8],[24,38,1347.5],[31,31.2,1347.6],[11.2,43.8,1348],[2.2,41.4,1348.2],[2.3,48.8,1348.4,"Paris"],[-4,38,1348.5],[14,41,1348],[-.1,51.5,1348.7,"London"],[-1.5,47,1348.4],[7,51,1349.1],[16.4,48.2,1349.1],[-3,54.5,1349.2],[5.3,60.4,1349.4],[-7,53,1349],[10.7,53.9,1350],[12,49,1349.7],[18.3,57.6,1350,"Gotland"],[18,59.3,1350.2,"Stockholm"],[13.2,55.7,1350],[12,58,1350.1]];
+function spridning(t,h,a,y0,y1,d){const P=h.P;if(!P||P.n!=="karta")return;const q=Math.min(1,Math.max(0,(t-a)/d)),y=h.lugn?y1:y0+(y1-y0)*q,sk=(P.X(1)-P.X(0));
+ STAD.forEach(([lo,la,ar,n],i)=>{const k=Math.min(1,(y-ar)/1.1);if(k<=0)return;const [u,v]=PK(lo,la),X=P.X(u),Y=P.Y(v);if(Y>h.yta().h*(h.port?.9:.74))return;const p=h.lugn?1:.85+.15*Math.sin(t*2+i);h.FX.glow(X,Y,sk*(.012+.055*Math.sqrt(k)),`rgba(150,12,20,${.62*p})`,1);h.FX.glow(X,Y,sk*.012,`rgba(255,120,80,${.9*Math.min(1,k*4)})`);if(n&&(!h.port||!/Sicilien/.test(n)))h.etikett(n,X,Y-h.s*.035,Math.min(1,k*5),Math.max(11,h.s*.021));});
+ const al=h.sm((t-a)/.6);if(al>0)h.LAG.tal({t:String(Math.min(1350,Math.floor(y))),x:.05,v:1,y:.24,my:.57},9,al);}
+/* tio ljus, hälften slocknar långsamt */
+function ljus(t,h){const x=h.x,n=10,w=h.port?h.W*.86:h.W*.5,x0=h.port?h.W*.07:h.W*.45,y=h.yta().h*(h.port?.86:.24),s=h.s,ut=[2,7,4,9,5];x.save();for(let i=0;i<n;i++){const X=x0+w*(i+.5)/n,j=ut.indexOf(i),al=h.sm((t-h.T(.3)-i*.06)/.5);let l=1;if(j>=0)l=1-h.sm((t-h.T(.46+j*.07))/.9)*(j<3?1:.8);x.globalAlpha=al*(.35+.65*l);x.fillStyle="#efe6d2";x.fillRect(X-s*.012,y,s*.024,s*.075);const f=h.lugn?1:1+.12*Math.sin(t*9+i*2);h.FX.glow(X,y-s*.018,s*.06*f,`rgba(255,190,90,${al*l*.75})`);h.FX.glow(X,y-s*.016,s*.02*f,`rgba(255,245,210,${al*l})`);}x.restore();
+ const a=h.sm((t-h.T(.5))/.8);h.etikett("av tio människor dog tre till fem",x0+w/2,y+s*.12,a,Math.max(13,s*.026),1);}
