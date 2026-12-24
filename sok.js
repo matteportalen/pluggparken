@@ -87,6 +87,7 @@ const IDX=[
  ['sorteraord/','Sortera orden','Sortera orden i lådor: verb, substantiv eller adjektiv','🧺','sortera orden lådor verb substantiv adjektiv ordklass ordklasser grammatik svenska','Svenska'],
  ['ordregn/','Ordregn','Ord faller från himlen: fånga dem i rätt korg på 60 sekunder','🌧️','ordregn spel fånga ord verb substantiv adjektiv ordklass ordklasser grammatik svenska','Svenska'],
  ['vemgorvad/','Vem gör vad?','Hitta den som gör något i meningen och ordet som säger vad som händer','🔎','mening meningar subjekt verb vem vad gör gör vad ordklass grammatik svenska','Svenska'],
+ ['lasdetektiven/','Läsdetektiven','Läs en text, svara och hitta beviset','🕵️','läsdetektiven läsförståelse läsa läsning förstå text texter bevis mellan raderna faktatext berättelse åk 2 3 4 5 6 svenska','Svenska'],
  ['delameningar/','Dela upp i meningar','En text utan punkter: hitta var varje mening slutar','✂️','mening meningar dela upp punkt frågetecken utropstecken stor bokstav text skiljetecken svenska','Svenska'],
  ['ordkedjan/','Ordkedjan','Skriv ett ord som börjar på sista bokstaven i förra ordet','⛓️','ordkedja ord bokstav kedja katt tak kaka ordlek svenska stava','Svenska'],
  ['ordgissning/','Ordgissning','Gissa det hemliga ordet, grönt gult grått, som Wordle','🔤','wordle gissa ord bokstäver ordlek ledtråd svenska stava','Svenska'],

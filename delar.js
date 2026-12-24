@@ -27,6 +27,7 @@ window.MPDelar={"tiointe/":[["l:1","Lätt","Tio eller långt ifrån"],["l:2","N�
 "sorteraord/":[["l:1","Verb & substantiv",""],["l:2","Alla tre",""],["l:3","Ord i meningar",""]],
 "ordregn/":[["l:V","Fånga verb",""],["l:S","Fånga substantiv",""],["l:A","Fånga adjektiv",""],["l:alla","Alla tre",""],["l:mening","Meningar",""]],
 "vemgorvad/":[["l:1","Vem eller vad?",""],["l:2","Vad gör den?",""],["l:3","Båda två",""]],
+"lasdetektiven/":[["l:1","Hitta svaret",""],["l:2","Läs mellan raderna",""],["l:3","Kluriga texter",""]],
 "delameningar/":[["l:1","Två meningar",""],["l:2","Tre meningar",""],["l:3","Längre text",""]],
 "ordkedjan/":[["l:1","Sex ord",""],["l:2","Tio ord",""],["l:3","Knepiga bokstäver",""]],
 "ordgissning/":[["l:1","Fyra bokstäver",""],["l:2","Fem bokstäver",""],["l:3","Utan ledtråd",""]],

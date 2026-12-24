@@ -13,6 +13,7 @@ _Det som gäller nu för svenskaövningarna (kort på `svenska/index.html`). Hur
 | `handstil/` | Handstil: tryckbokstäver, skrivstil, siffror, ord. Penndragen i `glyfer.js` (`MPGlyfer`), övningsblad i `blad.html`. | `mattespel-handstil-v1` |
 | `sagobyggaren/` | Sagobyggaren | `mattespel-sagobyggaren-v1` |
 | `meningsbyggaren/`, `vemgorvad/`, `delameningar/` | Meningar | `mattespel-<namn>-v1` |
+| `lasdetektiven/` | Läsdetektiven, läsförståelse. 32 egna texter och 116 uppgifter i `texter.js` (formatet står överst i filen). | `mattespel-lasdetektiven-v1` |
 | `ordklasser/` | Hitta ordklassen: verb, substantiv och adjektiv på en sida, tre nivåer var. `verb/`, `substantiv/` och `adjektiv/` är omdirigeringar | `mattespel-verb-v1`, `-substantiv-v1`, `-adjektiv-v1` (var sin, byts aldrig) |
 | `ordfargaren/`, `sorteraord/`, `ordregn/` | Ordklasser | `mattespel-<namn>-v1` |
 | `ordkedjan/` | Ordkedjan. `ord.txt` = 853 000 ordformer ur SALDO (CC BY 4.0, källan står på sidan). | `mattespel-ordkedjan-v1` |
@@ -46,6 +47,7 @@ Typsnittet för ord som eleven ska läsa är **Andika** (`var(--ord)`).
 - **Dubbelteckning (lärarens önskan 24 nov 2026):** en bild och ordet med en lucka (ka__), eleven drar eller trycker en av två brickor: en eller två konsonanter (t/tt, k/ck). En bokstav alltid till vänster. Efter svaret: "Vokalen a är kort, så vi skriver två t." Vid fel: "Lyssna på ordet: är vokalen kort eller lång?" och man försöker igen. Den gamla frågan "kort eller lång vokal?" före stavningen är borttagen. Den andra stavningen får vara ett riktigt ord (tak/tack), bilden avgör. Bara ord som har en tydlig bild (sallad, smör och kaka valdes bort). ck hör till kort vokal och finns på alla nivåer; ng och nk hör inte hit. Rättarrundan med meningar ligger kvar sist i varje runda.
 - **Vem gör vad?:** frågan innehåller meningens eget ord ("Vem eller vad **äter**?").
 - **Dela upp i meningar:** man trycker på sista ordet i varje mening, orden färgas per mening.
+- **Läsdetektiven:** eleven svarar och trycker sedan på meningen som bevisar svaret. Alla meningar som rimligen är bevis ska stå i `bevis`. Blanda uppgiftstyper (svar med bevis, hitta ordet, ordning), aldrig bara svarsalternativ. Nivå 1 har svaret rakt ut i texten, nivå 2 kräver slutsatser, nivå 3 även ordförståelse, syfte och argument. Hela texten kan läsas upp med 🔊, så att elever med lässvårigheter kan vara med.
 - **Ordkedjan:** Tips ger aldrig färdiga ord utan en ledtråd ("Ett djur på E"), sedan de första bokstäverna. Ledtrådarna ligger i `BANK` i sidan.
 - **Meningsbyggaren:** alla rimliga ordföljder ska godtas. I `D` skiljs de med `|` och varje form har sitt eget skiljetecken; på nivå 1 finns frågeformen bara med för förklaringen.
 - **Mörkt läge:** vita brickor har fast mörk text (`#1D2B53`), aldrig `var(--ink)`.
