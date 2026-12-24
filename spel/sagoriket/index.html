@@ -92,6 +92,11 @@ h2{font-size:1.25rem;margin:18px 0 8px}
 .overlay{position:absolute;inset:0;background:rgba(29,43,83,.45);display:grid;place-items:center;padding:16px}
 .overlay>div{background:var(--card,#fff);border-radius:24px;padding:20px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .overlay h2{margin:0 0 8px}
+.knuff{position:absolute;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));min-width:88px;height:48px;border-radius:16px;background:#1B1740;border:2px solid #E8C46A;color:#FFE9A6;font:800 1.05rem "Baloo 2",sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.45);touch-action:none}
+.overlay{z-index:2}
+.knuff:active{transform:translate(-50%,3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
+@media (min-aspect-ratio:95/100){.knuff{left:auto;right:max(16px,env(safe-area-inset-right));transform:none;bottom:16px}.knuff:active{transform:translateY(3px)}}
+#game{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .tipsrad.boss{top:auto;bottom:118px}
 .tipsrad{position:absolute;left:50%;transform:translateX(-50%);top:64px;background:var(--wa-92,rgba(255,255,255,.92));border-radius:16px;padding:6px 14px;font-weight:800;pointer-events:none;text-align:center;max-width:90%;box-shadow:0 2px 0 rgba(29,43,83,.15);transition:opacity .4s}
 /* resultat */
@@ -124,6 +129,8 @@ h2{font-size:1.25rem;margin:18px 0 8px}
   <div class="ktrl h" id="kH" hidden><button data-k="m" class="magi" aria-label="Trollstaven">✨</button><button data-k="u" aria-label="Hoppa">⤒</button></div>
   <div class="overlay" id="pausRuta" hidden><div><h2>Paus</h2><div class="rad" style="justify-content:center"><button class="knapp" id="fortsatt">▶ Fortsätt</button><button class="knapp vit" id="avsluta">Avsluta</button></div></div></div>
   <div class="overlay" id="slutRuta" hidden><div><h2>Aj då!</h2><p style="font-weight:700">Hjärtana tog slut. Du får tre nya och fortsätter från senaste porten.</p><div class="rad" style="justify-content:center"><button class="knapp" id="fortsattPort">▶ Fortsätt</button><button class="knapp vit" id="igen">↻ Börja om banan</button><button class="knapp vit" id="tillMeny">Till banorna</button></div></div></div>
+  <button class="knuff" id="knuff" hidden aria-label="Knuffa bordet">Knuffa</button>
+  <div class="overlay" id="flipRuta" hidden><div><h2 id="fRub"></h2><p id="fTxt" style="font-weight:700;margin:6px 0 14px"></p><button class="knapp" id="fTillbaka">Tillbaka till banan ▶</button></div></div>
   <div class="overlay" id="kistaRuta" hidden><div><h2>🧰 Bonuskista!</h2><p id="kistaFraga" style="font-size:1.75rem;font-weight:800;margin:6px 0"></p><p id="kistaInfo" class="info" style="margin:0 0 6px">Rätt svar ger +100 p och en magisk sköld!</p><div class="kista-val" id="kistaVal"></div><button class="knapp vit" id="kistaHoppa" style="margin-top:4px">Hoppa över</button></div></div>
 </section>
 
@@ -140,6 +147,9 @@ h2{font-size:1.25rem;margin:18px 0 8px}
 <script src="../../djur.js"></script>
 <script src="../../huvud.js" data-hem="../../" data-titel="Sagoriket" data-ikon="🏰" data-helskarm="game"></script>
 <script src="../plattform.js"></script>
+<script src="flipper.js"></script>
+<script src="arena.js"></script>
+<script src="rum.js"></script>
 <script>
 /* Sagoriket: plattformsspel med elevens djur och trollstaven. Svarsportar (3–4 per bana): hoppa med huvudet i rätt svar så öppnas dörren.
    Grafik: Kenney New Platformer Pack (CC0) i bilder/atlas.png. Banorna byggs av bitar (BITAR), 12 rader höga, rutan 64 enheter. */
@@ -573,7 +583,7 @@ const pek=MPPlatt.pek;
 const ATL={"terrain_grass_block_top":[0,0],"terrain_grass_block_center":[128,0],"terrain_grass_block_top_left":[256,0],"terrain_grass_block_top_right":[384,0],"terrain_grass_block_left":[512,0],"terrain_grass_block_right":[640,0],"terrain_grass_horizontal_left":[768,0],"terrain_grass_horizontal_middle":[896,0],"terrain_grass_horizontal_right":[1024,0],"terrain_sand_block_top":[1152,0],"terrain_sand_block_center":[1280,0],"terrain_sand_block_top_left":[1408,0],"terrain_sand_block_top_right":[0,128],"terrain_sand_block_left":[128,128],"terrain_sand_block_right":[256,128],"terrain_sand_horizontal_left":[384,128],"terrain_sand_horizontal_middle":[512,128],"terrain_sand_horizontal_right":[640,128],"terrain_snow_block_top":[768,128],"terrain_snow_block_center":[896,128],"terrain_snow_block_top_left":[1024,128],"terrain_snow_block_top_right":[1152,128],"terrain_snow_block_left":[1280,128],"terrain_snow_block_right":[1408,128],"terrain_snow_horizontal_left":[0,256],"terrain_snow_horizontal_middle":[128,256],"terrain_snow_horizontal_right":[256,256],"block_empty":[384,256],"block_exclamation":[512,256],"block_strong_empty":[640,256],"coin_gold":[768,256],"star":[896,256],"door_closed":[1024,256],"door_closed_top":[1152,256],"door_open":[1280,256],"door_open_top":[1408,256],"bricks_grey":[0,384],"brick_grey":[128,384],"spikes":[256,384],"bush":[384,384],"mushroom_red":[512,384],"mushroom_brown":[640,384],"cactus":[768,384],"rock":[896,384],"sign":[1024,384],"sign_exit":[1152,384],"flag_green_a":[1280,384],"flag_green_b":[1408,384],"hud_heart":[0,512],"hud_heart_empty":[128,512],"hud_coin":[256,512],"grass":[384,512],"fence":[512,512],"gem_blue":[640,512],"hill":[768,512],"hill_top":[896,512],"spring":[1024,512],"spring_out":[1152,512],"block_planks":[1280,512],"snow":[1408,512],"snail_walk_a":[0,640],"snail_walk_b":[128,640],"slime_normal_walk_a":[256,640],"slime_normal_walk_b":[384,640],"ladybug_walk_a":[512,640],"ladybug_walk_b":[640,640],"bee_a":[768,640],"bee_b":[896,640],"mouse_walk_a":[1024,640],"mouse_walk_b":[1152,640],"worm_normal_move_a":[1280,640],"worm_normal_move_b":[1408,640],"slime_fire_walk_a":[0,768],"slime_fire_walk_b":[128,768],"fly_a":[256,768],"fly_b":[384,768],"frog_idle":[512,768],"frog_jump":[640,768],"slime_block_walk_a":[768,768],"slime_block_walk_b":[896,768],"worm_ring_move_a":[1024,768],"worm_ring_move_b":[1152,768]};
 const atlas=new Image();atlas.src="bilder/atlas.png";
 const BG={};["bg_trees","bg_hills","bg_mushrooms","bg_desert","bg_snow"].forEach(n=>{const i=new Image();i.src=`bilder/${n}.jpg`;BG[n]=i;});
-const FLIP={};["bord","bumper-rosa","bumper-bla","bumper-guld","arm"].forEach(n=>{const i=new Image();i.src=`bilder/flipper-${n}.webp`;FLIP[n]=i;});
+const FLIP={};["bumper-rosa","bumper-bla","bumper-guld"].forEach(n=>{const i=new Image();i.src=`bilder/flipper-${n}.webp`;FLIP[n]=i;});
 // Havsriket: Kenney Fish Pack (CC0), samma bildark som Bubbelskjutarens hav (../bilder/varldar/hav.png)
 const HAV=new Image();HAV.src="../bilder/varldar/hav.png";
 const HR={terrain_sand_top_a:[0,0,128,128],terrain_sand_top_b:[130,0,128,128],terrain_sand_top_c:[260,0,128,128],terrain_sand_a:[390,0,128,128],terrain_sand_b:[520,0,128,128],terrain_sand_c:[650,0,128,128],terrain_sand_d:[780,0,128,128],
@@ -694,13 +704,9 @@ function bygg(vid,nr){const V=VARLDAR.find(v=>v.id===vid),lista=BANOR[vid][nr];
     }
   }
   // 🚀 Stjärnkanon (Flipper-bonusrum), 🌈 Super-studsmatta (Stjärndimensionen) & 🕳️ Hemlig skattkällare (även i gamla världar!)
-  const kanonBanor=(vid==="skog"&&nr===1)||(vid==="oken"&&nr===2)||(vid==="is"&&nr===2)||(vid==="hav"&&nr===2)||(vid==="moln"&&nr===2)||(vid==="spok"&&nr===2)||(vid==="jul"&&nr===2)||(vid==="godis"&&nr===1)||(vid==="nyar"&&nr===2)||(vid==="djungel"&&nr===2)||(vid==="uppfinn"&&nr===2)||(vid==="malar"&&nr===2);
+  const kanonBanor=(vid==="skog"&&nr===1)||(vid==="oken"&&nr===2)||(vid==="is"&&nr===2)||(vid==="hav"&&nr===2)||(vid==="moln"&&nr===2)||(vid==="spok"&&nr===2)||(vid==="jul"&&nr===2)||(vid==="rymd"&&nr===2)||(vid==="godis"&&nr===1)||(vid==="nyar"&&nr===2)||(vid==="djungel"&&nr===2)||(vid==="uppfinn"&&nr===2)||(vid==="malar"&&nr===2);
   const dimBanor=(vid==="skog"&&nr===4)||(vid==="oken"&&nr===4)||(vid==="is"&&nr===4)||(vid==="moln"&&nr===4)||(vid==="spok"&&nr===4)||(vid==="jul"&&nr===4)||(vid==="rymd"&&nr===3)||(vid==="godis"&&nr===3)||(vid==="nyar"&&nr===5)||(vid==="djungel"&&nr===4)||(vid==="uppfinn"&&nr===4)||(vid==="malar"&&nr===4);
   const kallarBanor=(vid==="skog"&&nr===3)||(vid==="oken"&&nr===3)||(vid==="is"&&nr===5)||(vid==="spok"&&nr===5)||(vid==="djungel"&&nr===5)||(vid==="uppfinn"&&nr===5);
-  if(kanonBanor&&obj.portar.length){
-    const c0=Math.max(10,(obj.portar[0].bro?obj.portar[0].block[0].x:obj.portar[0].x)-6);
-    for(let c=c0;c>=6;c--){if(grid[9][c]==="#"&&grid[8][c]==="."&&!obj.spikar.some(s=>s.x===c)&&!obj.fjadrar.some(f=>f.x===c)){obj.kanoner.push({x:c,y:8,anvand:false});break;}}
-  }
   if(dimBanor&&obj.portar.length>=2){
     const c0=Math.min(cols-10,(obj.portar[1].bro?obj.portar[1].broX+obj.portar[1].broN+1:obj.portar[1].x+2));
     for(let c=c0;c<cols-8;c++){if(grid[9][c]==="#"&&grid[9][c+1]==="#"&&grid[8][c]==="."&&grid[8][c+1]==="."&&!obj.spikar.some(s=>s.x===c||s.x===c+1)){obj.superStuds.push({x:c,y:9,w:2*T,anvand:false});break;}}
@@ -708,6 +714,12 @@ function bygg(vid,nr){const V=VARLDAR.find(v=>v.id===vid),lista=BANOR[vid][nr];
   if(kallarBanor&&obj.portar.length){
     const c0=Math.min(cols-10,obj.portar[0].x+4);
     for(let c=c0;c<cols-8;c++){if(grid[9][c]==="#"&&grid[8][c]==="."&&!obj.spikar.some(s=>s.x===c)&&(!kista||kista.x!==c)){obj.kallareLuckor.push({x:c,y:8,anvand:false});break;}}
+  }
+  // Flippern är belöningen: kanonen står alltid efter sista svarsporten (lärarens val: man räknar sig till den)
+  if(kanonBanor&&obj.portar.length){
+    const sista=obj.portar[obj.portar.length-1],c0=sista.bro?sista.broX+sista.broN+1:sista.x+2;
+    for(let c=c0;c<cols-3;c++){const upptagen=[obj.spikar,obj.fjadrar,obj.kallareLuckor,obj.superStuds].some(l=>l.some(s=>Math.abs(s.x-c)<2))||(kista&&Math.abs(kista.x-c)<2)||(obj.mal&&Math.abs(obj.mal.x-c)<2);
+      if(grid[9][c]==="#"&&grid[9][c+1]==="#"&&grid[8][c]==="."&&grid[7][c]==="."&&!upptagen){obj.kanoner.push({x:c,y:8,anvand:false});break;}}
   }
   // ✨ Önskekristall ("Sagomagi" mitt i banan, en unik magi per värld – alla 14 världar!)
   const magiTyp=(vid==="skog"&&(nr===2||nr===5))?"takt":(vid==="oken"&&(nr===1||nr===5))?"hjord":(vid==="is"&&(nr===1||nr===6))?"svav":(vid==="hav"&&(nr===2||nr===5))?"delfin":(vid==="moln"&&(nr===1||nr===5))?"surf":(vid==="spok"&&(nr===1||nr===5))?"lyktfest":(vid==="jul"&&(nr===1||nr===5))?"julregn":(vid==="rymd"&&(nr===1||nr===5))?"komet":(vid==="godis"&&(nr===2||nr===5))?"socker":(vid==="nyar"&&(nr===1||nr===5))?"fyrverkeri":(vid==="djungel"&&(nr===1||nr===5))?"papegoja":(vid==="uppfinn"&&(nr===1||nr===5))?"turbo":(vid==="malar"&&(nr===1||nr===5))?"pensel":null;
@@ -797,131 +809,90 @@ function bonusTema(vid){
     malar:  {namn:"Färg",    ikon:"🎨",tema:["#1E1B4B","#312E81","#1E3A5F"],c:["#FF5E9C","#FFD84D","#4CC9F0"],typ:4}};
   return T[vid]||{namn:"Stjärn",ikon:"✨",tema:["#140836","#2A0F5C","#0D284D"],c:["#FF4D94","#4CC9F0","#FFD84D"],typ:4};}
 function startaKallare(returX,returY){
-  const sp=LV,bt=bonusTema(sp.vid),cols=28,grid=[],plankor=[],fjadrar=[],mynt=[];
+  const sp=LV,bt=bonusTema(sp.vid),cols=24,grid=[],plankor=[],fjadrar=[],mynt=[];
   for(let r=0;r<ROWS;r++)grid.push(Array(cols).fill(r>=10||r===0?"#":"."));
-  for(let r=0;r<ROWS;r++){grid[r][0]="W";grid[r][cols-1]="W";}
+  for(let r=0;r<ROWS;r++){grid[r][0]="W";for(let c=20;c<cols;c++)grid[r][c]="W";} // tjock vägg till höger, så att rummet är kort men ändå fyller breda skärmar
   if(bt.typ===0){
     // Skogsrot-grotta: mittkulle + två sidohyllor + studsfjädrar
-    for(let c=11;c<=16;c++)grid[9][c]="#";
-    [[4,7,4],[11,5,6],[19,7,4]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
-    fjadrar.push({x:9,y:9,ut:0},{x:18,y:9,ut:0});
-    for(let c=5;c<=21;c+=2)mynt.push({x:c,y:c>=11&&c<=16?4:6,tagen:false});
+    for(let c=9;c<=12;c++)grid[9][c]="#";
+    [[4,7,3],[9,5,4],[14,7,3]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
+    fjadrar.push({x:7,y:9,ut:0},{x:13,y:9,ut:0});
+    for(let c=4;c<=16;c+=2)mynt.push({x:c,y:c>=9&&c<=12?4:6,tagen:false});
   }else if(bt.typ===1||bt.typ===4){
     // Tvåvånings skattvalv med trappa i mitten
-    [[4,8,5],[10,6,8],[19,8,5],[12,3,4]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
-    fjadrar.push({x:13,y:5,ut:0});
-    for(let c=5;c<=22;c+=2)mynt.push({x:c,y:c>=12&&c<=15?2:c>=10&&c<=17?5:7,tagen:false});
+    [[4,8,4],[8,6,6],[14,8,3],[10,3,3]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
+    fjadrar.push({x:11,y:5,ut:0});
+    for(let c=4;c<=16;c+=2)mynt.push({x:c,y:c>=10&&c<=12?2:c>=8&&c<=13?5:7,tagen:false});
   }else{
     // Is-/rörlig skattkammare med svävande planka över en skattgrop
-    for(let c=9;c<=18;c++)grid[10][c]=".";
-    [[4,7,4],[19,7,4]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
-    plankor.push({x0:9*T,x:9*T,y:7.5*T,y0:7.5*T,w:2.5*T,amp:7*T,fas:0,dx:0});
-    fjadrar.push({x:6,y:9,ut:0},{x:21,y:9,ut:0});
-    for(let c=5;c<=22;c+=2)mynt.push({x:c,y:5,tagen:false});
+    for(let c=8;c<=13;c++)grid[10][c]=".";
+    [[4,7,3],[14,7,3]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
+    plankor.push({x0:7.3*T,x:7.3*T,y:7.5*T,y0:7.5*T,w:2.4*T,amp:4*T,fas:0,dx:0});
+    fjadrar.push({x:5,y:9,ut:0},{x:14,y:9,ut:0});
+    for(let c=4;c<=16;c+=2)mynt.push({x:c,y:5,tagen:false});
   }
   LV={V:{id:"kallare",namn:`${bt.namn}-källaren!`,ikon:bt.ikon,mark:"sand",dim:true,tema:bt.tema,temaKey:"k_"+sp.vid,bg:[],himmel:bt.tema[0],gaende:[],flyg:"fly",dekor:[],fart:1},
     vid:sp.vid,nr:sp.nr,grid,cols,w:cols*T,h:ROWS*T,dim:true,kallareRum:true,sparad:sp,returX,returY,blixtVit:.35,skak:.25,
-    bumpers:[],mynt,stjarnor:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,returPortal:{x:25*T,y:9*T},
+    bumpers:[],mynt,stjarnor:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,returPortal:{x:18.4*T,y:9*T},
     fjadrar,plankor,minor:[],strommar:[],vindar:[],blixtar:[],nat:[],boost:[],snobollar:[],lasrar:[],portaler:[],gele:[],kola:[],kanoner:[],superStuds:[],pumpor:[],nivaByten:[],zoner:[{x0:0,zon:"kallare"}],kallareLuckor:[],felKo:[]};
-  P.x=2.5*T;P.y=9*T;P.vx=180;P.vy=0;P.glitter=1.8;cam=0;
+  rumKlar("kallare");P.x=2.5*T;P.y=9*T;P.vx=180;P.vy=0;P.glitter=1.8;cam=0;
   glitterSkur(P.x,P.y-30,24);L().magic&&L().magic();
   tips(`${bt.ikon} Du hittade ${bt.namn}-källaren! Samla skatter och ta portalen upp!`,3200);}
 const aktivZon=()=>{if(!LV||!LV.zoner||!LV.zoner.length)return"gata";let z=LV.zoner[0].zon;for(const q of LV.zoner)if(P&&P.x>=q.x0)z=q.zon;return z;};
 /* ---------- 🚀 Flipper-bonusrum & 🌈 Stjärndimensionen ("ZAZAAAAM!") ---------- */
 function glitterSkur(x,y,n=28){const f=["#FF5E9C","#FFD84D","#4CC9F0","#7CF0B1","#C77DFF","#FFFFFF"];
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=120+Math.random()*340;PAR.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,t:0,liv:.7+Math.random()*.5,f:f[i%f.length],stj:true});}}
-function startaFlipper(returX,returY){
+function startaFlipper(returX,returY,prov=0){
   const sp=LV,bt=bonusTema(sp.vid),C=bt.c;
-  // Variation mellan världarna: hälften får klassiska sago-flipperbordet (Öken, Is, Spök, Rymd, Nyår, Uppfinn), hälften får stora öppna flyg-flipper-arenan där man styr och hoppar fritt!
-  const klassisk=["oken","is","spok","rymd","nyar","uppfinn"].includes(sp.vid);
-  if(!klassisk){
-    const cols=bt.typ===4?26:22,grid=[],fjadrar=[],bumpers=[];
-    for(let r=0;r<ROWS;r++)grid.push(Array(cols).fill(r>=11?"#":"."));
-    for(let r=0;r<ROWS;r++){grid[r][0]="W";grid[r][cols-1]="W";}
-    let grav=.72;const sprs=["bumper-rosa","bumper-bla","bumper-guld"];
-    if(bt.typ===0){
-      for(let c=9;c<=12;c++)grid[7][c]="=";
-      [[5,8],[8,5],[11,3.5],[14,5],[17,8],[11,9.3]].forEach(([x,y],i)=>bumpers.push({x:x*T,y:y*T,r:32,c:C[i%3],spr:sprs[i%3],hit:0}));
-      fjadrar.push({x:2,y:10,ut:0},{x:10,y:10,ut:0},{x:18,y:10,ut:0});
-    }else if(bt.typ===3){
-      grav=.56;
-      [[5,6.5],[8.5,4],[12,6.8],[15.5,4],[18,6.5]].forEach(([x,y],i)=>bumpers.push({x:x*T,y:y*T,r:34,c:C[i%3],spr:sprs[i%3],hit:0}));
-      fjadrar.push({x:3,y:10,ut:0},{x:11,y:10,ut:0},{x:17,y:10,ut:0});
-    }else{
-      [[5,7.5],[9,4.2],[13,7.6],[17,4.2],[21,7.5]].forEach(([x,y],i)=>bumpers.push({x:x*T,y:y*T,r:32,c:C[i%3],spr:sprs[i%3],hit:0}));
-      fjadrar.push({x:2,y:10,ut:0},{x:10,y:10,ut:0},{x:18,y:10,ut:0});
-    }
-    const mynt=[];for(let c=3;c<=cols-4;c++)for(let r=2;r<=9;r+=3){if(grid[r][c]==="."&&!bumpers.some(b=>Math.hypot(b.x-(c*T+T/2),b.y-(r*T+T/2))<b.r+26))mynt.push({x:c,y:r,tagen:false});}
-    LV={V:{id:"flipper",namn:`${bt.namn}-studsarena!`,ikon:bt.ikon,mark:"sand",flipper:true,gravMult:grav,tema:bt.tema,temaKey:"f_"+sp.vid,bg:[],himmel:bt.tema[0],gaende:[],flyg:"fly",dekor:[],fart:1},
-      vid:sp.vid,nr:sp.nr,grid,cols,w:cols*T,h:ROWS*T,flipper:true,sparad:sp,returX,returY,tidKvar:14,blixtVit:.4,skak:.35,
-      bumpers,mynt,stjarnor:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,returPortal:{x:(cols-2.5)*T,y:8.5*T},
-      fjadrar,plankor:[],minor:[],strommar:[],vindar:[],blixtar:[],nat:[],boost:[],snobollar:[],lasrar:[],portaler:[],gele:[],kola:[],kanoner:[],superStuds:[],pumpor:[],felKo:[]};
-    P.x=2.5*T;P.y=8*T;P.vx=360;P.vy=-720;P.studsFri=true;P.glitter=2.8;cam=0;
-    glitterSkur(P.x,P.y-30,36);L().fanfare&&L().fanfare();
-    tips(`${bt.ikon} ZAZAAAAM! ${bt.namn}-studsarena! Flyg, hoppa och studsa på bumpers!`,3600);
-    return;
-  }
-  // Klassiskt stående flipperbord (520×780, 2:3) med breda fria sidorännor (fastnar aldrig!), snällare bumpers (390 px/s) & 3 kulor!
-  const bumpers=[
-    {x:184,y:180,r:25,c:C[0],spr:"bumper-rosa",hit:0},
-    {x:306,y:180,r:25,c:C[1],spr:"bumper-bla",hit:0},
-    {x:245,y:268,r:26,c:C[2],spr:"bumper-guld",hit:0}];
-  const lampor=[];for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/2;lampor.push({x:244+Math.cos(a)*56,y:390+Math.sin(a)*56,pa:false});}
-  // Slingshots längre in (x=78 och x=404 -> 56 px fri gång bredvid väggen så kulan aldrig kan kilas fast!)
-  const sling=[
-    {x1:78,y1:515,x2:126,y2:592,x3:78,y3:602,hit:0,c:C[0]},
-    {x1:404,y1:515,x2:356,y2:592,x3:404,y3:602,hit:0,c:C[1]}];
-  const vagg=[
-    {x1:22,y1:622,x2:140,y2:688},{x1:458,y1:622,x2:346,y2:688},
-    {x1:78,y1:515,x2:78,y2:602},{x1:404,y1:515,x2:404,y2:602}];
-  const armar=[
-    {side:-1,px:140,py:688,len:70,ang:.38,forr:.38},
-    {side: 1,px:346,py:688,len:70,ang:Math.PI-.38,forr:Math.PI-.38}];
-  const boll={x:485,y:605,vx:0,vy:-1380,r:14,rot:0,iRanna:true,stillT:0};
-  LV={V:{id:"flipper",namn:`${bt.namn}-flipper!`,ikon:bt.ikon,mark:"sand",flipper:true,tema:bt.tema,temaKey:"f_"+sp.vid,c:C,bg:[],himmel:bt.tema[0],gaende:[],flyg:"fly",dekor:[],fart:1},
-    vid:sp.vid,nr:sp.nr,grid:[[]],cols:1,w:520,h:780,flipper:true,sparad:sp,returX,returY,tidKvar:45,blixtVit:.4,skak:.3,
-    fb:{w:520,h:780,boll,bumpers,lampor,sling,vagg,armar,c:C,kulor:3},
-    bumpers:[],mynt:[],stjarnor:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,returPortal:null,
-    fjadrar:[],plankor:[],minor:[],strommar:[],vindar:[],blixtar:[],nat:[],boost:[],snobollar:[],lasrar:[],portaler:[],gele:[],kola:[],kanoner:[],superStuds:[],pumpor:[],felKo:[]};
-  P.glitter=2.5;
-  glitterSkur(260,390,30);L().fanfare&&L().fanfare();
-  tips(pek?`${bt.ikon} ${bt.namn}-flipper! 3 kulor – tryck ◀ ▶ eller ⤒ för spakarna!`:`${bt.ikon} ${bt.namn}-flipper! 3 kulor – tryck ← → (eller ↑) för spakarna!`,4000);}
+  if(ARENA_INFO[sp.vid]){startaArena(sp,returX,returY,prov);return;} // studsarenan (arena.js) i sju världar, flipperbordet i de andra
+  // Flipperbordet (flipper.js): en kula för klarad bana och en till för varje port som var rätt på första försöket
+  const kulor=prov||1+sp.portar.filter(p=>p.open&&p.forsta).length,rek=(data.flipper&&data.flipper.rek)||0;
+  const fb=MPFlipper.nytt({vid:sp.vid,tema:bt.tema,c:C,kulor,rek,pek,ljud:L,klar:r=>{
+    if(!prov){P.poang+=50*r.uppdrag;const f=data.flipper||{};data.flipper={rek:Math.max(f.rek||0,r.poang),rang:Math.max(f.rang||0,r.rang)};save();}
+    $("fRub").textContent=r.rekord?"Nytt rekord! 🎉":"Bra spelat!";
+    $("fTxt").innerHTML=`<b style="font-size:2rem">${r.poang.toLocaleString("sv-SE")}</b><br>${r.uppdrag} ${r.uppdrag===1?"klarat uppdrag":"klarade uppdrag"}. Du blev <b>${MPFlipper.RANG[r.rang]}</b>.<br><span class="info">${prov?"Provspel: inget sparas.":`Rekord: ${Math.max(rek,r.poang).toLocaleString("sv-SE")}. Spela om banan för att få spela flipper igen. Varje port du klarar på första försöket ger en extra kula.`}</span>`;
+    $("flipRuta").hidden=false;}});
+  LV={V:{id:"flipper",namn:`${bt.namn}-flipper`,ikon:bt.ikon,mark:"sand",flipper:true,tema:bt.tema,bg:[],himmel:bt.tema[0],gaende:[],flyg:"fly",dekor:[],fart:1},
+    vid:sp.vid,nr:sp.nr,grid:[[]],cols:1,w:520,h:900,flipper:true,sparad:sp,returX,returY,blixtVit:.4,skak:0,fb,portar:[]};
+  Object.keys(IN).forEach(k=>IN[k]=false);$("tips").hidden=true;flipperLage(true);L().fanfare&&L().fanfare();}
+function flipperLage(pa){$("knuff").hidden=!pa;$("kV").hidden=$("kH").hidden=pa||!pek;$("hudV").style.visibility=pa?"hidden":"";cv.style.touchAction=pa?"none":"";}
 function startaDimension(returX,returY){
-  const sp=LV,bt=bonusTema(sp.vid),C=bt.c,cols=36,grid=[],plankor=[],fjadrar=[],bumpers=[],mynt=[];
+  const sp=LV,bt=bonusTema(sp.vid),C=bt.c,cols=25,grid=[],plankor=[],fjadrar=[],bumpers=[],mynt=[];
   for(let r=0;r<ROWS;r++)grid.push(Array(cols).fill("."));
   for(let c=0;c<5;c++)for(let r=9;r<ROWS;r++)grid[r][c]="#";
-  for(let c=30;c<cols;c++)for(let r=9;r<ROWS;r++)grid[r][c]="#";
+  for(let c=19;c<cols;c++)for(let r=9;r<ROWS;r++)grid[r][c]="#";
   if(bt.typ===0||bt.typ===3){
-    // Himmelstrappa (6 stigande plattformar + 3 studsfjädrar)
-    [[6,8,3],[10,7,3],[14,5,4],[19,4,3],[23,6,3],[27,7,2]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
-    fjadrar.push({x:4,y:8,ut:0},{x:11,y:6,ut:0},{x:24,y:5,ut:0});
-    [[7,7],[11,5],[15,4],[16,3],[17,4],[20,3],[24,4],[28,6]].forEach(([x,y])=>mynt.push({x,y,tagen:false}));
+    // Himmelstrappa (tre stigande plattformar och två studsfjädrar)
+    [[6,8,3],[10,6,3],[14,5,3]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
+    fjadrar.push({x:4,y:8,ut:0},{x:11,y:5,ut:0});
+    [[7,7],[9,6],[11,4],[13,4],[15,4],[16,3],[18,5]].forEach(([x,y])=>mynt.push({x,y,tagen:false}));
   }else if(bt.typ===1){
     // Sväv-plattor i rörelse mellan gyllene öar
-    [[11,7,4],[21,6,4]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
-    plankor.push({x0:6*T,x:6*T,y:8*T,y0:8*T,w:2.4*T,amp:3*T,fas:0,dx:0},{x0:16*T,x:16*T,y:6.5*T,y0:6.5*T,w:2.4*T,amp:3*T,fas:1.5,dx:0},{x0:26*T,x:26*T,y:7.5*T,y0:7.5*T,w:2.4*T,amp:2.5*T,fas:2.5,dx:0});
+    [[11,7,4]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
+    plankor.push({x0:6*T,x:6*T,y:8*T,y0:8*T,w:2.4*T,amp:3*T,fas:0,dx:0},{x0:15.2*T,x:15.2*T,y:7.5*T,y0:7.5*T,w:2.2*T,amp:1.4*T,fas:1.5,dx:0});
     fjadrar.push({x:4,y:8,ut:0},{x:13,y:6,ut:0});
-    [[7,6],[9,6],[12,5],[13,4],[17,5],[19,5],[22,4],[23,4],[27,6],[28,6]].forEach(([x,y])=>mynt.push({x,y,tagen:false}));
+    [[7,6],[9,6],[12,5],[13,4],[16,5],[17,5],[19,6]].forEach(([x,y])=>mynt.push({x,y,tagen:false}));
   }else if(bt.typ===2){
     // Studs-slalom med bumpers + kristallplattformar
-    [[7,8,3],[15,6,4],[24,7,4]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
-    [[12.5,7.2],[21,5.5],[21,8.5]].forEach(([x,y],i)=>bumpers.push({x:x*T,y:y*T,r:34,c:C[i%3],hit:0}));
-    fjadrar.push({x:4,y:8,ut:0},{x:16,y:5,ut:0});
-    [[8,7],[12,5],[13,5],[16,4],[17,4],[21,3],[25,5],[26,5],[28,6]].forEach(([x,y])=>mynt.push({x,y,tagen:false}));
+    [[7,8,3],[14,6,4]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
+    [[12,7.4],[19.4,4.6]].forEach(([x,y],i)=>bumpers.push({x:x*T,y:y*T,r:34,c:C[i%3],hit:0}));
+    fjadrar.push({x:4,y:8,ut:0},{x:15,y:5,ut:0});
+    [[8,7],[11,5],[12,5],[15,3],[16,4],[17,4],[19,7]].forEach(([x,y])=>mynt.push({x,y,tagen:false}));
   }else{
     // Tvåvånings drömvåg (övre + nedre kristallväg!)
-    [[6,8,4],[12,8,4],[18,8,4],[24,8,4],[9,4,4],[16,4,5],[23,4,4]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
-    fjadrar.push({x:4,y:8,ut:0},{x:8,y:7,ut:0},{x:20,y:7,ut:0});
-    [[7,7],[10,3],[11,3],[14,7],[17,3],[18,2],[19,3],[20,7],[24,3],[25,3],[26,7]].forEach(([x,y])=>mynt.push({x,y,tagen:false}));
+    [[6,8,4],[12,8,4],[9,4,3],[14,4,4]].forEach(([c,r,w])=>{for(let k=0;k<w;k++)grid[r][c+k]="=";});
+    fjadrar.push({x:4,y:8,ut:0},{x:8,y:7,ut:0});
+    [[7,7],[10,3],[11,3],[13,7],[14,7],[15,3],[16,2],[17,3]].forEach(([x,y])=>mynt.push({x,y,tagen:false}));
   }
   LV={V:{id:"dim",namn:`${bt.namn}-dimensionen!`,ikon:bt.ikon,mark:"snow",dim:true,gravMult:.66,tema:bt.tema,temaKey:"d_"+sp.vid,bg:[],himmel:bt.tema[0],gaende:[],flyg:"fly",dekor:[],fart:1},
     vid:sp.vid,nr:sp.nr,grid,cols,w:cols*T,h:ROWS*T,dim:true,sparad:sp,returX,returY,blixtVit:.45,skak:.35,
-    bumpers,mynt,stjarnor:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,returPortal:{x:33*T,y:8*T},
+    bumpers,mynt,stjarnor:[],fiender:[],dekor:[],spikar:[],portar:[],mal:null,returPortal:{x:22*T,y:8*T},
     fjadrar,plankor,minor:[],strommar:[],vindar:[],blixtar:[],nat:[],boost:[],snobollar:[],lasrar:[],portaler:[],gele:[],kola:[],kanoner:[],superStuds:[],pumpor:[],felKo:[]};
-  P.x=2*T;P.y=8*T;P.vx=260;P.vy=-560;P.studsFri=true;P.glitter=3.2;cam=0;
+  rumKlar("dim");P.x=2*T;P.y=8*T;P.vx=260;P.vy=-560;P.studsFri=true;P.glitter=3.2;cam=0;
   glitterSkur(P.x,P.y-30,40);L().fanfare&&L().fanfare();
   tips(`${bt.ikon} ZAZAAAAM! Välkommen till ${bt.namn}-dimensionen! Ta dig till portalen!`,3600);}
 function lamnaBonus(){if(!LV||!LV.sparad)return;
+  if(LV.fb||LV.arena){flipperLage(false);$("flipRuta").hidden=true;P.lian=null;Object.keys(IN).forEach(k=>IN[k]=false);}
   const rx=LV.returX,ry=LV.returY;LV=LV.sparad;
   LV.blixtVit=.4;LV.skak=.3;
   P.x=rx;P.y=ry-40;P.vx=180;P.vy=-520;P.studsFri=true;P.glitter=2.4;P.skada=1.6;
@@ -942,7 +913,7 @@ function start(vid,nr){musikCtx();ROWS=12;LV=nr==="boss"?byggBoss(vid):VARLDAR.f
   const utr=KRAFTER.some(k=>k.id===data.utr&&klaradeBanor()>=k.krav)?data.utr:"stav";
   const maxHj=utr==="magnet"?4:3;
   P={x:2*T,y:9*T,vx:0,vy:0,b:40,hh:62,mark:false,hopp:0,riktning:1,skada:0,hjartan:maxHj,maxHj,poang:0,stj:0,nycklar:0,kraft:null,kraftT:0,utr,skold:false,kombo:0,check:2*T,cool:0,coyote:0,buffert:0,fel:0,felSvar:0,bob:0};BL=[];
-  E=[];PAR=[];FLOJ=[];cam=0;if(LV.hog){P.x=LV.startX;P.y=LV.startY;P.check=P.x;P.checkY=P.y;}$("slutRuta").hidden=true;$("pausRuta").hidden=true;$("kistaRuta").hidden=true;pausad=false;
+  E=[];PAR=[];FLOJ=[];cam=0;if(LV.hog){P.x=LV.startX;P.y=LV.startY;P.check=P.x;P.checkY=P.y;}$("slutRuta").hidden=true;$("pausRuta").hidden=true;$("kistaRuta").hidden=true;$("flipRuta").hidden=true;flipperLage(false);pausad=false;
   show("game");resize();igang=true;musikKnapp();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
   tips(LV.boss?(LV.boss.replik||`${LV.boss.namn}! Hoppa med huvudet i rätt svar!`):nr===0&&vid==="skog"?(pek?"Tryck ▶ för att springa åt höger och ⤒ för att hoppa!":"Spring åt höger med → och hoppa med ↑!"):`${LV.V.namn}, bana ${nr+1}`,LV.boss?3800:3200);
   if(LV.jagare){LV.jagare.x=-4*T;LV.jagare.t=0;LV.jagare.vantan=4;LV.jagare.rot=0;LV.jagare.tips=0;}
@@ -961,7 +932,7 @@ function resize(){const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,
   skala=Math.min(H/(11*T),W/(8*T))*dpr;cv._dpr=dpr;}
 addEventListener("resize",()=>{if(igang)resize();});
 
-function loop(t){raf=requestAnimationFrame(loop);let dt=Math.min(.033,(t-last)/1000);last=t;if(!pausad&&!MPSaga.manuell)uppdatera(dt);rita();}
+function loop(t){raf=requestAnimationFrame(loop);let dt=Math.max(0,Math.min(.033,(t-last)/1000));last=t;if(!pausad&&!MPSaga.manuell)uppdatera(dt);rita();}
 function nastaFraga(){if(LV&&LV.felKo&&LV.felKo.length&&Math.random()<.65){const g=LV.felKo.shift();return Object.assign({},g,{opts:shuffle(g.opts.slice())});}return gen();}
 function sparaFel(q){if(LV&&LV.felKo&&LV.felKo.length<4)LV.felKo.push(q);}
 function huvud(c,r){const t=LV.grid[r]&&LV.grid[r][c];if(t!=="A")return;
@@ -1028,7 +999,7 @@ function bossKrafter(B,dt,svag){const frost=B.typ==="slime_block",fl=LV.cols*T;
         for(let k=0;k<3;k++)PAR.push({x:x0+F.rikt*Math.random()*5*T,y:9*T-20-Math.random()*50,vx:F.rikt*120,vy:-60-Math.random()*80,t:0,liv:.35,f:Math.random()<.5?"#FFB347":"#FF6A2A"});}
       if(F.t>=1.6){B.eld=null;B.eldT=Math.max(3.4,5.8-svag*2.6);}}}
   // istappar (Draken: glödande stenar när den är svag): skugga på golvet en sekund, sedan faller de
-  if(B.krafter.includes("tapp")||(B.krafter.includes("sten")&&svag>=.5)){B.tappT-=dt;if(B.tappT<=0){B.tappT=Math.max(2.6,4.6-svag*2);
+  if(B.krafter.includes("tapp")||(B.krafter.includes("sten")&&svag>=.5)){if(!B.stenVaken&&B.krafter.includes("sten")){B.stenVaken=1;B.tappT=Math.min(B.tappT,.5);}B.tappT-=dt;if(B.tappT<=0){B.tappT=Math.max(2.6,4.6-svag*2);
       const n=svag>.55?3:2,xs=[];xs.push(Math.max(2.2*T,Math.min(fl-2.2*T,P.x+(Math.random()-.5)*T*1.2)));
       for(let k=1;k<n;k++){let x,g=0;do{x=(2.2+Math.random()*(LV.cols-4.4))*T;g++;}while(g<20&&xs.some(o=>Math.abs(o-x)<1.7*T));xs.push(x);}
       xs.forEach(x=>LV.tappar.push({x,t:0,y:-T,vy:0,fall:false}));
@@ -1210,8 +1181,8 @@ function skadad(){if(P.skada>0)return;
 function gnistor(x,y,f,n=12){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=80+Math.random()*220;PAR.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,t:0,liv:.6+Math.random()*.4,f});}}
 function forhaxa(f){f.trollad=1;gnistor(f.x,f.y-24,P.utr==="frost"?"#A8F0FF":"#FFD84D",18);P.poang+=20;L().magic&&L().magic();
   if(P.utr==="frost"&&!LV.V.vatten&&!LV.boss){const iy=f.flyg?f.y-10:f.y-46;LV.plankor.push({x0:f.x-T/2,x:f.x-T/2,y:iy,y0:iy,w:T,amp:0,fas:0,dx:0,isBlock:true,kvar:6});}}
-function uppdatera(dt){if(!igang)return;const tnu=performance.now()/1000;
-  if(LV&&LV.flipper&&LV.fb){flipperSteg(dt);hud();return;}
+function uppdatera(dt){if(!igang||(LV.arena&&LV.arena.slut))return;const tnu=performance.now()/1000;
+  if(LV&&LV.fb){LV.blixtVit=Math.max(0,LV.blixtVit-dt);LV.fb.steg(dt,IN);return;}
   // trollstaven
   P.cool=Math.max(0,P.cool-dt);if(((IN.m&&!IN.mFor)||IN.mT)&&P.cool<=0){IN.mT=false;E.push({x:P.x+P.riktning*30,y:P.y-40,vx:P.riktning*620,t:0});P.cool=.35;L().magic&&L().magic();}IN.mFor=IN.m;
   // rörliga plankor (fram och tillbaka över gropen), blinkande spökblock, blyertsbroar & Froststavens isblock
@@ -1288,37 +1259,8 @@ function uppdatera(dt){if(!igang)return;const tnu=performance.now()/1000;
     for(let k=0;k<2;k++)PAR.push({x:P.x-P.riktning*18+(Math.random()-.5)*14,y:P.y-28+(Math.random()-.5)*22,vx:-P.vx*.25+(Math.random()-.5)*60,vy:-30+(Math.random()-.5)*60,t:0,liv:.48,f:cf[Math.floor(Math.random()*cf.length)],stj:true});}
   if(LV.blixtVit>0)LV.blixtVit=Math.max(0,LV.blixtVit-dt);
   if(LV.skak>0)LV.skak=Math.max(0,LV.skak-dt);
-  // Flipper-bonusrum & Studs-slalom i dimensionen: riktiga flipper-armar + bumpers + nedräkning
-  if(LV.flipper){LV.tidKvar-=dt;if(LV.tidKvar<=0){lamnaBonus();return;}
-    P.rot=(P.rot||0)+P.vx*dt*.012;
-    // sidramper som styr bollen mjukt in mot flipper-armarna
-    const mid=LV.w/2;
-    if(P.y>9.2*T&&P.x<mid-4.2*T){P.vx=Math.max(P.vx,240);P.vy=Math.min(P.vy,-120);}
-    if(P.y>9.2*T&&P.x>mid+4.2*T){P.vx=Math.min(P.vx,-240);P.vy=Math.min(P.vy,-120);}
-    // två riktiga flipper-armar längst ner (← vänster, → höger, ↑ eller mellanslag = båda!)
-    (LV.armar||[]).forEach(a=>{
-      const aktiv=(a.side<0&&(IN.v||IN.u||IN.m))||(a.side>0&&(IN.h||IN.u||IN.m));
-      const mal=a.side<0?(aktiv?-.48:.36):(aktiv?Math.PI+.48:Math.PI-.36);
-      const forr=a.ang;
-      a.ang+=(mal-a.ang)*Math.min(1,dt*(aktiv?26:12));
-      const snarter=Math.abs(a.ang-forr)>0.02&&aktiv;
-      // kolla avstånd från bollen (P.x, P.y-28) till flipper-armens linjesegment
-      const ex=a.px+Math.cos(a.ang)*a.len,ey=a.py+Math.sin(a.ang)*a.len;
-      const vx=ex-a.px,vy=ey-a.py,l2=vx*vx+vy*vy||1;
-      const t=Math.max(0,Math.min(1,((P.x-a.px)*vx+((P.y-28)-a.py)*vy)/l2));
-      const cx=a.px+vx*t,cy=a.py+vy*t,d=Math.hypot(P.x-cx,(P.y-28)-cy);
-      if(d<36&&P.y-28<=cy+18){
-        P.y=cy-10;P.mark=false;P.hopp=1;P.studsFri=true;
-        if(snarter||aktiv){
-          const kraft=980+t*260;
-          P.vy=-kraft;P.vx=(a.side<0?1:-1)*(160+t*320)+(Math.random()-.5)*80;
-          P.glitter=1.4;P.poang+=20;LV.skak=.14;L().hop&&L().hop();gnistor(cx,cy,"#FFD84D",12);
-        }else if(P.vy>0){
-          P.vy=-Math.max(260,P.vy*.55);P.vx+=(a.side<0?1:-1)*140;
-        }
-      }
-    });
-  }
+  if(LV.arena&&arenaSteg(dt)){hud();return;}
+  if(LV.rum)rumSteg(dt);
   if(LV.bumpers&&LV.bumpers.length){
     LV.bumpers.forEach(b=>{b.hit=Math.max(0,b.hit-dt);const dx=P.x-b.x,dy=(P.y-30)-b.y,d=Math.hypot(dx,dy)||1;
       if(d<b.r+24&&b.hit<.12){b.hit=.3;const nx=dx/d,ny=dy/d;P.vx=nx*560;P.vy=Math.min(-520,ny*860);P.studsFri=true;P.hopp=1;P.glitter=1.1;P.poang+=30;LV.skak=.16;
@@ -1333,7 +1275,7 @@ function uppdatera(dt){if(!igang)return;const tnu=performance.now()/1000;
       tips(txt,2800);}});
   // 🚀 Stjärnkanon, 🌈 Super-studsmatta & 🕳️ Hemlig källarlucka (bara i riktigt spel så gamla robot-tester inte ändras)
   if(!MPSaga.manuell){
-    (LV.kanoner||[]).forEach(k=>{if(!k.anvand&&Math.hypot(P.x-(k.x*T+T/2),(P.y-30)-(k.y*T+T/2))<38){k.anvand=true;startaFlipper((k.x+2)*T,k.y*T);}});
+    (LV.kanoner||[]).forEach(k=>{if(!k.anvand&&Math.hypot(P.x-(k.x*T+T/2),(P.y-30)-(k.y*T+T/2))<38){k.anvand=true;startaFlipper((k.x+2)*T,k.y*T);}});if(LV.fb)return;
     (LV.superStuds||[]).forEach(sp=>{if(!sp.anvand&&P.mark&&P.x>sp.x*T&&P.x<sp.x*T+sp.w&&Math.abs(P.y-sp.y*T)<16){sp.anvand=true;startaDimension((sp.x+3)*T,(sp.y-1)*T);}});
     (LV.kallareLuckor||[]).forEach(kl=>{if(!kl.anvand&&Math.hypot(P.x-(kl.x*T+T/2),(P.y-30)-(kl.y*T+T/2))<36){kl.anvand=true;startaKallare((kl.x+2)*T,kl.y*T);}});}
   (LV.lasrar||[]).forEach(l=>{l.fas+=dt;const cyc=l.fas%3.6;l.varn=cyc>=1.8&&cyc<2.4;l.pa=cyc>=2.4;
@@ -1370,7 +1312,7 @@ function uppdatera(dt){if(!igang)return;const tnu=performance.now()/1000;
       if(LV.askT<=0&&!vidPort){LV.askT=2.9;LV.blixtar.push({x:P.x+(P.vx>60?1.5*T:P.vx<-60?-1.5*T:0)+(Math.random()-.5)*T,t:0},{x:P.x+(3.5+Math.random()*2.5)*T,t:0});}}
     blixtSteg(dt);}
   // tips första gången man möter något nytt
-  const visaTips=(nyckel,villkor,text)=>{if(!(data.sett||{})[nyckel]&&villkor){data.sett=Object.assign({},data.sett,{[nyckel]:1});save();tips(text,4200);}};
+  const visaTips=(nyckel,villkor,text)=>{if(!LV.arena&&!LV.rum&&!(data.sett||{})[nyckel]&&villkor){data.sett=Object.assign({},data.sett,{[nyckel]:1});save();tips(text,4200);}};
   visaTips("troll",LV.fiender.some(f=>!f.trollad&&!f.studsB&&!f.rus&&!f.groda&&f.x>P.x&&f.x-P.x<380),pek?"Tryck på ✨ för att förtrolla fienden med trollstaven! Du kan också hoppa på den.":"Tryck mellanslag för att förtrolla fienden med trollstaven! Du kan också hoppa på den.");
   visaTips("studsbagge",LV.fiender.some(f=>f.studsB&&!f.trollad&&Math.abs(f.x-P.x)<360),"En Studs-bagge! Hoppa på den för att studsa jättehögt – eller putta den med trollstaven!");
   visaTips("rusare",LV.fiender.some(f=>f.rus&&!f.trollad&&Math.abs(f.x-P.x)<420),"En Rusare! Hoppa över den när den stampar – den kan krossa spruckna stenblock!");
@@ -1444,7 +1386,7 @@ function uppdatera(dt){if(!igang)return;const tnu=performance.now()/1000;
   // mynt och stjärnor (Magnetamulett drar åt sig inom 3,2 rutor!)
   const nara=(cx,cy,r)=>Math.abs(P.x-cx)<r+P.b/2&&Math.abs((P.y-P.hh/2)-cy)<r+P.hh/2;
   const dra=m=>{if(P.utr!=="magnet")return;const mx=m.x*T+T/2,my=m.y*T+T/2,dx=P.x-mx,dy=(P.y-30)-my,d=Math.hypot(dx,dy);if(d>8&&d<3.2*T){m.x+=dx/d*dt*5.5;m.y+=dy/d*dt*5.5;}};
-  LV.mynt.forEach(m=>{if(m.tagen)return;dra(m);if(nara(m.x*T+T/2,m.y*T+T/2,18)){m.tagen=true;P.poang+=10;L().pop&&L().pop();gnistor(m.x*T+T/2,m.y*T+T/2,"#FFD84D",6);}});
+  LV.mynt.forEach(m=>{if(m.tagen)return;dra(m);if(nara(m.x*T+T/2,m.y*T+T/2,18)){m.tagen=true;P.poang+=m.juvel?50:10;L().pop&&L().pop();gnistor(m.x*T+T/2,m.y*T+T/2,"#FFD84D",6);}});
   LV.stjarnor.forEach(s=>{if(s.tagen)return;dra(s);if(nara(s.x*T+T/2,s.y*T+T/2,22)){s.tagen=true;P.stj++;P.poang+=100;L().chime&&L().chime();gnistor(s.x*T+T/2,s.y*T+T/2,"#FFE680",20);tips(`Stjärna ${P.stj} av 3! ⭐`,1400);}});
   // Valfri bonuskista mitt i banan (öppnas bara i riktigt spel, stör inte robot-tester)
   if(LV.kista&&!LV.kista.oppen&&!MPSaga.manuell&&nara(LV.kista.x*T+T/2,LV.kista.y*T+T/2,26))oppnaKista(LV.kista);
@@ -1600,7 +1542,8 @@ function ritaBlocken(p){const tt=performance.now()/1000;
       ctx.fillStyle=b.ratt?"#7CF0B1":b.fel?"#FFB3BA":"#fff";ctx.font=`800 ${String(b.v).length>2?26:34}px "Baloo 2",sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";
       ctx.lineWidth=6;ctx.strokeStyle="#5C3A1B";ctx.strokeText(b.v,b.x*T+T/2+sx,yy+T/2+2);ctx.fillText(b.v,b.x*T+T/2+sx,yy+T/2+2);ctx.globalAlpha=1;});}
 function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s;
-  if(LV.flipper&&LV.fb){flipperRita(W,H);return;}
+  if(LV.fb){ctx.setTransform(1,0,0,1,0,0);dimBakgrund(W,H,1,0);LV.fb.rita(ctx,W,H,cv._dpr||1,{djur:djurBild,b:[FLIP["bumper-rosa"],FLIP["bumper-bla"],FLIP["bumper-guld"]]});
+    if(LV.blixtVit>0){ctx.fillStyle=`rgba(255,250,235,${Math.min(.85,LV.blixtVit*2)})`;ctx.fillRect(0,0,W,H);}return;}
   // kameran följer djuret, marken ligger mot nederkanten
   const malCam=Math.max(0,Math.min(LV.w-vw,P.x-vw*.4));cam+=(malCam-cam)*.15;if(LV.w<vw)cam=LV.hog?-(vw-LV.w)/2:0;
   // höga banor (Vulkanriket): kameran följer djuret uppåt
@@ -1608,7 +1551,7 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
   ctx.setTransform(1,0,0,1,0,0);
   // himlen tonar till vitt där bakgrundsbilden börjar (bilderna är vita upptill)
   const bh=Math.min(vh*.62,LV.h*.62)*s,bot=(oy+9.6*T)*s,bgTopp=Math.max(1,bot-bh);
-  if(LV.V.vatten)havBakgrund(W,H,s,oy);else if(LV.V.moln)molnBakgrund(W,H,s,oy);else if(LV.V.vulkan)vulkanBakgrund(W,H,s,oy);else if(LV.V.spok)spokBakgrund(W,H,s,oy);else if(LV.V.jul)julBakgrund(W,H,s,oy);else if(LV.V.rymd)rymdBakgrund(W,H,s,oy);else if(LV.V.godis)godisBakgrund(W,H,s,oy);else if(LV.V.nyar)nyarBakgrund(W,H,s,oy);else if(LV.V.djungel)djungelBakgrund(W,H,s,oy);else if(LV.V.uppfinn)uppfinnBakgrund(W,H,s,oy);else if(LV.V.malar)malarBakgrund(W,H,s,oy);else if(LV.V.flipper||LV.V.dim)dimBakgrund(W,H,s,oy);else{
+  if(LV.rum)rumBakgrund(W,H,s,oy);else if(LV.V.vatten||LV.V.havArena)havBakgrund(W,H,s,oy);else if(LV.V.moln)molnBakgrund(W,H,s,oy);else if(LV.V.vulkan)vulkanBakgrund(W,H,s,oy);else if(LV.V.spok)spokBakgrund(W,H,s,oy);else if(LV.V.jul)julBakgrund(W,H,s,oy);else if(LV.V.rymd)rymdBakgrund(W,H,s,oy);else if(LV.V.godis)godisBakgrund(W,H,s,oy);else if(LV.V.nyar)nyarBakgrund(W,H,s,oy);else if(LV.V.djungel)djungelBakgrund(W,H,s,oy);else if(LV.V.uppfinn)uppfinnBakgrund(W,H,s,oy);else if(LV.V.malar)malarBakgrund(W,H,s,oy);else if(LV.V.dim)dimBakgrund(W,H,s,oy);else{
   const gr=ctx.createLinearGradient(0,0,0,bgTopp);gr.addColorStop(0,LV.V.himmel);gr.addColorStop(1,"#FFFFFF");ctx.fillStyle=gr;ctx.fillRect(0,0,W,bgTopp+1);ctx.fillStyle="#fff";ctx.fillRect(0,bgTopp,W,H-bgTopp);}
   // bakgrund med parallax: kullarna står bakom marken
   const bg=BG[LV.V.bg[LV.nr%LV.V.bg.length]];if(bg&&bg.complete&&bg.naturalWidth){const bw=bh,off=(-cam*s*.3)%bw;
@@ -1617,10 +1560,13 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
       if(H>bot)ctx.drawImage(bg,2,bg.naturalHeight-3,bg.naturalWidth-4,2,x-1,bot-1,bw+2,H-bot+1);}ctx.globalAlpha=1;}
   const skak=(LV.jagare&&!LV.jagare.faller&&LV.jagare.t>LV.jagare.vantan&&P.x-LV.jagare.x<5*T?(Math.random()-.5)*6*(1-(P.x-LV.jagare.x)/(5*T)+.3):0)+(LV.skak>0?(Math.random()-.5)*14*LV.skak:0); // marken darrar vid jakt eller ZAZAAAAM!
   if(LV.magi)magiBakgrund(W,H,s);
+  if(LV.arena)arenaHimmel(W,H);
   ctx.setTransform(s,0,0,s,-cam*s+skak*s,oy*s);
   const c0=Math.max(0,Math.floor(cam/T)-1),c1=Math.min(LV.cols-1,Math.ceil((cam+vw)/T)+1);
   // dekor
   const tt0=performance.now()/1000;
+  if(LV.arena)arenaBakom(tt0);
+  if(LV.rum)rumBakom(tt0);
   if(LV.V.vatten)LV.dekor.forEach(d=>{if(d.x<c0||d.x>c1)return;const sten=d.typ.startsWith("rock"),w=sten?T*1.05:T*.95,sw=sten?0:Math.sin(tt0*1.3+d.x*1.7)*.06;
       ctx.save();ctx.translate(d.x*T+T/2,(d.y+1)*T+4);ctx.transform(1,0,sw,1,0,0);hspr(d.typ,-w/2,0,w,d.x%2===1);ctx.restore();});
   else if(LV.V.spok)LV.dekor.forEach(d=>{if(d.x>=c0&&d.x<=c1)spokDekor(d,tt0);});
@@ -1635,7 +1581,7 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
   // rutor
   const r0=LV.hog?Math.max(0,Math.floor(-oy/T)-1):0,r1=LV.hog?Math.min(ROWS-1,Math.ceil((vh-oy)/T)+1):ROWS-1;
   for(let c=c0;c<=c1;c++)for(let r=r0;r<=r1;r++){const t=LV.grid[r][c];if(t===".")continue;
-    if(LV.V.vatten&&(t==="#"||t==="R"||t==="W")){havRuta(t,c,r);continue;}
+    if((LV.V.vatten||LV.V.havArena)&&(t==="#"||t==="R"||t==="W")){havRuta(t,c,r);continue;}
     if(LV.V.vulkan){if(t==="#"||t==="="||t==="W")vulkanRuta(t,c,r);else if(t==="L")luckaRita(c,r);if(t!=="k"&&t!=="D")continue;}
     if(t==="B")continue;if(LV.V.moln&&(t==="#"||t==="="||t==="W")){molnRuta(t,c,r);continue;}
     if(LV.V.spok&&(t==="#"||t==="="||t==="W")){spokRuta(t,c,r);continue;}
@@ -1646,7 +1592,6 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
     if(LV.V.djungel&&(t==="#"||t==="="||t==="W")){djungelRuta(t,c,r);continue;}
     if(LV.V.uppfinn&&(t==="#"||t==="="||t==="W")){uppfinnRuta(t,c,r);continue;}
     if(LV.V.malar&&(t==="#"||t==="="||t==="W")){malarRuta(t,c,r);continue;}
-    if((LV.V.flipper||LV.V.dim)&&(t==="#"||t==="="||t==="W")){dimRuta(t,c,r);continue;}
     if(t==="#")spr(markRuta(c,r),c*T-.5,r*T-.5,T+1.5,T+1.5);
     else if(t==="="){const v=LV.grid[r][c-1]==="=",h=LV.grid[r][c+1]==="=";spr(`terrain_${LV.V.mark}_horizontal_${!v&&h?"left":v&&!h?"right":"middle"}`,c*T,r*T);}
     else if(t==="k")spr("block_strong_empty",c*T,r*T);
@@ -1702,14 +1647,14 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
   if(LV.magi)magiVarldRita(tt0);
   (LV.nivaByten||[]).forEach(nb=>nivaByteRita(nb,tt0));
   (LV.kallareLuckor||[]).forEach(kl=>nivaByteRita({x:kl.x*T+T/2,y:kl.y*T+T/2,typ:"ner",zon:"kallare"},tt0));
-  (LV.bumpers||[]).forEach(b=>bumperRita(b,tt0));
-  if(LV.armar)flipperArmarRita(LV.armar,tt0);
-  if(LV.returPortal)returPortalRita(LV.returPortal,tt0);
+  (LV.bumpers||[]).forEach((b,i)=>arenaStudsare(LV.vid,Object.assign(b,{i,c:b.c||"#7DF9FF"}),tt0));
+  if(LV.arena)arenaRita(tt0);
+  if(LV.returPortal)rumPortal(LV.returPortal,tt0);
   // spikar, mynt, stjärnor
   if(LV.V.vatten)LV.spikar.forEach(k=>sjoborre(k.x*T+T/2,(k.y+1)*T-18,performance.now()/1000+k.x));else LV.spikar.forEach(s=>spr("spikes",s.x*T,s.y*T));
   if(LV.minor)LV.minor.forEach(m=>minaRita(m,performance.now()/1000));
   const tt=performance.now()/1000;
-  LV.mynt.forEach(m=>{if(!m.tagen&&m.x>=c0&&m.x<=c1){const sq=Math.abs(Math.cos(tt*3+m.x));spr("coin_gold",m.x*T+T/2-T/2*sq+4,m.y*T+4,(T-8)*sq,T-8);}});
+  LV.mynt.forEach(m=>{if(!m.tagen&&m.juvel){juvelRita(m,tt);return;}if(!m.tagen&&m.x>=c0&&m.x<=c1){const sq=Math.abs(Math.cos(tt*3+m.x));spr("coin_gold",m.x*T+T/2-T/2*sq+4,m.y*T+4,(T-8)*sq,T-8);}});
   LV.stjarnor.forEach(st=>{if(!st.tagen)spr("star",st.x*T,st.y*T+Math.sin(tt*2+st.x)*5);});
   (LV.frukter||[]).forEach(fr=>{if(!fr.tagen&&fr.x>=c0&&fr.x<=c1)fruktRita(fr.typ,fr.x*T+T/2,fr.y*T+T/2,tt);});
   (LV.nycklar||[]).forEach(k=>{if(!k.tagen&&k.x>=c0&&k.x<=c1)nyckelRita(k.x*T+T/2,k.y*T+T/2,tt);});
@@ -1776,6 +1721,7 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
     else if(p.stj){ctx.globalAlpha=a;ctx.fillStyle=p.f;stjarna(p.x,p.y,4+a*7,p.t*11);}
     else{ctx.globalAlpha=a;ctx.fillStyle=p.f;ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();}});ctx.globalAlpha=1;
   FLOJ.forEach(f=>{const e=1-Math.pow(1-f.t,3),x=f.x+(f.tx-f.x)*e,y=f.y+(f.ty-f.y)*e-Math.sin(f.t*Math.PI)*60;ctx.font='800 44px "Baloo 2",sans-serif';ctx.fillStyle="#1E9E5E";ctx.textAlign="center";ctx.fillText(f.v,x,y);});
+  if(LV.arena)arenaText();
   // kraft: ett sken runt djuret, vingar på ryggen
   if(P.kraft){ctx.save();ctx.globalAlpha=.32+.12*Math.sin(tt*10);ctx.fillStyle=P.kraft==="vingar"?"#9FD3FF":"#FFE680";ctx.beginPath();ctx.ellipse(P.x,P.y-34,34,48,0,0,7);ctx.fill();
     if(P.kraft==="vingar"){ctx.globalAlpha=.95;ctx.fillStyle="#fff";ctx.strokeStyle="#9FD3FF";ctx.lineWidth=3;const fl=Math.sin(tt*18)*.35;[-1,1].forEach(sd=>{ctx.save();ctx.translate(P.x-sd*14*P.riktning,P.y-42);ctx.rotate(sd*(.5+fl));ctx.beginPath();ctx.ellipse(-sd*16,-6,20,9,0,0,7);ctx.fill();ctx.stroke();ctx.restore();});}ctx.restore();}
@@ -1789,9 +1735,10 @@ function rita(){if(!LV)return;const W=cv.width,H=cv.height,s=skala,vw=W/s,vh=H/s
     if(P.skold){ctx.save();ctx.strokeStyle="#7DF9FF";ctx.fillStyle="rgba(125,249,255,.16)";ctx.lineWidth=4;ctx.beginPath();ctx.arc(P.x,P.y-36,44+Math.sin(tt*6)*2,0,7);ctx.fill();ctx.stroke();ctx.restore();}}
   // hemliga fickor (ritas framför spelaren tills man kliver in)
   (LV.falska||[]).forEach(h=>{if(h.x+h.w>cam-T&&h.x<cam+vw+T)falskVaggRita(h,tt);});
-  if(LV.V.moln)molnDimma(cam,W/s);
+  if(LV.V.moln&&!LV.rum)molnDimma(cam,W/s);
   if(LV.lava)lavaRita(cam,W/s,vh-oy);
   ctx.setTransform(1,0,0,1,0,0);
+  if(LV.rum)rumDunkel(W,H,s,oy);
   if(LV.jagare&&!LV.jagare.faller&&LV.jagare.t>LV.jagare.vantan-1){const J=LV.jagare,sx=(J.x-cam)*s;if(sx<10){const dd=1-Math.min(1,Math.max(0,(P.x-J.x)/(12*T))),pul=.6+.4*Math.sin(tt*12),y0=(oy+7*T)*s,r=(22+22*dd)*pul*(cv._dpr||1)/1;
       ctx.save();ctx.globalAlpha=.55+.45*dd;ctx.fillStyle=J.typ==="sten"?"#8A8FA3":"#3C9DE0";ctx.strokeStyle=J.typ==="sten"?"#3C4256":"#1A5FA0";ctx.lineWidth=4;
       ctx.beginPath();ctx.moveTo(8,y0);ctx.lineTo(8+r*1.3,y0-r*.8);ctx.lineTo(8+r*1.3,y0+r*.8);ctx.closePath();ctx.fill();ctx.stroke();
@@ -2789,11 +2736,6 @@ function dimBakgrund(W,H,s,oy){const tt=performance.now()/1000,tk=(LV.V&&LV.V.te
   for(let i=0;i<44;i++){const sx=((i*173+tt*30)%1000)/1000*W,sy=((i*97+23)%900)/1000*H;
     ctx.fillStyle=i%3===0?"#FFD84D":i%3===1?"#7DF9FF":"#FF94C8";ctx.globalAlpha=.4+.55*Math.sin(tt*4+i);
     stjarna(sx,sy,(3+(i%3)*1.8)*s,tt*2+i);}ctx.globalAlpha=1;}
-function dimRuta(t,c,r){const x=c*T,y=r*T;
-  if(t==="W"){ctx.fillStyle="#24144A";ctx.fillRect(x,y,T+.5,T+.5);ctx.strokeStyle="#C77DFF";ctx.lineWidth=2;ctx.strokeRect(x+4,y+4,T-8,T-8);return;}
-  ctx.fillStyle=t==="="?"#3B1C75":"#2A1459";ctx.strokeStyle="#7DF9FF";ctx.lineWidth=2.5;
-  ctx.beginPath();ctx.roundRect?ctx.roundRect(x+1,y+1,T-2,t==="="?T*.46:T-2,9):ctx.rect(x+1,y+1,T-2,t==="="?T*.46:T-2);ctx.fill();ctx.stroke();
-  ctx.fillStyle="#FF7EB6";ctx.fillRect(x+8,y+6,T-16,4);}
 function kanonRita(k,tt){const x=k.x*T+T/2,y=(k.y+1)*T,p=.65+.35*Math.sin(tt*6);
   ctx.save();ctx.translate(x,y-28);
   if(!k.anvand){ctx.fillStyle=`rgba(255,216,77,${.3*p})`;ctx.beginPath();ctx.arc(0,0,42,0,7);ctx.fill();}
@@ -2808,158 +2750,6 @@ function superStudsRita(sp,tt){const x=sp.x*T,y=sp.y*T,w=sp.w,p=.6+.4*Math.sin(t
   ctx.fillStyle=g;ctx.strokeStyle="#FFF";ctx.lineWidth=3.5;
   ctx.beginPath();ctx.roundRect?ctx.roundRect(x+2,y-18,w-4,18,9):ctx.rect(x+2,y-18,w-4,18);ctx.fill();ctx.stroke();
   ctx.fillStyle="#FFF";ctx.font='800 18px "Baloo 2",sans-serif';ctx.textAlign="center";ctx.fillText("✨ ▲ ✨",x+w/2,y-24-p*5);}
-function bumperRita(b,tt){const sc=b.hit>0?1+b.hit*.9:1+Math.sin(tt*5+b.x)*.04,im=b.spr&&FLIP[b.spr];
-  ctx.save();ctx.translate(b.x,b.y);ctx.scale(sc,sc);
-  if(im&&im.complete&&im.naturalWidth){
-    if(b.hit>0){ctx.fillStyle="rgba(255,245,170,.55)";ctx.beginPath();ctx.arc(0,0,b.r+12,0,7);ctx.fill();}
-    ctx.drawImage(im,-b.r-4,-b.r-4,(b.r+4)*2,(b.r+4)*2);ctx.restore();return;}
-  ctx.fillStyle=b.hit>0?"rgba(255,255,255,.55)":`${b.c}44`;ctx.beginPath();ctx.arc(0,0,b.r+12,0,7);ctx.fill();
-  ctx.fillStyle=b.hit>0?"#FFFFFF":b.c;ctx.strokeStyle="#FFFFFF";ctx.lineWidth=4.5;ctx.beginPath();ctx.arc(0,0,b.r,0,7);ctx.fill();ctx.stroke();
-  ctx.fillStyle="#FFF";stjarna(0,0,b.r*.52,tt*3+b.x);ctx.restore();}
-function flipperSteg(dt){
-  const fb=LV.fb,b=fb.boll;
-  LV.tidKvar-=dt;if(LV.tidKvar<=0){lamnaBonus();return;}
-  if(LV.blixtVit>0)LV.blixtVit=Math.max(0,LV.blixtVit-dt);
-  if(LV.skak>0)LV.skak=Math.max(0,LV.skak-dt);
-  fb.bumpers.forEach(bm=>bm.hit=Math.max(0,bm.hit-dt));
-  fb.sling.forEach(s=>s.hit=Math.max(0,s.hit-dt));
-  PAR.forEach(p=>{p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=420*dt;});PAR=PAR.filter(p=>p.t<p.liv);
-  const segStuds=(x1,y1,x2,y2,studs,kick=0)=>{
-    const vx=x2-x1,vy=y2-y1,l2=vx*vx+vy*vy||1;
-    const t=Math.max(0,Math.min(1,((b.x-x1)*vx+(b.y-y1)*vy)/l2));
-    const cx=x1+vx*t,cy=y1+vy*t,dx=b.x-cx,dy=b.y-cy,d=Math.hypot(dx,dy);
-    if(d<b.r+5&&d>.001){
-      const nx=dx/d,ny=dy/d;b.x=cx+nx*(b.r+5);b.y=cy+ny*(b.r+5);
-      const vn=b.vx*nx+b.vy*ny;
-      if(vn<0){b.vx-=(1+studs)*vn*nx;b.vy-=(1+studs)*vn*ny;}
-      if(kick>0){b.vx=nx*kick;b.vy=ny*kick-140;}
-      return{hit:true,cx,cy,t};
-    }
-    return{hit:false};
-  };
-  const sub=3,h=dt/sub;
-  for(let k=0;k<sub;k++){
-    b.vy+=1150*h;b.vx*=Math.pow(.994,h*60);b.vy*=Math.pow(.998,h*60);
-    b.x+=b.vx*h;b.y+=b.vy*h;b.rot+=b.vx*h*.018;
-    // yttre ram & rundad toppbåge (center 260,255, radie 242)
-    if(b.y<255){
-      const dx=b.x-260,dy=b.y-255,d=Math.hypot(dx,dy);
-      if(d>242-b.r){const nx=dx/d,ny=dy/d;b.x=260+nx*(242-b.r);b.y=255+ny*(242-b.r);
-        const vn=b.vx*nx+b.vy*ny;if(vn>0){b.vx-=1.65*vn*nx;b.vy-=1.65*vn*ny;}
-        if(b.iRanna&&b.y<230)b.vx-=48*h*60;}
-    }
-    if(b.x<22+b.r){b.x=22+b.r;b.vx=Math.abs(b.vx)*.8;}
-    if(b.x>504-b.r){b.x=504-b.r;b.vx=-Math.abs(b.vx)*.8;}
-    // högra skjutränne-väggen vid x=462 (slutar vid y=255 där bågen börjar!)
-    if(b.iRanna){if(b.y<250&&b.x<454)b.iRanna=false;if(b.y>258&&b.x<464+b.r){b.x=464+b.r;b.vx=Math.abs(b.vx)*.5;}}
-    else if(b.y>255&&b.x>460-b.r){b.x=460-b.r;b.vx=-Math.abs(b.vx)*.8;}
-    // väggar & inlanes
-    fb.vagg.forEach(w=>segStuds(w.x1,w.y1,w.x2,w.y2,.72));
-    // triangulära slingshots (lagom sidoknuff)
-    fb.sling.forEach(s=>{
-      const r1=segStuds(s.x1,s.y1,s.x2,s.y2,.82,420);
-      if(r1.hit&&s.hit<.08){s.hit=.3;P.poang+=25;LV.skak=.08;L().pop&&L().pop();glitterSkur(r1.cx,r1.cy,10);}
-      segStuds(s.x2,s.y2,s.x3,s.y3,.65);
-    });
-    // 3 mjuka pop-bumpers (lagom knuff 410 px/s så bollen snabbt rullar ner till spakarna!)
-    fb.bumpers.forEach(bm=>{
-      const dx=b.x-bm.x,dy=b.y-bm.y,d=Math.hypot(dx,dy)||1;
-      if(d<bm.r+b.r){const nx=dx/d,ny=dy/d;b.x=bm.x+nx*(bm.r+b.r+1);b.y=bm.y+ny*(bm.r+b.r+1);
-        b.vx=nx*390;b.vy=ny*390+90;
-        if(bm.hit<.08){bm.hit=.32;P.poang+=30;LV.skak=.1;L().chime&&L().chime();glitterSkur(bm.x+nx*bm.r,bm.y+ny*bm.r,12);}}
-    });
-    // de två flipper-armarna med öppet gap i mitten (← vänster, → höger, ↑ eller mellanslag = båda!)
-    fb.armar.forEach(a=>{
-      const aktiv=(a.side<0&&(IN.v||IN.u||IN.m))||(a.side>0&&(IN.h||IN.u||IN.m));
-      const mal=a.side<0?(aktiv?-.52:.38):(aktiv?Math.PI+.52:Math.PI-.38);
-      a.forr=a.ang;a.ang+=(mal-a.ang)*Math.min(1,h*(aktiv?32:14));
-      const ex=a.px+Math.cos(a.ang)*a.len,ey=a.py+Math.sin(a.ang)*a.len;
-      const r=segStuds(a.px,a.py,ex,ey,.65);
-      if(r.hit){
-        const upp=(a.side<0&&a.ang<a.forr-.005)||(a.side>0&&a.ang>a.forr+.005);
-        if(upp||aktiv){
-          const kraft=880+r.t*320;
-          b.vy=-kraft;b.vx=(a.side<0?1:-1)*(130+r.t*320)+(Math.random()-.5)*60;
-          P.poang+=20;LV.skak=.1;L().hop&&L().hop();glitterSkur(r.cx,r.cy,10);
-        }
-      }
-    });
-    // 6 bonuslampor på stjärnkompassen i mitten
-    fb.lampor.forEach(lp=>{if(!lp.pa&&Math.hypot(b.x-lp.x,b.y-lp.y)<b.r+16){lp.pa=true;P.poang+=15;L().pop&&L().pop();glitterSkur(lp.x,lp.y,8);
-      if(fb.lampor.every(x=>x.pa)){P.poang+=200;LV.skak=.22;L().fanfare&&L().fanfare();glitterSkur(244,390,30);tips("🌟 FULL KOMPASS! +200 POÄNG!",2000);setTimeout(()=>{if(LV&&LV.fb)LV.fb.lampor.forEach(x=>x.pa=false);},900);}}});
-    // anti-fastning: om kulan någonsin blir nästan stilla på bordet i 0,5 s, ge en mjuk knuff in mot mitten!
-    if(Math.hypot(b.vx,b.vy)<35){b.stillT=(b.stillT||0)+h;if(b.stillT>.5){b.vx=(b.x<244?260:-260);b.vy=-380;b.stillT=0;}}else b.stillT=0;
-    // bollen trillar ner mellan spakarna -> nästa kula (3 kulor totalt!)
-    if(b.y>772){
-      fb.kulor--;
-      if(fb.kulor<=0){tips("✨ Alla 3 kulor spelade! Tillbaka till banan!",2200);lamnaBonus();return;}
-      b.x=485;b.y=605;b.vx=0;b.vy=-1380;b.iRanna=true;L().hop&&L().hop();glitterSkur(485,605,14);
-      tips(`🔮 ${fb.kulor} ${fb.kulor===1?"kula":"kulor"} kvar!`,1500);
-    }
-  }
-  if(Math.random()<.45)PAR.push({x:b.x,y:b.y,vx:-b.vx*.08,vy:-b.vy*.08,t:0,liv:.28,f:fb.c[Math.floor(Math.random()*3)],stj:true});
-}
-function flipperRita(W,H){
-  const fb=LV.fb,b=fb.boll,tt=performance.now()/1000,C=fb.c;
-  ctx.setTransform(1,0,0,1,0,0);
-  dimBakgrund(W,H,1,0);
-  const pad=12*(cv._dpr||1),sc=Math.min((W-pad*2)/fb.w,(H-pad*2)/fb.h);
-  const ox=(W-fb.w*sc)/2+(LV.skak>0?(Math.random()-.5)*12*LV.skak*sc:0);
-  const oy=(H-fb.h*sc)/2+(LV.skak>0?(Math.random()-.5)*12*LV.skak*sc:0);
-  ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);
-  // 1) Det målade sago-flipperbordet (flipper-bord.webp) med mjuk skugga
-  if(FLIP.bord&&FLIP.bord.complete&&FLIP.bord.naturalWidth){
-    ctx.drawImage(FLIP.bord,0,0,fb.w,fb.h);
-  }else{
-    ctx.fillStyle="#140836";ctx.fillRect(0,0,fb.w,fb.h);
-  }
-  // 2) 6 glödande bonuslampor på stjärnkompassen i mitten
-  fb.lampor.forEach(lp=>{
-    ctx.fillStyle=lp.pa?"rgba(255,224,102,.92)":"rgba(255,255,255,.14)";ctx.strokeStyle=lp.pa?"#FFFFFF":"rgba(255,220,140,.45)";ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(lp.x,lp.y,10,0,7);ctx.fill();ctx.stroke();
-    if(lp.pa){ctx.fillStyle="#FFF";stjarna(lp.x,lp.y,5,tt*4);}
-  });
-  // 3) Smala glödande triangulära slingshots
-  fb.sling.forEach(s=>{
-    ctx.fillStyle=s.hit>0?"rgba(255,255,255,.85)":s.c+"44";ctx.strokeStyle=s.hit>0?"#FFFFFF":s.c;ctx.lineWidth=4;
-    ctx.beginPath();ctx.moveTo(s.x1,s.y1);ctx.lineTo(s.x2,s.y2);ctx.lineTo(s.x3,s.y3);ctx.closePath();ctx.fill();ctx.stroke();
-  });
-  // 4) De 3 pop-bumpers (WebP-sprites med pulsande glöd vid träff!)
-  fb.bumpers.forEach(bm=>{
-    const scB=bm.hit>0?1+bm.hit*.9:1+Math.sin(tt*4+bm.x)*.025,im=FLIP[bm.spr];
-    ctx.save();ctx.translate(bm.x,bm.y);ctx.scale(scB,scB);
-    if(bm.hit>0){ctx.fillStyle="rgba(255,245,170,.55)";ctx.beginPath();ctx.arc(0,0,bm.r+12,0,7);ctx.fill();}
-    if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,-bm.r-4,-bm.r-4,(bm.r+4)*2,(bm.r+4)*2);
-    else bumperRita(bm,tt);
-    ctx.restore();
-  });
-  // 5) Två klassiska flipper-armar (flipper-arm.webp!)
-  fb.armar.forEach(a=>{
-    const im=FLIP.arm;
-    ctx.save();ctx.translate(a.px,a.py);ctx.rotate(a.ang);
-    if(a.side>0)ctx.scale(1,-1);
-    if(im&&im.complete&&im.naturalWidth){
-      const aw=a.len*1.26,ah=aw*(im.naturalHeight/im.naturalWidth);
-      ctx.drawImage(im,-aw*.17,-ah/2,aw,ah);
-    }else{
-      ctx.strokeStyle="#FF5E9C";ctx.lineWidth=14;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(a.len,0);ctx.stroke();
-    }
-    ctx.restore();
-  });
-  // 6) Partiklar & flipperkulan (djuret inuti en glänsande silver-kristallkula!)
-  PAR.forEach(p=>{const a=1-p.t/p.liv;ctx.globalAlpha=a;ctx.fillStyle=p.f;stjarna(p.x,p.y,3.5+a*4.5,p.t*10);});ctx.globalAlpha=1;
-  ctx.save();ctx.translate(b.x,b.y);
-  ctx.fillStyle="rgba(255,255,255,.25)";ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,b.r+2,0,7);ctx.fill();ctx.stroke();
-  if(djurBild&&djurBild.complete){ctx.save();ctx.beginPath();ctx.arc(0,0,b.r+1,0,7);ctx.clip();ctx.rotate(b.rot);ctx.drawImage(djurBild,-b.r,-b.r*1.1,b.r*2,b.r*2.2);ctx.restore();}
-  ctx.fillStyle="rgba(255,255,255,.7)";ctx.beginPath();ctx.ellipse(-5,-6,4.5,2.5,-.5,0,7);ctx.fill();
-  ctx.restore();
-  ctx.restore();
-  if(LV.blixtVit>0){ctx.fillStyle=`rgba(255,250,235,${Math.min(.85,LV.blixtVit*2)})`;ctx.fillRect(0,0,W,H);}
-}
-function returPortalRita(pt,tt){ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(tt*4);
-  ctx.strokeStyle="#7CF0B1";ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(0,0,28,36,0,0,7);ctx.stroke();
-  ctx.fillStyle="rgba(124,240,177,.35)";ctx.beginPath();ctx.ellipse(0,0,20,26,0,0,7);ctx.fill();
-  ctx.fillStyle="#FFF";stjarna(0,0,14,-tt*5);ctx.restore();}
 /* ---------- 🎆 Nyårsriket: tre nivåer (Festgatan, Fyrverkerihimlen, Festkällaren) + Raketkungen ---------- */
 function fyrverkeriRita(W,H,s,tt,antal){
   const farger=["#FFD84D","#FF4D94","#4CC9F0","#7CF0B1","#C77DFF"];
@@ -3362,13 +3152,17 @@ function stjarna(x,y,r,rot){ctx.beginPath();for(let i=0;i<10;i++){const a=rot+i*
 function blomma(x,y){ctx.strokeStyle="#2BB673";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-28);ctx.stroke();
   ["#FF7EB6","#FF7EB6","#FF7EB6","#FF7EB6","#FF7EB6"].forEach((f,i)=>{const a=i*Math.PI*2/5;ctx.fillStyle=f;ctx.beginPath();ctx.arc(x+Math.cos(a)*10,y-36+Math.sin(a)*10,8,0,7);ctx.fill();});
   ctx.fillStyle="#FFD84D";ctx.beginPath();ctx.arc(x,y-36,7,0,7);ctx.fill();}
-let hudS="";function hud(){const mh=P.maxHj||3;const z=LV.V.nyar&&!LV.boss&&!LV.kallareRum?aktivZon():"";const zTxt=z==="himmel"?"🎇 Himlen":z==="kallare"?"🚇 Källaren":z==="gata"?"🌆 Gatan":"";
-  const h=`${"❤️".repeat(Math.max(0,P.hjartan))}${"🤍".repeat(Math.max(0,mh-P.hjartan))}${P.skold?" 🛡️":""} ${LV.flipper?(LV.fb?`<span>🔮 ${LV.fb.kulor} kulor</span>`:`<span>🚀 ${Math.ceil(LV.tidKvar)} s</span>`):LV.kallareRum?"<span>🕳️ Hemliga källaren</span>":LV.dim?"<span>🌈 Stjärndimensionen</span>":LV.boss?"":`<span>⭐ ${P.stj}/3</span>`}${zTxt?` <span>${zTxt}</span>`:""} <span>${P.poang} p</span>${P.kombo>=2?` <span>🔥×${P.kombo}</span>`:""}${LV.nycklarMax?` <span>🔑 ${P.nycklar}/${LV.nycklarMax}</span>`:""}${P.kraft?` <span>${P.kraft==="vingar"?"🦋 vingar":"🥾 högt hopp"} ${Math.ceil(P.kraftT)} s</span>`:""}`;if(h!==hudS){hudS=h;$("hudV").innerHTML=h;}}
+let hudS="";function hud(){const mh=P.maxHj||3;const z=LV.V.nyar&&!LV.boss&&!LV.rum?aktivZon():"";const zTxt=z==="himmel"?"🎇 Himlen":z==="kallare"?"🚇 Källaren":z==="gata"?"🌆 Gatan":"";
+  const h=LV.arena?arenaHud(LV.arena):`${"❤️".repeat(Math.max(0,P.hjartan))}${"🤍".repeat(Math.max(0,mh-P.hjartan))}${P.skold?" 🛡️":""} ${LV.kallareRum?`<span>🕳️${innerWidth<560?"":" Hemliga källaren"}</span>`:LV.dim?`<span>🌈${innerWidth<560?"":" Stjärndimensionen"}</span>`:LV.boss?"":`<span>⭐ ${P.stj}/3</span>`}${zTxt?` <span>${zTxt}</span>`:""} <span>${P.poang} p</span>${P.kombo>=2?` <span>🔥×${P.kombo}</span>`:""}${LV.nycklarMax?` <span>🔑 ${P.nycklar}/${LV.nycklarMax}</span>`:""}${P.kraft?` <span>${P.kraft==="vingar"?"🦋 vingar":"🥾 högt hopp"} ${Math.ceil(P.kraftT)} s</span>`:""}`;if(h!==hudS){hudS=h;$("hudV").innerHTML=h;}}
 
 /* ---------- Styrning ---------- */
 MPPlatt.styrning(IN,{aktiv:()=>!$("game").hidden,tangent:e=>{if(e.code==="Escape"){togglePaus();return true;}return false;}});
 $("kV").hidden=$("kH").hidden=!pek;
-function togglePaus(){pausad=!pausad;$("pausRuta").hidden=!pausad;Object.keys(IN).forEach(k=>IN[k]=false);}
+// flippern styrs direkt på skärmen: vänster halva och höger halva är varsin spak
+cv.addEventListener("pointerdown",e=>{if(!LV||!LV.fb||pausad)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}LV.fb.peka(e.pointerId,e.clientX<innerWidth/2?"v":"h");});
+["pointerup","pointercancel","lostpointercapture"].forEach(t=>cv.addEventListener(t,e=>{if(LV&&LV.fb)LV.fb.slapp(e.pointerId);}));
+$("knuff").addEventListener("pointerdown",e=>{e.preventDefault();if(LV&&LV.fb&&!pausad)LV.fb.knuffa();});$("fTillbaka").onclick=()=>{lamnaBonus();$("fTillbaka").blur();};
+function togglePaus(){pausad=!pausad;if(LV&&LV.fb)LV.fb.slappAlla();$("pausRuta").hidden=!pausad;Object.keys(IN).forEach(k=>IN[k]=false);}
 $("paus").onclick=togglePaus;$("fortsatt").onclick=togglePaus;
 $("avsluta").onclick=$("quit").onclick=$("tillMeny").onclick=()=>{igang=false;cancelAnimationFrame(raf);show("meny");};
 $("igen").onclick=()=>start(LV.vid,LV.boss?"boss":LV.nr);
@@ -3454,6 +3248,8 @@ function show(id){["meny","game","result"].forEach(s=>$(s).hidden=s!==id);window
 window.MPSaga={start,lv:()=>LV,p:()=>P,in:IN,data,oppnaKista,startaFlipper,startaDimension,startaKallare,lamnaBonus,aktivZon,gen,steg:n=>{for(let i=0;i<n&&igang;i++)uppdatera(1/60);return igang;},manuell:false}; // för testerna
 save(); // räknar om stjärnorna (gamla sparningar hade stjärnor per bana/rum)
 show("meny");
+// provspela ett bord direkt, utan att något sparas: ?flipper=oken&kulor=4
+{const q=new URLSearchParams(location.search),v=q.get("flipper"),kal=q.get("kallare"),stj=q.get("stjarna");if(RUM_VAGG[kal]){start(kal,3);startaKallare(P.x+T,P.y);}else if(DIM_FARG[stj]){start(stj,3);startaDimension(P.x+T,P.y);}if(ARENA_INFO[v]||["oken","is","spok","rymd","nyar","uppfinn"].includes(v)){start(v,2);startaFlipper(P.x+T,P.y,Math.max(1,Math.min(9,+q.get("kulor")||4)));}}
 </script>
 </body>
 </html>

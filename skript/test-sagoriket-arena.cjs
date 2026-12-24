@@ -1,0 +1,25 @@
+// Sagorikets studsarenor: alla sju går att spela utan fel, specialarna fungerar, tiden beror på rätta svar, rekord sparas och man kommer tillbaka till banan.
+// SHOT_DIR=mapp sparar bilder.
+const { chromium } = require('playwright'), assert = require('node:assert/strict'), BAS = process.env.BASE_URL || 'http://127.0.0.1:8765', UT = process.env.SHOT_DIR;
+const ALLA = [['skog', 1], ['hav', 2], ['moln', 2], ['jul', 2], ['godis', 1], ['djungel', 2], ['malar', 2]];
+(async () => {
+  const b = await chromium.launch(), fel = [];
+  const ny = async (o, url = '') => { const p = await b.newPage(o); p.on('pageerror', e => fel.push(e.stack)); await p.goto(BAS + '/spel/sagoriket/' + url); await p.waitForFunction(() => window.MPSaga); return p; };
+  try {
+    const spela = async ([v, n]) => { const p = await ny({ viewport: { width: 1000, height: 600 } });
+      const r = await p.evaluate(([v, n]) => { MPSaga.manuell = true; const I = MPSaga.in, ut = [];
+        for (let g = 0; g < 15; g++) { MPSaga.start(v, n); MPSaga.startaFlipper(600, 300, 3); const A = MPSaga.lv().arena; let k = 0, tak = 9999, sup = 0, lian = 0;
+          while (!A.slut && k++ < 60 * 150) { const P = MPSaga.p(), jakt = g % 3; if (jakt === 0) { I.h = I.v = I.u = false; } else if (jakt === 1) { if (k % 22 === 0) { I.h = Math.random() < .5; I.v = !I.h; } I.u = k % 30 < 3; } else { // styr mot närmaste studsare som ligger under eller strax intill
+              const m = A.b.filter(a => a !== A.sist).sort((a, c) => (Math.abs(a.x - P.x) + (a.y < P.y - 60 ? 400 : 0)) - (Math.abs(c.x - P.x) + (c.y < P.y - 60 ? 400 : 0)))[0]; I.h = m.x > P.x + 12; I.v = m.x < P.x - 12; I.u = P.vy > 250 && P.y > m.y + 20 && k % 20 < 2; }
+            MPSaga.steg(1); tak = Math.min(tak, P.y); if (P.x < 40 || P.x > 25 * 64 - 40 || P.y > 11 * 64 + 2 || !isFinite(P.x)) throw Error('utanför arenan ' + [P.x, P.y]); if (A.super > 0) sup = 1; if (P.lian) lian = 1; }
+          if (!A.slut) throw Error('tar aldrig slut'); ut.push([A.p, A.basta, Math.round(k / 60), A.figurer, sup, lian, tak]); } return ut; }, [v, n]);
+      const med = q => r.filter((_, i) => i % 3 === q).sort((a, c) => a[0] - c[0])[2]; console.log(v.padEnd(8), 'orörd', med(0).slice(0, 5).join('/'), ' slump', med(1).slice(0, 5).join('/'), ' siktar', med(2).slice(0, 5).join('/')); assert(r.every(x => x[2] >= 34 && x[2] <= 100), 'rundans längd ' + r.map(x => x[2])); const lon = Math.max(med(1)[0], med(2)[0]); assert(lon > med(0)[0] * 1.5 + 300, "det ska löna sig att styra i " + v + ": " + [med(0)[0], lon]); if (v === 'djungel') assert(r.some(x => x[5]), 'lianerna går att ta');
+      if (UT) { await p.evaluate(([v, n]) => { MPSaga.start(v, n); MPSaga.startaFlipper(600, 300, 3); const A = MPSaga.lv().arena, I = MPSaga.in; A.super = 4; for (let k = 0; k < 200; k++) { const P = MPSaga.p(), m = A.b[k % 90 > 45 ? 2 : 1]; I.h = m.x > P.x + 12; I.v = m.x < P.x - 12; A.super = Math.max(A.super, 2); MPSaga.steg(1); } I.h = I.v = false; MPSaga.lv().blixtVit = 0; }, [v, n]); await p.waitForTimeout(600); await p.screenshot({ path: `${UT}/ar-${v}.png` }); } await p.close(); };
+    const resa = async () => { const p = await ny({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      await p.evaluate(() => { MPSaga.start('skog', 1); const l = MPSaga.lv(); l.portar.forEach((q, i) => { q.open = true; if (!i) q.forsta = false; }); const k = l.kanoner[0]; MPSaga.p().x = k.x * 64 + 32; MPSaga.p().y = 9 * 64; }); await p.waitForFunction(() => MPSaga.lv().arena); const tid = await p.evaluate(() => MPSaga.lv().arena.tid); assert(tid > 28 && tid <= 30, '20 s + två rätta portar: ' + tid); assert(await p.locator('#kV').isVisible());
+      await p.waitForTimeout(700); if (UT) await p.screenshot({ path: UT + '/ar-mobil.png' }); await p.evaluate(() => { const A = MPSaga.lv().arena; A.p = 5000; A.tid = .05; }); await p.waitForSelector('#flipRuta:not([hidden])'); assert.match(await p.textContent('#flipRuta'), /Nytt rekord/); if (UT) await p.screenshot({ path: UT + '/ar-slut.png' }); assert((await p.evaluate(() => JSON.parse(localStorage.getItem('mattespel-sagoriket-v1')).arena.skog)) >= 5000);
+      await p.tap('#fTillbaka'); await p.waitForFunction(() => !MPSaga.lv().arena && MPSaga.p().mark); assert(await p.evaluate(() => MPSaga.lv().vid === 'skog' && MPSaga.p().hjartan === 3)); assert.match(await p.textContent('#hudV'), /❤️/); await p.close();
+      const q = await ny({ viewport: { width: 844, height: 390 } }, '?flipper=malar'); await q.waitForFunction(() => MPSaga.lv().arena); await q.evaluate(() => MPSaga.lv().arena.tid = .05); await q.waitForSelector('#flipRuta:not([hidden])'); assert.match(await q.textContent('#flipRuta'), /inget sparas/); assert.equal(await q.evaluate(() => MPSaga.data.arena), undefined); await q.close(); console.log('resan OK'); };
+    await Promise.all([resa(), (async () => { for (const x of ALLA.slice(0, 4)) await spela(x); })(), (async () => { for (const x of ALLA.slice(4)) await spela(x); })()]); assert.deepEqual(fel, []); console.log('Studsarenorna OK');
+  } finally { await b.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

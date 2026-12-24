@@ -1,0 +1,25 @@
+// Fynden och livet mellan striderna i Glödväktaren: varje fynd öppnas med ett riktigt tryck (eller hopptangenten), ger gnistor en gång och stoppar aldrig vägen.
+//   node skript/test-glodvaktaren-fynd.cjs [mobil|liggande|dator|stilla] [bana 1–3 …]      SHOT=mapp sparar bilder
+const { chromium } = require('playwright'), assert = require('node:assert/strict'), [form = 'mobil', ...bl] = process.argv.slice(2), banor = bl.length ? bl.map(n => n - 1) : [0, 1, 2], shot = process.env.SHOT, KEY = 'pluggparken-glodvaktaren-ny-v1';
+const F = { mobil: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, liggande: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, dator: { viewport: { width: 1280, height: 800 } }, stilla: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' } }[form];
+const URL_ = (process.env.BASE_URL || 'http://127.0.0.1:8765') + '/spel/glodvaktaren/?fart=2', st = p => p.evaluate(() => GlodNy.state()), stopp = setTimeout(() => { console.error('Tog för lång tid'); process.exit(2); }, 100000);
+async function bana(b, n) {
+  const c = await b.newContext(F), p = await c.newPage(), fel = []; p.setDefaultTimeout(12000); p.on('pageerror', e => fel.push(e.message)); await p.addInitScript(([k]) => localStorage.getItem(k) || localStorage.setItem(k, JSON.stringify({ mode: 'plus', stars: { plus: { 0: 2 } }, gnistor: 4 })), [KEY]);
+  await p.goto(URL_); await p.waitForFunction(() => window.GlodNy?.klar); await p.click(`[data-b="${n}"]`); await p.waitForFunction(() => GlodNy.state()); await p.waitForTimeout(400);
+  const bild = x => shot && p.screenshot({ path: `${shot}/fynd-${form}-${n + 1}-${x}.png` }), box = await p.locator('#varld').boundingBox(), tryck = (x, y) => form === 'dator' ? p.mouse.click(x, y) : p.touchscreen.tap(x, y); let nr = 0, tangent = false; const forsok = {}, slut = Date.now() + 75000;
+  while (Date.now() < slut) {
+    const s = await st(p); if (s.lage === 'klar') break;
+    if (s.lage === 'prat') { await p.click('#ok'); continue; }
+    if (s.lage === 'tank') { for (const i of await p.evaluate(() => GlodNy.losning())) await p.click(`[data-r="${i}"]`); await p.click('#hugg'); await p.waitForFunction(() => !['anim'].includes(GlodNy.state().lage)); continue; }
+    if (s.lage !== 'ga') { await p.waitForTimeout(100); continue; }
+    const f = s.fynd.find(f => !f.tagen); if (f) {
+      const q = await p.evaluate(f => GlodNy.skarm(f.x, f.y), f), b2 = await p.locator('#varld').boundingBox(), syns = q.x > b2.x + 8 && q.x < b2.x + b2.width * .8;
+      if (syns) { assert(q.y > b2.y && q.y < b2.y + b2.height - 6, `fyndet syns i bilden: ${JSON.stringify({ f, q, b2 })}`); forsok[f.x] = (forsok[f.x] || 0) + 1; assert(forsok[f.x] < 5, `${f.typ} går inte att öppna med tryck`); if (form === 'dator' && !tangent) { tangent = true; const k = f.x > s.x ? 'ArrowRight' : 'ArrowLeft'; await p.keyboard.down(k); await p.waitForFunction(f => Math.abs(GlodNy.state().x - f.x) < 22 || GlodNy.state().lage !== 'ga', f, { polling: 'raf' }); await p.keyboard.up(k); await p.keyboard.press('ArrowUp'); } else await tryck(q.x, q.y); await bild(`${f.typ}-1tryck`);
+        await p.waitForFunction(f => GlodNy.state().fynd.some(g => g.x === f.x && g.tagen) || GlodNy.state().lage !== 'ga', f, { polling: 'raf', timeout: 2500 }).catch(() => { }); const e = await st(p); if (e.fynd.some(g => g.x === f.x && g.tagen)) { assert(e.glod >= s.glod + f.n); await p.waitForTimeout(110); await bild(`${f.typ}-2oppnas`); await p.waitForTimeout(170); await bild(`${f.typ}-3strax`); await p.waitForTimeout(500); await bild(`${f.typ}-4efter`); const g0 = (await st(p)).fynd.filter(g => g.tagen).length; assert.equal(g0, s.fynd.filter(g => g.tagen).length + 1); } continue; }
+    }
+    const sida = f && f.x < s.x - 12 ? .08 : .9; // gick vi förbi fyndet går det att vända
+    if (form === 'dator') await p.mouse.click(box.x + box.width * sida, box.y + 40); else await p.touchscreen.tap(box.x + box.width * sida, box.y + 40); await p.waitForTimeout(160); if (nr++ < 40 && nr % 2) await bild('ga' + String(nr).padStart(2, '0'));
+  }
+  const s = await st(p); assert.equal(s.lage, 'klar', JSON.stringify(s)); assert(s.fynd.length >= 1 && s.fynd.length <= 2 && s.fynd.every(f => f.tagen), 'alla fynd går att nå'); const sum = s.fynd.reduce((a, f) => a + f.n, 0); assert(sum <= 4, 'smedjans priser ska hålla'); assert.equal(s.glod, s.tagna.length + sum, 'varje fynd räknas en gång'); const d = await p.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY); assert.equal(d.gnistor, 4 + s.glod + s.bonus); assert.equal(d.stars.plus[0], n ? 2 : 3); assert.deepEqual(fel, []); await c.close(); console.log(`${form} bana ${n + 1}: ${s.fynd.map(f => f.typ + ' +' + f.n).join(', ')}, ${s.tagna.length} gnistor på vägen`);
+}
+(async () => { const b = await chromium.launch(); try { await Promise.all(banor.map(n => bana(b, n))); } finally { clearTimeout(stopp); await b.close(); } })().catch(e => { console.error(e); process.exit(1); });
