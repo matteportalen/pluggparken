@@ -1,118 +1,56 @@
-/* Bitcoin: minilektionen som film (åtta scener, ca 1,6 minuter), bilder ur Wikimedia Commons blandade med egen grafik (canvas). Sakligt, ingen köprekommendation.
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/bitcoin/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
-   Bilderna: bilder/bitcoin-1..6.jpg. MPBitcoinFilm.start(host,{overlay,onClose}). Ljudmatta: rymd (standard). */
+/* Bitcoin: film av riktiga foton och ritad grafik (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/bitcoin/ (ElevenLabs, Malin), manus i manus/bitcoin-manus.txt.
+   Neutral ton: inga glänsande mynt, ras syns lika tydligt som uppgångar, inga råd om att köpa. Kursen är samma månadsvärden som i ovriga/pengar/kurser.js. */
 (function(){
-const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;
-const SC=[
- {k:"Inledning",d:6.3,cap:[[0.5,"Pengar som bara finns på datorer. Det här är berättelsen om Bitcoin."]]},
- {k:"01 · Pengar på datorn",d:10.5,cap:[[0.8,"Bitcoin är pengar som bara finns på datorer. Du kan inte hålla dem i handen."],[6.1,"Man kan skicka dem över internet, utan att någon bank är med."]]},
- {k:"02 · Satoshi Nakamoto",d:9.9,cap:[[0.8,"Bitcoin startade år 2009. Den som skapade det kallade sig Satoshi Nakamoto."],[7.2,"Ingen vet vem det egentligen är."]]},
- {k:"03 · Blockkedjan",d:15.9,cap:[[0.8,"Ingen bank eller regering styr Bitcoin. Tusentals datorer håller reda på vem som äger vad, i en gemensam bok som kallas blockkedjan."],[11.4,"Ungefär var tionde minut läggs ett nytt block till i kedjan."]]},
- {k:"04 · Bara 21 miljoner",d:14.2,cap:[[0.8,"Det kommer aldrig att finnas fler än 21 miljoner bitcoin. Det gör dem sällsynta, lite som guld."],[8.1,"Den sista bitcoinen beräknas skapas runt år 2140."]]},
- {k:"05 · Pizzan",d:11,cap:[[0.8,"Den 22 maj 2010 köpte någon två pizzor för 10 000 bitcoin."],[7.3,"Idag skulle de vara värda enormt mycket pengar."]]},
- {k:"06 · Priset",d:13.1,cap:[[0.8,"Priset går upp och ner väldigt snabbt. Flera gånger har det fallit med mer än hälften på kort tid."],[7.6,"Flera gånger har det också fördubblats."],[10.4,"Man kan förlora mycket pengar."]]},
- {k:"07 · Volatilt",d:12.2,cap:[[0.8,"Att skapa nya bitcoin kräver också mycket el, så det diskuteras ur miljösynpunkt."],[6.6,"Bitcoin kallas volatilt, vilket betyder att priset svänger väldigt mycket."]]}
-];
-const META={hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Bitcoin",under:"En film i åtta steg · ca 1,6 minuter",
-  slutRubrik:"Tack för att du har följt med",slutText:"Bitcoin är pengar utan bank, men det är ingen leksak. Filmen bygger på bilder ur Wikimedia Commons. Källor står under bilderna.",igen:"↻ Se filmen igen"};
-const KR={1:"Foto: Shixart1985 (mynt och dator) · CC BY 2.0 · Wikimedia Commons",2:"Bild: Elekes Andor (Satoshi Nakamoto, konstnärlig bild) · CC BY-SA 4.0 · Wikimedia Commons",3:"Bild: Shivratan rajvi (blockkedja) · CC BY-SA 4.0 · Wikimedia Commons",4:"Foto: Stevebidmead (guldtackor) · CC0 · Wikimedia Commons",5:"Foto: Rhododendrites (pizza) · CC BY-SA 4.0 · Wikimedia Commons",6:"Diagram: Fabo.Hax (Bitcoins pris) · CC BY-SA 4.0 · Wikimedia Commons"};
-
-window.MPBitcoinFilm={start(host,o){
-  return MPSvartHal.start(host,Object.assign({},o||{},{def:{SC,meta:META,ljud:"bitcoin",scenes:E=>scenes(E)}}));
-}};
-
-function scenes(E){
-  const {eo,cl,lerp,font}=E;
-  const L=MPFilmLib.make(E,{ROOT,prefix:"bitcoin-",names:[1,2,3,4,5,6],KR});
-  const {x,tx,tg,S,cred,photo,panel,grad,space,title}=L;
-  const dot=(px,py,r,col)=>{const c=x();c.fillStyle=col;c.beginPath();c.arc(px,py,r,0,TAU);c.fill();};
-  const coin=(px,py,r,al)=>{const c=x();c.save();c.globalAlpha*=al==null?1:al;c.fillStyle="#f7931a";c.strokeStyle="#b86a0e";c.lineWidth=Math.max(2,r*.12);c.beginPath();c.arc(px,py,r,0,TAU);c.fill();c.stroke();c.fillStyle="#fff";c.font=`700 ${Math.round(r*1.3)}px "Source Serif 4",Georgia,serif`;c.textAlign="center";c.textBaseline="middle";c.fillText("₿",px,py+r*.06);c.restore();};
-  const gl=(px,py,r,col)=>{const c=x();c.save();c.globalCompositeOperation="lighter";const g=c.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,col);g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.beginPath();c.arc(px,py,r,0,TAU);c.fill();c.restore();};
-  const rnd=srand0=>{let q=srand0;return()=>{q=(q*16807)%2147483647;return(q-1)/2147483646;};};
-  /* nätverk av noder med glödande mynt som skickas direkt mellan dem */
-  const net=(a,t,u)=>{const c=x(),R=rnd(7),N=16,P=[];for(let i=0;i<N;i++){P.push([a.x+a.w*(.1+.8*R()),a.y+a.h*(.18+.7*R())]);}
-    c.save();c.lineWidth=1.2;for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const d=Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]);if(d<a.w*.28){c.strokeStyle=`rgba(120,170,255,${.28*(1-d/(a.w*.28))})`;c.beginPath();c.moveTo(P[i][0],P[i][1]);c.lineTo(P[j][0],P[j][1]);c.stroke();}}
-    for(let i=0;i<N;i++){const f=.6+.4*Math.sin(t*2+i);gl(P[i][0],P[i][1],u*1.4,`rgba(110,170,255,${.35*f})`);dot(P[i][0],P[i][1],u*.18,"#cfe3ff");}
-    for(let k=0;k<7;k++){const i=Math.floor(R()*N),j=(i+3+k)%N,q=((t*.45+k*.37)%1),X=lerp(P[i][0],P[j][0],q),Y=lerp(P[i][1],P[j][1],q);gl(X,Y,u*1.1,"rgba(247,147,26,.9)");dot(X,Y,u*.2,"#ffe0a8");}
-    c.restore();};
-  const laptop=(px,py,u)=>{const c=x();c.save();c.fillStyle="#2a3550";c.fillRect(px-u*1.6,py-u*1.1,u*3.2,u*2.1);c.fillStyle="#0f1a30";c.fillRect(px-u*1.45,py-u*.95,u*2.9,u*1.8);c.fillStyle="#b8bfd0";c.fillRect(px-u*2,py+u*1.05,u*4,u*.22);c.restore();};
-
-  const s0=(t)=>{photo(1,t,6.3,1.12,.3);const f=title(t,"BITCOIN","PENGAR PÅ DATORER","#ffcf8a");cred(1,.55*f);};
-
-  /* 1 · pengar på datorn, utan bank */
-  const s1=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(1,t,10.5,1.1,.15+.5*g);cred(1,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const u=Math.max(18,Math.min(a.w*.04,s*.05));
-      if(t<6.1){laptop(cx,cy,u*1.6);coin(cx,cy-u*.1,u*.9,eo((t-3)/.8));tx("finns bara på datorer",cx,a.y+a.h*.14,"#ffd86b","center",Math.max(19,s*.052),700);}
-      else{net(a,t,u);const bx=cx,by=a.y+a.h*.3;c.fillStyle="rgba(10,16,34,.8)";c.fillRect(bx-u*1.5,by-u*1.15,u*3,u*2.3);c.fillStyle="rgba(180,190,210,.6)";c.fillRect(bx-u*1.2,by-u*.7,u*2.4,u*1.4);c.beginPath();c.moveTo(bx-u*1.4,by-u*.7);c.lineTo(bx,by-u*1.5);c.lineTo(bx+u*1.4,by-u*.7);c.closePath();c.fill();c.strokeStyle="#ff6a5e";c.lineWidth=6;c.beginPath();c.moveTo(bx-u*1.5,by-u*1.4);c.lineTo(bx+u*1.5,by+u*.8);c.moveTo(bx+u*1.5,by-u*1.4);c.lineTo(bx-u*1.5,by+u*.8);c.stroke();tx("ingen bank",bx,by+u*2.2,"#ff9a8a","center",Math.max(15,s*.04),700);}
-      c.restore();}};
-
-  /* 2 · Satoshi Nakamoto: okänd */
-  const s2=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.2)/1.1);photo(2,t,9.9,1.1,.15+.5*g);cred(2,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const r=Math.max(40,Math.min(a.w*.1,a.h*.18,s*.16));
-      tx("2009",cx,a.y+a.h*.16,"#ffd86b","center",Math.max(30,s*.085),700);
-      c.fillStyle="#2a3550";c.beginPath();c.arc(cx,cy-r*.3,r*.7,0,TAU);c.fill();c.beginPath();c.moveTo(cx-r*1.4,cy+r*1.8);c.quadraticCurveTo(cx-r*1.3,cy+r*.4,cx,cy+r*.4);c.quadraticCurveTo(cx+r*1.3,cy+r*.4,cx+r*1.4,cy+r*1.8);c.closePath();c.fill();
-      tx("?",cx,cy-r*.15,"#f7931a","center",Math.max(40,r*1.1),700);tx("Satoshi Nakamoto",cx,cy+r*2.4,"#fff","center",Math.max(20,s*.055),700);
-      if(t>7.2){c.globalAlpha=g*eo((t-7.2)/1);tx("ingen vet vem det är",cx,cy+r*2.4+Math.max(36,s*.08),"#ffb878","center",Math.max(16,s*.042),700);}
-      c.restore();}};
-
-  /* 3 · blockkedjan */
-  const hex=(n)=>{let h=Math.imul(n+7,2654435761)>>>0,o="";for(let i=0;i<6;i++){h=(Math.imul(h,1664525)+1013904223)>>>0;o+=((h>>>20)&15).toString(16);}return o;};
-  const s3=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(3,t,15.9,1.1,.15+.5*g);cred(3,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const bw=Math.max(54,Math.min(a.w*.13,s*.19)),gap=bw*.4,n=Math.max(3,Math.floor(a.w*.9/(bw+gap))),n2=Math.min(n,6),lx=cx-(n2*bw+(n2-1)*gap)/2,y=cy-bw*.5;
-      const cnt=Math.min(n2,1+Math.floor((t-3)/1.1)+(t>11.4?1:0));
-      for(let i=0;i<Math.max(1,cnt);i++){const q=eo((t-3-i*1.1)/.6);if(q<=0&&i>0)continue;const px=lx+i*(bw+gap);c.save();c.globalAlpha=g*(i===0?1:Math.max(q,0));
-        gl(px+bw/2,y+bw/2,bw*1.1,"rgba(247,147,26,.28)");const gr=c.createLinearGradient(px,y,px,y+bw);gr.addColorStop(0,"rgba(247,147,26,.35)");gr.addColorStop(1,"rgba(60,30,5,.7)");c.fillStyle=gr;c.strokeStyle="#f7931a";c.lineWidth=2.5;c.fillRect(px,y,bw,bw);c.strokeRect(px,y,bw,bw);
-        tx("BLOCK "+(i+1),px+bw/2,y+bw*.2,"#ffd86b","center",Math.max(10,bw*.14),700);
-        const fs=Math.max(9,bw*.13);c.font=`500 ${fs}px ui-monospace,Menlo,monospace`;c.textAlign="center";c.fillStyle="rgba(255,235,200,.85)";c.fillText("hash",px+bw/2,y+bw*.42);c.fillStyle="#9fd0ff";c.fillText(hex(i+3).slice(0,6),px+bw/2,y+bw*.56);c.fillStyle="rgba(255,235,200,.6)";c.fillText("förra",px+bw/2,y+bw*.74);c.fillStyle="#9fd0ff";c.fillText(i?hex(i+2).slice(0,6):"000000",px+bw/2,y+bw*.88);
-        if(i>0){const pu=((t*.9+i*.3)%1);c.strokeStyle="rgba(159,208,255,.8)";c.lineWidth=4;c.beginPath();c.moveTo(px-gap,y+bw/2);c.lineTo(px,y+bw/2);c.stroke();gl(lerp(px-gap,px,pu),y+bw/2,bw*.35,"rgba(159,208,255,.9)");}
-        if(i===cnt-1&&t-3-i*1.1<1.4){for(let k=0;k<14;k++){const an=k*TAU/14,r=bw*(.5+(t-3-i*1.1)*.5);gl(px+bw/2+Math.cos(an)*r,y+bw/2+Math.sin(an)*r,bw*.12,"rgba(255,220,140,.9)");}}
-        c.restore();}
-      tx("en gemensam bok som alla datorer har",cx,a.y+a.h*.14,"#cfd8ff","center",Math.max(17,s*.045),700);
-      if(t>11.4){c.globalAlpha=g*eo((t-11.4)/1);tx("nytt block ungefär var 10:e minut",cx,y+bw+Math.max(54,s*.12),"#ffd86b","center",Math.max(17,s*.045),700);}
-      c.restore();}};
-
-  /* 4 · 21 miljoner, 2140 */
-  const s4=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(4,t,14.2,1.1,.15+.5*g);cred(4,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;panel(a,1);const w=Math.min(a.w*.8,s*1.5),lx=cx-w/2,bh=Math.max(30,s*.08),y=cy-bh/2;
-      tx("21 000 000",cx,a.y+a.h*.16,"#f7931a","center",Math.max(34,s*.1),700);
-      c.fillStyle="rgba(255,255,255,.1)";c.strokeStyle="rgba(255,255,255,.5)";c.lineWidth=2;c.fillRect(lx,y,w,bh);c.strokeRect(lx,y,w,bh);const k=eo((t-3.2)/3.5);c.fillStyle="#f7931a";c.fillRect(lx,y,w*k*.94,bh);tx("aldrig fler",cx,y+bh+Math.max(34,s*.08),"#cfd8ff","center",Math.max(16,s*.042),700);
-      if(t>8.1){const q=eo((t-8.1)/1),ty=a.y+a.h*.8;c.globalAlpha=g*q;const tw=Math.min(w,s*1.2),tl=cx-tw/2,px=yr=>tl+(yr-2009)/(2140-2009)*tw;c.strokeStyle="rgba(255,255,255,.5)";c.lineWidth=3;c.beginPath();c.moveTo(tl,ty);c.lineTo(tl+tw,ty);c.stroke();dot(px(2009),ty,7,"#9fd0ff");dot(px(2140),ty,8,"#f7931a");tx("2009",px(2009),ty+Math.max(26,s*.06),"#9fd0ff","center",Math.max(13,s*.034),700);tx("2140: den sista",px(2140),ty+Math.max(26,s*.06),"#ffb878","center",Math.max(13,s*.034),700);}
-      c.restore();}};
-
-  /* 5 · pizzan */
-  const s5=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.2)/1.1);photo(5,t,11,1.1,.15+.5*g);cred(5,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;grad(a,[[0,"#1a1020"],[1,"#2a1a18"]]);const r=Math.max(40,Math.min(a.w*.1,a.h*.18,s*.16));
-      tx("22 maj 2010",cx,a.y+a.h*.14,"#ffd86b","center",Math.max(24,s*.07),700);
-      const px=cx-r*1.6;for(let i=0;i<2;i++){const ox=px+i*r*1.2,oy=cy;c.fillStyle="#e8b868";c.beginPath();c.arc(ox,oy,r,0,TAU);c.fill();c.fillStyle="#d93a3a";c.beginPath();c.arc(ox,oy,r*.82,0,TAU);c.fill();c.fillStyle="#f5e6a0";c.beginPath();c.arc(ox,oy,r*.76,0,TAU);c.fill();c.fillStyle="#b83030";for(let j=0;j<7;j++){const an=j*TAU/7+i;c.beginPath();c.arc(ox+Math.cos(an)*r*.45,oy+Math.sin(an)*r*.45,r*.12,0,TAU);c.fill();}}
-      tx("2 pizzor",px+r*.6,cy+r*1.5,"#fff","center",Math.max(15,s*.04),700);
-      const k=eo((t-3.4)/2.4);coin(cx+r*2.6,cy,r*.55);tx("= "+Math.round(10000*k).toLocaleString("sv-SE").replace(/ /g," ")+" bitcoin",cx+r*2.6,cy+r*1.1,"#f7931a","center",Math.max(18,s*.05),700);
-      if(t>7.3){c.globalAlpha=g*eo((t-7.3)/1);tx("idag: enormt mycket mer värda",cx,a.y+a.h*.88,"#9be3b0","center",Math.max(16,s*.042),700);}
-      c.restore();}};
-
-  /* 6 · priset går upp och ner */
-  const price=(()=>{const R=rnd(31),o=[];let v=.04;for(let i=0;i<260;i++){const q=i/259;const drift=q<.18?.004:q<.26?-.012:q<.5?.006:q<.58?-.016:q<.82?.007:q<.9?-.012:.004;v=Math.max(.01,Math.min(1,v+drift+(R()-.5)*.045));o.push(v);}const m=Math.max(...o);return o.map(z=>z/m);})();
-  const s6=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(6,t,13.1,1.1,.15+.5*g);cred(6,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;panel(a,1);const w=Math.min(a.w*.84,s*1.55),h=Math.min(a.h*.5,s*.62),lx=cx-w/2,y0=cy+h*.5;
-      c.strokeStyle="rgba(255,255,255,.12)";c.lineWidth=1;for(let i=1;i<5;i++){c.beginPath();c.moveTo(lx,y0-h*i/4);c.lineTo(lx+w,y0-h*i/4);c.stroke();}
-      c.strokeStyle="rgba(255,255,255,.5)";c.lineWidth=2;c.beginPath();c.moveTo(lx,y0-h);c.lineTo(lx,y0);c.lineTo(lx+w,y0);c.stroke();
-      const k=eo((t-3)/6.5),N=Math.floor(259*k)+1;
-      const X=i=>lx+i/259*w,Y=i=>y0-price[i]*h;
-      const fg=c.createLinearGradient(0,y0-h,0,y0);fg.addColorStop(0,"rgba(247,147,26,.35)");fg.addColorStop(1,"rgba(247,147,26,0)");c.fillStyle=fg;c.beginPath();c.moveTo(X(0),y0);for(let i=0;i<N;i++)c.lineTo(X(i),Y(i));c.lineTo(X(N-1),y0);c.closePath();c.fill();
-      c.save();c.shadowColor="#f7931a";c.shadowBlur=14;c.strokeStyle="#ffb04a";c.lineWidth=3;c.lineJoin="round";c.beginPath();for(let i=0;i<N;i++)i?c.lineTo(X(i),Y(i)):c.moveTo(X(i),Y(i));c.stroke();c.restore();
-      gl(X(N-1),Y(N-1),h*.16,"rgba(255,200,120,.9)");
-      const marks=[[0.22,"#ff7a6e","−50 %"],[0.54,"#ff7a6e","−50 %"],[0.37,"#7be39a","×2"],[0.7,"#7be39a","×2"]];
-      marks.forEach(([q,col,lab],mi)=>{const i=Math.floor(q*259);if(i<N){const f=eo((k*259-i)/12);c.save();c.globalAlpha*=f;gl(X(i),Y(i),h*.1,col==="#ff7a6e"?"rgba(255,90,80,.8)":"rgba(90,230,140,.8)");tx(lab,X(i),Y(i)+(col==="#ff7a6e"?h*.12:-h*.1),col,"center",Math.max(13,s*.035),700);c.restore();}});
-      if(t>5.5){c.globalAlpha=g*eo((t-5.5)/1);tx("upp och ner, väldigt snabbt",cx,y0-h*1.12,"#ffd86b","center",Math.max(15,s*.04),700);}
-      if(t>10.4){c.globalAlpha=g*eo((t-10.4)/1);tx("man kan förlora mycket pengar",cx,a.y+a.h*.92,"#ffd86b","center",Math.max(17,s*.045),700);}
-      c.restore();}};
-
-  /* 7 · el och fråga en vuxen */
-  const s7=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.2)/1.1);photo(1,t,12.2,1.1,.15+.5*g);cred(1,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const u=Math.max(20,Math.min(a.w*.05,s*.06));
-      c.fillStyle="#ffd23c";c.beginPath();c.moveTo(cx-a.w*.18+u*.4,cy-u*2);c.lineTo(cx-a.w*.18-u*.8,cy+u*.2);c.lineTo(cx-a.w*.18-u*.1,cy+u*.2);c.lineTo(cx-a.w*.18-u*.6,cy+u*2);c.lineTo(cx-a.w*.18+u*.9,cy-u*.5);c.lineTo(cx-a.w*.18+u*.2,cy-u*.5);c.closePath();c.fill();tx("mycket el",cx-a.w*.18,cy+u*3.1,"#ffd86b","center",Math.max(15,s*.04),700);
-      const bx=cx+a.w*.16,by=cy-u*.4;c.fillStyle="rgba(255,255,255,.9)";c.beginPath();c.roundRect?c.roundRect(bx-u*4.2,by-u*1.6,u*8.4,u*3,u*.5):c.rect(bx-u*4.2,by-u*1.6,u*8.4,u*3);c.fill();c.beginPath();c.moveTo(bx-u*1,by+u*1.4);c.lineTo(bx-u*1.8,by+u*2.4);c.lineTo(bx,by+u*1.4);c.closePath();c.fill();tx("volatilt = svänger mycket",bx,by+u*.2,"#1d2b53","center",Math.max(14,u*.7),700);
-      c.restore();}};
-
-  return[s0,s1,s2,s3,s4,s5,s6,s7];
-}
+window.MPBitcoinFilm=MPFotoFilm.gor({ljud:"bitcoin",prefix:"bitcoin-",farg:"#9fd6ea",
+ meta:{hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Bitcoin",under:"Digitala pengar utan bank · ca 1,6 minuter",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",slutText:"Bitcoin är pengar utan bank, men priset kan rasa. Filmen förklarar hur det fungerar och är inget råd att köpa. Den bygger på foton ur Wikimedia Commons."},
+ KR:{hall:"Bild: MikeBogosian · CC BY-SA 4.0 · Wikimedia Commons",stativ:"Bild: Robert.Harker · CC BY-SA 3.0 · Wikimedia Commons",2:"Bild: Elekes Andor · CC BY-SA 4.0 · Wikimedia Commons",gruva:"Bild: Marco Krohn · CC BY-SA 4.0 · Wikimedia Commons",gront:"Bild: Marko Ahtisaari · CC BY 2.0 · Wikimedia Commons",pizza:"Bild: Fantinisapizza · CC0 · Wikimedia Commons",anlaggning:"Bild: Curtis Huisman - www.curtis.media · CC BY 4.0 · Wikimedia Commons",bana:"Bild: Escgal · CC BY-SA 4.0 · Wikimedia Commons",kurs:"Kurs: månadsvärden i kronor, september 2014 till december 2026"},
+ scener:[
+ {k:"Inledning",cap:["Pengar som bara finns på datorer. Det här är berättelsen om Bitcoin."],bild:[{n:"hall",k:[1.03,.5,.5,1.35,.5,.42],m:[1.02,.5,.5,1.15,.5,.45]}],lag:[["titel",{vid:.5,t:"Bitcoin",u:"digitala pengar utan bank"}]]},
+ {k:"01 · Pengar på datorn",cap:["Bitcoin är pengar som bara finns på datorer. Du kan inte hålla dem i handen.","Man kan skicka dem över internet, utan att någon bank är med."],bild:[{n:"stativ",mork:.3,k:[1.05,.5,.5,1.2,.4,.5],m:[1.05,.4,.5,1.15,.35,.5]}],rita:skicka},
+ {k:"02 · Satoshi Nakamoto",cap:["Bitcoin startade år 2009. Den som skapade det kallade sig Satoshi Nakamoto.","Ingen vet vem det egentligen är."],bild:[{n:"2",k:[1.15,.5,.28,1.35,.5,.27],m:[1.02,.5,.4,1.2,.5,.3]}],lag:[["tal",{vid:.25,t:"2009",u:"startade Bitcoin",x:.94,y:.24,my:.57,s:.8}],["pek",{n:"2",vid:1.1,p:[.5,.26],t:"ingen vet hur Satoshi ser ut",dx:.42,dy:.22,m:[0,.34]}]]},
+ {k:"03 · Blockkedjan",cap:["Ingen bank eller regering styr Bitcoin. Tusentals datorer håller reda på vem som äger vad, i en gemensam bok som kallas blockkedjan.","Ungefär var tionde minut läggs ett nytt block till i kedjan."],bild:[{n:"gruva",mork:.2,k:[1.03,.5,.5,1.2,.35,.45],m:[1.02,.6,.5,1.1,.4,.5]},{n:"gront",mork:.45,vid:.55,k:[1.05,.6,.5,1.25,.7,.5],m:[1.05,.6,.5,1.2,.7,.5]}],rita:kedja},
+ {k:"04 · Bara 21 miljoner",cap:["Det kan aldrig finnas fler än 21 miljoner bitcoin. Men att något är sällsynt betyder inte att det måste bli mer värt.","Den sista bitcoinen beräknas skapas runt år 2140."],bild:[],rita:tak},
+ {k:"05 · Pizzan",cap:["Den 22 maj 2010 köpte någon två pizzor för 10 000 bitcoin.","Då var de värda ungefär 40 dollar. Sedan dess har priset både stigit och rasat, många gånger om."],bild:[{n:"pizza",k:[1.5,.5,.5,1.12,.5,.5],m:[1.35,.5,.5,1.05,.5,.5]}],lag:[["tal",{vid:.5,till:.98,fran:0,mal:10000,e:"bitcoin",u:"för två pizzor, 22 maj 2010",x:.94,y:.2,my:.17,s:.7}],["tal",{vid:1.02,fran:0,mal:40,e:"dollar",u:"ungefär vad de var värda då",x:.94,y:.2,my:.17,s:.7,dur:1}]]},
+ {k:"06 · Priset",cap:["Priset går upp och ner väldigt snabbt. Flera gånger har det fallit med mer än hälften på kort tid.","Flera gånger har det också fördubblats.","Man kan förlora mycket pengar."],bild:[],kalla:"kurs",rita:kurs},
+ {k:"07 · Volatilt",cap:["Att skapa nya bitcoin kräver också mycket el, så det diskuteras ur miljösynpunkt.","Bitcoin kallas volatilt, vilket betyder att priset svänger väldigt mycket."],bild:[{n:"anlaggning",mork:.08,k:[1.35,.4,.55,1.05,.5,.5],m:[1.2,.4,.5,1.02,.5,.5]},{n:"bana",vid:1,k:[1.05,.5,.5,1.3,.45,.4],m:[1.02,.5,.5,1.15,.45,.45]}],lag:[["pek",{n:"anlaggning",vid:.2,till:.95,p:[.5,.42],t:"varje låda är full av datorer som drar el dygnet runt",dx:.1,dy:-.24,m:[0,-.2]}],["tal",{vid:1.12,t:"Volatilt",u:"priset svänger väldigt mycket",x:.44,y:.36,my:.27,mx:.36,s:.62}]]}
+ ]});
+const TAU=Math.PI*2;
+function rr(x,X,Y,b,h,r){x.beginPath();x.roundRect?x.roundRect(X,Y,b,h,r):x.rect(X,Y,b,h);}
+function text(h,t,X,Y,z,f,a,al){const x=h.x;x.save();x.globalAlpha=a==null?1:a;x.fillStyle=f||"#fff";x.textAlign=al||"center";x.font=h.E.font(700,z);x.shadowColor="#000";x.shadowBlur=6;x.fillText(t,X,Y);x.restore();}
+function yta(h){const po=h.port;return po?{X:h.W*.06,Y:h.H*.13,b:h.W*.88,H:h.H*.48}:{X:h.W*.4,Y:h.H*.1,b:h.W*.55,H:h.H*.56};}
+function ram(h,q,a){const x=h.x;x.save();x.globalAlpha=a*.86;x.fillStyle="#061019";rr(x,q.X,q.Y,q.b,q.H,18);x.fill();x.restore();}
+function dator(h,X,Y,r,a,f){const x=h.x;x.save();x.globalAlpha=a;x.fillStyle="#0e2231";x.strokeStyle=f||"#9fd6ea";x.lineWidth=2.2;rr(x,X-r,Y-r*.75,r*2,r*1.3,r*.18);x.fill();x.stroke();x.beginPath();x.moveTo(X-r*.55,Y+r*.85);x.lineTo(X+r*.55,Y+r*.85);x.stroke();x.restore();}
+/* replik 1: bara siffror i en dator. replik 2: med bank och utan bank */
+function skicka(t,h){const x=h.x,q=yta(h),a=h.sm((t-h.T(.12))/.5),z=h.port?Math.max(13,h.W*.037):Math.max(15,Math.min(22,h.s*.034)),u2=h.sm((t-h.T(.98))/.5);ram(h,q,a);
+ if(u2<1){const b=a*(1-u2),R=["Alma har 3 bitcoin","Sam har 0,5 bitcoin","Noor har 12 bitcoin"];text(h,"Bara siffror i en lista",q.X+q.b/2,q.Y+q.H*.17,z*1.25,"#9fd6ea",b);R.forEach((r,i)=>{const k=h.sm((t-h.T(.3+i*.15))/.4)*b;x.save();x.globalAlpha=k;x.fillStyle="#12293a";rr(x,q.X+q.b*.1,q.Y+q.H*(.28+i*.2),q.b*.8,q.H*.15,10);x.fill();x.restore();text(h,r,q.X+q.b/2,q.Y+q.H*(.28+i*.2)+q.H*.075+z*.4,z*1.15,"#fff",k);});}
+ if(u2>0){const r=Math.min(q.b*.075,q.H*.1),x0=q.X+q.b*.16,x1=q.X+q.b*.84,ya=q.Y+q.H*.32,yb=q.Y+q.H*.83,cx=q.X+q.b/2;text(h,"Vanlig betalning",cx,q.Y+q.H*.13,z*1.1,"#fff",u2);text(h,"Bitcoin",cx,q.Y+q.H*.68,z*1.1,"#9fd6ea",u2);x.save();x.globalAlpha=q.H?u2*.6:0;x.strokeStyle="#fff";x.lineWidth=2;x.setLineDash([6,6]);x.beginPath();x.moveTo(x0+r*1.4,ya);x.lineTo(x1-r*1.4,ya);x.moveTo(x0+r*1.4,yb);x.lineTo(x1-r*1.4,yb);x.stroke();x.restore();
+  for(const y of[ya,yb]){dator(h,x0,y,r,u2);dator(h,x1,y,r,u2);}x.save();x.globalAlpha=u2;x.fillStyle="#0e2231";x.strokeStyle="#fff";x.lineWidth=2;const B=r*1.35;x.beginPath();x.moveTo(cx-B,ya-B*.35);x.lineTo(cx,ya-B);x.lineTo(cx+B,ya-B*.35);x.closePath();x.fill();x.stroke();x.fillStyle="#fff";for(const k of[-.7,-.23,.23,.7])x.fillRect(cx+k*B-B*.09,ya-B*.25,B*.18,B*.8);x.fillRect(cx-B,ya+B*.62,B*2,B*.16);x.restore();text(h,"banken",cx,ya+B*.8+z*1.25,z,"#fff",u2);
+  const d=h.lugn?.75:((t-h.T(1.1))*.42)%1;if(d>=0){const p=d<.4?d/.4*.5:d<.6?.5:.5+(d-.6)/.4*.5;h.FX.glow(x0+(x1-x0)*p,ya,z*.9,`rgba(255,255,255,${u2})`);h.FX.glow(x0+(x1-x0)*Math.min(1,d*1.25),yb,z*.9,`rgba(159,214,234,${u2})`);}}}
+/* datorer som alla har samma bok; sedan block som läggs till */
+function kedja(t,h){const x=h.x,q=yta(h),a=h.sm((t-h.T(.32))/.5),u2=h.sm((t-h.T(.97))/.5),z=h.port?Math.max(13,h.W*.036):Math.max(15,Math.min(21,h.s*.032));if(a<=0)return;ram(h,q,a);const cx=q.X+q.b/2,cy=q.Y+q.H*.54;
+ if(u2<1){const b=a*(1-u2),N=9,p=[...Array(N)].map((_,i)=>[cx+Math.cos(i/N*TAU-1.57)*q.b*.36,cy+Math.sin(i/N*TAU-1.57)*q.H*.33]);x.save();x.globalAlpha=b*.35;x.strokeStyle="#9fd6ea";x.lineWidth=1.3;x.beginPath();p.forEach((A,i)=>p.forEach((B,j)=>{if(j>i&&(j-i)%N<4){x.moveTo(...A);x.lineTo(...B);}}));x.stroke();x.restore();
+  if(!h.lugn)for(let i=0;i<8;i++){const A=p[i],B=p[(i+2+i%2)%N],u=(t*.5+i*.13)%1;h.FX.glow(A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u,7,`rgba(159,255,220,${b})`);}
+  p.forEach(([X,Y],i)=>{const k=h.sm((t-h.T(.34+i*.03))/.3)*b,r=Math.min(q.b*.055,q.H*.075);dator(h,X,Y,r,k);x.save();x.globalAlpha=k*.9;x.fillStyle="#9fffdc";for(let j=0;j<3;j++)x.fillRect(X-r*.6,Y-r*.42+j*r*.3,r*(1.2-j*.25),r*.12);x.restore();});
+  text(h,"alla har samma bok",cx,q.Y+q.H*.115,z*1.15,"#fff",b);h.etikett("ingen är chef",cx,cy,b*h.sm((t-h.T(.6))/.4),z,1);}
+ if(u2>0){const n=3+Math.min(2,Math.max(0,Math.floor((t-h.T(1.3))/1.1))),fart=h.lugn?0:Math.max(0,t-h.T(1.3))/1.1,w=q.b*.235,g=q.b*.075,skjut=Math.min(2,fart),S=u=>u<.5?2*u*u:1-2*(1-u)*(1-u),off=Math.floor(skjut)+S(skjut%1);x.save();rr(x,q.X,q.Y,q.b,q.H,18);x.clip();text(h,"ett nytt block ungefär var tionde minut",cx,q.Y+q.H*.16,z,"#fff",u2);
+  for(let i=0;i<6;i++){const X=q.X+q.b*.06+(i-off)*(w+g),Y=cy-w*.45,k=u2*(i<3?1:h.sm((off-(i-3))/.6));if(k<=0||X>q.X+q.b)continue;x.globalAlpha=k;if(i){x.strokeStyle="#9fd6ea";x.lineWidth=4;x.beginPath();x.moveTo(X-g,cy);x.lineTo(X,cy);x.stroke();}x.fillStyle=i>=3?"#1d5a55":"#12344a";x.strokeStyle="#9fd6ea";x.lineWidth=2;rr(x,X,Y,w,w*.9,10);x.fill();x.stroke();text(h,"block "+(i+1),X+w/2,Y+w*.27,Math.min(z,w*.19),"#fff",k);x.globalAlpha=k*.8;x.fillStyle="#9fffdc";for(let j=0;j<3;j++)x.fillRect(X+w*.15,Y+w*(.42+j*.14),w*(.7-j*.13),w*.05);}
+  x.restore();text(h,"varje block hänger ihop med det förra",cx,q.Y+q.H*.92,z*.95,"#9fd6ea",u2);}}
+/* hur många som finns, enligt halveringarna: 50 per block, hälften så många vart fjärde år */
+function tak(t,h){const x=h.x,po=h.port,L=po?h.W*.15:h.W*.12,R=po?h.W*.92:h.W*.93,T=po?h.H*.2:h.H*.17,B=po?h.H*.55:h.H*.62,z=po?Math.max(12.5,h.W*.035):Math.max(14,Math.min(20,h.s*.03)),a=h.sm(t/.6);h.PF.stjarnor(t,.35*a);
+ const F=y=>{let s=0,r=10.5,u=(y-2009)/4;while(u>0){s+=r*Math.min(1,u);r/=2;u--;}return s;},X=y=>L+(R-L)*(y-2009)/(2145-2009),Y=v=>B-(B-T)*v/23;
+ x.save();x.globalAlpha=a*.25;x.strokeStyle="#fff";x.lineWidth=1;x.beginPath();for(const v of[0,5,10,15,20]){x.moveTo(L,Y(v));x.lineTo(R,Y(v));}x.stroke();x.restore();for(const v of[0,5,10,15,20])text(h,String(v),L-z*.6,Y(v)+z*.35,z*.85,"#c9d6e2",a,"right");for(const y of[2009,2050,2100,2140])text(h,String(y),X(y),B+z*1.5,z*.85,"#c9d6e2",a);text(h,"miljoner bitcoin som finns",L,T-z*1.2,z,"#fff",a,"left");
+ const k=h.lugn?1:h.sm((t-h.T(.08))/2.4),slut=2009+(2145-2009)*k;x.save();x.globalAlpha=a;x.strokeStyle="#ff9d8a";x.setLineDash([9,7]);x.lineWidth=2.2;x.beginPath();x.moveTo(L,Y(21));x.lineTo(R,Y(21));x.stroke();x.setLineDash([]);x.strokeStyle="#9fd6ea";x.lineWidth=4;x.lineJoin="round";x.beginPath();for(let y=2009;y<=slut;y+=.5)x[y===2009?"moveTo":"lineTo"](X(y),Y(F(y)));x.stroke();x.restore();h.FX.glow(X(slut),Y(F(slut)),16,`rgba(190,235,255,${a})`);
+ h.etikett("taket: 21 miljoner",po?h.W*.6:h.W*.5,Y(21)-z*1.4,h.sm((t-h.T(.22))/.5),z*1.05,1);
+ const s=h.sm((t-h.T(.48))/.5);h.etikett(po?"sällsynt är inte samma sak som värdefullt":"sällsynt är inte samma sak som värdefullt",(L+R)/2,Y(9),s*(1-h.sm((t-h.T(1.0))/.3)),z*(po?1:1.2),1);
+ const e=h.sm((t-h.T(1.1))/.5);if(e>0){h.FX.glow(X(2140),Y(21),20*(1+.3*Math.sin(t*3)*!h.lugn),`rgba(255,190,170,${e})`);h.etikett("den sista: runt år 2140",X(2140),Y(15.5),e,z*1.05,1);}}
+/* riktig kurs i tusen kronor per bitcoin, månad för månad från september 2014 */
+const KU=[3,2,3,2,2,2,2,2,2,2,2,2,2,3,3,4,3,4,3,4,4,6,5,5,5,6,7,9,9,11,10,12,20,21,23,37,35,54,86,116,81,86,58,80,66,58,68,64,59,58,36,34,31,36,38,51,82,100,96,94,81,89,72,67,90,82,65,85,89,85,98,101,97,123,167,237,277,380,514,483,310,298,357,407,385,527,517,419,363,412,421,364,310,202,232,214,216,225,182,172,241,240,295,300,296,331,308,281,294,386,390,425,443,632,760,663,715,665,695,606,639,750,1051,1030,1131,908,826,909,1003,1014,1132,1024,1074,1034,854,805,701,606,652,710,674,569,599,755,835,762,611,463];
+function kurs(t,h){const x=h.x,po=h.port,L=po?h.W*.15:h.W*.12,R=po?h.W*.95:h.W*.95,T=po?h.H*.2:h.H*.16,B=po?h.H*.54:h.H*.62,z=po?Math.max(12,h.W*.034):Math.max(14,Math.min(20,h.s*.03)),a=h.sm(t/.5),n=KU.length,X=i=>L+(R-L)*i/(n-1),Y=v=>B-(B-T)*v/1200;
+ x.save();x.globalAlpha=a*.22;x.strokeStyle="#fff";x.beginPath();for(let v=0;v<=1200;v+=200){x.moveTo(L,Y(v));x.lineTo(R,Y(v));}x.stroke();x.restore();for(let v=0;v<=1200;v+=400)text(h,v?v.toLocaleString("sv-SE"):"0",L-z*.5,Y(v)+z*.35,z*.8,"#c9d6e2",a,"right");for(const y of[2015,2018,2021,2024])text(h,String(y),X((y-2014)*12-8),B+z*1.5,z*.85,"#c9d6e2",a);text(h,"tusen kronor för en bitcoin",L,T-z*1.1,z,"#fff",a,"left");
+ const slut=(n-1)*(h.lugn?1:h.sm((t-.3)/2.6)),i1=Math.floor(slut);x.save();x.globalAlpha=a;x.lineWidth=po?2.4:3.2;x.lineJoin="round";x.strokeStyle="#9fd6ea";x.beginPath();for(let i=0;i<=i1;i++)x[i?"lineTo":"moveTo"](X(i),Y(KU[i]));x.stroke();x.restore();if(i1<n-1)h.FX.glow(X(i1),Y(KU[i1]),14,"rgba(200,240,255,1)");
+ const seg=(A,b,c,al)=>{if(al<=0)return;x.save();x.globalAlpha=al;x.strokeStyle=c;x.lineWidth=po?4:5.5;x.lineJoin="round";x.beginPath();for(let i=A;i<=b;i++)x[i===A?"moveTo":"lineTo"](X(i),Y(KU[i]));x.stroke();x.restore();};
+ const ras=[[39,52,"−73 %"],[85,99,"−67 %"],[130,147,"−59 %"]],upp=[[52,57,"×3"],[73,78,"×4"],[110,122,"×2,7"]],r1=1-h.sm((t-h.T(1.0))/.35),r2=h.sm((t-h.T(1.08))/.35)*(1-h.sm((t-h.T(2.0))/.3));
+ ras.forEach(([A,b,s],i)=>{const o=h.sm((t-h.T(.5+i*.14))/.35),al=o*(r1*.8+.2+(t>h.T(2)?.6*h.sm((t-h.T(2))/.3):0));seg(A,b,"#ff8f7d",Math.min(1,al));h.etikett(s,X((A+b)/2)-(i===2?z*1.2:0)+(i===0?0:0),i===0?Y(KU[A])-z*2:i===1?Y(KU[A])-z*1.9:Y(200),o*r1,z*1.1,1);});
+ upp.forEach(([A,b,s],i)=>{seg(A,b,"#8fe6bd",r2);h.etikett(s,X(A)-z*1.6,i===0?Y(210):i===1?Y(330):Y(740),r2,z*1.1,1);});
+ const s=h.sm((t-h.T(2.05))/.4);if(s>0){const bb=po?h.W*.88:h.W*.44,hh=z*5.4,X0=po?h.W*.06:h.W*.14,Y0=po?h.H*.585:h.H*.2;x.save();x.globalAlpha=s*.94;x.fillStyle="#2a0f12";x.strokeStyle="#ff8f7d";x.lineWidth=2;rr(x,X0,Y0,bb,hh,14);x.fill();x.stroke();x.restore();text(h,"Köpt för 10 000 kr på toppen 2021",X0+bb/2,Y0+z*1.8,z*1.02,"#fff",s);text(h,"ett drygt år senare: 3 300 kr kvar",X0+bb/2,Y0+z*3.9,z*1.2,"#ffb3a5",s);}}
 })();

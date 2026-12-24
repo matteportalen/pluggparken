@@ -14,7 +14,7 @@ VAL = {
  "pyramid": ("pyramid-3", .5, .8, 1.15), "blaval": ("blaval-6", .5, .5, 1), "manen": ("manen-3", .55, .42, 1), "regnbage": ("regnbage-1", .4, .55, 1), "bin": ("bin-3", .5, .4, 1),
  "vasa": ("vasa-3", .5, .55, 1), "everest": ("everest-1", .5, .4, 1), "illusioner": ("illusioner-3", .5, .5, 1.35), "dygn": ("=jupiter-jorden", .62, .5, 1.12), "antarktis": ("antarktis-4", .6, .4, 1.05),
  "snabbast": ("snabbast-2", .62, .42, 1.25), "hjarnan": ("hjarnan-1", .5, .32, 1), "kroppen": ("kroppen-2", .5, .3, 1), "blixt": ("blixt-2", .45, .4, 1), "stora-tal": ("stora-tal-2", .5, .5, 1),
- "kontinenter": ("kontinenter-2", .5, .5, 1), "norrsken": ("norrsken-1", .5, .4, 1), "atom": ("atom-1", .5, .85, 1), "nobel": ("nobel-5", .5, .45, 1), "bitcoin": ("bitcoin-1", .5, .5, 1),
+ "kontinenter": ("kontinenter-2", .5, .5, 1), "norrsken": ("norrsken-1", .5, .4, 1), "atom": ("atom-1", .5, .85, 1), "nobel": ("nobel-5", .5, .45, 1), "bitcoin": ("bitcoin-hall", .5, .5, 1),
  "digerdoden": ("digerdoden-1", .5, .45, 1.08), "elfte": ("elfte-1", .5, .5, 1.1), "vanallen": ("vanallen-5", .425, .56, 3.1), "kvant": ("kvant-4", .5, .35, 1), "pirater": ("pirater-1", .5, .4, 1),
  "petrichor": ("petrichor-4", .5, .55, 1), "hajar": ("hajar-6", .42, .5, 1.05), "morkmateria": ("morkmateria-6", .55, .5, 1), "vikingar": ("vikingar-2", .5, .55, 1), "blackfisk": ("blackfisk-2", .5, .4, 1),
  "iss": ("iss-1", .5, .5, 1), "mammutar": ("mammutar-1", .5, .4, 1), "penicillin": ("penicillin-2", .5, .5, 1.05), "jast": ("jast-6", .5, .5, 1.05), "dans": ("dans-5", .5, .55, 1), "webb": ("webb-6", .5, .5, 1),

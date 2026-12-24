@@ -16,7 +16,7 @@ window.MPFotoFilm={gor(F){
   return{F,start(host,o){
     const SC=MPSvartHal.rostTid(nom,window.MPRostTid&&MPRostTid[F.ljud]).map(s=>({k:s.k,d:s.d,cap:s.cap,efter:s.efter}));
     const t0=performance.now();let lib=null;
-    const vanta=()=>{if(!lib||performance.now()-t0>6000)return false;const b=F.scener[0].bild[0];return !lib.ok(lib.img(b.n));};
+    const vanta=()=>{if(!lib||performance.now()-t0>6000)return false;const b=F.scener[0].bild[0];return !!b&&!lib.ok(lib.img(b.n));};
     return MPSvartHal.start(host,Object.assign({},o||{},{def:{SC,meta:F.meta,ljud:F.ljud,vanta,scenes:E=>{const r=scener(E,F,SC);lib=r.L;return r.S;}}}));
   }};
 }};

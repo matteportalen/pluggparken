@@ -1,107 +1,45 @@
-/* Kvantfysik: minilektionen som film (åtta scener, ca 1,5 minuter), bilder ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/kvant/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
-   Bilderna: bilder/kvant-1..6.jpg. MPKvantFilm.start(host,{overlay,onClose}). Ljudmatta: rymd (standard). */
+/* Kvantfysik: film av riktiga foton och simuleringar (vågor, dubbelspalt, elektronmoln) (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/kvant/ (ElevenLabs, Malin), manus i manus/kvant-manus.txt. */
 (function(){
-const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;
-const SC=[
- {k:"Inledning",d:7,cap:[[0.5,"Det minsta som finns följer märkliga regler. Det här är berättelsen om kvantfysiken."]]},
- {k:"01 · Det minsta",d:14.6,cap:[[0.8,"Kvantfysik är läran om de allra minsta sakerna: atomer, och ännu mindre delar."],[7.1,"Den började år 1900, när Max Planck upptäckte att energi kommer i små paket, som kallas kvanta."]]},
- {k:"02 · Konstigt",d:7.8,cap:[[0.8,"Där fungerar världen på ett annat sätt än i vardagen. Reglerna känns ofta konstiga, även för forskare."]]},
- {k:"03 · Våg och partikel",d:14.6,cap:[[0.8,"Ljus kan vara både en våg och en ström av små partiklar, som kallas fotoner."],[6.6,"Det visar dubbelspaltsförsöket. Skickar man elektroner en och en genom två springor, bildas ändå ett vågmönster."]]},
- {k:"04 · Flera lägen",d:12.5,cap:[[0.8,"Enligt teorin kan en partikel ha flera möjliga lägen samtidigt, tills någon mäter den."],[6.5,"Fysikern Schrödinger hittade på en katt i en låda, för att visa hur konstigt det är."]]},
- {k:"05 · Osäkerhet",d:9.1,cap:[[0.8,"Man kan inte veta exakt både var en partikel är, och hur fort den rör sig. Det är Heisenbergs osäkerhetsprincip."]]},
- {k:"06 · Nytta idag",d:10.5,cap:[[0.8,"Kvantfysiken ligger bakom lasrar, datorer, mobiler och magnetkameror på sjukhus."],[7.0,"Och bakom de kvantdatorer som byggs idag."]]},
- {k:"07 · Aldrig fel",d:7.9,cap:[[0.8,"Kvantfysiken är en av de mest noggrant testade teorierna någonsin, och den har ännu inte visat sig fel."]]}
-];
-const META={hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Kvantfysik",under:"En film i åtta steg · ca 1,5 minut",
-  slutRubrik:"Tack för att du har följt med",slutText:"Det minsta styr det mesta. Filmen bygger på bilder ur Wikimedia Commons. Källor står under bilderna.",igen:"↻ Se filmen igen"};
-const KR={1:"National Institute of Standards and… · Public domain · Wikimedia Commons",2:"David Revoy · CC BY 4.0 · Wikimedia Commons",3:"File:Double-slit experiment results… · CC BY-SA 3.0 · Wikimedia Commons",4:"Ragsxl · CC BY-SA 4.0 · Wikimedia Commons",5:"CC BY-SA 3.0 de · Wikimedia Commons",6:"Hullian111 · CC BY-SA 4.0 · Wikimedia Commons"};
-
-window.MPKvantFilm={start(host,o){
-  return MPSvartHal.start(host,Object.assign({},o||{},{def:{SC,meta:META,ljud:"kvant",scenes:E=>scenes(E)}}));
-}};
-
-function scenes(E){
-  const {eo,cl,lerp,font}=E;
-  const L=MPFilmLib.make(E,{ROOT,prefix:"kvant-",names:[1,2,3,4,5,6],KR});
-  const {x,tx,tg,S,cred,photo,panel,grad,space,title}=L;
-  const dot=(px,py,r,col)=>{const c=x();c.fillStyle=col;c.beginPath();c.arc(px,py,r,0,TAU);c.fill();};
-  const glow=(px,py,r,col,al)=>{const c=x();c.save();c.globalCompositeOperation="lighter";c.globalAlpha*=al==null?1:al;const g=c.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,col);g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.beginPath();c.arc(px,py,r,0,TAU);c.fill();c.restore();};
-  /* elektronmoln: punkter dragna ur en sannolikhetsfördelning (1s och 2p), flimrar */
-  const cloud=(px,py,R,t,n)=>{const c=x(),r=L.srand(Math.floor(t*6)%40+1);c.save();c.globalCompositeOperation="lighter";glow(px,py,R*1.3,"rgba(80,140,255,.35)");glow(px,py,R*.18,"rgba(255,140,110,.95)");
-    for(let i=0;i<n;i++){const u=r(),v=r(),rad=-Math.log(1-u*.98)*R*.28,an=v*TAU,lobes=(i%3===0)?Math.abs(Math.cos(an*1))*1.8:1;c.fillStyle=`rgba(${120+r()*80|0},${180+r()*60|0},255,${.25+r()*.45})`;c.beginPath();c.arc(px+Math.cos(an)*rad*lobes,py+Math.sin(an)*rad*lobes*(i%3===0?1:.9),1.2+r()*1.6,0,TAU);c.fill();}
-    c.restore();};
-  /* ripplande interferens från två springor: hela fältet som ljus, mörka band där vågorna släcker varandra */
-  const ripples=(x0,y0,w,h,sy1,sy2,sx,t,lam)=>{const c=x(),step=Math.max(6,Math.floor(Math.min(w,h)/60));c.save();c.beginPath();c.rect(x0,y0,w,h);c.clip();for(let yy=y0;yy<y0+h;yy+=step)for(let xx=x0;xx<x0+w;xx+=step){const r1=Math.hypot(xx-sx,yy-sy1),r2=Math.hypot(xx-sx,yy-sy2),k=TAU/lam;const A=Math.sin(k*r1-t*4)/Math.sqrt(1+r1*.03)+Math.sin(k*r2-t*4)/Math.sqrt(1+r2*.03);const v=Math.min(1,A*A*.28);c.fillStyle=`rgba(${40+v*100|0},${90+v*140|0},${200+v*55|0},${.15+v*.75})`;c.fillRect(xx,yy,step,step);}c.restore();};
-  const atom=(px,py,r,t)=>{const c=x();c.save();dot(px,py,r*.16,"#ff9a8a");for(let i=0;i<3;i++){c.strokeStyle="rgba(159,208,255,.5)";c.lineWidth=2;c.beginPath();c.ellipse(px,py,r,r*.4,i*TAU/6,0,TAU);c.stroke();const an=t*(2+i*.6);const ex=Math.cos(an)*r,ey=Math.sin(an)*r*.4;const cs=Math.cos(i*TAU/6),sn=Math.sin(i*TAU/6);dot(px+ex*cs-ey*sn,py+ex*sn+ey*cs,r*.07,"#9fd0ff");}c.restore();};
-
-  const s0=(t)=>{photo(3,t,7,1.12,.3);const f=title(t,"KVANTFYSIK","DET MINSTA, DE MÄRKLIGASTE REGLERNA","#9fe0ff");cred(3,.55*f);};
-
-  /* 1 · atomen, och energi i paket (trappa) */
-  const s1=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(1,t,14.6,1.1,.15+.5*g);cred(1,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);
-      if(t<7.1){const R0=Math.max(60,Math.min(a.w*.15,a.h*.28,s*.26))*(1+.04*Math.sin(t));cloud(cx,cy,R0*(0.7+0.3*eo((t-2.8)/2)),t,420);tx("atomer och ännu mindre delar",cx,a.y+a.h*.12,"#ffd86b","center",Math.max(19,s*.052),700);}
-      else{const w=Math.min(a.w*.6,s*1.1),lx=cx-w/2,y1=cy+s*.15,n=6,sw=w/n,sh=Math.max(20,s*.05);c.strokeStyle="rgba(255,255,255,.4)";c.setLineDash([6,6]);c.lineWidth=2;c.beginPath();c.moveTo(lx,y1);c.lineTo(lx+w,y1-n*sh);c.stroke();c.setLineDash([]);
-        const k=eo((t-7.4)/2.4),m=Math.floor(k*n);c.strokeStyle="#ffd86b";c.lineWidth=5;c.beginPath();c.moveTo(lx,y1);for(let i=0;i<=m;i++){c.lineTo(lx+i*sw,y1-i*sh);c.lineTo(lx+(i+1)*sw,y1-i*sh);}c.stroke();
-        tx("1900 · Max Planck",cx,a.y+a.h*.12,"#ffd86b","center",Math.max(20,s*.055),700);tx("energi kommer i små paket (kvanta)",cx,y1+Math.max(50,s*.11),"#cfd8ff","center",Math.max(16,s*.042),700);}
-      c.restore();}};
-
-  /* 2 · konstigt */
-  const s2=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(2,t,7.8,1.1,.15+.5*g);cred(2,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const r=Math.max(50,Math.min(a.w*.1,a.h*.2,s*.18));
-      c.fillStyle="rgba(160,200,255,.12)";c.beginPath();c.arc(cx,cy,r*2.2,0,TAU);c.fill();c.strokeStyle="rgba(160,200,255,.5)";c.lineWidth=2;c.beginPath();c.arc(cx,cy,r*2.2,0,TAU);c.stroke();
-      cloud(cx,cy,r*1.4,t*.7,360);tx("vardagen",cx-a.w*.28,cy,"#cfd8ff","center",Math.max(18,s*.048),700);tx("här gäller andra regler",cx,cy+r*2.8,"#ffd86b","center",Math.max(17,s*.045),700);
-      c.restore();}};
-
-  /* 3 · våg och partikel: dubbelspalt, mönster byggs punkt för punkt */
-  const s3=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(3,t,14.6,1.1,.15+.5*g);cred(3,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const w=Math.min(a.w*.8,s*1.5),lx=cx-w/2,h=Math.min(a.h*.55,s*.7),top=cy-h/2;
-      if(t<6.6){const wy=cy;c.strokeStyle="#9fd0ff";c.lineWidth=4;c.beginPath();for(let i=0;i<=120;i++){const q=i/120,X=lx+q*w*.5,Y=wy+Math.sin(q*TAU*6-t*5)*Math.max(14,s*.04);i?c.lineTo(X,Y):c.moveTo(X,Y);}c.stroke();tx("våg",lx+w*.25,wy-Math.max(50,s*.11),"#9fd0ff","center",Math.max(20,s*.055),700);
-        for(let i=0;i<9;i++){const p=((t*.4+i/9)%1),qx=lx+w*.55+p*w*.4,qy=wy+(i%3-1)*s*.05;glow(qx,qy,Math.max(16,s*.04),"rgba(255,216,107,.9)");dot(qx,qy,Math.max(3,s*.008),"#fff");}tx("partiklar (fotoner)",lx+w*.75,wy-Math.max(50,s*.11),"#ffd86b","center",Math.max(17,s*.045),700);}
-      else{const wall=lx+w*.3,sx=lx+w*.85,s1y=cy-h*.12,s2y=cy+h*.12;ripples(wall,top,sx-wall,h,s1y,s2y,wall,t,Math.max(14,s*.035));
-        c.fillStyle="#6a7080";c.fillRect(wall-8,top,16,s1y-top-6);c.fillRect(wall-8,s1y+6,16,s2y-s1y-12);c.fillRect(wall-8,s2y+6,16,top+h-s2y-6);
-        c.fillStyle="rgba(255,255,255,.12)";c.fillRect(sx,top,10,h);
-        const r=L.srand(21),n=Math.floor(520*eo((t-7)/6));c.save();c.globalCompositeOperation="lighter";for(let i=0;i<n;i++){const y0=(r()-.5)*2*h*.5;const I=Math.pow(Math.cos(y0/h*TAU*2.2),2)*Math.exp(-Math.pow(y0/(h*.38),2));if(r()>I)continue;glow(sx+5+(r()-.5)*10,cy+y0,Math.max(5,s*.012),"rgba(120,230,255,.55)");}c.restore();
-        dot(lx+w*.1,cy,Math.max(7,s*.018),"#ffd86b");glow(lx+w*.1,cy,Math.max(24,s*.06),"rgba(255,220,120,.8)");tx("elektroner en och en",lx+w*.1,cy+Math.max(40,s*.085),"#ffd86b","center",Math.max(13,s*.034),700);
-        tx("ändå bildas ett vågmönster",cx,a.y+a.h*.08,"#9be3b0","center",Math.max(19,s*.052),700);}
-      c.restore();}};
-
-  /* 4 · flera lägen, Schrödingers katt */
-  const s4=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(2,t,12.5,1.1,.15+.5*g);cred(2,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const w=Math.max(100,Math.min(a.w*.2,s*.34)),h=w*.7;
-      if(t<6.5){c.strokeStyle="#9fd0ff";c.lineWidth=3;c.strokeRect(cx-w/2,cy-h/2,w,h);for(let i=0;i<5;i++){const ph=i*1.3,px=cx+Math.cos(t*1.7+ph)*w*.36,py=cy+Math.sin(t*1.1+ph*2)*h*.32;glow(px,py,Math.max(24,w*.16),`rgba(255,216,107,${.25+.12*i})`);}c.globalAlpha=g;tx("flera lägen på en gång",cx,a.y+a.h*.12,"#ffd86b","center",Math.max(19,s*.052),700);tx("tills någon mäter",cx,cy+h*.9,"#cfd8ff","center",Math.max(16,s*.042),700);}
-      else{c.fillStyle="#3a4256";c.strokeStyle="#9fd0ff";c.lineWidth=4;c.fillRect(cx-w/2,cy-h/2,w,h);c.strokeRect(cx-w/2,cy-h/2,w,h);tx("?",cx,cy+h*.2,"#ffd86b","center",Math.max(50,h*.8),700);tx("katten i lådan",cx,cy+h*.9,"#ffd86b","center",Math.max(19,s*.052),700);tx("ett tankeexperiment av Schrödinger",cx,cy+h*.9+Math.max(40,s*.085),"#cfd8ff","center",Math.max(15,s*.04),600);}
-      c.restore();}};
-
-  /* 5 · osäkerhet: skarp plats ↔ suddig fart */
-  const s5=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(5,t,9.1,1.1,.15+.5*g);cred(5,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const w=Math.min(a.w*.7,s*1.3),lx=cx-w/2,y1=cy-s*.1,y2=cy+s*.12,bh=Math.max(28,s*.07);
-      const k=.5+.5*Math.sin(t*1.2);
-      c.fillStyle="rgba(255,255,255,.08)";c.fillRect(lx,y1,w,bh);c.fillRect(lx,y2,w,bh);
-      const gw=Math.max(10,w*(.04+.5*(1-k)));const g1=c.createLinearGradient(lx,0,lx+w,0);g1.addColorStop(Math.max(0,.5-gw/w),"rgba(255,216,107,0)");g1.addColorStop(.5,"rgba(255,216,107,1)");g1.addColorStop(Math.min(1,.5+gw/w),"rgba(255,216,107,0)");c.fillStyle=g1;c.fillRect(lx,y1,w,bh);
-      const gw2=Math.max(10,w*(.04+.5*k));const g2=c.createLinearGradient(lx,0,lx+w,0);g2.addColorStop(Math.max(0,.5-gw2/w),"rgba(159,208,255,0)");g2.addColorStop(.5,"rgba(159,208,255,1)");g2.addColorStop(Math.min(1,.5+gw2/w),"rgba(159,208,255,0)");c.fillStyle=g2;c.fillRect(lx,y2,w,bh);
-      tx("var den är",lx,y1-Math.max(12,s*.03),"#ffd86b","left",Math.max(16,s*.042),700);tx("hur fort den rör sig",lx,y2-Math.max(12,s*.03),"#9fd0ff","left",Math.max(16,s*.042),700);
-      tx("Heisenberg · skarpt ena = suddigt andra",cx,a.y+a.h*.9,"#cfd8ff","center",Math.max(15,s*.04),700);
-      c.restore();}};
-
-  /* 6 · nytta: laser, chip, mobil, magnetkamera, kvantdator */
-  const s6=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(6,t,10.5,1.1,.15+.5*g);cred(6,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const u=Math.max(18,Math.min(a.w*.035,s*.045));
-      const items=["laser","dator","mobil","magnetkamera"];items.forEach((n,i)=>{const q=eo((t-2.8-i*.7)/.7);if(q<=0)return;const px=cx+(i-1.5)*u*5.6;c.save();c.globalAlpha=g*q;
-        if(i===0){c.strokeStyle="#ff3a3a";c.lineWidth=5;c.beginPath();c.moveTo(px-u*1.6,cy);c.lineTo(px+u*1.6,cy);c.stroke();dot(px-u*1.6,cy,u*.35,"#ccc");}
-        else if(i===1){c.fillStyle="#2a3550";c.strokeStyle="#9fd0ff";c.lineWidth=3;c.fillRect(px-u,cy-u,u*2,u*2);c.strokeRect(px-u,cy-u,u*2,u*2);}
-        else if(i===2){c.fillStyle="#e8ecf4";c.fillRect(px-u*.6,cy-u*1.2,u*1.2,u*2.4);c.fillStyle="#4a7ad9";c.fillRect(px-u*.5,cy-u*1,u,u*1.9);}
-        else{c.strokeStyle="#cfd5df";c.lineWidth=u*.5;c.beginPath();c.arc(px,cy,u*1.2,0,TAU);c.stroke();}
-        tx(n,px,cy+u*2.6,"#fff","center",Math.max(14,s*.037),700);c.restore();});
-      if(t>7){c.globalAlpha=g*eo((t-7)/1);tx("+ kvantdatorer",cx,a.y+a.h*.12,"#9be3b0","center",Math.max(22,s*.06),700);}
-      c.restore();}};
-
-  /* 7 · aldrig fel: många tester, alla gröna */
-  const s7=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.2)/1.1);photo(1,t,7.9,1.1,.15+.5*g);cred(1,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const cols=14,rows=6,cell=Math.min(a.w*.05,s*.07),n=Math.floor(cols*rows*eo((t-2.8)/3.5));for(let i=0;i<n;i++){const px=cx+((i%cols)-(cols-1)/2)*cell*1.2,py=cy+(Math.floor(i/cols)-(rows-1)/2)*cell*1.2-s*.02;c.fillStyle="#3aa86a";c.fillRect(px-cell*.45,py-cell*.45,cell*.9,cell*.9);c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.moveTo(px-cell*.25,py);c.lineTo(px-cell*.05,py+cell*.2);c.lineTo(px+cell*.28,py-cell*.2);c.stroke();}
-      tx("test efter test efter test",cx,a.y+a.h*.1,"#ffd86b","center",Math.max(19,s*.052),700);tx("ännu inget fel",cx,a.y+a.h*.9,"#9be3b0","center",Math.max(20,s*.055),700);
-      c.restore();}};
-
-  return[s0,s1,s2,s3,s4,s5,s6,s7];
-}
+window.MPKvantFilm=MPFotoFilm.gor({ljud:"kvant",prefix:"kvant-",farg:"#a9f59a",
+ meta:{hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Kvantfysik",under:"Reglerna för det allra minsta · ca 1,5 minuter",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",slutText:"Det minsta styr det mesta. Filmen bygger på riktiga foton ur Wikimedia Commons."},
+ KR:{ljusdis:"Bild: Sławomir Pietrzykowski · CC BY 4.0 · Wikimedia Commons",planckbred:"Bild: Hugo Erfurth (breddad) · Public domain · Wikimedia Commons",solvay:"Bild: Benjamin Couprie · Public domain · Wikimedia Commons",3:"Bild: Belsazar m.fl. · CC BY-SA 3.0 · Wikimedia Commons",katt:"Bild: Kenny Louie · CC BY 2.0 · Wikimedia Commons",heisenberg:"Bild: GFHund · CC BY 3.0 · Wikimedia Commons",laser:"Bild: 彭嘉傑 · CC BY 2.5 · Wikimedia Commons",mobil:"Bild: Gabriel Santiago · CC0 · Wikimedia Commons",mr:"Bild: Taiwans presidentkansli · CC BY 4.0 · Wikimedia Commons",dator:"Bild: RuinDig/Yuki Uchida · CC BY 4.0 · Wikimedia Commons",labb:"Bild: École polytechnique · CC BY-SA 2.0 · Wikimedia Commons",planck:"Bild: Hugo Erfurth · Public domain · Wikimedia Commons"},
+ scener:[
+ {k:"Inledning",cap:["Det minsta som finns följer märkliga regler. Det här är berättelsen om kvantfysiken."],bild:[{n:"ljusdis",k:[1.1,.5,.45,1.4,.55,.4],m:[1.05,.5,.5,1.25,.55,.45]}],fx:["damm"],lag:[["titel",{vid:.5,t:"Kvantfysik",u:"reglerna för det allra minsta"}]]},
+ {k:"01 · Det minsta",cap:["Kvantfysik är läran om de allra minsta sakerna: atomer, och ännu mindre delar.","Den började år 1900, när Max Planck upptäckte att energi kommer i små paket, som kallas kvanta."],bild:[{n:"planckbred",nm:"planck",vid:1,mork:.05,k:[1.02,.5,.4,1.1,.45,.38],m:[1.02,.5,.4,1.08,.5,.35]}],rita:minst},
+ {k:"02 · Konstigt",cap:["Där fungerar världen på ett annat sätt än i vardagen. Reglerna känns ofta konstiga, även för forskare."],bild:[{n:"solvay",k:[1.05,.5,.55,1.5,.52,.5],m:[1.02,.3,.5,1.12,.6,.5]}],rita:solvay},
+ {k:"03 · Våg och partikel",cap:["Ljus kan vara både en våg och en ström av små partiklar, som kallas fotoner.","Det visar dubbelspaltsförsöket. Skickar man elektroner en och en genom två springor, bildas ändå ett vågmönster."],bild:[{n:"3",vid:1.74,mork:.05,k:[1.02,.5,.5,1.04,.5,.5],hel:1}],rita:spalt,lag:[["pek",{n:"3",vid:1.8,p:[.74,.78],t:"ett riktigt försök: varje prick är en elektron",dx:-.1,dy:-.3,m:[0,.32]}]]},
+ {k:"04 · Flera lägen",cap:["Enligt teorin kan en partikel ha flera möjliga lägen samtidigt, tills någon mäter den.","Fysikern Schrödinger hittade på en katt i en låda, för att visa hur konstigt det är."],bild:[{n:"katt",vid:1,k:[1.02,.5,.6,1.15,.5,.55],m:[1.02,.5,.55,1.1,.5,.5]}],rita:lagen,lag:[["pek",{n:"katt",vid:1.35,p:[.54,.42],t:"bara ett tankeförsök, ingen riktig katt var med",dx:.05,dy:-.3,m:[0,-.4]}]]},
+ {k:"05 · Osäkerhet",cap:["Man kan inte veta exakt både var en partikel är, och hur fort den rör sig. Det är Heisenbergs osäkerhetsprincip."],bild:[{n:"heisenberg",mork:.1,k:[1.03,.3,.45,1.15,.2,.45],m:[1.02,.25,.5,1.08,.2,.5]}],rita:osaker,lag:[["pek",{n:"heisenberg",vid:.06,till:.5,p:[.22,.42],t:"Werner Heisenberg",dx:.02,dy:.26,m:[.3,-.28]}]]},
+ {k:"06 · Nytta idag",cap:["Kvantfysiken ligger bakom lasrar, datorer, mobiler och magnetkameror på sjukhus.","Och bakom de kvantdatorer som byggs idag."],bild:[{n:"laser",k:[1.03,.5,.5,1.2,.4,.5],m:[1.02,.35,.5,1.12,.4,.5]},{n:"mobil",vid:.5,k:[1.03,.5,.5,1.14,.5,.5],m:[1.02,.5,.5,1.1,.5,.5]},{n:"mr",vid:.72,k:[1.03,.5,.5,1.12,.5,.5],m:[1.02,.5,.5,1.08,.5,.5]},{n:"dator",vid:1,k:[1.03,.5,.4,1.2,.5,.4],m:[1.02,.5,.4,1.12,.5,.4]}],lag:[["pek",{n:"laser",vid:.12,till:.5,p:[.6,.45],t:"laser",dx:.15,dy:-.2}],["pek",{n:"mobil",vid:.53,till:.72,p:[.5,.45],t:"mobil",dx:.2,dy:-.2}],["pek",{n:"mr",vid:.76,till:.98,p:[.5,.45],t:"magnetkamera",dx:.24,dy:-.24,m:[.1,-.3]}],["pek",{n:"dator",vid:1.2,p:[.5,.45],t:"insidan av en kvantdator",dx:.26,dy:-.2,m:[.05,-.4]}]]},
+ {k:"07 · Aldrig fel",cap:["Kvantfysiken är en av de mest noggrant testade teorierna någonsin, och den har ännu inte visat sig fel."],bild:[{n:"labb",mork:.3,k:[1.03,.5,.5,1.15,.55,.45],m:[1.02,.6,.5,1.1,.65,.5]}],rita:siffror}
+ ]});
+const TAU=Math.PI*2;
+function rr(x,X,Y,b,h,r){x.beginPath();x.roundRect?x.roundRect(X,Y,b,h,r):x.rect(X,Y,b,h);}
+function text(h,t,X,Y,z,f,a,al,s){const x=h.x;x.save();x.globalAlpha=a==null?1:a;x.fillStyle=f||"#fff";x.textAlign=al||"center";x.font=s?h.FX.serif(700,z):h.E.font(700,z);x.shadowColor="#000";x.shadowBlur=6;x.fillText(t,X,Y);x.restore();}
+function ruta(h,a,q){const x=h.x;x.save();x.globalAlpha=a*.88;x.fillStyle="#07140f";rr(x,q.X,q.Y,q.b,q.H,18);x.fill();x.restore();}
+const Z=h=>h.port?Math.max(13,h.W*.037):Math.max(15,Math.min(22,h.s*.033));
+/* elektronmoln: prickar dragna ur väteatomens sannolikhet (1s), sedan Plancks paket */
+function minst(t,h){const x=h.x,po=h.port,z=Z(h),ut=1-h.sm((t-h.T(.96))/.5);if(ut>0){const cx=h.W*(po?.5:.56),cy=h.H*(po?.33:.42),zo=h.lugn?1:.35+.65*h.sm(t/3.2),R=h.FX.srand(4),r0=Math.min(h.W,h.H)*(po?.15:.12)*zo;for(let i=0;i<420;i++){const r=-(Math.log(1-R()*.999)+Math.log(1-R()*.999)+Math.log(1-R()*.999))/2*r0,v=R()*TAU,c=2*R()-1,b=.35+.65*Math.abs(Math.sin(t*(1+R()*2)+i)),q=Math.sqrt(1-c*c);h.FX.glow(cx+Math.cos(v)*q*r,cy+c*r,3.2+zo*3,`rgba(150,235,255,${ut*.6*(h.lugn?.7:b)})`);}h.FX.glow(cx,cy,16*zo+6,`rgba(255,170,120,${ut})`);const e=h.sm((t-h.T(.42))/.5)*ut;h.etikett("en atom: elektronen är ett moln av möjliga platser",cx,cy-h.H*(po?.2:.31),e,po?13:z*.95,1);h.etikett("atomkärnan",cx,cy+(po?38:44),e,z*.85);}
+ const a=h.sm((t-h.T(1.25))/.5);if(a<=0)return;const q=po?{X:h.W*.06,Y:h.H*.41,b:h.W*.88,H:h.H*.23}:{X:h.W*.62,Y:h.H*.1,b:h.W*.33,H:h.H*.5};ruta(h,a,q);text(h,"Energi kommer i små paket",q.X+q.b/2,q.Y+z*1.7,z*(po?.95:.9),"#fff",a);const n=5,w=q.b*.36,B=q.Y+q.H-z*2,Hh=q.H-z*5,k=h.lugn?1:h.sm((t-h.T(1.4))/2);x.save();x.globalAlpha=a;const x1=q.X+q.b*.08,x2=q.X+q.b*.56;x.fillStyle="#7d8c86";x.beginPath();x.moveTo(x1,B);x.lineTo(x1+w,B);x.lineTo(x1+w,B-Hh);x.closePath();x.fill();x.fillStyle="#a9f59a";for(let i=0;i<n;i++){if(k*n<i+.2)break;x.fillRect(x2+i*w/n,B-Hh*(i+1)/n,w/n-2,Hh*(i+1)/n);}x.strokeStyle="#ff9d8a";x.lineWidth=5;x.globalAlpha=a*h.sm((k-.85)/.15);x.beginPath();x.moveTo(x1+w*.2,B-Hh*.8);x.lineTo(x1+w*.75,B-Hh*.1);x.moveTo(x1+w*.75,B-Hh*.8);x.lineTo(x1+w*.2,B-Hh*.1);x.stroke();x.restore();text(h,"inte så här",x1+w/2,B+z*1.3,z*.85,"#ffb3a5",a);text(h,"i trappsteg",x2+w/2,B+z*1.3,z*.85,"#a9f59a",a);}
+function solvay(t,h){if(!h.P)return;const z=Z(h)*.92,P=h.P;[["Marie Curie",.328,.6],["Albert Einstein",.556,.6]].forEach(([n,u,v],i)=>h.etikett(n,P.X(u),P.Y(v)+z*(h.port?2.4:2.2),h.sm((t-h.T(.3+i*.12))/.4),z,1));h.etikett("1927: världens främsta fysiker möts för att diskutera kvantfysik",h.W*(h.port?.5:.6),h.H*(h.port?.125:.12),h.sm((t-.5)/.5),h.port?h.W*.0275:z);}
+/* dubbelspalten räknas ut: vågor från två springor */
+let kan=null;const NX=150,NY=84,SL=.5,D=17,LA=6.2;
+function falt(t){if(!kan){kan=document.createElement("canvas");kan.width=NX;kan.height=NY;}const g=kan.getContext("2d"),I=g.createImageData(NX,NY),bx=52;for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){let v;if(i<bx)v=Math.sin((i-t*16)*TAU/LA)*.75;else{const dx=i-bx,r1=Math.hypot(dx,j-(NY/2-D/2)),r2=Math.hypot(dx,j-(NY/2+D/2));v=(Math.sin((r1-t*16)*TAU/LA)*Math.min(1,3.4/Math.sqrt(r1+2))+Math.sin((r2-t*16)*TAU/LA)*Math.min(1,3.4/Math.sqrt(r2+2)))*.75;}const o=(j*NX+i)*4,m=Math.max(0,v);I.data[o]=30+m*120;I.data[o+1]=60+m*195;I.data[o+2]=55+m*120;I.data[o+3]=255;}g.putImageData(I,0,0);return kan;}
+/* sannolikhet på skärmen, normerad till 0–1 */
+const sann=u=>{const y=(u-.5)*NY,r1=Math.hypot(98,y+D/2),r2=Math.hypot(98,y-D/2),f=Math.cos(Math.PI*(r1-r2)/LA);return f*f*Math.exp(-Math.pow((u-.5)/.33,2));};
+let TR=null;const traffar=()=>{if(TR)return TR;TR=[];let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;while(TR.length<2600){const u=R();if(R()<sann(u))TR.push([u,R()]);}return TR;};
+function spalt(t,h){const x=h.x,po=h.port,z=Z(h),slut=1-h.sm((t-h.T(1.74))/.4);if(slut<=0)return;const u2=h.sm((t-h.T(.98))/.5),q=po?{X:h.W*.05,Y:h.H*.17,b:h.W*.9,H:h.W*.9*.62}:{X:h.W*.17,Y:h.H*.12,b:h.H*.52*1.5,H:h.H*.52},a=h.sm(t/.5)*slut,bx=q.X+q.b*.3,sx=q.X+q.b*.86,sp=[q.Y+q.H*(.5-D/2/NY),q.Y+q.H*(.5+D/2/NY)];if(!po)q.X=(h.W-q.b)/2;const BX=q.X+q.b*.3,SX=q.X+q.b*.86;x.save();x.globalAlpha=a;x.fillStyle="#06120d";rr(x,q.X-8,q.Y-8,q.b+16,q.H+16,14);x.fill();x.globalAlpha=a*(1-u2);if(u2<1){x.imageSmoothingEnabled=true;x.drawImage(falt(h.lugn?1:t),0,0,NX,NY,q.X,q.Y,q.b*.86,q.H);}
+ x.globalAlpha=a;x.fillStyle="#d7e3dc";const sb=q.H*.05,B=Math.max(5,q.b*.012);x.fillRect(BX-B/2,q.Y,B,sp[0]-sb/2-q.Y);x.fillRect(BX-B/2,sp[0]+sb/2,B,sp[1]-sp[0]-sb);x.fillRect(BX-B/2,sp[1]+sb/2,B,q.Y+q.H-sp[1]-sb/2);x.fillStyle="#0b1d16";x.fillRect(SX,q.Y,q.X+q.b-SX,q.H);x.strokeStyle="#d7e3dc";x.lineWidth=1.5;x.strokeRect(SX,q.Y,q.X+q.b-SX,q.H);
+ if(u2<1)for(let i=0;i<60;i++){const u=(i+.5)/60,v=sann(u);x.globalAlpha=a*(1-u2)*v*h.sm((t-h.T(.4))/.6);x.fillStyle="#c9ffbd";x.fillRect(SX+2,q.Y+u*q.H-q.H/120,q.X+q.b-SX-4,q.H/60+1);}
+ if(u2>0){const T=traffar(),tt=Math.max(0,t-h.T(1.03)),L=h.T(1.72)-h.T(1.03),n=h.lugn?2600:Math.min(2600,Math.floor(tt<L*.4?tt/L*30:12+2588*Math.pow((tt-L*.4)/(L*.6),2.2)));x.fillStyle="#d8ffd0";x.globalAlpha=a*u2;const d=po?1.7:2.4,w=q.X+q.b-SX-6;for(let i=0;i<n;i++)x.fillRect(SX+3+T[i][1]*w,q.Y+T[i][0]*q.H,d,d);
+  if(!h.lugn&&n<2600)for(let i=0;i<(n<14?1:5);i++){const u=(t*(n<14?1.7:2.4)+i/5)%1,m=T[(n+i)%2600];const X=u<.36?q.X+(BX-q.X)*u/.36:BX+(SX-BX)*(u-.36)/.64,yy=u<.36?q.Y+q.H/2:q.Y+q.H/2+(m[0]-.5)*q.H*(u-.36)/.64;/* före och efter väggen: suddig, ingen vet vägen */h.FX.glow(X,yy,po?12:18,`rgba(190,255,180,${a*u2*.9})`);}
+  text(h,n<14?"en elektron i taget …":n<2500?n.toLocaleString("sv-SE")+" elektroner":"ett vågmönster!",q.X+q.b/2,q.Y-z*.95,z*1.25,"#fff",a*u2,"center",1);}
+ x.restore();text(h,"ljus genom två springor",q.X+q.b/2,q.Y-z*.95,z*1.25,"#fff",a*(1-u2),"center",1);if(!po)text(h,"skärm",(SX+q.X+q.b)/2,q.Y+q.H+z*1.7,z*.85,"#c9d6cf",a);else text(h,"skärm",(SX+q.X+q.b)/2,q.Y+q.H+z*1.9,z*.85,"#c9d6cf",a);text(h,"vägg med två springor",BX,q.Y+q.H+z*(po?1.9:1.7),z*.85,"#c9d6cf",a);}
+/* flera lägen på samma gång, tills någon mäter */
+function lagen(t,h){const po=h.port,ut=1-h.sm((t-h.T(.96))/.4);if(ut<=0)return;const z=Z(h),a=h.sm(t/.5)*ut,m=h.sm((t-h.T(.74))/.15),R=h.FX.srand(8),cy=h.H*(po?.35:.38),X=[h.W*(po?.27:.32),h.W*(po?.73:.72)],r=h.s*.13;for(let i=0;i<260;i++){const v=R()*TAU,d=Math.sqrt(-2*Math.log(1-R()*.98))*r*.5,s=i%2,o=h.lugn?.7:.4+.6*Math.abs(Math.sin(t*2+i));h.FX.glow(X[s]+Math.cos(v)*d,cy+Math.sin(v)*d,5+h.s*.006,`rgba(169,245,154,${a*(1-m)*.55*o})`);}h.FX.glow(X[1],cy,h.s*.07,`rgba(230,255,220,${a*m})`);h.FX.glow(X[1],cy,h.s*.03,`rgba(255,255,255,${a*m})`);
+ const x=h.x;x.save();x.globalAlpha=a*.6;x.strokeStyle="#a9f59a";x.lineWidth=2;x.setLineDash([7,8]);for(const u of X){x.beginPath();x.arc(u,cy,r*1.45,0,TAU);x.stroke();}x.restore();h.etikett("kanske här",X[0],cy+r*1.45+z*1.6,a*(1-m)*h.sm((t-h.T(.15))/.4),z);h.etikett("kanske här",X[1],cy+r*1.45+z*1.6,a*(1-m)*h.sm((t-h.T(.3))/.4),z);text(h,"en partikel, två möjliga lägen",h.W/2,h.H*(po?.16:.13),z*1.25,"#fff",a*(1-m),"center",1);text(h,"när någon mäter: bara ett läge",h.W/2,h.H*(po?.16:.13),z*1.25,"#a9f59a",a*m,"center",1);}
+/* ju smalare plats, desto bredare fart */
+function osaker(t,h){const x=h.x,po=h.port,z=Z(h),a=h.sm((t-h.T(.18))/.5),q=po?{X:h.W*.06,Y:h.H*.355,b:h.W*.88,H:h.H*.285}:{X:h.W*.53,Y:h.H*.1,b:h.W*.42,H:h.H*.55};if(a<=0)return;ruta(h,a,q);const v=h.lugn?.2:.5-.5*Math.cos(Math.max(0,t-h.T(.25))*1.25),sm=.045+.2*v,sf=.01/sm+.0;const rad=(Y,s,n,f,bra)=>{const w=q.b*.84,X=q.X+q.b*.08,H=q.H*.2;x.save();x.globalAlpha=a;x.fillStyle=f;x.beginPath();x.moveTo(X,Y);for(let i=0;i<=60;i++){const u=i/60;x.lineTo(X+u*w,Y-H*Math.exp(-Math.pow((u-.5)/s,2)/2));}x.lineTo(X+w,Y);x.fill();x.fillStyle="rgba(255,255,255,.5)";x.fillRect(X,Y,w,2);x.restore();text(h,n+(bra?": ganska säkert":": mycket osäkert"),q.X+q.b/2,Y+z*1.45,z,"#fff",a);};rad(q.Y+q.H*.34,sm,"var den är","#a9f59a",v<.42);rad(q.Y+q.H*.8,sf,"hur fort den rör sig","#ffcf7d",v>=.42);}
+/* elektronens magnetiska moment: mätt (Fan m.fl. 2023) och räknat stämmer till ungefär en del på en biljon */
+function siffror(t,h){const po=h.port,z=Z(h),a=h.sm((t-h.T(.2))/.5),S="1,00115965218",q=po?{X:h.W*.05,Y:h.H*.35,b:h.W*.9,H:h.H*.29}:{X:h.W*.04,Y:h.H*.1,b:h.W*.42,H:h.H*.5};if(a<=0)return;ruta(h,a,q);const n=h.lugn?S.length:Math.floor(Math.max(0,(t-h.T(.3))/.2)),s=S.slice(0,n),zz=Math.min(q.b*.098,q.H*.15);text(h,"elektronens magnetism",q.X+q.b/2,q.Y+z*1.7,z,"#c9d6cf",a);[["uträknat",.4,"#fff"],["uppmätt",.68,"#a9f59a"]].forEach(([l,v,f])=>{text(h,l,q.X+q.b*.07,q.Y+q.H*v-zz*.95,z*.85,f,a,"left");text(h,s,q.X+q.b*.07,q.Y+q.H*v,zz,f,a,"left",1);});text(h,"stämmer siffra för siffra",q.X+q.b/2,q.Y+q.H-z*1.0,z*1.05,"#fff",h.sm((t-h.T(.72))/.4)*a);}
 })();

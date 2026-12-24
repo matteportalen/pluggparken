@@ -179,7 +179,7 @@ var LEKTIONER=[
 ["🔢","Stora tal","Tusen är 1 000, en miljon 1 000 000, en miljard 1 000 000 000 och en biljon 1 000 000 000 000. Varje steg är 1 000 gånger större. På bilden är kuben 1 000 pärlor, plattan 100 och staven 10."],
 ["⏱️","Räkna i sekunder","1 miljon sekunder är ungefär 11 dygn. 1 miljard sekunder är ungefär 32 år. 1 biljon sekunder är över 31 000 år, då levde mammutar."],
 ["💵","En miljon kronor","1 000 sedlar à 1 000 kr. En sedel är 0,1 mm tjock, så stapeln blir 10 cm hög. Bilden visar dollar, men tanken är densamma."],
-["🏙️","En miljard kronor","1 miljon sedlar. Stapeln blir 100 m hög, som ett tjugovåningshus. Turning Torso är 190 m."],
+["🏙️","En miljard kronor","1 miljon sedlar. Stapeln blir 100 m hög, ungefär som ett hus med trettio våningar. Turning Torso är 190 m."],
 ["🚀","En biljon kronor","1 miljard sedlar. Stapeln blir 100 km hög och når upp till gränsen mot rymden."],
 ["⏳","Räkna sedlarna","En sedel i sekunden: en miljard kronor tar 11 dygn, en biljon kronor nästan 32 år. Tryck på knappen och se hur högt stapeln blir!"]]},
 
@@ -218,9 +218,9 @@ var LEKTIONER=[
 ["💻","Pengar på datorn","Bitcoin är pengar som bara finns på datorer. Du kan inte hålla dem i handen."],
 ["🕵️","Satoshi Nakamoto","Bitcoin startade år 2009. Den som skapade det kallade sig Satoshi Nakamoto. Ingen vet vem det egentligen är."],
 ["⛓️","Blockkedjan","Ingen bank eller regering styr Bitcoin. Tusentals datorer håller reda på vem som äger vad i en gemensam bok som kallas blockkedjan."],
-["🔢","Bara 21 miljoner","Det kommer aldrig att finnas fler än 21 miljoner bitcoin. Det gör dem sällsynta, lite som guld."],
-["🍕","Pizzan","År 2010 köpte någon två pizzor för 10 000 bitcoin. Idag skulle de vara värda enormt mycket pengar."],
-["⚠️","Var försiktig","Priset går upp och ner väldigt snabbt. Man kan förlora mycket pengar. Fråga alltid en vuxen först."]]},
+["🔢","Bara 21 miljoner","Det kan aldrig finnas fler än 21 miljoner bitcoin. Men att något är sällsynt betyder inte att det måste bli mer värt."],
+["🍕","Pizzan","År 2010 köpte någon två pizzor för 10 000 bitcoin. Då var de värda ungefär 40 dollar. Sedan dess har priset både stigit och rasat, många gånger om."],
+["⚠️","Var försiktig","Priset går upp och ner väldigt snabbt, och man kan förlora mycket pengar. Att skapa nya bitcoin kräver också mycket el."]]},
 
 {id:"digerdoden",film:"digerdoden",titel:"Digerdöden",kat:"Historia",e:"🐀",c:"#6B4C3B",rutor:[
 ["🏰","1300-talet","Digerdöden var en sjukdom som spred sig över Europa på 1300-talet."],
