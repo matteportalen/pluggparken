@@ -18,6 +18,6 @@ let EARTH=null;img("2k_earth_daymap.jpg");
 const SPH={},TEXN={jorden:"2k_earth_daymap.jpg",jupiter:"2k_jupiter.jpg",mars:"2k_mars.jpg",venus:"2k_venus_atmosphere.jpg",manen:"2k_moon.jpg",merkurius:"2k_mercury.jpg",saturnus:"2k_saturn.jpg"};
 Object.keys(TEXN).forEach(k=>img(TEXN[k]));
 window.MPKlot={jorden(rot){if(!EARTH)EARTH=makeSphere(300);return EARTH.draw("2k_earth_daymap.jpg",Math.round(rot)&1023,true)?EARTH.cv:null;},
-  /* valfri planet: MPKlot.planet("jupiter",rot) ger en egen canvas per planet (flera i samma bild) */
-  planet(name,rot,lit){if(!SPH[name])SPH[name]=makeSphere(300);return SPH[name].draw(TEXN[name],Math.round(rot)&1023,lit)?SPH[name].cv:null;}};
+  /* valfri planet: MPKlot.planet("jupiter",rot) ger en egen canvas per planet (flera i samma bild). N = storlek i bildpunkter (300) */
+  planet(name,rot,lit,N){const k=name+(N||"");if(!SPH[k])SPH[k]=makeSphere(N||300);return SPH[k].draw(TEXN[name],Math.round(rot)&1023,lit)?SPH[k].cv:null;}};
 })();
