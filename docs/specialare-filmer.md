@@ -11,7 +11,7 @@ _Det som gäller nu för Specialare (minilektioner, quiz, prova själv) och alla
 | `specialare/lektioner.js` | `LEKTIONER`: varje bild `[emoji, rubrik, text]`, fälten `film`, `grej`, `lank`. Nya lektioner läggs **sist**. |
 | `specialare/bilder.js` | `BILDER[lektion][n]` = fil, källa, licens. Bilderna i `specialare/bilder/<lektion>-<n>.jpg`. |
 | `specialare/ledtradar.js` | Tre ledtrådar per lektion, från svår till lätt. |
-| `specialare/myter.js` | `MYTER[lektion]`: "Många tror att …" i filmens ruta, två eller tre per film. Ersätter sidan Sant eller myt (dec 2026), som var ett mallat quiz; dess adress skickar vidare. |
+| `specialare/myter.js` | `MYTER[lektion]`: "Många tror att …" i filmens ruta, en till tre per film. Bara sådant som många verkligen tror fel om, kontrollerat mot en källa, och inte sådant som filmen redan reder ut (därför har Pirater och Bermudatriangeln inga). Ersätter sidan Sant eller myt (dec 2026), som var ett mallat quiz; dess adress skickar vidare. |
 | `specialare/quiz.js` | `QUIZ[lektion]` = tre frågor med förklaring. |
 | `specialare/grejer.js` | `GREJER`: listan över Prova själv (`#g/<id>`). Varje del ligger i `specialare/grejer/<id>.js` och laddas när den öppnas. `grejer/gx.js` och `gx.css` är gemensamma. Höj `V` i `grejer.js` när en del ändras. Test: `node skript/test-provasjalv.cjs [del]`. |
 | `specialare/klippl.js` | `KLIPPL`: kuriosaklipp som läraren själv valt. |
