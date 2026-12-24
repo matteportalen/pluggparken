@@ -1,4 +1,5 @@
 /* Mount Everest: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/everest/ (ElevenLabs, Tommy), manus i manus/everest-manus.txt. */
+(function(){
 window.MPEverestFilm=MPFotoFilm.gor({ljud:"everest",prefix:"everest-",farg:"#ffd08a",
  meta:{mat:"slott",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Mount Everest",under:"Världens tak · ca 1,5 minut",slutRubrik:"Tack för att du har följt med",slutText:"En gammal havsbotten blev världens tak. Filmen bygger på riktiga foton ur Wikimedia Commons.",igen:"↻ Se filmen igen"},
  KR:{1:"Foto: Vyacheslav Argenberg · CC BY 4.0 · Wikimedia Commons",2:"Foto: Daniel Oberhaus · CC BY-SA 4.0 · Wikimedia Commons",3:"Foto: Vlvescovo (Kami Rita Sherpa, 2010) · CC BY-SA 4.0 · Wikimedia Commons",4:"Foto: Jamling Tenzing Norgay · CC BY-SA 3.0 · Wikimedia Commons",5:"Foto: Goutam1962 · CC BY-SA 4.0 · Wikimedia Commons",6:"Foto: NASA · Public domain · Wikimedia Commons"},
@@ -14,3 +15,4 @@ window.MPEverestFilm=MPFotoFilm.gor({ljud:"everest",prefix:"everest-",farg:"#ffd
 /* havet stiger över toppen och sjunker igen när berättaren säger havets botten */
 function hav(t,h){const a=h.T(.18),b=h.T(.5),c=h.T(.95),k=h.sm((t-a)/(b-a))*(1-h.sm((t-c)/1));if(k<=0)return;const x=h.x,Y=h.H*(1-k*1.1);x.save();const g=x.createLinearGradient(0,Y,0,h.H);g.addColorStop(0,"rgba(60,160,215,.55)");g.addColorStop(1,"rgba(6,40,90,.8)");x.fillStyle=g;x.beginPath();x.moveTo(0,h.H);for(let i=0;i<=40;i++)x.lineTo(i/40*h.W,Y+Math.sin(i*.5+t*1.6)*6+Math.sin(i*.21-t)*9);x.lineTo(h.W,h.H);x.fill();x.restore();
  const R=h.FX.srand(29);x.save();x.beginPath();x.rect(0,Y,h.W,h.H);x.clip();x.strokeStyle="#d8f3ff";for(let i=0;i<30;i++){const z=R(),px=R()*h.W,py=h.H-((R()*h.H+t*(20+z*50))%h.H);x.globalAlpha=k*(.2+z*.5);x.beginPath();x.arc(px,py,1.5+z*5,0,7);x.stroke();}x.restore();}
+})();

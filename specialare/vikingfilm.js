@@ -1,4 +1,5 @@
 /* Vikingarna: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/vikingar/ (ElevenLabs, Malin), manus i manus/vikingar-manus.txt. */
+(function(){
 window.MPVikingFilm=MPFotoFilm.gor({ljud:"vikingar",prefix:"vikingar-",farg:"#ffc76b",
  meta:{mat:"vagor",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Vikingarna",under:"Längre än någon trodde · ca 1,5 minut",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",slutText:"Vikingarna var både bönder, handlare och äventyrare. Filmen bygger på riktiga foton ur Wikimedia Commons."},
  KR:{oseberg:"Bild: Petter Ulleland · CC BY-SA 4.0 · Wikimedia Commons",smed:"Bild: Holger Ellgaard · CC BY-SA 4.0 · Wikimedia Commons",skinn:"Bild: Holger Ellgaard · CC BY-SA 4.0 · Wikimedia Commons",skepp:"Bild: Colgill · CC BY-SA 4.0 · Wikimedia Commons",segel:"Bild: Odd Roar Aalborg · CC BY-SA 4.0 · Wikimedia Commons",aror:"Bild: Wolfmann · CC BY-SA 4.0 · Wikimedia Commons",karta:"Bild: NASA Blue Marble (beskuren och omräknad) · Public domain · Wikimedia Commons",hus:"Bild: Michel Rathwell · CC BY 2.0 · Wikimedia Commons",hjalm:"Bild: Bjoertvedt · CC BY-SA 4.0 · Wikimedia Commons",opera:"Bild: Gösta Florman · Public domain · Wikimedia Commons",runa:"Bild: Berig · CC BY 2.5 · Wikimedia Commons",runa2:"Bild: David Haskiya · CC BY-SA 4.0 · Wikimedia Commons"},
@@ -32,3 +33,4 @@ function resor(t,h,leif){const P=h.P;if(!P||P.n!=="karta")return;const pt=q=>{co
  const dra=(A,a,b,c)=>{const k=h.lugn?1:Math.min(1,Math.max(0,(t-h.T(a))/(h.T(b)-h.T(a))));if(k>0)h.FX.trace(h.FX.curve(A.map(pt),10),k,c,2.6);},ort=(n,lo,la,v)=>{const al=h.sm((t-h.T(v))/.6);if(al<=0)return;const[X,Y]=pt([lo,la]);if(X<34||X>h.W-34||Y>h.yta().h)return;h.FX.glow(X,Y,h.s*.022,`rgba(255,240,200,${al})`);h.etikett(n,X,Y-h.s*.04,al,sz,1);};
  if(leif){dra([[-46,60.8],[-52,62],[-58,60],[-59,56],[-55.6,51.6]],.18,.75,"#8fd8ff");ort("Grönland",-45.5,61.6,.08);ort("Newfoundland",-55.6,51.6,.7);return;}
  const v=t>h.T(.985);VAG.forEach(q=>{if((q[1]>=1)===v)dra(...q);});ORT.forEach(o=>{if((o[4]===1)===v)ort(o[0],o[1],o[2],o[3]);});if(v)ort("Norge",7,60.8,1.05);}
+})();

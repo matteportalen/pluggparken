@@ -1,5 +1,6 @@
 /* Månen: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/manen/ (ElevenLabs, Tommy), manus i manus/manen-manus.txt.
    Faserna är fotot av fullmånen med en skugga som räknas ut, och baksidan är månklotet i klot.js. */
+(function(){
 window.MPManFilm=MPFotoFilm.gor({ljud:"manen",prefix:"manen-",farg:"#ffe3a0",
  meta:{hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Månen",under:"Vår granne i rymden · ca 1,5 minut",slutRubrik:"Tack för att du har följt med",slutText:"Titta efter månen i kväll. Filmen bygger på riktiga foton, de flesta från NASA.",igen:"↻ Se filmen igen"},
  KR:{1:"Foto: Gregory H. Revera · CC BY-SA 3.0 · Wikimedia Commons","2b":"Bild: Pablo Carlos Budassi · CC BY-SA 4.0 · Wikimedia Commons",3:"Foto: Charlie Duke, NASA (Apollo 16, 1972) · Public domain",4:"Foto: NASA (övning på jorden) · Public domain",5:"Foto: NASA (Apollo 11) · Public domain",7:"Foto: NASA · Public domain · Wikimedia Commons",klot:"Månkarta: Solar System Scope · CC BY 4.0"},
@@ -23,3 +24,4 @@ function fas(t,h){const im=h.L.img("1");if(!h.L.ok(im))return;const x=h.x,[X,Y,R
  for(let i=0;i<=40;i++){const q=-Math.PI/2+i/40*Math.PI;x.lineTo(X+sd*r*Math.cos(q),Y+r*Math.sin(q));}for(let i=40;i>=0;i--){const q=-Math.PI/2+i/40*Math.PI;x.lineTo(X+xt*1.03*Math.cos(q),Y+r*Math.sin(q));}x.fill();x.restore();
  const n=["Fullmåne","Avtagande måne","Halvmåne","Månskära","Nymåne","Månskära","Halvmåne","Växande måne","Fullmåne"][Math.round(k*8)];h.etikett(n,X,Y+R*1.2,h.sm((t-1.2)/.6),Math.max(14,h.s*.032),1);}
 function baksida(t,h){const [X,Y,R]=mittR(h),a=h.T(.42),b=h.T(.8),k=h.sm((t-a)/(b-a));if(h.FX.sphere("manen",X,Y,R,h.lugn?(t>b?180:0):k*180,false))h.etikett(k<.5?"Sidan vi ser":"Baksidan",X,Y+R*1.2,h.sm((t-.8)/.6)*Math.min(1,Math.abs(k-.5)*6),Math.max(14,h.s*.032),1);}
+})();

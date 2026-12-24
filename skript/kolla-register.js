@@ -79,6 +79,12 @@ for (const m of delarSrc.matchAll(/["']([^"']+\/)["']\s*:\s*\[/g)) {
   if (!sokUrls.has(u)) varna(`delar.js har "${u}" som saknas i sok.js`);
 }
 
+// 6. Filmerna laddas i samma sida: inget får ligga löst i filen, annars krockar namnen när man ser två filmer efter varandra
+for (const f of fs.readdirSync(path.join(ROOT, "specialare")).filter(f => /film\.js$/.test(f))) {
+  const los = read("specialare/" + f).split("\n(function(){")[0].match(/^(?:const|let|var|function|class)\s+\w+/m);
+  if (los) fail(`specialare/${f} har "${los[0]}" utanför (function(){ … })()`);
+}
+
 console.log(`Kontrollerat: ${dirs.length} mappar, ${funnaNycklar.size} övningsnycklar, ${PKEYS.length} PKEYS, ${STJ.length} STJ, ${sokUrls.size} sökposter.`);
 if (fel > 0) {
   console.log(`Hittade ${fel} fel.`);

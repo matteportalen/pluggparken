@@ -1,4 +1,5 @@
 /* Digerdöden: film av riktiga foton och gamla bilder (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/digerdoden/ (ElevenLabs, Malin), manus i manus/digerdoden-manus.txt. Lugn och saklig ton. */
+(function(){
 window.MPDigerFilm=MPFotoFilm.gor({ljud:"digerdoden",prefix:"digerdoden-",farg:"#f0c987",
  meta:{mat:"klockor",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Digerdöden",under:"Sjukdomen som förändrade Europa · ca 1 minut",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",slutText:"Tack vare forskning och medicin kan vi i dag bota sjukdomen. Filmen bygger på bilder ur Wikimedia Commons."},
  KR:{begrav:"Bild: Pierart dou Tielt, 1300-talet · Public domain · Wikimedia Commons",skepp:"Bild: Quinto Cenni · Public domain · Wikimedia Commons",karta:"Bild: NASA Blue Marble (beskuren och omräknad) · Public domain · Wikimedia Commons",bakterie:"Bild: CDC/Larry Stauffer · Public domain · Wikimedia Commons",loppa:"Bild: Daniel J. Drew · CC0 · Wikimedia Commons",ratta:"Bild: Davidvraju · CC0 · Wikimedia Commons",kors:"Bild: Wellcome Collection · CC BY 4.0 · Wikimedia Commons",arbete:"Bild: bokmålning från 1200-talet · Public domain · Wikimedia Commons",piller:"Bild: Maksym Kozlenko · CC BY-SA 4.0 · Wikimedia Commons"},
@@ -26,3 +27,4 @@ function spridning(t,h,a,y0,y1,d){const P=h.P;if(!P||P.n!=="karta")return;const 
 /* tio ljus, hälften slocknar långsamt */
 function ljus(t,h){const x=h.x,n=10,w=h.port?h.W*.86:h.W*.5,x0=h.port?h.W*.07:h.W*.45,y=h.yta().h*(h.port?.86:.24),s=h.s,ut=[2,7,4,9,5];x.save();for(let i=0;i<n;i++){const X=x0+w*(i+.5)/n,j=ut.indexOf(i),al=h.sm((t-h.T(.3)-i*.06)/.5);let l=1;if(j>=0)l=1-h.sm((t-h.T(.46+j*.07))/.9)*(j<3?1:.8);x.globalAlpha=al*(.35+.65*l);x.fillStyle="#efe6d2";x.fillRect(X-s*.012,y,s*.024,s*.075);const f=h.lugn?1:1+.12*Math.sin(t*9+i*2);h.FX.glow(X,y-s*.018,s*.06*f,`rgba(255,190,90,${al*l*.75})`);h.FX.glow(X,y-s*.016,s*.02*f,`rgba(255,245,210,${al*l})`);}x.restore();
  const a=h.sm((t-h.T(.5))/.8);h.etikett("av tio människor dog tre till fem",x0+w/2,y+s*.12,a,Math.max(13,s*.026),1);}
+})();

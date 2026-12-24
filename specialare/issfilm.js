@@ -1,4 +1,5 @@
 /* Rymdstationen ISS: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/iss/ (ElevenLabs, Tommy), manus i manus/iss-manus.txt. */
+(function(){
 window.MPIssFilm=MPFotoFilm.gor({ljud:"iss",prefix:"iss-",farg:"#8fd0ff",
  meta:{hud:"PLUGGPARKEN · SPECIALARE · FILM",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",titel:"Rymdstationen ISS",under:"Ett hem i rymden · ca 1,5 minut",slutText:"Titta upp, och vinka! Filmen bygger på riktiga foton från NASA, ESA och Wikimedia Commons."},
  KR:{3:"Foto: ESA/Alexander Gerst · CC BY-SA 2.0 · Wikimedia Commons",5:"Foto: NASA · Public domain · Wikimedia Commons",6:"Foto: NASA · Public domain · Wikimedia Commons",forbi:"Foto: NASA (STS-135) · Public domain · Wikimedia Commons",europa:"Foto: ESA/Alexander Gerst · CC BY-SA 2.0 · Wikimedia Commons",hel:"Foto: NASA (Crew-5) · Public domain · Wikimedia Commons",prom:"Foto: NASA (STS-116) · Public domain · Wikimedia Commons",klipp:"Foto: NASA · Public domain · Wikimedia Commons",fonster:"Foto: NASA/Tracy Caldwell Dyson · Public domain · Wikimedia Commons",spring:"Foto: NASA · Public domain · Wikimedia Commons",fuglesang:"Foto: NASA · Public domain · Wikimedia Commons",wandt:"Foto: NASA/J. Moghbeli · Public domain · Wikimedia Commons",himmel:"Foto: Michael Seeley · CC BY 2.0 · Wikimedia Commons"},
@@ -24,3 +25,4 @@ window.MPIssFilm=MPFotoFilm.gor({ljud:"iss",prefix:"iss-",farg:"#8fd0ff",
  ]});
 /* stationen glider längs sitt eget ljusspår i fotot */
 function spar(t,h){const P=h.P;if(!P||P.n!=="himmel")return;const q=(t-h.T(1.2))/(h.T(1.98)-h.T(1.2));if(q<=0)return;const A=[[.21,.438],[.29,.374],[.36,.336],[.45,.293],[.53,.266],[.6,.247],[.66,.236],[.72,.229],[.79,.226]],f=(h.lugn?.55:Math.min(1,q))*(A.length-1),j=Math.min(A.length-2,f|0),u=f-j,X=P.X(A[j][0]+(A[j+1][0]-A[j][0])*u),Y=P.Y(A[j][1]+(A[j+1][1]-A[j][1])*u);h.FX.glow(X,Y,h.s*.045,"rgba(190,225,255,.8)");h.FX.glow(X,Y,h.s*.016,"rgba(255,255,255,1)");}
+})();

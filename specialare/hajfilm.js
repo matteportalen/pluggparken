@@ -1,4 +1,5 @@
 /* Hajarna: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/hajar/ (ElevenLabs, Tommy), manus i manus/hajar-manus.txt. */
+(function(){
 window.MPHajFilm=MPFotoFilm.gor({ljud:"hajar",prefix:"hajar-",farg:"#7ff0dc",
  meta:{mat:"havet",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Hajarna",under:"Äldre än träden · ca 1,5 minut",slutRubrik:"Tack för att du har följt med",slutText:"Haven behöver sina hajar. Filmen bygger på riktiga foton ur Wikimedia Commons.",igen:"↻ Se filmen igen"},
  KR:{1:"Foto: Bernard Dupont · CC BY-SA 2.0 · Wikimedia Commons",3:"Foto: Zac Wolf · CC BY-SA 2.5 · Wikimedia Commons",4:"Foto: James St. John (rekonstruerad käke) · CC BY 2.0 · Wikimedia Commons",5:"Bild: Megalodontand och vithajständer · CC BY-SA 3.0 · Wikimedia Commons",6:"Foto: Marko Dimitrijevic · CC BY-SA 2.0 · Wikimedia Commons",fossil:"Foto: James St. John (Cladoselache) · CC BY 2.0 · Wikimedia Commons",egg:"Foto: devra from los osos · CC BY 2.0 · Wikimedia Commons",hammare:"Foto: Ryo Sato · CC BY-SA 2.0 · Wikimedia Commons",sandtiger:"Foto: MatthewHoobin · CC0 · Wikimedia Commons"},
@@ -24,3 +25,4 @@ window.MPHajFilm=MPFotoFilm.gor({ljud:"hajar",prefix:"hajar-",farg:"#7ff0dc",
 function el(t,h){const P=h.P;if(!P||P.n!=="6")return;const x=h.x,al=h.sm((t-2.6)/1.2);if(al<=0)return;const R=h.FX.srand(3),T=h.lugn?0:Math.floor(t*9);x.save();x.globalCompositeOperation="lighter";
  for(let i=0;i<9;i++){const fx=.18+i*.072,px=P.X(fx),py=P.Y(.565+.05*(i/8)),fl=.45+.55*Math.abs(Math.sin(t*3+i*1.7));h.FX.glow(px,py,h.s*.028,`rgba(140,240,255,${al*fl})`);}
  x.strokeStyle="#aef6ff";x.lineWidth=1.6;for(let k=0;k<3;k++){const r=h.FX.srand(11+k*7+T);x.globalAlpha=al*(.35+.5*r());x.beginPath();const a=.22+k*.24;let px=P.X(a),py=P.Y(.6);x.moveTo(px,py);for(let j=1;j<8;j++){px+=(r()-.5)*h.s*.05;py+=h.s*.028;x.lineTo(px,py);}x.stroke();}x.restore();}
+})();

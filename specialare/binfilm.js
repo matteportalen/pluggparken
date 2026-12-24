@@ -1,4 +1,5 @@
 /* Bin och honung: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/bin/ (ElevenLabs, Tommy), manus i manus/bin-manus.txt. */
+(function(){
 window.MPBinFilm=MPFotoFilm.gor({ljud:"bin",prefix:"bin-",farg:"#ffd04d",
  meta:{mat:"tradgarden",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Bin och honung",under:"Små bin, stort jobb · ca 1 minut",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",slutText:"Små bin gör stora saker för oss alla. Filmen bygger på riktiga foton ur Wikimedia Commons."},
  KR:{flyg:"Bild: Bernd Thaller · CC BY 2.0 · Wikimedia Commons",svarm:"Bild: Waugsberg · CC BY-SA 3.0 · Wikimedia Commons",kupa:"Bild: U.S. Geological Survey · Public domain · Wikimedia Commons",drottning:"Bild: Levi Asay · CC BY-SA 3.0 · Wikimedia Commons",ljus:"Bild: Rajatyadavjaora · CC BY-SA 4.0 · Wikimedia Commons",falt:"Bild: Akbor777 · CC BY 4.0 · Wikimedia Commons",honung:"Bild: Dalibor Titera · CC BY 4.0 · Wikimedia Commons",lavendel:"Bild: Paul van de Velde · CC BY 2.0 · Wikimedia Commons",pollen:"Bild: Jasper Shide · CC0 · Wikimedia Commons",solhatt:"Bild: Mythtikant · Public domain · Wikimedia Commons",maskros:"Bild: Mr. Lvíčátko · CC BY 4.0 · Wikimedia Commons"},
@@ -35,3 +36,4 @@ function dans(t,h){const P=h.P;if(!P)return;
 /* en sked som fylls till en tolftedel */
 function sked(t,h){const P=h.P;if(!P||P.n!=="lavendel")return;const q=h.sm((t-h.T(1.25))/.8);if(q<=0)return;const x=h.x,s=h.s,cx=h.W*(h.port?.5:.6),cy=h.yta().h*(h.port?.62:.62),a=s*.13,b=s*.08;x.save();x.globalAlpha=q;x.shadowColor="rgba(0,0,0,.7)";x.shadowBlur=14;x.fillStyle="#dfe6ee";x.beginPath();x.ellipse(cx,cy,a*1.14,b*1.18,0,0,7);x.fill();x.beginPath();x.roundRect?x.roundRect(cx+a,cy-s*.012,s*.34,s*.024,s*.012):x.rect(cx+a,cy-s*.012,s*.34,s*.024);x.fill();x.shadowBlur=0;x.fillStyle="#8e9aab";x.beginPath();x.ellipse(cx,cy,a,b,0,0,7);x.fill();
  const k=h.sm((t-h.T(1.4))/1.2);x.fillStyle="#f6a81c";x.beginPath();x.ellipse(cx-a*.05,cy+b*.1,a*.3*k,b*.3*k,0,0,7);x.fill();x.fillStyle="rgba(255,240,190,.9)";x.beginPath();x.ellipse(cx-a*.13,cy,a*.07*k,b*.06*k,0,0,7);x.fill();x.restore();}
+})();

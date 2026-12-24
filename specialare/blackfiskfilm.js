@@ -1,4 +1,5 @@
 /* Bläckfisken: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/blackfisk/ (ElevenLabs, Tommy), manus i manus/blackfisk-manus.txt. */
+(function(){
 window.MPBlackfiskFilm=MPFotoFilm.gor({ljud:"blackfisk",prefix:"blackfisk-",farg:"#8fe3ff",
  meta:{hud:"PLUGGPARKEN · SPECIALARE · FILM",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",mat:"havet",titel:"Bläckfisken",under:"Havets smartaste armar · ca 1,5 minut",slutText:"Havets smartaste armar vinkar hej då. Filmen bygger på riktiga foton ur Wikimedia Commons."},
  KR:{1:"Foto: H. Zell · CC BY-SA 3.0 · Wikimedia Commons",2:"Foto: Victor Micallef · CC BY-SA 4.0 · Wikimedia Commons",4:"Antik kruka med bläckfisk, The Met · CC0 · Wikimedia Commons",
@@ -29,3 +30,4 @@ function puls(t,h){const P=h.P;if(!P)return;const b=h.sm((t-h.T(1.05))/1),al=h.s
 function nerver(t,h){const P=h.P;if(!P||P.n!=="armar")return;const al=h.sm((t-h.T(1.1))/1);if(al<=0)return;[[[.58,.38],[.42,.52],[.28,.62],[.03,.74]],[[.55,.32],[.45,.22],[.37,.08]],[[.6,.45],[.62,.66],[.64,.92]],[[.66,.42],[.74,.4],[.84,.42]],[[.64,.34],[.7,.26],[.72,.16]]].forEach((A,a)=>{for(let i=0;i<6;i++){const q=((h.lugn?.4:t*.45)+i/6+a*.13)%1,f=q*(A.length-1),j=Math.min(A.length-2,f|0),u=f-j;h.FX.glow(P.X(A[j][0]+(A[j+1][0]-A[j][0])*u),P.Y(A[j][1]+(A[j+1][1]-A[j][1])*u),h.s*.02,`rgba(255,220,130,${al*(1-q*.5)})`);}});}
 /* bläckmolnet väller ut ur sifonen */
 function black(t,h){const P=h.P;if(!P)return;const q=t-h.T(.3);if(q<=0)return;const R=h.FX.srand(8);for(let i=0;i<60;i++){const a=R(),b=R(),c=R(),d=q-i*.05;if(d<=0)continue;const k=h.lugn?.7:1-Math.exp(-d*.55),v=-.35+(a-.5)*1.7;h.FX.glow(P.X(.42)-Math.cos(v)*k*h.s*(.1+b*1.1),P.Y(.64)+Math.sin(v)*k*h.s*(.1+b*.75),h.s*(.05+k*(.14+c*.2)),`rgba(8,5,14,${.5*Math.min(1,d*2)})`,1);}}
+})();

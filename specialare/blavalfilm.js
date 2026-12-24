@@ -1,4 +1,5 @@
 /* Blåvalen: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/blaval/ (ElevenLabs, Tommy), manus i manus/blaval-manus.txt. */
+(function(){
 window.MPBlavalFilm=MPFotoFilm.gor({ljud:"blaval",prefix:"blaval-",farg:"#8fe3ff",
  meta:{mat:"havet",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Blåvalen",under:"Det tyngsta djuret som har funnits · ca 1,5 minut",slutRubrik:"Tack för att du har följt med",slutText:"Någonstans därute simmar den just nu. Filmen bygger på riktiga foton ur Wikimedia Commons.",igen:"↻ Se filmen igen"},
  KR:{"3b":"Foto: NOAA Fisheries (vridet och beskuret) · Public domain · Wikimedia Commons",1:"Foto: AWeith · CC BY-SA 4.0 · Wikimedia Commons",3:"Foto: NOAA Fisheries · Public domain · Wikimedia Commons",4:"Foto: James St. John · CC BY 2.0 · Wikimedia Commons",5:"Foto: Jamie Hall (krill) · Public domain · Wikimedia Commons",par:"Foto: National Marine Sanctuaries (NOAA) · Public domain · Wikimedia Commons",station:"Foto: Hannes Grobe (gammal valstation på Sydgeorgien) · CC BY 4.0 · Wikimedia Commons",6:"Foto: Fred Benko / NOAA · Public domain · Wikimedia Commons"},
@@ -23,3 +24,4 @@ window.MPBlavalFilm=MPFotoFilm.gor({ljud:"blaval",prefix:"blaval-",farg:"#8fe3ff
 /* hjärtslag: ett dunkande sken och ringar, sex slag i minuten är för långsamt att se på, så det slår var tredje sekund */
 function hjarta(t,h){const P=h.P;if(!P)return;const X=P.X(h.port?.64:.66),Y=P.Y(h.port?.32:.44),q=(t%3),s=h.s;h.FX.glow(X,Y,s*(.1+.05*Math.exp(-q*4)),`rgba(255,90,90,${.35+.5*Math.exp(-q*3)})`);if(!h.lugn)for(let i=0;i<2;i++){const k=(q-i*.28)/1.6;if(k>0&&k<1)h.FX.ring(X,Y,s*(.05+k*.3),(1-k)*.7,"#ff8f8f",2);}}
 function sang(t,h){const P=h.P;if(!P)return;const X=P.X(.48),Y=P.Y(.86),D=Math.hypot(h.W,h.H),al=h.sm((t-1)/2);for(let i=0;i<7;i++){const k=((h.lugn?.5:t*.07)+i/7)%1;h.FX.ring(X,Y,D*k*.9,al*(1-k)*.6,"#8fe3ff",1+3*(1-k));}}
+})();

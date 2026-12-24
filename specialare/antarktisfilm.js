@@ -1,4 +1,5 @@
 /* Antarktis: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/antarktis/ (ElevenLabs, Tommy), manus i manus/antarktis-manus.txt. */
+(function(){
 window.MPAntarktisFilm=MPFotoFilm.gor({ljud:"antarktis",prefix:"antarktis-",farg:"#9fe4ff",
  meta:{mat:"vind",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Antarktis",under:"Jordens kallaste plats · ca 1 minut",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",slutText:"Antarktis är en av jordens sista stora vildmarker. Filmen bygger på riktiga foton ur Wikimedia Commons."},
  KR:{isberg:"Bild: Liam Quinn · CC BY-SA 2.0 · Wikimedia Commons",jorden:"Bild: NASA Blue Marble (beskuren och omräknad) · Public domain · Wikimedia Commons",iskant:"Bild: NOAA Photo Library · Public domain · Wikimedia Commons",karna:"Bild: Kendrick15435 · CC BY-SA 4.0 · Wikimedia Commons",vostok:"Bild: NSF/Josh Landis · Public domain · Wikimedia Commons",pingvin:"Bild: Christopher Michel · CC BY 2.0 · Wikimedia Commons",sal:"Bild: Godot13 · CC BY-SA 4.0 · Wikimedia Commons",koloni:"Bild: Denis Luyten · Public domain · Wikimedia Commons",pol:"Bild: Christopher Michel · CC BY 4.0 · Wikimedia Commons",sken:"Bild: Chris Danals/NSF · Public domain · Wikimedia Commons",halo:"Bild: Christopher Michel · CC BY 2.0 · Wikimedia Commons"},
@@ -25,3 +26,4 @@ window.MPAntarktisFilm=MPFotoFilm.gor({ljud:"antarktis",prefix:"antarktis-",farg
 function frost(t,h){const k=h.sm((t-h.T(.25))/4),Y=h.yta();if(k<=0)return;const R=h.FX.srand(4);for(let i=0;i<46;i++){const e=i%4,q=R(),d=R()*.1*k,X=e<2?q*Y.w:(e===2?d*Y.w:Y.w*(1-d)),Z=e===0?d*Y.h:e===1?Y.h*(1-d*.6):q*Y.h;h.FX.glow(X,Z,h.s*(.05+R()*.13)*k,`rgba(215,240,255,${.34*k})`,1);}}
 /* sydskenet böljar i fotot */
 function norrsken(t,h){const P=h.P;if(!P||P.n!=="sken"||h.lugn)return;for(let i=0;i<16;i++){const f=i/15,u=.05+f*.6,v=.06+f*.55,a=.5+.5*Math.sin(t*1.3-i*.7);h.FX.glow(P.X(u),P.Y(v)+Math.sin(t*.8+i*.5)*h.s*.012,h.s*.11,`rgba(110,255,160,${.17*a})`);}}
+})();

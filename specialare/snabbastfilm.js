@@ -1,4 +1,5 @@
 /* Snabbaste djuren: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/snabbast/ (ElevenLabs, Tommy), manus i manus/snabbast-manus.txt. */
+(function(){
 window.MPSnabbastFilm=MPFotoFilm.gor({ljud:"snabbast",prefix:"snabbast-",farg:"#ffd35a",extra:["falk"],
  meta:{mat:"vind",hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Snabbaste djuren",under:"En tävling · ca 1,5 minut",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",slutText:"Naturen är full av rekord. Filmen bygger på riktiga foton ur Wikimedia Commons."},
  KR:{blick:"Bild: Sevenstxrsquid · CC BY-SA 4.0 · Wikimedia Commons",falk:"Bild: Kytabu · CC BY-SA 4.0 · Wikimedia Commons",dyk:"Bild: Andy Reago & Chrissy McClarren · CC BY 2.0 · Wikimedia Commons",gepard:"Bild: Charles Barilleaux · CC BY 2.0 · Wikimedia Commons",segelfisk:"Bild: 出羽雀台 · CC BY-SA 4.0 · Wikimedia Commons",sengang:"Bild: Urak-Tou · CC BY 4.0 · Wikimedia Commons",bolt:"Bild: Fernando Frazão/Agência Brasil · CC BY 3.0 · Wikimedia Commons",gepard2:"Bild: Malene Thyssen · CC BY-SA 3.0 · Wikimedia Commons",ur:"Bild: Ansgar Koreng · CC BY-SA 4.0 · Wikimedia Commons"},
@@ -33,3 +34,4 @@ function lopp(t,h){const x=h.x,Y=h.yta(),n=LOPP.length,y0=Y.h*(h.port?.14:.1),bh
   const im=h.L.img(b);x.save();x.beginPath();x.arc(X,y,r,0,7);x.fillStyle="#24476d";x.fill();x.clip();if(h.L.ok(im)){const S=2*r/(Math.min(im.naturalWidth,im.naturalHeight)*w*1.15),W=im.naturalWidth*S,H=im.naturalHeight*S;const L=Math.min(X-r,Math.max(X+r-W,X-cx*W)),T=Math.min(y-r,Math.max(y+r-H,y-cy*H));x.drawImage(im,L,T,W,H);}x.restore();h.FX.ring(X,y,r,1,i?"#cfe2ff":"#ffd35a",2.5);
   const sz=Math.max(12,Math.min(19,h.s*.028)),hog=X+r+h.s*.34<h.W;x.font=h.E.font(700,sz);x.textAlign=hog?"left":"right";x.fillStyle="#fff";const tx=hog?X+r+10:X-r-12;x.shadowColor="#000";x.shadowBlur=6;x.fillText(namn,tx,y-2);x.font=h.E.font(600,sz*.85);x.fillStyle="#ffd35a";x.fillText((v<1?"0,2":i===0?"300":"ca "+v)+" km/h",tx,y+sz*1.05);x.shadowBlur=0;});
  x.strokeStyle="rgba(255,255,255,.6)";x.setLineDash([8,8]);x.lineWidth=3;x.beginPath();x.moveTo(x1,y0);x.lineTo(x1,y0+bh*n);x.stroke();x.restore();}
+})();
