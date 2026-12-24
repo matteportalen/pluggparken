@@ -1,5 +1,5 @@
 /* Så blir en regnbåge: minilektionen som film (sju scener), foton ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/regnbage/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/regnbage/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
    Bilderna: bilder/regnbage-1..6.jpg. MPRegnbageFilm.start(host,{overlay,onClose}). Ljudmatta: standard (rymd/vind). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

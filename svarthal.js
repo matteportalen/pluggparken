@@ -64,10 +64,10 @@ let MAT="rymd";/* Ljudmatta: meta.mat (MAT) = "rymd" (standard) eller ett namn i
 function matStart(L){if(MAT!=="rymd"){if(L.ambient&&!(L.ambient.g&&L.ambient.kind===MAT))L.ambient.start(MAT);}else if(L.rymd)L.rymd.start();}
 function matStop(L){if(L.rymd&&L.rymd.stop)L.rymd.stop();if(L.ambient&&L.ambient.stop&&MAT!=="rymd")L.ambient.stop();}
 function duck(on){const L=window.Ljud;try{const o=MAT!=="rymd"?L&&L.ambient:L&&L.rymd,g=o&&o.g;if(g&&g.context)g.gain.setTargetAtTime(on?.16:(MAT!=="rymd"?1:.55),g.context.currentTime,.4);}catch(e){}}
-const VOICE_VER="20261223";/* ändra när röstfiler byts ut, så att webbläsare inte spelar gamla cachade filer */
+const VOICE_VER="20261224";/* ändra när röstfiler byts ut, så att webbläsare inte spelar gamla cachade filer */
 function voicePlay(si,ci){voiceStop();if(!V.on)return;const a=new Audio(V.base+"s"+si+"-"+(ci+1)+".mp3?v="+VOICE_VER);a.preload="auto";rate(a);V.a=a;V.busy=true;
   const done=()=>{clearTimeout(V.t);if(V.a===a){V.busy=false;V.a=null;duck(false);}};a.onended=done;a.onerror=done;duck(true);
-  clearTimeout(V.t);V.t=setTimeout(done,16000/fart());   // reservutgång: filmen får aldrig hänga om ljudet inte startar
+  clearTimeout(V.t);V.t=setTimeout(done,(a.duration>14?a.duration*1000+2000:16000)/fart());   // reservutgång: filmen får aldrig hänga om ljudet inte startar
   const p=a.play();if(p&&p.catch)p.catch(done);}
 
 /* ---------- Stjärnhimmel ---------- */
@@ -98,7 +98,14 @@ const OVER0=[
    if(u>7.5){const n=Math.min(4,Math.floor((u-7.5)/1.6)+1),s=port?20:30,L=["1","2","4","8","16"],b=s*2;L.forEach((q,i)=>{const y=H*(port?.09:.3),px=(port?W/2:W*.24)+(i-2)*b;h.tx(q,px,y,i<=n?"#ffd86b":"rgba(255,255,255,.3)","center",i===n?s*1.3:s,800);if(i<4)h.tx("›",px+b/2,y-2,"rgba(255,255,255,.4)","center",s*.8);});}},
  (t,k,h)=>{const{W,H}=h;h.tona(h.vis(t,8.5,15),()=>h.pek("trad","Spagettifiering",12,-12,"#8fdcff","tunn som tandkräm ur en tub"));h.tona(h.vis(t,24.4),()=>{h.tx("?",W/2,H*.42,"#ffd86b","center",Math.min(120,H*.2),800);h.tx("Ingen vet vad som finns längst in",W/2,H*.42+42,"#fff","center",h.port?15:19,700);});}
 ];
-window.MPSvartHal={film3d,start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Object.assign({hud:"PLUGGPARKEN · RYMDARKIVET · FILM 01",titel:"Inuti ett svart hål",under:"En film i sju steg · ca 3 minuter",slutRubrik:"Tack för att du har lyssnat",slutText:"Nu vet du lite mer om en av universums mest mystiska platser. Fortsätt vara nyfiken! Filmen handlar om flykthastighet, händelsehorisonten, den sista stabila banan och tidvattenkrafter.",igen:"↻ Se filmen igen"},D&&D.meta);MAT=M.mat||"rymd";V.base=ROOT+"ljud/"+(D?D.ljud:"svarthal")+"/";
+/* Rösttider: specialare/rosttid.js säger hur lång varje replik är. Texterna och scenlängden följer rösten, och bilden får scenens
+   ursprungliga tid (G), så att det som ritas kommer vid rätt ord även när rösten byts. Saknas tiderna används SC som den är. */
+function rostTid(SC,T){return SC.map((s,i)=>{const L=T&&T[i];if(!L||L.length!==s.cap.length||!L.every(v=>v>0))return s;
+  const c=s.cap.map(q=>q[0]),n=[c[0]];L.forEach((v,j)=>n.push(n[j]+v+(j<L.length-1?.5:Math.min(1.6,Math.max(.8,s.efter||.9)))));
+  const g=c.concat(s.d),G=t=>{if(t<=n[0])return t;for(let j=1;j<n.length;j++)if(t<=n[j])return g[j-1]+(t-n[j-1])/(n[j]-n[j-1])*(g[j]-g[j-1]);return s.d;},
+  N=t=>{if(t<=g[0])return t;for(let j=1;j<g.length;j++)if(t<=g[j])return n[j-1]+(t-g[j-1])/(g[j]-g[j-1])*(n[j]-n[j-1]);return n[n.length-1];};
+  return Object.assign({},s,{d:n[n.length-1],cap:s.cap.map((q,j)=>[n[j],q[1]]),G,N,d0:s.d});});}
+window.MPSvartHal={film3d,rostTid,start(host,o){o=o||{};const D=o.def,SC=D?rostTid(D.SC,window.MPRostTid&&MPRostTid[D.ljud]):SC0,M=Object.assign({hud:"PLUGGPARKEN · RYMDARKIVET · FILM 01",titel:"Inuti ett svart hål",under:"En film i sju steg · ca 3 minuter",slutRubrik:"Tack för att du har lyssnat",slutText:"Nu vet du lite mer om en av universums mest mystiska platser. Fortsätt vara nyfiken! Filmen handlar om flykthastighet, händelsehorisonten, den sista stabila banan och tidvattenkrafter.",igen:"↻ Se filmen igen"},D&&D.meta);MAT=M.mat||"rymd";V.base=ROOT+"ljud/"+(D?D.ljud:"svarthal")+"/";
   if(!document.getElementById("sh-css")){const st=document.createElement("style");st.id="sh-css";st.textContent=CSS;document.head.appendChild(st);}
   const root=document.createElement("div");root.className="sh"+(o.overlay?" ov":"");
   root.innerHTML=`<canvas></canvas><div class="sh-cap"><div class="sh-kick"></div><div class="sh-txt"></div></div>
@@ -154,7 +161,7 @@ window.MPSvartHal={film3d,start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Ob
   last=performance.now();raf=requestAnimationFrame(loop);
 
   /* ---------- Rita ---------- */
-  function draw(){const t=st,k=cl(st/SC[si].d,0,1);x.save();x.clearRect(0,0,W,H);bg(t);x.save();SCN[si](t,k);x.restore();hud();x.restore();}
+  function draw(){const s=SC[si],t=s.G?s.G(st):st,k=cl(t/(s.d0||s.d),0,1);x.save();x.clearRect(0,0,W,H);bg(t);x.save();SCN[si](t,k);x.restore();hud();x.restore();}
   function bg(t){const g=x.createRadialGradient(W*.5,H*.42,0,W*.5,H*.42,Math.max(W,H)*.75);g.addColorStop(0,"#0c1426");g.addColorStop(1,"#02030a");x.fillStyle=g;x.fillRect(0,0,W,H);
     const T=performance.now()/1000;for(const s of STARS){const px=((s.x+T*.002*s.z)%1)*W,py=s.y*H,a=.25+.55*s.z*(.7+.3*Math.sin(T*1.3+s.tw));x.globalAlpha=a;x.fillStyle=s.c;x.fillRect(px,py,s.z*1.6,s.z*1.6);}x.globalAlpha=1;}
   function hud(){const m=Math.max(12,Math.min(W,H)*.025),l=Math.min(W,H)*.05;x.strokeStyle="rgba(127,214,255,.35)";x.lineWidth=1;
@@ -302,7 +309,8 @@ window.MPSvartHal={film3d,start(host,o){o=o||{};const D=o.def,SC=D?D.SC:SC0,M=Ob
   function cleanup(){if(!alive)return;alive=false;cancelAnimationFrame(raf);voiceStop();const L=snd();if(L)matStop(L);document.removeEventListener("keydown",key);document.removeEventListener("visibilitychange",vis);window.removeEventListener("mpfart",fartUI);if(ro)ro.disconnect();root.remove();}
   root.__slut=()=>{if(!started)start();finish();};
   // för tester: hoppa till en scen och en tid
-  root.__seek=(i,tt)=>{if(!started)start();goto(i,false);setPlay(false);voiceStop();st=tt;const c=SC[si].cap;let n=0;c.forEach((q,j)=>{if(tt>=q[0])n=j;});showCap(n);draw();};
+  root.__d=i=>SC[i].d;
+  root.__seek=(i,tt)=>{if(!started)start();goto(i,false);setPlay(false);voiceStop();st=tt=SC[i].N?SC[i].N(tt):tt;const c=SC[si].cap;let n=0;c.forEach((q,j)=>{if(tt>=q[0])n=j;});showCap(n);draw();};
   draw();return cleanup;
 }};
 })();

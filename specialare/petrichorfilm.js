@@ -1,5 +1,5 @@
 /* Petrikor (doften av regn): minilektionen som film (sju scener, ca 1,7 minuter), foton ur Wikimedia Commons blandade med egen grafik (canvas, glöd och partiklar).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/petrichor/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/petrichor/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
    Bilderna: bilder/petrichor-1..6.jpg. MPPetrichorFilm.start(host,{overlay,onClose}). Ljudmatta: tradgarden. */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

@@ -1,5 +1,5 @@
 /* Hur fungerar en raket?: minilektionen som film (nio scener, ca 2 minuter), foton ur Wikimedia Commons med motion graphics (partikelströmmar, lysande banor, riktigt jordklot).
-   Använder filmmotorn i ../svarthal.js, filmlib.js och filmfx.js. Röst: ../ljud/raket/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js, filmlib.js och filmfx.js. Röst: ../ljud/raket/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
    Bilderna: bilder/raket-1..7.jpg. MPRaketFilm.start(host,{overlay,onClose}). Ljudmatta: rymd (standard). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

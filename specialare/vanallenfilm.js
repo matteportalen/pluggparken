@@ -1,5 +1,5 @@
 /* Strålningsbältena: minilektionen som film (sju scener), NASA/ESA-bilder ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/vanallen/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/vanallen/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
    Bilderna: bilder/vanallen-1..6.jpg. MPVanAllenFilm.start(host,{overlay,onClose}). Ljudmatta: rymd (standard). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

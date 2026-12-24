@@ -1,5 +1,5 @@
 /* Dans genom tiderna: minilektionen som film (sju scener, ca 1,7 minuter), foton ur Wikimedia Commons blandade med egen grafik (canvas, scenljus, glöd och partiklar).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/dans/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/dans/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
    Bilderna: bilder/dans-1..6.jpg. MPDansFilm.start(host,{overlay,onClose}). Ljudmatta: rymd (standard). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

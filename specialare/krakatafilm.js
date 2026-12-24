@@ -1,5 +1,5 @@
 /* Krakatau 1883: minilektionen som film (åtta scener, ca 1,7 minuter), gamla bilder och foton ur Wikimedia Commons blandade med egen grafik (canvas). Sakligt.
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/krakatau/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/krakatau/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
    Bilderna: bilder/krakatau-1..7.jpg. MPKrakatauFilm.start(host,{overlay,onClose}). Ljudmatta: vulkan. */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

@@ -1,5 +1,5 @@
 /* Dinosaurierna: minilektionen som film (sju scener), foton ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js (MPSvartHal.start med o.def). Röst: ../ljud/dinosaurier/s<scen>-<replik>.mp3 (ElevenLabs).
+   Använder filmmotorn i ../svarthal.js (MPSvartHal.start med o.def). Röst: ../ljud/dinosaurier/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
    Bilderna: bilder/dinosaurier-1..6.jpg. MPDinoFilm.start(host,{overlay,onClose}). */
 (function(){
 const ROOT=(()=>{try{return new URL("./",document.currentScript.src).href;}catch(e){return "/specialare/";}})();

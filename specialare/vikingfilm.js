@@ -1,5 +1,5 @@
 /* Vikingarna: minilektionen som film (sju scener), foton ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js (MPSvartHal.start med o.def). Röst: ../ljud/vikingar/s<scen>-<replik>.mp3 (ElevenLabs).
+   Använder filmmotorn i ../svarthal.js (MPSvartHal.start med o.def). Röst: ../ljud/vikingar/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
    Bilderna: bilder/vikingar-1..6.jpg. MPVikingFilm.start(host,{overlay,onClose}). Ljudmatta: vågor (meta.mat). */
 (function(){
 const ROOT=(()=>{try{return new URL("./",document.currentScript.src).href;}catch(e){return "/specialare/";}})();

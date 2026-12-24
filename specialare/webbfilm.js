@@ -1,5 +1,5 @@
 /* James Webb-teleskopet: minilektionen som film (nio scener, ca 2 minuter): NASA-foton med motion graphics (kamerarörelser, lysande linjer, guldspegeln som byggs, riktiga jordklot).
-   Använder filmmotorn i ../svarthal.js, filmlib.js och filmfx.js. Röst: ../ljud/webb/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js, filmlib.js och filmfx.js. Röst: ../ljud/webb/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
    Bilderna: bilder/webb-1..6.jpg. MPWebbFilm.start(host,{overlay,onClose}). Ljudmatta: rymd (standard). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

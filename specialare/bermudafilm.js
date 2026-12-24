@@ -1,5 +1,5 @@
 /* Bermudatriangeln: minilektionen som film (åtta scener, ca 1,6 minuter), bilder ur Wikimedia Commons blandade med egen grafik (canvas). Faktakoll: myten förklaras.
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/bermuda/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/bermuda/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
    Bilderna: bilder/bermuda-1..6.jpg. MPBermudaFilm.start(host,{overlay,onClose}). Ljudmatta: vågor. */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

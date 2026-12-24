@@ -1,5 +1,5 @@
 /* 11 september 2001: minilektionen som film (sju scener, ca 1,5 minuter). Mycket sakligt och varsamt: inga bilder på attackerna, bara tornen före, hjälparna, säkerheten och minnesmärket.
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/elfte/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/elfte/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
    Bilderna: bilder/elfte-1..6.jpg. MPElfteFilm.start(host,{overlay,onClose}). Ljudmatta: klockor. */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

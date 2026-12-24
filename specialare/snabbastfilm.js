@@ -1,5 +1,5 @@
 /* Snabbaste djuren: minilektionen som film (sju scener), foton ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js (MPSvartHal.start med o.def). Röst: ../ljud/snabbast/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
+   Använder filmmotorn i ../svarthal.js (MPSvartHal.start med o.def). Röst: ../ljud/snabbast/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
    Bilderna: bilder/snabbast-1..6.jpg. MPSnabbastFilm.start(host,{overlay,onClose}). Ljudmatta: meta.mat = "vind" finns inte i Ljud.ambient och ger standardljudet (vind med mjuka toner). */
 (function(){
 const ROOT=(()=>{try{return new URL("./",document.currentScript.src).href;}catch(e){return "/specialare/";}})();

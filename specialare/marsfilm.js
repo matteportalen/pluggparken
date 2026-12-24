@@ -1,5 +1,5 @@
 /* Robotar på Mars: minilektionen som film (sju scener), NASA- och ESA-bilder med motion graphics (riktiga klot, damm, lysande banor, mätlinjer).
-   Använder filmmotorn i ../svarthal.js, filmlib.js och filmfx.js. Röst: ../ljud/mars/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js, filmlib.js och filmfx.js. Röst: ../ljud/mars/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
    Bilderna: bilder/mars-1..6.jpg. MPMarsFilm.start(host,{overlay,onClose}). Ljudmatta: rymd (standard). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

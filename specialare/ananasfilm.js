@@ -1,5 +1,5 @@
 /* Ananasen äter tillbaka: minilektionen som film (åtta scener, ca 1,5 minuter), bilder ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/ananas/s<scen>-<replik>.mp3 (ElevenLabs, Malin; "annanas" skrivet så för uttalet).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/ananas/s<scen>-<replik>.mp3 (ElevenLabs, Tommy; "annanas" skrivet så för uttalet).
    Bilderna: bilder/ananas-1..6.jpg. MPAnanasFilm.start(host,{overlay,onClose}). Ljudmatta: tradgarden. */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

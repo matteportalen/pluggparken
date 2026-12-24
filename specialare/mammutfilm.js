@@ -1,7 +1,7 @@
 /* Ullhårsmammuten: minilektionen som film (sju scener). Motion graphics ovanpå riktiga foton ur Wikimedia Commons (inga ritade mammutar):
    kamerarörelser i fotona, mätlinjer och konturer som ritas fram på fotona, en tidslinje som zoomar ut, ett riktigt jordklot (klot.js),
    frost som växer, räknare och en DNA-spiral i 3D. Använder filmmotorn i ../svarthal.js och filmlib.js.
-   Röst: ../ljud/mammutar/s<scen>-<replik>.mp3 (ElevenLabs, Malin). Bilderna: bilder/mammutar-1..6.jpg. MPMammutFilm.start(host,{overlay,onClose}). Ljudmatta: slott (vind). */
+   Röst: ../ljud/mammutar/s<scen>-<replik>.mp3 (ElevenLabs, Tommy). Bilderna: bilder/mammutar-1..6.jpg. MPMammutFilm.start(host,{overlay,onClose}). Ljudmatta: slott (vind). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;
 const SC=[

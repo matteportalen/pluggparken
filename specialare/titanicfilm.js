@@ -1,6 +1,6 @@
 /* Titanic: minilektionen som film (sju scener), foton ur Wikimedia Commons blandade med egen grafik (canvas).
    Använder filmmotorn i ../svarthal.js (MPSvartHal.start med o.def: undertexter, röst, kontroller, helskärm).
-   Röst: ../ljud/titanic/s<scen>-<replik>.mp3 (ElevenLabs, samma röst som de andra filmerna).
+   Röst: ../ljud/titanic/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
    Bilderna: bilder/titanic-1..7.jpg (public domain, källa under varje foto i filmen och i lektionen).
    MPTitanicFilm.start(host,{overlay,onClose}). */
 /* 3D-bilderna: ../film/titanic3d.js. */

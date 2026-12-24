@@ -1,5 +1,5 @@
 /* Digerdöden: minilektionen som film (sex scener), foton ur Wikimedia Commons blandade med egen grafik (canvas). Lugn och saklig ton, inga upprörande bilder.
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/digerdoden/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/digerdoden/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
    Bilderna: bilder/digerdoden-1,2,3,5,6.jpg (Bruegels Dödens triumf, bild 4, används inte). MPDigerFilm.start(host,{overlay,onClose}). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

@@ -1,5 +1,5 @@
 /* Så fungerar en vulkan: minilektionen som film (sju scener), foton ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js (MPSvartHal.start med o.def). Röst: ../ljud/vulkan/s<scen>-<replik>.mp3 (ElevenLabs).
+   Använder filmmotorn i ../svarthal.js (MPSvartHal.start med o.def). Röst: ../ljud/vulkan/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
    Bilderna: bilder/vulkan-1,3,4,5,6.jpg. MPVulkanFilm.start(host,{overlay,onClose}). */
 /* 3D-bilderna: ../film/vulkan3d.js. */
 (function(){

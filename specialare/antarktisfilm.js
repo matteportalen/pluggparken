@@ -1,5 +1,5 @@
 /* Antarktis: minilektionen som film (sju scener), foton ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/antarktis/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/antarktis/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
    Bilderna: bilder/antarktis-1..6.jpg. MPAntarktisFilm.start(host,{overlay,onClose}). Ljudmatta: vind (standardljudet). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

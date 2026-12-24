@@ -1,6 +1,6 @@
 /* Kontinenterna rör sig: minilektionen som film (sju scener), foton ur Wikimedia Commons med motion graphics: riktiga kontinenter ur jordens satellitbild (Solar System Scope) som glider ihop till Pangea och isär igen, strömmar i manteln, veckade bergslager och en jordbävning.
    Kontinenternas lägen i Pangea är förenklade (inte exakta). Använder filmmotorn i ../svarthal.js, filmlib.js och filmfx.js.
-   Röst: ../ljud/kontinenter/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel). Bilderna: bilder/kontinenter-1..6.jpg. MPKontFilm.start(host,{overlay,onClose}). */
+   Röst: ../ljud/kontinenter/s<scen>-<replik>.mp3 (ElevenLabs, Tommy). Bilderna: bilder/kontinenter-1..6.jpg. MPKontFilm.start(host,{overlay,onClose}). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;
 const SC=[

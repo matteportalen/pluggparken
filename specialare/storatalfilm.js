@@ -1,5 +1,5 @@
 /* Miljon, miljard och biljon: minilektionen som film (sju scener, ca 1,6 minuter), foton ur Wikimedia Commons blandade med egen grafik (canvas, sedelstaplar med glöd).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/storatal/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/storatal/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
    Bilderna: bilder/stora-tal-1..6.jpg. MPStoraTalFilm.start(host,{overlay,onClose}). Ljudmatta: rymd (standard). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

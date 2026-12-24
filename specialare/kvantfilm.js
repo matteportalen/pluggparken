@@ -1,5 +1,5 @@
 /* Kvantfysik: minilektionen som film (åtta scener, ca 1,5 minuter), bilder ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/kvant/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/kvant/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
    Bilderna: bilder/kvant-1..6.jpg. MPKvantFilm.start(host,{overlay,onClose}). Ljudmatta: rymd (standard). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

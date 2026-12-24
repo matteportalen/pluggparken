@@ -1,5 +1,5 @@
 /* Internet ligger på havsbotten: minilektionen som film (åtta scener, ca 1,7 minuter), foton och gamla bilder ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/sjokablar/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/sjokablar/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
    Bilderna: bilder/sjokablar-1..6.jpg. MPSjokablarFilm.start(host,{overlay,onClose}). Ljudmatta: havet. */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;

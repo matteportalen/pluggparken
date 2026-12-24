@@ -1,5 +1,5 @@
 /* Tjernobyl: minilektionen som film (åtta scener, ca 2 minuter), foton ur Wikimedia Commons blandade med egen grafik (canvas). Sakligt och lugnt, inga bilder på skador.
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/tjernobyl/s<scen>-<replik>.mp3 (ElevenLabs, Paul Axel).
+   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/tjernobyl/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
    Bilderna: bilder/tjernobyl-1..7.jpg. MPTjernobylFilm.start(host,{overlay,onClose}). Ljudmatta: klockor (djup lugn ton och avlägsen klocka). */
 (function(){
 const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;
