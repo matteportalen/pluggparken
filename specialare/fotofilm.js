@@ -35,7 +35,7 @@ function scener(E,F,SC){
   const LITEN=new WeakMap(),liten=im=>{let q=LITEN.get(im);if(q)return q;q=document.createElement("canvas");q.width=24;q.height=24;q.getContext("2d").drawImage(im,0,0,24,24);LITEN.set(im,q);return q;};
 
   /* ett foto med kameran på väg från k[0..2] till k[3..5]; ger en funktion som räknar om punkter i fotot till skärmen */
-  function foto(b,p,al){const x=c(),im=L.img(port()&&b.nm||b.n);if(!L.ok(im)||al<=0)return null;const iw=im.naturalWidth,ih=im.naturalHeight,Y=yta(),po=port();
+  function foto(b,p,al){const x=c(),nm=port()&&b.nm||b.n,im=L.img(nm);if(!L.ok(im)||al<=0)return null;const iw=im.naturalWidth,ih=im.naturalHeight,Y=yta(),po=port();
     const K=(po&&b.m)||b.k||[1.02,.5,.5,1.14,.5,.5],e=lugn?.6:lerp(p,sm(p),.55),z=Math.exp(lerp(Math.log(K[0]),Math.log(K[3]),e)),fx=lerp(K[1],K[4],e),fy=lerp(K[2],K[5],e);
     const hel=po&&b.hel,sc=(hel?Y.w/iw:Math.max(Y.w/iw,Y.h/ih))*z,my=po?Y.h*.48:Y.h*.44;let ox=Y.w/2-fx*iw*sc,oy=my-fy*ih*sc;
     ox=Math.min(0,Math.max(Y.w-iw*sc,ox));if(ih*sc>=Y.h)oy=Math.min(0,Math.max(Y.h-ih*sc,oy));else oy=Math.max(E.H*.07,Math.min(Y.h*.94-ih*sc,my-ih*sc/2));
@@ -46,7 +46,7 @@ function scener(E,F,SC){
     else x.drawImage(im,ox,oy,iw*sc,ih*sc);
     if(ih*sc<Y.h*.93){/* mjuka kanter mot det mörka */const f=Math.min(46,ih*sc*.16);for(const [a,z] of [[oy-1,oy+f],[oy+ih*sc+1,oy+ih*sc-f]]){const g=x.createLinearGradient(0,a,0,z);g.addColorStop(0,"rgba(5,10,20,.95)");g.addColorStop(1,"rgba(5,10,20,0)");x.fillStyle=g;x.fillRect(0,Math.min(a,z),E.W,Math.abs(z-a));}}
     if(b.mork){x.fillStyle=`rgba(3,7,16,${b.mork})`;x.fillRect(0,0,E.W,E.H);}
-    x.restore();return{X:v=>ox+v*iw*sc,Y:v=>oy+v*ih*sc,sc,n:b.n};}
+    x.restore();return{X:v=>ox+v*iw*sc,Y:v=>oy+v*ih*sc,sc,n:nm};}
 
   /* ---- partiklar och ljus ---- */
   const PF={
@@ -92,7 +92,7 @@ function scener(E,F,SC){
     const T=v=>{const j=Math.min(Math.floor(v),st.length-2);return lerp(st[j],st[j+1],v-j);};
     const B=s.bild.map((b,j)=>({b,a:T(b.vid||0),z:s.bild[j+1]?T(s.bild[j+1].vid):C.d})),LG=(s.lag||[]).map(([typ,o])=>({typ,o,a:T(o.vid||0)+(o.vid?0:.5),z:o.till==null?C.d+9:T(o.till)}));
     return(t)=>{const x=c();x.fillStyle="#030710";x.fillRect(0,0,E.W,E.H);let P=null,cr=null;
-      B.forEach((q,j)=>{if(t<q.a||t>q.z+.9)return;const in0=j?.9:(i?.7:1.4),al=sm((t-q.a)/in0);const R=foto(q.b,cl((t-q.a)/(q.z-q.a+.9),0,1),al);if(R&&(al>.5||!P)){P=R;cr=q.b.n;}});
+      B.forEach((q,j)=>{if(t<q.a||t>q.z+.9)return;const in0=j?.9:(i?.7:1.4),al=sm((t-q.a)/in0);const R=foto(q.b,cl((t-q.a)/(q.z-q.a+.9),0,1),al);if(R&&(al>.5||!P)){P=R;cr=R.n;}});
       (s.fx||[]).forEach(f=>PF[f](t,sm(t/1.5)));x.drawImage(sloja(),0,0,E.W,E.H);
       const h={x,t,E,L,FX,P,T,LAG,PF,etikett,foto,yta,port:port(),W:E.W,H:E.H,s:bas(),sm,lugn};
       if(s.rita)s.rita(t,h);

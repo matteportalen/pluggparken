@@ -1,96 +1,40 @@
-/* Så blir en regnbåge: minilektionen som film (sju scener), foton ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/regnbage/s<scen>-<replik>.mp3 (ElevenLabs, Tommy).
-   Bilderna: bilder/regnbage-1..6.jpg. MPRegnbageFilm.start(host,{overlay,onClose}). Ljudmatta: standard (rymd/vind). */
+/* Så blir en regnbåge: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/regnbage/ (ElevenLabs, Tommy), manus i manus/regnbage-manus.txt. */
 (function(){
-const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;
-const SC=[
- {k:"Inledning",d:9.1,cap:[[0.5,"Sol och regn på samma gång, och plötsligt en båge i alla färger. Det här är berättelsen om regnbågen."]]},
- {k:"01 · Regn och sol",d:7.5,cap:[[0.8,"För en regnbåge behövs två saker samtidigt: regndroppar i luften och sol som lyser på dem."]]},
- {k:"02 · Droppen böjer ljuset",d:7.5,cap:[[0.8,"Solljuset går in i en regndroppe, böjs, studsar på insidan och går ut igen."]]},
- {k:"03 · Färgerna skiljs åt",d:10.2,cap:[[0.8,"Varje färg böjs lite olika mycket. Därför delas det vita ljuset upp i röd, orange, gul, grön, blå och violett."]]},
- {k:"04 · Solen i ryggen",d:6.3,cap:[[0.8,"För att se en regnbåge måste du ha solen bakom dig och regnet framför dig."]]},
- {k:"05 · En hel cirkel",d:10.6,cap:[[0.8,"En regnbåge är egentligen en hel cirkel. Från marken ser vi bara den övre halvan."],[7.0,"Från ett flygplan kan man ibland se hela."]]},
- {k:"06 · Din egen regnbåge",d:7.4,cap:[[0.8,"Ingen ser exakt samma regnbåge som du. Din regnbåge beror på var just du står."]]}
-];
-const META={hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Så blir en regnbåge",under:"En film i sju steg · ca 1 minut",
-  slutRubrik:"Tack för att du har följt med",slutText:"Nästa gång det regnar och solen skiner vet du var du ska titta. Filmen bygger på riktiga foton ur Wikimedia Commons. Källor står under bilderna.",igen:"↻ Se filmen igen"};
-const KR={1:"Foto: B. Navez · CC BY-SA 3.0 · Wikimedia Commons",2:"Foto: Tomasz Baranowski · CC BY 2.0 · Wikimedia Commons",3:"Foto: D-Kuru · CC BY-SA 3.0 AT · Wikimedia Commons",4:"Foto: Artaxerxes · CC BY-SA 4.0 · Wikimedia Commons",5:"Foto: Steve Kaufman · CC BY-SA 3.0 · Wikimedia Commons",6:"Foto: Nkpelawuni · CC BY-SA 4.0 · Wikimedia Commons"};
-const FARG=["#ff4d4d","#ff9a3c","#ffe14d","#5ad66b","#4da6ff","#5a63e0","#a05ae0"];
-const NAMN=["röd","orange","gul","grön","blå","indigo","violett"];
-
-window.MPRegnbageFilm={start(host,o){
-  return MPSvartHal.start(host,Object.assign({},o||{},{def:{SC,meta:META,ljud:"regnbage",scenes:E=>scenes(E)}}));
-}};
-
-function scenes(E){
-  const {eo,cl,lerp,font}=E;
-  const L=MPFilmLib.make(E,{ROOT,prefix:"regnbage-",names:[1,2,3,4,5,6],KR});
-  const {x,tx,tg,S,cred,photo,panel,grad,man,title}=L;
-  const sky=(a)=>grad(a,[[0,"#2b4a7a"],[.6,"#6f8fb8"],[1,"#a9c2dd"]]);
-  const arc=(cx,cy,R,wd,a0,a1,al)=>{const c=x();c.save();c.globalAlpha=al==null?1:al;c.lineWidth=wd;c.lineCap="butt";FARG.forEach((col,i)=>{c.strokeStyle=col;c.beginPath();c.arc(cx,cy,R-i*wd*.95,a0,a1);c.stroke();});c.restore();};
-  const sun=(px,py,r,t)=>{const c=x();c.save();c.fillStyle="#ffe27a";c.shadowColor="#ffd24a";c.shadowBlur=24;c.beginPath();c.arc(px,py,r,0,TAU);c.fill();c.shadowBlur=0;c.strokeStyle="#ffe27a";c.lineWidth=Math.max(2,r*.12);c.lineCap="round";for(let i=0;i<12;i++){const an=i*TAU/12+t*.2,r1=r*1.3,r2=r*(1.6+.15*Math.sin(t*3+i));c.beginPath();c.moveTo(px+Math.cos(an)*r1,py+Math.sin(an)*r1);c.lineTo(px+Math.cos(an)*r2,py+Math.sin(an)*r2);c.stroke();}c.restore();};
-  const rain=(a,t,al)=>{const c=x();c.save();c.beginPath();c.rect(a.x,a.y,a.w,a.h);c.clip();c.globalAlpha=al==null?1:al;c.strokeStyle="rgba(170,210,255,.7)";c.lineWidth=2;const r=L.srand(31);for(let i=0;i<60;i++){const bx=a.x+r()*a.w,sp=140+r()*120,by=a.y+((t*sp+r()*a.h)%a.h);c.beginPath();c.moveTo(bx,by);c.lineTo(bx-4,by+14);c.stroke();}c.restore();};
-
-  const s0=(t)=>{photo(1,t,9.1,1.12,.2);const f=title(t,"REGNBÅGEN","SOL OCH REGN PÅ SAMMA GÅNG","#ffe27a");cred(1,.55*f);};
-
-  /* 1 · Regn och sol */
-  const s1=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.6)/1.1);photo(6,t,7.5,1.1,.1+.4*g);cred(6,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;sky(a);
-      sun(a.x+a.w*.2,a.y+a.h*.26,Math.min(a.w,a.h)*.07,t);rain(a,t,eo((t-3.2)/1));
-      if(t>5.8){const q=eo((t-5.8)/1);c.globalAlpha=g*q;arc(cx,a.y+a.h*.92,Math.min(a.w*.3,s*.5),Math.max(5,s*.014),Math.PI,TAU);}
-      const k1=eo((t-3.4)/1),k2=eo((t-4.4)/1);c.globalAlpha=g*k1;tx("sol",a.x+a.w*.2,a.y+a.h*.5,"#fff","center",Math.max(18,s*.05),700);
-      c.globalAlpha=g*k2;tx("regndroppar",a.x+a.w*.7,a.y+a.h*.2,"#fff","center",Math.max(18,s*.05),700);
-      c.restore();}};
-
-  /* 2 · Droppen böjer ljuset: in, bryts, studsar, ut */
-  const drop=(cx,cy,R,t)=>{const c=x();c.save();c.fillStyle="rgba(150,200,255,.25)";c.strokeStyle="rgba(200,230,255,.9)";c.lineWidth=3;c.beginPath();c.arc(cx,cy,R,0,TAU);c.fill();c.stroke();c.restore();};
-  const P=(cx,cy,R,deg)=>[cx+Math.cos(deg*Math.PI/180)*R,cy+Math.sin(deg*Math.PI/180)*R];
-  const s2=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(2,t,7.5,1.1,.1+.5*g);cred(2,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;panel(a,1);
-      const R=Math.min(a.w*.26,a.h*.34),dx=cx,dy=cy;drop(dx,dy,R,t);
-      const p1=P(dx,dy,R,215),p2=P(dx,dy,R,-20),p3=P(dx,dy,R,125),src=[a.x+a.w*.08,p1[1]-R*.2],out=[p3[0]-R*1.1,p3[1]+R*.9];
-      const segs=[[src,p1,"#fff"],[p1,p2,"#ffe9a8"],[p2,p3,"#ffe9a8"],[p3,out,"#fff"]],n=segs.length,prog=cl((t-3.2)/4,0,1)*n;
-      c.lineWidth=4;c.lineCap="round";segs.forEach(([A1,B1,col],i)=>{const k=cl(prog-i,0,1);if(k<=0)return;c.strokeStyle=col;c.shadowColor="#fff";c.shadowBlur=8;c.beginPath();c.moveTo(A1[0],A1[1]);c.lineTo(lerp(A1[0],B1[0],k),lerp(A1[1],B1[1],k));c.stroke();c.shadowBlur=0;});
-      [[p1,"böjs",.5],[p2,"studsar",1],[p3,"ut",.2]].forEach(([p,l,k])=>{if(prog>(k===.5?1.2:k===1?2.2:3.2))tx(l,p[0]+(l==="böjs"?-R*.1:l==="studsar"?R*.45:-R*.7),p[1]+(l==="ut"?R*.25:0),"#ffd86b",l==="studsar"?"left":"center",Math.max(14,s*.036),700);});
-      tx("solljus",src[0]+10,src[1]-14,"#fff","left",Math.max(14,s*.034),700);
-      c.restore();}};
-
-  /* 3 · Färgerna skiljs åt: ett vitt streck blir sju färger */
-  const s3=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.6)/1.1);photo(3,t,10.2,1.1,.1+.5*g);cred(3,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;panel(a,1);
-      const R=Math.min(a.w*.14,a.h*.2),dx=cx-Math.min(a.w*.12,s*.2),dy=cy-s*.02;drop(dx,dy,R,t);
-      const p1=P(dx,dy,R,215),p3=P(dx,dy,R,125),beam=cl((t-3.2)/1,0,1);
-      c.strokeStyle="#fff";c.lineWidth=5;c.lineCap="round";c.shadowColor="#fff";c.shadowBlur=10;c.beginPath();c.moveTo(a.x+a.w*.04,p1[1]-R*.1);c.lineTo(lerp(a.x+a.w*.04,p1[0],beam),p1[1]-R*.1+beam*R*.1);c.stroke();c.shadowBlur=0;
-      const fan=eo((t-4.6)/2);FARG.forEach((col,i)=>{const an=Math.PI*(.62+i*.025)*1,len=a.w*.3*fan;const ex=p3[0]+Math.cos(an)*len-len*.1,ey=p3[1]+Math.sin(an)*len*.7;c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.moveTo(p3[0],p3[1]);c.lineTo(ex,ey);c.stroke();if(fan>.95)tx(NAMN[i],ex-8,ey+4,col,"right",Math.max(12,s*.03),700);});
-      c.restore();}};
-
-  /* 4 · Solen i ryggen */
-  const s4=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.2)/1.1);photo(4,t,6.3,1.1,.1+.5*g);cred(4,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;sky(a);const gy=a.y+a.h*.8;c.fillStyle="#3d6a3a";c.fillRect(a.x,gy,a.w,a.y+a.h-gy);
-      sun(a.x+a.w*.1,a.y+a.h*.38,Math.min(a.w,a.h)*.055,t);
-      const px=cx-a.w*.12,hm=Math.max(60,s*.2);man(px,gy,hm,"#10223e",t,false);
-      rain(L.S?{x:cx+a.w*.04,y:a.y,w:a.w*.4,h:gy-a.y}:{x:cx,y:a.y,w:a.w*.4,h:gy-a.y},t,eo((t-3)/1));
-      arc(cx+a.w*.2,gy,Math.min(a.w*.22,s*.4),Math.max(5,s*.014),Math.PI,TAU,eo((t-3.4)/1.2));
-      tx("solen bakom dig",a.x+a.w*.12,a.y+a.h*.18,"#fff4b0","left",Math.max(15,s*.038),700);
-      tx("regnet framför",cx+a.w*.2,a.y+a.h*.18,"#dff0ff","center",Math.max(15,s*.038),700);
-      c.restore();}};
-
-  /* 5 · En hel cirkel: marken döljer nedre halvan, flygplan visar allt */
-  const s5=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.8)/1.1);photo(5,t,10.6,1.1,.1+.5*g);cred(5,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;sky(a);
-      const R=Math.min(a.w*.26,a.h*.3),py=cy-s*.04,ground=1-eo((t-7.4)/1.4);
-      arc(cx,py,R,Math.max(6,s*.018),0,TAU,eo((t-3.4)/1));
-      if(ground>0){c.save();c.globalAlpha=g*ground;c.fillStyle="#3d6a3a";c.fillRect(a.x,py,a.w,a.y+a.h-py);c.restore();}
-      tx(ground>.5?"från marken: bara övre halvan":"från ett flygplan: hela cirkeln",cx,a.y+a.h*.1,"#fff","center",Math.max(17,s*.045),700);
-      c.restore();}};
-
-  /* 6 · Din egen regnbåge: två personer, två bågar */
-  const s6=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(6,t,7.4,1.1,.1+.5*g);cred(6,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;sky(a);const gy=a.y+a.h*.8;c.fillStyle="#3d6a3a";c.fillRect(a.x,gy,a.w,a.y+a.h-gy);
-      const dx=Math.min(a.w*.22,s*.4),hm=Math.max(50,s*.16),Rb=Math.min(a.w*.2,s*.34),w=Math.max(4,s*.011);
-      [[cx-dx,"du",0.6,"#10223e"],[cx+dx,"din kompis",1,"#3a1f5e"]].forEach(([px,l,k,col],i)=>{const q=eo((t-3.2-i*.8)/1);c.globalAlpha=g*q;man(px,gy,hm,col,t,false);arc(px+(i?-1:1)*Rb*.15,gy-hm*.1,Rb,w,Math.PI,TAU,.85);tx(l,px,gy+Math.max(28,s*.065),"#fff","center",Math.max(14,s*.036),700);});
-      c.restore();}};
-
-  return[s0,s1,s2,s3,s4,s5,s6];
-}
+window.MPRegnbageFilm=MPFotoFilm.gor({ljud:"regnbage",prefix:"regnbage-",farg:"#ffe07a",
+ meta:{hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Så blir en regnbåge",under:"Ljus, regn och färger · ca 1 minut",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",slutText:"Nästa gång det regnar och solen skiner vet du var du ska titta. Filmen bygger på riktiga foton ur Wikimedia Commons."},
+ KR:{dubbel:"Bild: Nicholas · CC BY 2.0 · Wikimedia Commons",hastar:"Bild: Barry Marsh · Public domain · Wikimedia Commons",droppar:"Bild: Till Krech · CC BY 2.0 · Wikimedia Commons",prisma:"Bild: Kelvinsong · CC0 · Wikimedia Commons",vag:"Bild: Calvin Chou · CC0 · Wikimedia Commons",halv:"Bild: Jim Evans · CC BY-SA 4.0 · Wikimedia Commons",hel:"Bild: Jakob Owens · CC0 · Wikimedia Commons",spegel:"Bild: XdTAGCLAN · CC BY 4.0 · Wikimedia Commons",flyg:"Bild: Steve Kaufman · CC BY-SA 3.0 · Wikimedia Commons"},
+ scener:[
+ {k:"Inledning",cap:["Sol och regn på samma gång, och plötsligt en båge i alla färger. Det här är berättelsen om regnbågen."],
+  bild:[{n:"dubbel",k:[1.6,.5,.55,1.03,.5,.45],m:[1.4,.5,.55,1.02,.45,.5]}],lag:[["titel",{vid:.62,t:"Så blir en regnbåge",u:"Ljus, regn och färger"}]]},
+ {k:"01 · Regn och sol",cap:["För en regnbåge behövs två saker samtidigt: regndroppar i luften och sol som lyser på dem."],
+  bild:[{n:"hastar",k:[1.05,.5,.5,1.35,.35,.5],m:[1.02,.3,.5,1.15,.35,.5]}],
+  lag:[["pek",{n:"hastar",vid:.42,p:[.32,.4],t:"regndroppar i luften",dx:-.24,dy:-.16,m:[0,-.34]}],["pek",{n:"hastar",vid:.68,p:[.47,.82],t:"solen lyser bakom fotografen",dx:.3,dy:-.3,m:[.1,-.24]}]]},
+ {k:"02 · Droppen böjer ljuset",cap:["Solljuset går in i en regndroppe, böjs, studsar på insidan och går ut igen."],
+  bild:[{n:"droppar",mork:.62,k:[1.2,.5,.5,1.7,.5,.45],m:[1.1,.5,.5,1.5,.5,.45]}],rita:droppe},
+ {k:"03 · Färgerna skiljs åt",cap:["Varje färg böjs lite olika mycket. Därför delas det vita ljuset upp i röd, orange, gul, grön, blå och violett."],
+  bild:[{n:"prisma",k:[1.05,.5,.5,1.3,.35,.42],m:[1.05,.4,.5,1.2,.32,.5]}],rita:farger,
+  lag:[["pek",{n:"prisma",vid:.06,till:.42,p:[.76,.42],t:"vitt ljus in i glaset",dx:.06,dy:.22,m:[0,.3]}]]},
+ {k:"04 · Solen i ryggen",cap:["För att se en regnbåge måste du ha solen bakom dig och regnet framför dig."],
+  bild:[{n:"vag",k:[1.3,.47,.75,1.04,.5,.55],m:[1.25,.47,.7,1.05,.46,.5]}],rita:ryggen},
+ {k:"05 · En hel cirkel",cap:["En regnbåge är egentligen en hel cirkel. Från marken ser vi bara den övre halvan.","Från ett flygplan kan man ibland se hela."],
+  bild:[{n:"halv",k:[1.3,.5,.3,1.03,.5,.38],m:[1.2,.35,.4,1.02,.5,.45]},{n:"hel",nm:"flyg",vid:.98,k:[1.3,.5,.3,1.02,.5,.5],m:[1.3,.55,.45,1.02,.5,.6]}],
+  lag:[["pek",{n:"flyg",vid:1.35,p:[.7,.93],t:"cirkeln fortsätter runt",dx:0,dy:-.2,m:[-.1,-.2]}]]},
+ {k:"06 · Din egen regnbåge",cap:["Ingen ser exakt samma regnbåge som du. Din regnbåge beror på var just du står."],
+  bild:[{n:"spegel",k:[1.05,.5,.5,1.3,.5,.55],m:[1.02,.55,.5,1.2,.45,.55]}],
+  lag:[["pek",{n:"spegel",vid:.45,p:[.34,.61],t:"de som är här ser en annan båge",dx:.04,dy:-.26,m:[.1,-.34]}]]}
+ ]});
+const TAU=Math.PI*2,F6=[["röd","#ff4b3e"],["orange","#ff9a2e"],["gul","#ffe14a"],["grön","#46d070"],["blå","#4a8dff"],["violett","#a463ff"]];
+/* strålen genom droppen räknas ut med brytningslagen; skillnaden mellan färgerna är förstorad så att den syns */
+function droppe(t,h){const x=h.x,Y=h.yta(),R=Math.min(Y.w*(h.port?.3:.19),Y.h*.27),CX=Y.w*(h.port?.6:.6),CY=Y.h*(h.port?.42:.38),b=.86,i=Math.asin(b),A=Math.PI+i;
+ x.save();let g=x.createRadialGradient(CX-R*.35,CY-R*.4,R*.05,CX,CY,R);g.addColorStop(0,"rgba(214,240,255,.5)");g.addColorStop(.6,"rgba(96,164,216,.3)");g.addColorStop(1,"rgba(170,220,255,.55)");x.fillStyle=g;x.beginPath();x.arc(CX,CY,R,0,TAU);x.fill();x.strokeStyle="rgba(225,245,255,.9)";x.lineWidth=2.5;x.stroke();
+ const p=a=>[CX+Math.cos(a)*R,CY+Math.sin(a)*R],a=p(A),L=Y.w,k0=h.lugn?1:h.sm((t-h.T(.02))/(h.T(.22)-h.T(.02))),dra=(P,q,k,c,w)=>{if(k<=0)return;x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(...P);x.lineTo(P[0]+(q[0]-P[0])*k,P[1]+(q[1]-P[1])*k);x.stroke();};
+ x.lineCap="round";x.shadowColor="rgba(255,250,220,.8)";x.shadowBlur=12;dra([0,a[1]],a,k0,"#fffbe6",Math.max(5,R*.06));x.shadowBlur=0;x.globalCompositeOperation="lighter";
+ const steg=(v,z)=>h.lugn?1:h.sm((t-h.T(v))/(h.T(z)-h.T(v)));
+ F6.forEach(([,c],j)=>{const n=1.315+j*.013,r=Math.asin(b/n),B=p(A+Math.PI-2*r),C=p(A+2*(Math.PI-2*r)),ut=Math.PI+2*i-4*r,w=Math.max(2,R*.021);dra(a,B,steg(.28,.42),c,w);dra(B,C,steg(.5,.64),c,w);dra(C,[C[0]+Math.cos(ut)*L,C[1]+Math.sin(ut)*L],steg(.72,.9),c,w*1.25);});x.restore();
+ const sz=Math.max(13,h.s*.03),M=p(A+Math.PI-2*Math.asin(b/1.34)),U=p(A+2*(Math.PI-2*Math.asin(b/1.34))),e=(s,X,Y,v)=>h.etikett(s,X,Y,h.sm((t-h.T(v))/.5),sz,1);
+ e("solljus",Y.w*(h.port?.17:.2),a[1]-sz*1.7,.06);e("böjs",a[0]-sz*(h.port?.6:1.4),a[1]-sz*1.7,.26);e("studsar",M[0]+sz*(h.port?0:3.4),M[1]+(h.port?-sz*1.9:0),.44);e("ut igen",U[0]+sz*4,U[1]+sz*1.2,.68);}
+function farger(t,h){const x=h.x,s=h.s,z=h.port?h.W*.075:s*.062,X=h.port?h.W*.62:h.W*.78,Y0=h.H*(h.port?.2:.17);{const al=h.sm((t-h.T(.46))/.5);x.save();x.globalAlpha=al*.78;x.fillStyle="#050b18";x.beginPath();const a=[X-z*1.3,Y0-z*1.15,z*5.4,z*8.7];x.roundRect?x.roundRect(...a,z*.4):x.rect(...a);x.fill();x.restore();}F6.forEach(([n,c],i)=>{const al=h.sm((t-h.T(.5+i*.075))/.4);if(al<=0)return;const y=Y0+i*z*1.35;x.save();x.globalAlpha=al;x.fillStyle=c;x.shadowColor="rgba(0,0,0,.8)";x.shadowBlur=9;x.font=h.FX.serif(700,z);x.textAlign="left";x.fillText(n,X,y);x.shadowBlur=0;x.beginPath();x.arc(X-z*.62,y-z*.3,z*.24,0,TAU);x.fill();x.restore();});}
+function ryggen(t,h){const P=h.P,x=h.x;if(!P)return;const s=h.s,Y=h.yta(),sz=Math.max(13,s*.03),a=h.sm((t-h.T(.36))/.8),b=h.sm((t-h.T(.68))/.8),X=P.X(.47),SY=Y.h*(h.port?.98:.8);if(a>0){const g=x.createRadialGradient(X,SY+s*.2,0,X,SY+s*.2,s*.55);g.addColorStop(0,`rgba(255,214,110,${.62*a})`);g.addColorStop(1,"rgba(255,214,110,0)");x.fillStyle=g;x.fillRect(0,0,h.W,h.H);
+  x.save();x.lineCap="round";x.strokeStyle=`rgba(255,226,140,${.9*a})`;x.lineWidth=s*.007;(h.port?[-1,1]:[-1,0,1]).forEach(i=>{const u=h.lugn?.5:(t*.5)%1,x0=X+i*s*(h.port?.3:.17),y0=SY-s*.02-u*s*.05;x.beginPath();x.moveTo(x0,y0);x.lineTo(x0,y0-s*.1);x.moveTo(x0-s*.016,y0-s*.08);x.lineTo(x0,y0-s*.1);x.lineTo(x0+s*.016,y0-s*.08);x.stroke();});x.restore();h.etikett("solen bakom dig",X+(h.port?0:s*.36),SY-s*(h.port?-.01:.05),a,sz,1);}
+ h.etikett("regnet framför dig",P.X(.5),P.Y(.42),b,sz,1);}
 })();
