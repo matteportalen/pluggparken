@@ -6,7 +6,7 @@ for (const mode of MODES) for (const slag of ['latt', 'vanlig', 'kyl', 'bro', 't
   const mult = mode === 'tabell' || mode === 'stor', max = mode === 'plus' ? 20 : 100, mal = new Set();
   for (let i = 0; i < 1500; i++) {
     const t = uppgift(mode, slag), s = solutions(t), v = t.tiles.map(x => x.v); mal.add(t.label);
-    assert(s.length, 'olöslig'); assert.equal(new Set(v).size, v.length, 'dubbla runor'); assert(s.every(p => p.length > 1));
+    assert(s.length, 'olöslig'); assert(new Set(v).size === v.length || (t.op === 'mul' && new Set(v).size === v.length - 1 && v.some((x, i) => v.indexOf(x) !== i && x * x === t.target)), 'dubbla runor'); assert(s.every(p => p.length > 1));
     assert(v.every(x => Number.isInteger(x) && x > 0)); if (!mult) assert(t.target > 0 && t.target <= max && (t.start || 0) <= max);
     assert.equal(t.op, slag === 'kyl' ? (mult ? 'grp' : 'cool') : mult ? 'mul' : 'add');
     if (t.op === 'mul') assert(mode === 'tabell' ? s.some(p => p.some(k => v[k] <= 5)) : slag === 'tva' || s.some(p => p.some(k => v[k] >= 6)));

@@ -45,12 +45,15 @@ function adderaPlus(latt, tvaSatt) {
   return bygg('add', target, fyll(new Set(tal).size < tal.length ? [] : tal, n, () => R(1, latt ? Math.min(9, target - 1) : 10)));
 }
 function adderaHundra(latt, tvaSatt) {
+  if (!latt && !tvaSatt && Math.random() < .7) { // tiotalsövergång: 38 + 27, med lockbeten som är tio fel
+    const e = R(2, 9), f = R(10 - e, 9), x = R(1, 6), y = R(1, 8 - x), a = x * 10 + e, b = y * 10 + f; return bygg('add', a + b, a === b ? [a] : fyll([a, b], 5, () => pick([a + 10, a - 10, b + 10, b - 10, R(1, 9)])));
+  }
   const tio = R(latt ? 2 : 3, 9) * 10, en = R(1, 9), target = tio + en, a = R(1, tio / 10 - 1) * 10, tal = latt || Math.random() < .5 ? [a, tio - a + en] : [a, tio - a, en];
   const n = latt ? 4 : tvaSatt ? 6 : 5;
   return bygg('add', target, fyll(new Set(tal).size < tal.length ? [] : tal, n, () => pick([R(1, 9), R(1, 9) * 10, target - R(1, 8) * 10, a + R(1, 9)])));
 }
 function kyl(mode) {
-  const h = mode === 'hundra', start = h ? R(41, 99) : R(11, 20), bort = h ? R(12, start - 12) : R(3, Math.min(13, start - 1)), target = start - bort;
+  const h = mode === 'hundra', start = h ? R(41, 99) : R(11, 20), bort = h ? R(12, start - 12) : R(3, Math.min(13, start - 3)), target = start - bort;
   const a = h ? (Math.floor(bort / 10) * 10 || R(1, bort - 1)) : R(1, bort - 1), tal = a === bort ? [a] : [a, bort - a];
   return bygg('cool', target, fyll(new Set(tal).size < tal.length ? [] : tal, 5, () => h ? pick([R(1, 9), R(1, 5) * 10]) : R(1, 9)), { start });
 }
@@ -61,11 +64,11 @@ function multiplicera(mode, latt, tvaSatt) {
     return bygg('mul', target, fyll(f.slice(0, 6), 6, () => R(2, 10)));
   }
   const a = mode === 'tabell' ? R(2, 5) : R(6, 10), b = latt ? R(2, 5) : R(3, 10);
-  return bygg('mul', a * b, a === b ? [a] : fyll([a, b], latt ? 4 : 5, () => R(2, 10)));
+  return bygg('mul', a * b, a === b ? (latt ? [a] : [a, ...fyll([a], 4, () => R(2, 10))]) : fyll([a, b], latt ? 4 : 5, () => R(2, 10)));
 }
 function grupper(mode) {
   const unit = mode === 'tabell' ? R(2, 5) : R(6, 9), target = R(6, 9), a = pick([5, 5, R(2, target - 1)]), b = target - a;
-  return bygg('grp', target, a === b ? [a] : fyll([a, b], 5, () => R(1, 6)), { unit, label: `${target} · ${unit}`, grupp: NAMN[unit] });
+  return bygg('grp', target, a === b ? [a] : fyll([a, b], 5, () => R(1, 6)), { unit, label: `${target} · ${unit}`, skylt: String(target * unit), grupp: NAMN[unit] });
 }
 
 // slag: 'latt' (första uppgiften), 'vanlig', 'kyl' (gruvans nya sak), 'bro', 'tva' (två olika sätt). Slumpar tills uppgiften håller.
@@ -84,8 +87,8 @@ export function uppgift(mode, slag, inte = []) {
 export function fraga(t) {
   if (t.slag === 'bro') return t.op === 'mul' ? `Hålet är ${t.target} meter. Hur många plankor, och hur långa? Välj två tal.` : `Hålet är ${t.target} meter. Välj plankor som blir ${t.target} tillsammans.`;
   if (t.minns) return `Samma sköld igen, ${t.label}. Hitta ett annat sätt!`;
-  if (t.op === 'cool') return `Svärdet har ${t.start}, men skölden är ${t.target}. Ta bort lagom mycket.`;
-  if (t.op === 'grp') return `Skölden är ${t.label}. Bygg ihop ${t.target} ${t.grupp}.`;
+  if (t.op === 'cool') return `Svärdet har ${t.start}, men skölden är ${t.target}. Ta bort så att det blir ${t.target}.`;
+  if (t.op === 'grp') return `Skölden är ${t.skylt}. Bygg ${t.skylt} av ${t.grupp}.`;
   if (t.op === 'mul') return `Skölden är ${t.target}. Välj två tal som blir ${t.target} när du multiplicerar dem.`;
   return `Skölden är ${t.target}. Välj runor som blir ${t.target} tillsammans.`;
 }
