@@ -9,7 +9,7 @@ const{chromium}=require('playwright');const S=process.argv[2]||'matte',BAS=proce
     delad:[...document.querySelectorAll('.lg')].filter(g=>g.getClientRects().length>1).length,stj:[...document.querySelectorAll('.stj')].map(e=>e.closest('a').getAttribute('href')+e.textContent),lapp:document.querySelectorAll('.mph-stj').length,spalter:new Set([...document.querySelectorAll('.lg')].map(g=>Math.round(g.getBoundingClientRect().left))).size,tva:!!document.querySelector('.lista.tva')}});
   ok(r.spalter===(w<700?1:w<1080||r.tva?2:3),n+' spalter: '+r.spalter);
   ok(r.bred<=0,n+' för bred');ok(!r.laga,n+' låga rader');ok(!r.ut.length,n+' text utanför: '+r.ut);ok(!r.delad,n+' grupp delad mellan spalter');ok(r.lapp===0,n+' gamla stjärnlappar');
-  if(S==='matte')ok(r.stj.join()==='brak/⭐ 5',n+' stjärnor: '+r.stj);if(S==='svenska')ok(r.stj.join()==='verb/⭐ 2',n+' stjärnor: '+r.stj);console.log(n,'höjd',r.hojd);
+  if(S==='matte')ok(r.stj.join()==='brak/⭐ 5',n+' stjärnor: '+r.stj);if(S==='svenska')ok(r.stj.join()==='ordklasser/⭐ 2',n+' stjärnor: '+r.stj);console.log(n,'höjd',r.hojd);
   if(w===390&&tema==='ljus'){const L=await p.$$eval('.lista a',a=>a.map(x=>x.href));ok(new Set(L).size===L.length,'dubblett');for(const l of L)ok((await p.request.get(l)).ok(),'död länk '+l);console.log(L.length,'övningar');
     await p.locator('.lista .card').nth(S==='no'?-1:2).click();await p.waitForURL(u=>!u.pathname.startsWith('/'+S+'/'));await p.click('.mph-bk');await p.waitForURL(`**/${S}/`);}
   if(process.env.BILD)await p.screenshot({path:`${process.env.BILD}/lista-${S}-${w}-${tema}.png`,fullPage:w>=820});await p.close();})));

@@ -111,7 +111,7 @@ body.mph-mini #quit{display:none}
     if(top==='anatomi')return'no';
     if(top==='rostlabbet')return'extra';
     if(/^(brobygget|tornverkstan|flytasjunka|vattenkretslopp|kontinentdrift|elkrets|sjon)$/.test(top))return'no';
-    if(/^(stavningsjakten|meningsbyggaren|vemgorvad|delameningar|verb|substantiv|adjektiv|ordfargaren|sorteraord|ordregn|ordkedjan|ordgissning|dubbelteckning|knepigaljud|sagobyggaren|handstil)$/.test(top))return'svenska';
+    if(/^(stavningsjakten|meningsbyggaren|vemgorvad|delameningar|ordklasser|verb|substantiv|adjektiv|ordfargaren|sorteraord|ordregn|ordkedjan|ordgissning|dubbelteckning|knepigaljud|sagobyggaren|handstil)$/.test(top))return'svenska';
     if(top==='tidslinjen'||top==='vikingatiden'||top==='sammaplats'||top==='kommunen'||top==='kallkollen'||top==='religioner'||top==='demokrati')return'so';
     if(/^(schack|trerirad|sudoku|trafikstockning|gissastorlek|fylltillstrecket)$/.test(top))return'fler';
     if(top==='specialare')return'special';
@@ -143,6 +143,7 @@ body.mph-mini #quit{display:none}
     if(k==='spelhornan')return SPELSUB.reduce((a,x)=>a+stjFor('spel:'+x),0)+SPELHORNAN.reduce((a,x)=>a+stjFor(x),0);
     // Huvudräkning låg först i talverkstan/ (nu Hundratal, tiotal och ental) och delar nyckel med den: nivå 5–8
     if(k==='talverkstan'||k==='huvudrakning'){const d=get('mattespel-talverkstan-v1'),s=(d&&d.stars)||{};return(k==='talverkstan'?[1,2,3,4]:[5,6,7,8]).reduce((a,i)=>a+(+s[i]||0),0);}
+    if(k==='ordklasser')return stjFor('verb')+stjFor('substantiv')+stjFor('adjektiv'); // tre övningar på en sida, var sin nyckel
     if(k==='glodvaktaren'){const g=get('mattespel-glodvaktaren-v1'),n=get('pluggparken-glodvaktaren-ny-v1');return sum((g&&g.stars)||{})+sum((n&&n.stars)||{});} // gamla spelets stjärnor + dagens
     if(STJ.includes(k)){const d=get('mattespel-'+k+'-v1');return sum((d&&d.stars)||{});}
     return null;}
@@ -254,7 +255,7 @@ body.mph-mini #quit{display:none}
     if(p&&p.konto&&!window.MPKonto){const k=document.createElement('script');k.src=rotUrl+'konto.js?v=12';document.head.appendChild(k);}}catch(e){}
   window.MPSokOpen=function(){
     if(window.MPSok)return MPSok.open();
-    const sc=document.createElement('script');sc.src=rotUrl+'sok.js?v=2';sc.onload=()=>MPSok.open();document.head.appendChild(sc);};
+    const sc=document.createElement('script');sc.src=rotUrl+'sok.js?v=3';sc.onload=()=>MPSok.open();document.head.appendChild(sc);};
   h.querySelector('.mph-sok').onclick=()=>MPSokOpen();
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-sok]');if(t){e.preventDefault();MPSokOpen();}});
   document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const a=document.activeElement,tag=a&&a.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(a&&a.isContentEditable))return;if(window.MPSok&&document.querySelector('.sok-ov'))return;e.preventDefault();MPSokOpen();}});

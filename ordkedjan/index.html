@@ -92,7 +92,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 .prompt{text-align:center;font-weight:800;color:var(--muted);margin:0 0 8px;display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
 .prompt .bokst{display:inline-grid;place-items:center;width:54px;height:54px;border-radius:16px;background:var(--accent);color:#fff;font-family:var(--ord);font-size:2rem;font-weight:700;box-shadow:0 4px 0 #2A3FB8;text-transform:uppercase}
 .kedja{display:flex;flex-wrap:wrap;gap:8px;padding:6px 2px 12px;max-height:46vh;overflow:auto;align-content:flex-start}
-.kedja .o{font-family:var(--ord);font-size:1.25rem;font-weight:700;border-radius:999px;padding:6px 16px;border:2px solid;animation:ink .3s ease-out}
+.kedja .o{font-family:var(--ord);font-size:1.25rem;font-weight:700;border-radius:999px;padding:6px 16px;border:2px solid;color:#1D2B53;animation:ink .3s ease-out}
 .kedja .o.s{background:#E3EAFF;border-color:var(--accent)}
 .kedja .o.d{background:#FFF1DC;border-color:#F2A455}
 .kedja .o b{color:#E5484D}
@@ -103,9 +103,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 .inrad input.skak{border-color:var(--bad);animation:skak .35s}
 @keyframes skak{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .inrad .knapp{margin:0;padding:10px 20px}
-.tips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
-.tips button{font-family:var(--ord);font-weight:700;background:#FFF8DC;border:2px solid var(--gold);border-radius:999px;padding:6px 16px;font-size:1.1rem}
-.tipk{display:block;margin:10px auto 0;background:var(--soft);border-radius:999px;padding:6px 16px;font-weight:700;box-shadow:0 2px 0 var(--line)}
+.tips{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px 10px 16px;background:var(--bg);border:2px solid var(--gold);border-radius:16px}
+.tips .led{flex:1;min-width:0}
+.tips .led b{display:block;font-size:1.35rem;font-weight:800;line-height:1.2}
+.tips .led span{display:block;font-weight:600;line-height:1.3}
+.tips .luckor{display:flex!important;align-items:flex-end;flex-wrap:wrap;gap:5px;margin-top:8px;font-family:var(--ord);font-size:1.5rem;font-weight:700!important;line-height:1.1!important}
+.tips .luckor i{font-style:normal;min-width:15px;text-align:center}
+.tips .luckor i.tom{border-bottom:3px solid var(--ink)}
+.tips button{flex:none;width:48px;height:48px;border-radius:14px;background:var(--card);box-shadow:0 3px 0 var(--line);font-size:1.3rem;padding:0}
+.tipk{display:block;min-height:48px;margin:10px auto 0;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 22px;font-weight:800;box-shadow:0 4px 0 var(--line)}
+.tips button:active,.tipk:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
 
 </style>
 </head>
@@ -127,7 +134,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   <div id="ctaWrap"></div>
   <div class="sec-lbl"><span>Alla nivåer</span><span class="sec-pr" id="nivProg"></span></div>
   <div class="niv" id="niv"></div>
-  
+  <p style="margin:16px 0 0;font-size:.8rem;font-weight:600;color:var(--muted);text-align:center">Ordlista: SALDO, Språkbanken Text, Göteborgs universitet (CC BY 4.0)</p>
 </section>
 
 <section class="screen" id="game" hidden>
@@ -136,9 +143,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   <div class="kort">
     <div class="kedja" id="kedja" aria-live="polite"></div>
     <div class="prompt" id="prompt"></div>
+    <div class="tips" id="tips" aria-live="polite" hidden></div>
     <form class="inrad" id="form" autocomplete="off"><input id="inp" type="text" inputmode="text" enterkeyhint="send" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Skriv ditt ord" maxlength="20"><button class="knapp" id="bSkicka" type="submit">OK</button></form>
     <div class="fb" id="fb" aria-live="polite"></div>
-    <div class="tips" id="tips"></div>
     <button class="tipk" id="bTips" type="button">💡 Tips</button>
   </div>
 </section>
@@ -192,6 +199,327 @@ let G=null;
 
 const ORD=["apa", "ananas", "apelsin", "armband", "arm", "ask", "aska", "anka", "ankare", "ansikte", "april", "augusti", "arg", "adress", "affär", "akvarium", "alfabet", "allt", "ambulans", "arbete", "anteckning", "apotek", "aprikos", "astronaut", "atlas", "bil", "boll", "bok", "bord", "buss", "bro", "berg", "bi", "björn", "banan", "bageri", "badkar", "ballong", "barn", "båt", "bälte", "bokstav", "bror", "blomma", "blyertspenna", "bläck", "blixt", "blå", "byxor", "bröd", "bukett", "bläckfisk", "ben", "bild", "bit", "bomull", "borste", "brunn", "bubbla", "bad", "band", "bas", "cykel", "cirkus", "citron", "clown", "cirkel", "cykelväg", "camping", "dag", "dator", "docka", "drake", "dusch", "dörr", "dans", "dröm", "dimma", "djur", "dunge", "december", "diamant", "dammsugare", "disk", "dygn", "dam", "dal", "duva", "dryck", "dubbel", "elefant", "ek", "ekorre", "enhörning", "energi", "ekollon", "eld", "elbil", "exempel", "enkel", "elev", "ensam", "elva", "fisk", "fågel", "fjäril", "fot", "fönster", "flagga", "fest", "film", "fabrik", "flaska", "fyr", "fruktkorg", "frukost", "fredag", "fiol", "flod", "fält", "familj", "farfar", "faster", "fika", "fingrar", "finger", "flicka", "flyg", "flygplan", "fotboll", "frimärke", "frost", "fjäll", "fjäder", "fladdermus", "gata", "gris", "groda", "gitarr", "glas", "glass", "gubbe", "gul", "gran", "gräs", "gurka", "gymnastik", "gång", "gåva", "gaffel", "galax", "garage", "gunga", "grönsak", "granne", "gryta", "gräns", "godis", "gnu", "gäst", "hund", "hus", "häst", "hatt", "hjul", "hav", "himmel", "hjärta", "hand", "hem", "hjälm", "höst", "hare", "hink", "hage", "hylla", "hamster", "hamn", "handduk", "hallon", "hammare", "helg", "hjort", "hjälte", "hockey", "humla", "honung", "hög", "hål", "is", "ingen", "igelkott", "iglo", "insekt", "ingång", "inne", "ishall", "isbjörn", "inbjudan", "iskall", "jul", "jord", "jacka", "jaguar", "jakt", "jordgubbe", "juni", "juli", "jätte", "jobb", "juice", "jaga", "katt", "kanin", "ko", "kaka", "klocka", "krona", "kyckling", "kamel", "kappa", "kudde", "kök", "kyrka", "kjol", "karta", "kyl", "kniv", "kaffe", "kanot", "kamera", "kalender", "karusell", "kiosk", "klass", "klättra", "kula", "kung", "kvinna", "kyss", "klistermärke", "kofta", "kråka", "krokodil", "kalv", "kvarn", "lampa", "lejon", "lastbil", "lök", "lärare", "lunch", "ljus", "lekplats", "löv", "lång", "lugn", "lamm", "leksak", "lera", "lila", "låda", "lag", "land", "lån", "lapp", "leka", "lyse", "mamma", "mus", "måne", "mat", "mjölk", "morot", "måltid", "mun", "mössa", "myra", "mygga", "mur", "museum", "målning", "måndag", "mark", "medalj", "mage", "mormor", "morfar", "mynt", "mandarin", "mango", "mjöl", "marmelad", "mikrofon", "nalle", "näsa", "natt", "nyckel", "nål", "namn", "nagel", "nöt", "nyckelpiga", "noshörning", "napp", "nummer", "nässla", "nyhet", "orm", "ost", "ordbok", "ocean", "oxe", "orkester", "orange", "ort", "olja", "onsdag", "oktober", "ordning", "omelett", "pappa", "panda", "pil", "penna", "pizza", "pyssel", "papegoja", "päron", "pengar", "pirat", "pyjamas", "plåster", "polis", "pulka", "paket", "paraply", "planet", "prick", "present", "plommon", "pingvin", "piano", "pasta", "potatis", "päls", "pärla", "ros", "ren", "räv", "rymd", "robot", "rock", "regn", "regnbåge", "rutschkana", "rektor", "raket", "rygg", "ring", "rum", "rödhake", "rymdskepp", "rätt", "räka", "resa", "rep", "sol", "sko", "skog", "snö", "stjärna", "stol", "sked", "säng", "sjö", "skola", "sax", "sandlåda", "slott", "smörgås", "snigel", "sovrum", "spegel", "spel", "sommar", "soffa", "spindel", "sten", "stad", "strumpa", "svan", "sjal", "skidor", "skrivbord", "sjukhus", "sal", "sång", "saft", "sylt", "sand", "skatt", "tåg", "tiger", "tomat", "träd", "tallrik", "tand", "tält", "tavla", "tidning", "tjur", "tröja", "tårta", "tisdag", "torsdag", "tumme", "trumma", "tulpan", "tunnel", "tak", "trappa", "tofflor", "traktor", "tre", "tid", "uggla", "ugn", "ur", "utflykt", "ubåt", "utsikt", "uppe", "uppdrag", "urberg", "vante", "val", "vatten", "vind", "vinter", "vägg", "våg", "vän", "vagn", "vulkan", "vecka", "vit", "växt", "vals", "vild", "valp", "vik", "värld", "vitamin", "vinge", "xylofon", "yta", "yxa", "yrke", "ytter", "yoghurt", "zebra", "zoo", "år", "åker", "åska", "åtta", "ånga", "ålder", "åsna", "åka", "ål", "äpple", "ägg", "äng", "älg", "ärta", "ärm", "äta", "älv", "äventyr", "öga", "öra", "öken", "örn", "ödla", "öva", "överraskning", "rev", "lax", "tax", "ax", "vax", "bada", "baka", "bygga", "banka", "bita", "blåsa", "bli", "bra", "bred", "brun", "bull", "bula", "bukt", "biograf", "bibliotek", "bonde", "bön", "bostad", "bakhjul", "cyklist", "cementblandare", "dansa", "doft", "dyr", "djup", "dum", "dyka", "dricka", "dra", "duktig", "dopp", "eller", "enorm", "elda", "ekvator", "fråga", "flyga", "fånga", "finnas", "fixa", "fiska", "fort", "fin", "fel", "ful", "fri", "fyra", "femton", "fjorton", "glad", "gå", "gnaga", "gnissla", "grön", "grå", "grov", "gammal", "hoppa", "hälsa", "höra", "hitta", "hosta", "hård", "hel", "hetta", "inuti", "ibland", "inget", "idrott", "idag", "inomhus", "iskrem", "jorden", "jättestor", "kasta", "kamma", "klappa", "kratta", "krama", "kul", "kort", "kall", "klok", "klar", "kvick", "laga", "leta", "lyssna", "läsa", "lägga", "lura", "ljuga", "lyfta", "lätt", "liten", "lilla", "måla", "mysa", "möta", "mäta", "mörk", "mjuk", "mogen", "modig", "nynna", "nysa", "nicka", "nära", "ny", "nej", "nio", "nia", "orolig", "pussla", "plocka", "putsa", "prata", "plaska", "pigg", "platt", "rita", "rulla", "ramla", "rädda", "raka", "röra", "rolig", "rund", "röd", "rent", "rik", "simma", "sjunga", "skriva", "skratta", "sitta", "sova", "springa", "stanna", "städa", "stiga", "stava", "skruva", "smaka", "sluta", "tala", "tycka", "titta", "tänka", "torka", "tvätta", "tappa", "tyst", "tung", "tjock", "tunn", "tidig", "upp", "ut", "utanför", "vilja", "vinka", "vänta", "vara", "väga", "vika", "visa", "vandra", "våt", "vacker", "varm", "vass", "vänlig", "äga", "ärlig", "ögonblick"];
 const SET=new Set(ORD),START={};ORD.forEach(w=>{(START[w[0]]=START[w[0]]||[]).push(w);});
+// ledtrådar till 💡: ord|vad det är|beskrivning. Ordet får inte stå i ledtråden. Bokstäver som datorn aldrig slutar på (c, q, w, x, z, ä) behövs inte
+const BANK=`apa|Ett djur|Klättrar i träd och äter gärna bananer.
+ananas|En frukt|Har taggigt skal och gröna blad på toppen. Gul inuti.
+apelsin|En frukt|Rund och orange. Man kan pressa juice av den.
+anka|En fågel|Simmar i dammen och säger ”kvack”.
+astronaut|Ett yrke|Åker ut i rymden i en raket.
+ambulans|Ett fordon|Kör sjuka till sjukhuset med blåljus.
+april|En månad|Kommer efter mars.
+augusti|En månad|Kommer efter juli.
+arm|En kroppsdel|Sitter mellan axeln och handen.
+ankare|En sak|Tung sak som håller båten på plats.
+akvarium|En sak|En låda av glas med vatten, där fiskar bor.
+ansikte|En kroppsdel|Där sitter ögonen, näsan och munnen.
+alfabet|Ett ord|Alla bokstäver i ordning, från den första till den sista.
+adress|Ett ord|Gatan och numret där du bor.
+apotek|En plats|Där köper man medicin.
+aska|Ett ord|Grått pulver som blir kvar när en brasa har brunnit.
+arg|Ett adjektiv|Så blir man när någon förstör ens saker med flit.
+armband|Ett smycke|Sitter runt handleden.
+bil|Ett fordon|Har fyra hjul och en ratt. Många familjer har en.
+banan|En frukt|Lång och gul. Man drar av skalet.
+björn|Ett djur|Stort och brunt. Sover i ett ide hela vintern.
+boll|En sak|Rund. Man kan kasta, sparka och studsa den.
+bok|En sak|Har många sidor som man läser.
+ballong|En sak|Man blåser upp den till kalaset.
+båt|Ett fordon|Flyter på vattnet.
+buss|Ett fordon|Långt fordon för många. Man går på vid en hållplats.
+bröd|Något att äta|Bakas i ugnen. Man gör smörgåsar av det.
+blomma|En växt|Har kronblad och luktar ofta gott.
+bro|En plats|Man går eller kör på den för att komma över en å.
+drake|Ett sagodjur|Sprutar eld och har vingar.
+docka|En leksak|Ser ut som en liten människa eller en bebis.
+dator|En sak|Har skärm och tangentbord.
+dusch|En sak|Man står under den och tvättar sig.
+dörr|En del av ett hus|Man öppnar den för att komma in.
+december|En månad|Då är det jul.
+duva|En fågel|Grå fågel som ofta går på torget och letar smulor.
+dammsugare|En maskin|Den låter högt och gör golvet rent.
+diamant|En ädelsten|Mycket hård och dyr. Glittrar i ringar.
+dansa|Ett verb|Man rör sig i takt till musiken.
+dricka|Ett verb|Det gör man när man är törstig.
+dröm|Ett ord|Något du ser och upplever när du sover.
+dyka|Ett verb|Man hoppar i med huvudet före och simmar under vattnet.
+dimma|Ett väder|Som ett moln nere vid marken. Man ser nästan ingenting.
+dinosaurie|Ett djur|Levde för miljoner år sedan. En del var jättestora.
+elefant|Ett djur|Ett stort grått djur med snabel.
+ekorre|Ett djur|Litet djur med yvig svans. Samlar nötter och kottar.
+elva|Ett tal|Kommer efter tio.
+eld|Ett ord|Varm och farlig. Den brinner.
+ekollon|Något i skogen|En liten nöt med hatt som faller från ett stort träd.
+enhörning|Ett sagodjur|En häst med något långt och spetsigt i pannan.
+elev|En person|Någon som går i skolan och har en lärare.
+ensam|Ett adjektiv|Så är man när ingen annan är med.
+elektriker|Ett yrke|Lagar sladdar och lampor så att de får ström.
+energi|Ett ord|Det får kroppen av mat, så att du orkar springa.
+engelska|Ett språk|Talas i USA och Storbritannien.
+efterrätt|Något att äta|Äts sist i måltiden. Ofta något sött, som glass.
+elak|Ett adjektiv|Motsatsen till snäll.
+eka|En båt|Liten båt som man ror.
+expert|En person|Någon som kan jättemycket om en sak.
+elbil|Ett fordon|Tankas inte med bensin utan laddas med en sladd.
+eftermiddag|En tid|Börjar när lunchen är slut och varar tills det blir kväll.
+fisk|Ett djur|Simmar i vattnet och har fenor.
+fågel|Ett djur|Har fjädrar, näbb och vingar.
+fjäril|Ett djur|Var först en larv. Nu har den vackra vingar.
+fot|En kroppsdel|Sitter längst ner på benet och har fem tår.
+fönster|En del av ett hus|Är av glas. Man tittar ut genom det.
+flagga|En sak|Den svenska är blå och gul.
+fotboll|En sport|Elva spelare i varje lag. Bara målvakten får använda händerna.
+flygplan|Ett fordon|Har vingar och tar dig långt bort genom luften.
+fyra|Ett tal|Kommer efter tre.
+farfar|En person|Din pappas pappa.
+gris|Ett djur|Rosa djur med knorr på svansen.
+groda|Ett djur|Grönt djur som hoppar och bor vid dammen.
+gitarr|Ett instrument|Har sex strängar som man spelar på med fingrarna.
+glass|Något att äta|Kall och söt. God på sommaren.
+giraff|Ett djur|Har jättelång hals och äter löv högt upp.
+gurka|En grönsak|Lång och grön. Man skär den i skivor.
+gaffel|En sak i köket|Man äter med den. Den ligger bredvid kniven.
+gräs|En växt|Grönt på marken. Kor äter det.
+get|Ett djur|Har horn och skägg och ger mjölk.
+gunga|Något att leka med|Man sitter på den och åker fram och tillbaka.
+glasögon|En sak|Man har dem på näsan för att se bättre.
+granne|En person|Bor i huset bredvid.
+gul|En färg|Samma färg som en citron.
+grön|En färg|Får man när man blandar blått och gult.
+godis|Något att äta|Sött. Många barn äter det på lördagar.
+gran|Ett träd|Har barr och kläs med kulor till jul.
+guld|En metall|Dyr och glänsande. Vinnarens medalj är av det.
+hund|Ett djur|Viftar på svansen och skäller.
+häst|Ett djur|Man kan rida på det. Det gnäggar.
+hus|En byggnad|Har tak, väggar och dörr. Där bor man.
+hatt|Ett klädesplagg|Sitter på huvudet. Trollkarlen drar en kanin ur den.
+hjärta|En kroppsdel|Slår i bröstet och pumpar runt blodet.
+hare|Ett djur|Liknar en kanin men är större. Kan bli vit på vintern.
+hallon|Ett bär|Rött och mjukt. Växer på taggiga buskar.
+hand|En kroppsdel|Har fem fingrar.
+hammare|Ett verktyg|Man slår in spikar med den.
+hamster|Ett husdjur|Litet och lurvigt. Springer i ett hjul i sin bur.
+hav|Något i naturen|Jättestort vatten som smakar salt.
+igelkott|Ett djur|Har taggar och rullar ihop sig till en boll.
+iglo|En byggnad|Ett runt litet hus av snö.
+insekt|Ett djur|Litet djur med sex ben, till exempel en myra.
+isbjörn|Ett djur|Stort och vitt. Bor vid Nordpolen.
+inbjudan|Ett kort|Det får du när någon vill ha dig med på sitt kalas.
+instrument|Ett ord|Piano, gitarr och trumma är det.
+idrott|Ett skolämne|Man byter om och rör på sig i en stor sal.
+ishall|En plats|Där spelar man hockey och åker skridskor.
+istapp|Något kallt|Hänger från taket. Kall och spetsig.
+inne|Ett ord|Motsatsen till ute.
+jacka|Ett klädesplagg|Man tar på sig den när man ska gå ut och det är kallt.
+jordgubbe|Ett bär|Rött med små gula prickar. Finns ofta på midsommartårtan.
+jul|En högtid|Då kommer tomten med paket.
+juni|En månad|Kommer efter maj. Då börjar sommarlovet.
+juli|En månad|Kommer före augusti. Mitt i sommarlovet.
+jätte|En sagofigur|Ser ut som en människa men är enormt stor.
+januari|En månad|Årets första månad.
+julgran|Ett träd|Står inne i december med kulor och en stjärna i toppen.
+jobb|Ett ord|Dit går många vuxna på dagarna för att tjäna pengar.
+juice|En dryck|Pressas av frukt, till exempel apelsin.
+jaguar|Ett djur|Stort, fläckigt kattdjur som bor i Sydamerika.
+jeans|Kläder|Byxor av tjockt tyg, oftast blå.
+jonglera|Ett verb|Man kastar flera bollar i luften och fångar dem igen och igen.
+katt|Ett djur|Spinner när man klappar det. Jagar möss.
+kanin|Ett djur|Litet djur med långa öron. Äter gärna morötter.
+krokodil|Ett djur|Grönt och farligt. Har lång käft med vassa tänder.
+kamel|Ett djur|Bor i öknen och har pucklar på ryggen.
+klocka|En sak|Den visar vad tiden är.
+kung|En person|Har krona och bor i ett slott.
+kniv|En sak i köket|Vass. Man skär med den.
+korv|Något att äta|Man grillar den och lägger den i bröd med ketchup.
+kudde|En sak i sängen|Mjuk. Man lägger huvudet på den.
+kyckling|Ett djur|Gult och fluffigt. Kläcks ur ett ägg.
+kyrka|En byggnad|Har högt torn. Många gifter sig där.
+känguru|Ett djur|Hoppar långt och har sin unge i en ficka på magen.
+karta|En sak|Visar vägar, sjöar och städer, så att man hittar rätt.
+lejon|Ett djur|Stort kattdjur med man. Det ryter.
+lampa|En sak|Man tänder den när det är mörkt.
+lamm|Ett djur|Fårets unge.
+lastbil|Ett fordon|Stort fordon som kör tunga saker till affären.
+lärare|Ett yrke|Jobbar i skolan och har hand om klassen.
+löv|En del av ett träd|Grönt på sommaren. Blir gult eller rött på hösten.
+lök|En grönsak|Man får tårar i ögonen när man hackar den.
+leksak|Ett ord|En nalle, en docka eller en kloss är det.
+lax|En fisk|Rosa inuti. Äts ofta med potatis.
+lila|En färg|Får man när man blandar rött och blått.
+läsa|Ett verb|Det gör man med en bok.
+ljus|En sak|Man tänder det på tårtan och blåser sedan ut det.
+lunch|En måltid|Äts mitt på dagen.
+linjal|En sak i skolan|Man mäter och drar raka streck med den.
+läkare|Ett yrke|Undersöker dig när du är sjuk.
+mus|Ett djur|Litet och grått med lång svans. Katten jagar det.
+mamma|En person|En kvinna som har barn.
+måne|Något i rymden|Lyser på natten. Ibland rund, ibland som en banan.
+mjölk|En dryck|Vit. Kommer från kon.
+morot|En grönsak|Lång och orange. Kaniner gillar den.
+mössa|Ett klädesplagg|Värmer huvudet på vintern.
+myra|Ett djur|Jättelitet. Bygger en stack i skogen.
+mygga|Ett djur|Litet djur som flyger och sticks, så att det kliar.
+mun|En kroppsdel|Den äter och pratar du med.
+museum|En plats|Där tittar man på gamla saker eller konst.
+mormor|En person|Din mammas mamma.
+medalj|En sak|Den som vinner en tävling får den runt halsen.
+melon|En frukt|Stor och rund. En sort är röd inuti med svarta kärnor.
+maskros|En blomma|Gul. Blir sedan en boll av fjun som man kan blåsa på.
+mask|Ett djur|Långt och smalt utan ben. Kryper upp ur jorden när det regnar.
+näsa|En kroppsdel|Den luktar du med.
+nalle|En leksak|En mjuk björn som många barn sover med.
+natt|En tid|Då är det mörkt och man sover.
+nyckel|En sak|Man låser upp dörren med den.
+noshörning|Ett djur|Stort, grått och tungt. Har något spetsigt mitt i ansiktet.
+nål|En sak|Liten och vass. Man syr med den.
+nöt|Något att äta|Har hårt skal. Ekorren gillar den.
+nio|Ett tal|Kommer efter åtta.
+nyckelpiga|Ett djur|Litet och rött med svarta prickar. Kan flyga.
+november|En månad|Kommer efter oktober.
+napp|En sak|Bebisen suger på den.
+navel|En kroppsdel|En liten grop mitt på magen.
+nagel|En kroppsdel|Hård. Sitter längst ut på fingret.
+ninja|En person|Klädd i svart. Smyger tyst och kan slåss.
+nudlar|Något att äta|Långa och smala. Äts ofta med pinnar.
+orm|Ett djur|Långt djur utan ben. Det väser.
+ost|Något att äta|Gul, ibland med hål i. Man har den på smörgåsen.
+orange|En färg|Får man när man blandar rött och gult.
+oktober|En månad|Kommer efter september.
+olja|En sak i köket|Man häller den i stekpannan. Den flyter ovanpå vatten.
+orkester|Något med musik|Många som spelar olika instrument tillsammans.
+orangutang|Ett djur|Stor apa med rödbrun päls.
+ocean|Något i naturen|Ett jättestort hav.
+omelett|Något att äta|Man vispar ägg och steker dem i en panna.
+ordbok|En sak|Där slår man upp hur något stavas och vad det betyder.
+oliv|Något att äta|Liten och rund, grön eller svart. Finns ibland på pizza.
+orolig|Ett adjektiv|Så känner man sig när man tror att något dåligt ska hända.
+osynlig|Ett adjektiv|Finns där, men ingen kan se den.
+orgel|Ett instrument|Stort instrument med många pipor. Finns i kyrkan.
+olycka|Ett ord|När något går illa, till exempel när två bilar krockar.
+pappa|En person|En man som har barn.
+panda|Ett djur|Svartvit björn som äter bambu.
+pizza|Något att äta|Rund och platt med tomatsås och ost på.
+penna|En sak|Den skriver man med.
+päron|En frukt|Grönt eller gult. Smalt upptill och tjockt nertill.
+potatis|Något att äta|Växer under jorden. Pommes frites görs av den.
+pingvin|En fågel|Svartvit. Kan inte flyga men simmar bra.
+pirat|En person|Seglar på havet och letar efter skatter.
+polis|Ett yrke|Jagar tjuvar.
+paraply|En sak|Man håller det över huvudet när det regnar.
+papegoja|En fågel|Färgglad. Kan lära sig att prata.
+plåster|En sak|Man sätter det på ett sår.
+pulka|En sak|Man åker i den nerför en snöig backe.
+paket|En sak|Man öppnar det när man fyller år.
+räv|Ett djur|Rött djur med yvig svans. Listig i sagorna.
+ros|En blomma|Ofta röd. Har taggar på stjälken.
+regn|Ett väder|Vatten som faller från molnen.
+raket|Ett fordon|Åker från jorden till månen.
+robot|En maskin|Kan röra sig själv. Ser ibland ut som en människa av metall.
+ring|Ett smycke|Sitter på fingret.
+rosa|En färg|Får man när man blandar rött och vitt.
+ris|Något att äta|Små vita korn som man kokar.
+regnbåge|Något på himlen|Har många färger. Syns när solen skiner fast det är blött i luften.
+rygg|En kroppsdel|Baksidan av kroppen, mellan nacken och rumpan.
+ryggsäck|En sak|En väska med två remmar över axlarna.
+räka|Ett djur|Litet och rosa med skal. Bor i havet.
+rita|Ett verb|Det gör man med kritor på ett papper.
+röd|En färg|Samma färg som en mogen tomat.
+råtta|Ett djur|Som en mus, fast större.
+rektor|Ett yrke|Chefen på skolan.
+ratt|En del av en bil|Föraren svänger med den.
+sol|Något i rymden|Gul. Den lyser och värmer oss på dagen.
+snö|Ett väder|Vitt och kallt. Man kan göra en gubbe av det.
+stol|En möbel|Har fyra ben. Man sitter på den.
+säng|En möbel|Man sover i den.
+sked|En sak i köket|Man äter soppa med den.
+sko|En sak|Sitter på foten när man går ut.
+sax|En sak|Man klipper med den.
+spindel|Ett djur|Har åtta ben och bygger nät.
+snigel|Ett djur|Kryper långsamt och är slemmigt.
+stjärna|Något i rymden|Ser ut som en liten prick som blinkar på natten.
+skola|En plats|Där lär man sig läsa och räkna.
+sköldpadda|Ett djur|Långsamt djur som kan gömma sig i sitt hårda skal.
+spöke|En sagofigur|Vitt som ett lakan. Skräms och säger ”bu”.
+strumpa|Ett klädesplagg|Sitter på foten, innanför skon.
+smör|Något att äta|Gult. Man brer det på brödet.
+simma|Ett verb|Så tar man sig fram i vattnet.
+sjö|Något i naturen|Vatten med land runt om. Man kan bada och fiska där.
+sju|Ett tal|Kommer efter sex.
+tiger|Ett djur|Stort kattdjur med orange päls och svarta ränder.
+tåg|Ett fordon|Åker på räls.
+tomat|En grönsak|Röd och rund. Ketchup görs av den.
+tält|En sak|Man sover i det när man campar.
+träd|En växt|Har stam, grenar och löv.
+tårta|Något att äta|Har ljus på toppen när någon fyller år.
+tand|En kroppsdel|Vit och hård. Du borstar den varje kväll.
+tio|Ett tal|Kommer efter nio.
+traktor|Ett fordon|Bonden kör den på åkern.
+trumma|Ett instrument|Man slår på den med pinnar.
+tröja|Ett klädesplagg|Man drar den över huvudet. Den har ärmar.
+tumme|En kroppsdel|Det kortaste och tjockaste fingret.
+tomte|En sagofigur|Har skägg och röd luva. Kommer på julafton.
+tunga|En kroppsdel|Sitter i munnen. Du kan räcka ut den.
+tupp|En fågel|Säger ”kuckeliku” på morgonen.
+troll|En sagofigur|Bor i skogen. Har stor näsa och svans.
+tvål|En sak i badrummet|Löddrar när man tvättar händerna med den.
+tavla|En sak|En bild i ram som hänger på väggen.
+telefon|En sak|Man ringer med den.
+uggla|En fågel|Vaken på natten. Har stora ögon och säger ”hoho”.
+ugn|En sak i köket|Blir het inuti. Där gräddar man bullar.
+ubåt|Ett fordon|Ett fartyg som åker djupt under vattnet.
+ull|Något från ett djur|Växer på fåret. Man gör garn av det.
+utflykt|Ett ord|En liten resa till skogen eller stranden med matsäck.
+unge|Ett ord|En kattmammas lilla barn är det.
+uppfinnare|En person|Kommer på nya maskiner som ingen har byggt förut.
+ute|Ett ord|Motsatsen till inne.
+utter|Ett djur|Har brun päls, simmar bra och äter fisk.
+universum|Något i rymden|Allt som finns: alla stjärnor och planeter tillsammans.
+utropstecken|Något i en text|Så heter det här: !
+undulat|En fågel|Liten, ofta grön eller blå. Bor hemma i bur.
+uniform|Kläder|Likadana kläder som alla poliser har på jobbet.
+val|Ett djur|Störst av alla djur. Bor i havet och sprutar vatten.
+varg|Ett djur|Liknar en stor hund. Ylar mot månen.
+vatten|En dryck|Kommer ur kranen.
+vinter|En årstid|Den kallaste tiden på året.
+vante|Ett klädesplagg|Värmer handen när det är kallt.
+vägg|En del av ett rum|Går från golvet till taket. Man hänger tavlor på den.
+vulkan|Ett berg|Kan spruta ut het lava.
+vår|En årstid|Kommer före sommaren. Då slår blommorna ut.
+valp|Ett djur|Hundens unge.
+vit|En färg|Samma färg som snö.
+vinge|En del av en fågel|Fågeln flaxar med den.
+vecka|En tid|Sju dagar.
+vykort|En sak|Skickas med posten från semestern. Har en bild på ena sidan.
+väska|En sak|Man bär sina saker i den.
+vind|Ett väder|Luft som blåser.
+yxa|Ett verktyg|Man hugger ved med den.
+yoghurt|Något att äta|Lite sur och krämig. Äts med müsli till frukost.
+yrke|Ett ord|Bagare, polis och brandman är det.
+yla|Ett verb|Det gör vargen mot månen.
+yta|Ett ord|Det översta på vattnet. Dit simmar dykaren upp för att andas.
+ytterdörr|En del av ett hus|Man öppnar och låser den när man går hemifrån.
+yngre|Ett adjektiv|Motsatsen till äldre.
+yvig|Ett adjektiv|Så är ekorrens svans: stor och fluffig.
+åska|Ett väder|Det blixtrar och mullrar.
+åsna|Ett djur|Liknar en häst men har långa öron. Skriar högt.
+åtta|Ett tal|Kommer efter sju.
+åker|En plats|Där odlar bonden säd och potatis.
+åra|En sak|Man ror båten med den.
+ånga|Ett ord|Stiger upp ur grytan när vattnet kokar.
+åka|Ett verb|Det gör man i bilen, på bussen och på tåget.
+ålder|Ett ord|Hur gammal man är.
+åttio|Ett tal|Kommer efter sjuttionio.
+ångra|Ett verb|Man önskar att man inte hade gjort något.
+öra|En kroppsdel|Du hör med det.
+öga|En kroppsdel|Du ser med det.
+öken|En plats|Varmt och torrt med massor av sand. Där bor kameler.
+ödla|Ett djur|Ser ut som en pytteliten krokodil. Solar på varma stenar.
+örn|En fågel|Stor rovfågel med böjd näbb och vassa klor.
+öppna|Ett verb|Motsatsen till stänga.
+överraskning|Ett ord|Något roligt som du inte visste om, som ett hemligt kalas.
+önska|Ett verb|Det får du göra när du har blåst ut ljusen på tårtan.
+öva|Ett verb|Man gör samma sak många gånger för att bli bättre.
+örhänge|Ett smycke|Dinglar på sidan av huvudet.`.split("\n").map(r=>{const [w,typ,txt]=r.split("|");return{w,typ,txt};});
+BANK.forEach(t=>SET.add(t.w));   // ledtrådsorden godtas även innan ord.txt har laddats
 const VOK="aeiouyåäö";
 const NIVX={1:{mal:6,namn:"lätt"},2:{mal:10,namn:"mellan"},3:{mal:15,namn:"svår"}};
 // böjda ord godtas: katten, hundar, äpplet, flickor
@@ -213,8 +541,8 @@ fetch("ord.txt").then(r=>r.ok?r.text():null).then(t=>{if(!t)return;const s=new S
 function delOk(a){return STOR.has(a)||(a.length>3&&"saoue".includes(a.slice(-1))&&STOR.has(a.slice(0,-1)))||STOR.has(a+"e")||STOR.has(a+"a")||(a.length>3&&STOR.has(a.slice(0,-1)+"e"))||(a.length>3&&STOR.has(a.slice(0,-1)+"a"));}
 function iStor(w,djup){if(!STOR)return false;if(STOR.has(w))return true;if((djup||0)>2)return false;
   for(let i=3;i<=w.length-3;i++){if(delOk(w.slice(0,i))&&iStor(w.slice(i),(djup||0)+1))return true;}return false;}
-function begin(lvl){G={lvl,mal:NIVX[lvl].mal,n:0,tips:0,gissat:0,anv:new Set(),kedja:[],res:[],slut:false};$("nivT").textContent="Nivå "+lvl;$("pet").innerHTML=owlSVG(lasDjur());
-  $("kedja").innerHTML="";$("tips").innerHTML="";$("fb").textContent="";$("fb").className="fb";$("inp").value="";
+function begin(lvl){G={lvl,mal:NIVX[lvl].mal,n:0,tips:0,gissat:0,led:null,visade:new Set(),anv:new Set(),kedja:[],res:[],slut:false};$("nivT").textContent="Nivå "+lvl;$("pet").innerHTML=owlSVG(lasDjur());
+  $("kedja").innerHTML="";tomTips();$("fb").textContent="";$("fb").className="fb";$("inp").value="";
   show("game");prickar(G.mal,0,[]);
   // datorn börjar
   const w=datorOrd(null);lagg(w,"d");nastaBokstav();setTimeout(()=>$("inp").focus(),50);}
@@ -228,11 +556,11 @@ function datorOrd(bokst){const fria=bokst?(START[bokst]||[]).filter(w=>!G.anv.ha
   return kand.length?pick(kand):null;}
 function lagg(w,vem){G.anv.add(w);G.kedja.push({w,vem});const e=document.createElement("span");e.className="o "+vem;e.innerHTML=w.slice(0,-1)+"<b>"+w.slice(-1)+"</b>";$("kedja").appendChild(e);$("kedja").scrollTop=1e5;}
 const sist=()=>G.kedja[G.kedja.length-1].w.slice(-1);
-function nastaBokstav(){if(!G.n||true)$("fb").className="fb";$("prompt").innerHTML=`Ditt ord ska börja på <span class="bokst">${sist()}</span>`;$("tips").innerHTML="";$("inp").value="";}
+function nastaBokstav(){if(!G.n||true)$("fb").className="fb";$("prompt").innerHTML=`Ditt ord ska börja på <span class="bokst">${sist()}</span>`;tomTips();$("inp").value="";$("inp").classList.remove("skak");}
 function fb(t,ok){const f=$("fb");f.textContent=t;f.className="fb "+(ok?"ratt":"fel");}
 function skaka(){const i=$("inp");i.classList.remove("skak");void i.offsetWidth;i.classList.add("skak");}
 $("form").onsubmit=e=>{e.preventDefault();if(G.slut)return;skicka($("inp").value.trim().toLowerCase());};
-function skicka(w){if(!w)return;const b=sist();
+function skicka(w){if(!w||G.vantar)return;const b=sist();
   if(!/^[a-zåäö]+$/.test(w)){fb("Bara bokstäver, tack.");skaka();return;}
   if(w[0]!==b){fb(`Ordet ska börja på ${b.toUpperCase()}.`);skaka();window.Ljud&&Ljud.bad&&Ljud.bad();return;}
   if(w.length<2){fb("Skriv ett helt ord.");skaka();return;}
@@ -240,19 +568,35 @@ function skicka(w){if(!w)return;const b=sist();
   if(!bas&&(iStor(w)||namnOk(w)))bas=w;
   if(!bas){if(!trolig(w)){fb("Hmm, det där ser inte ut som ett ord. Är det rätt stavat? Prova igen, eller tryck 💡.");skaka();return;}if(G.gissat>=2){fb("Det ordet kan jag inte kolla, och du har redan gissat två gånger. Prova ett ord jag kan kontrollera, eller tryck 💡.");skaka();return;}bas=w;okant=true;}
   if(G.anv.has(bas)||G.anv.has(w)){fb("Det ordet har redan använts. Hitta ett nytt!");skaka();return;}
-  G.anv.add(bas);lagg(w,okant?"s g":"s");if(okant)G.gissat++;G.n++;G.res.push(true);prickar(G.mal,G.n,G.res);window.Ljud&&Ljud.ok&&Ljud.ok();haj();$("fb").textContent="";$("tips").innerHTML="";
+  G.anv.add(bas);lagg(w,okant?"s g":"s");if(okant)G.gissat++;G.n++;G.res.push(true);prickar(G.mal,G.n,G.res);window.Ljud&&Ljud.ok&&Ljud.ok();haj();$("fb").textContent="";tomTips();
   if(okant)fb("Det ordet kan jag inte vara säker på, men jag tror på dig! 😊 (Gissade ord: "+G.gissat+" av 2)",true);
   if(G.n>=G.mal){slutKedja(false);return;}
   G.vantar=true;setTimeout(()=>{if(G.slut)return;const sl=w.slice(-1),d=datorOrd(sl);
     if(!d){fb(`Oj, jag kommer inte på något ord som börjar på ${sl.toUpperCase()}! Du vann kedjan!`,true);slutKedja(true);return;}
     lagg(d,"d");nastaBokstav();G.vantar=false;$("inp").focus();},650);}
-$("bTips").onclick=()=>{if(G.slut)return;const b=sist(),fria=(START[b]||[]).filter(w=>!G.anv.has(w)&&w.length>=3);
-  if(!fria.length){fb("Jag har inga tips på den bokstaven. Du är bra!",true);return;}
-  G.tips++;$("tips").innerHTML=shuffle(fria.slice()).slice(0,3).map(w=>`<button data-t="${w}">${w}</button>`).join("");};
-$("tips").onclick=e=>{const b=e.target.closest("[data-t]");if(b)skicka(b.dataset.t);};
-function slutKedja(tidigt){G.slut=true;setTimeout(()=>{const st=Math.min(G.tips===0?3:G.tips<=2?2:1,G.gissat?2:3);
-  resultat(st,`Du byggde en kedja med ${G.n} ord${tidigt?" och datorn gav upp":""} på nivå ${G.lvl}. ${G.tips===0?"Utan några tips!":`Du använde tips ${G.tips} ${G.tips===1?"gång":"gånger"}.`}${G.gissat?` ${G.gissat} ord kunde jag inte kolla (❓), så mer än två stjärnor går inte. Skriv ord jag kan kolla för tre!`:""}${st<3&&!G.gissat?" Försök utan 💡 för tre stjärnor!":""}`);},tidigt?1400:600);}
-window.__ok={ORD,kant,begin,skicka,datorOrd};
+// 💡 i två steg: först en ledtråd, sedan samma ord med de första bokstäverna och luckor. Eleven skriver alltid ordet själv
+function tomTips(){G.led=null;$("tips").hidden=true;$("tips").innerHTML="";$("bTips").textContent="💡 Tips";if(window.speechSynthesis)speechSynthesis.cancel();}
+const TALORD=["","en","två","tre","fyra","fem","sex","sju","åtta","nio","tio","elva","tolv"];
+function nyLedtrad(){const b=sist(),fri=w=>w[0]===b&&!G.anv.has(w);
+  let k=BANK.filter(t=>fri(t.w)&&!G.visade.has(t.w));if(!k.length)k=BANK.filter(t=>fri(t.w)&&!(G.led&&G.led.w===t.w));
+  if(!k.length)k=(START[b]||[]).filter(w=>fri(w)&&w.length>=3).map(w=>({w,typ:"Ett ord",txt:`Det har ${TALORD[w.length]||w.length} bokstäver.`}));
+  return k.length?pick(k):null;}
+function visaLedtrad(){const t=G.led,w=t.w,n=w.length>7?3:2;
+  $("tips").innerHTML='<div class="led"><b></b><span></span></div><button type="button" aria-label="Lyssna på ledtråden">🔊</button>';
+  $("tips").querySelector("b").textContent=`${t.typ} på ${w[0].toUpperCase()}`;$("tips").querySelector("span").textContent=t.txt;
+  if(t.steg===2){const l=document.createElement("span");l.className="luckor";l.setAttribute("role","img");l.setAttribute("aria-label",`Börjar på ${[...w.slice(0,n)].join(", ")}. Sedan ${w.length-n===1?"en bokstav":TALORD[w.length-n]+" bokstäver"} till.`);
+    l.innerHTML=[...w].map((c,i)=>i<n?`<i>${c}</i>`:'<i class="tom">&nbsp;</i>').join("");$("tips").querySelector(".led").appendChild(l);}
+  $("tips").hidden=false;$("bTips").textContent=t.steg===1?"💡 Visa första bokstäverna":"💡 Tips på ett annat ord";}
+$("bTips").onclick=()=>{if(G.slut||G.vantar)return;
+  if(G.led&&G.led.steg===1)G.led.steg=2;
+  else{const t=nyLedtrad();if(!t){fb("Jag har inga tips på den bokstaven. Du är bra!",true);return;}G.led={...t,steg:1};G.visade.add(t.w);}
+  G.tips+=.5;   // steg 1 kostar ett halvt tips, båda stegen ett helt
+  $("fb").textContent="";visaLedtrad();$("inp").focus();};
+$("tips").onclick=e=>{if(e.target.closest("button")&&G.led)lasUpp(`${G.led.typ} på ${G.led.w[0].toUpperCase()}. ${G.led.txt}`);};
+// ett enda steg 1-tips ger fortfarande tre stjärnor, upp till två hela tips ger två
+function slutKedja(tidigt){G.slut=true;setTimeout(()=>{const st=Math.min(G.tips<1?3:G.tips<=2?2:1,G.gissat?2:3);
+  resultat(st,`Du byggde en kedja med ${G.n} ord${tidigt?" och datorn gav upp":""} på nivå ${G.lvl}. ${G.tips===0?"Utan några tips!":`Du tryckte på 💡 ${G.tips*2} ${G.tips===.5?"gång":"gånger"}.`}${G.gissat?` ${G.gissat} ord kunde jag inte kolla (❓), så mer än två stjärnor går inte. Skriv ord jag kan kolla för tre!`:""}${st<3&&!G.gissat?" Tryck på 💡 högst en gång för tre stjärnor!":""}`);},tidigt?1400:600);}
+window.__ok={ORD,BANK,kant,begin,skicka,datorOrd};
 
 hem();
 </script>

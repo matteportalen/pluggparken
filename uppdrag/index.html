@@ -152,8 +152,8 @@ html[data-tema="mork"] .hitta li.med{background:#173A2B;border-color:#266A4A}
 <script src="../ljud.js"></script>
 <script src="../djur.js"></script>
 <script src="../huvud.js" data-titel="Uppdrag" data-ikon="📋" data-nav="av"></script>
-<script src="../sok.js?v=2"></script>
-<script src="../delar.js?v=1"></script>
+<script src="../sok.js?v=3"></script>
+<script src="../delar.js?v=2"></script>
 <main class="wrap">
 
 <!-- ===== elevens sida ===== -->
@@ -244,6 +244,10 @@ const TABELL={"multiplikation/":10,"division/":10};
 /* delar (nivåer, områden, chattar) ur delar.js; huvud.js öppnar delen med ?del=a:kroppar */
 const DEL=window.MPDelar||{};
 const delAv=(u,d)=>d&&DEL[u]&&DEL[u].find(x=>x[0]===d);
+/* övningar som slagits ihop: gamla länkar och sparade uppdrag öppnar samma nivå på den nya sidan */
+const FLYTT={"verb/":["ordklasser/","V"],"substantiv/":["ordklasser/","S"],"adjektiv/":["ordklasser/","A"]};
+const flyttD=(k,d)=>/^l:[123]$/.test(d||"")?"l:"+k+d[2]:"l:"+k+1;
+const flytta=x=>{const f=x&&FLYTT[x.u];if(!f)return x;const d=(Array.isArray(x.ds)&&x.ds.length?x.ds:[x.d]).map(v=>flyttD(f[1],v));return Object.assign({},x,{u:f[0],ds:d,d:d[0]})};
 /* i lärarens lista kan en övning ha flera delar (ds, gröna knappar); i länken blir varje del ett eget uppdrag */
 const dsAv=x=>(Array.isArray(x.ds)?x.ds:x.d?[x.d]:[]).filter(d=>delAv(x.u,d));
 const GANGER=[1,2,3,5],gAv=x=>GANGER.includes(+x.g)?+x.g:1;
@@ -261,10 +265,10 @@ const VECKA=7*864e5;
 function kod(namn,items,slut){return "n="+encodeURIComponent(namn)+(slut?"&s="+slut:"")+"&o="+items.map(x=>encodeURIComponent(x.u+fragaG(x))).join("~")}
 function avkod(h){const q=new URLSearchParams(h.replace(/^#/,""));if(!q.has("o"))return null;
   const items=[];for(const del of (q.get("o")||"").split("~")){let s;try{s=decodeURIComponent(del)}catch(e){continue}
-    const m=s.match(/^([^?]+)(?:\?([\w=,:&-]*))?$/);if(!m||!PER[m[1]])continue;  // bara kända övningar och delar, inga andra adresser
+    const m=s.match(/^([^?]+)(?:\?([\w=,:&-]*))?$/);if(!m)continue;const fl=FLYTT[m[1]];if(fl)m[1]=fl[0];if(!PER[m[1]])continue;  // bara kända övningar och delar, inga andra adresser
     const qs=new URLSearchParams(m[2]||""),tt=qs.get("t"),dd=qs.get("del");
     const t=tt&&/^[\d,]+$/.test(tt)&&TABELL[m[1]]?[...new Set(tt.split(",").map(Number).filter(n=>n>=1&&n<=TABELL[m[1]]))].sort((a,b)=>a-b):[];
-    const d=delAv(m[1],dd)?dd:"",g=gAv({g:qs.get("g")});
+    const dn=fl?flyttD(fl[1],dd):dd,d=delAv(m[1],dn)?dn:"",g=gAv({g:qs.get("g")});
     items.push({u:m[1],t,d,g});if(items.length>=12)break}
   let slut=dagSlut(q.get("s"));if(slut>Date.now()+400*864e5)slut=0;
   return {namn:(q.get("n")||"").slice(0,40).trim()||"Dagens uppdrag",items,slut}}
@@ -352,7 +356,7 @@ $("slutSnabb").addEventListener("click",e=>{const b=e.target.closest("[data-dgr]
 $("slut").addEventListener("input",markSlut);
 function larare(){$("lar").hidden=false;document.title="Skapa uppdrag – Pluggparken";
   {$("slut").min=isoLok(new Date());if(!$("slut").value||$("slut").value<$("slut").min)satt(7);else markSlut()}
-  if(!V.length){const ls=las(LK,{senast:null});if(ls.senast){$("namn").value=ls.senast.namn||"";V=(ls.senast.items||[]).filter(x=>PER[x.u]).map(x=>({u:x.u,t:x.t||[],ds:dsAv(x),g:gAv(x)}))}}
+  if(!V.length){const ls=las(LK,{senast:null});if(ls.senast){$("namn").value=ls.senast.namn||"";V=(ls.senast.items||[]).map(flytta).filter(x=>PER[x.u]).map(x=>({u:x.u,t:x.t||[],ds:dsAv(x),g:gAv(x)}))}}
   $("amnen").innerHTML=AMNEN.map(([k,n])=>`<button type="button" data-a="${k}" aria-pressed="${k===amne}">${n}</button>`).join("");
   hitta();ritaVald();ritaMina()}
 function hitta(){const q=$("sok").value.trim();let r;
@@ -391,7 +395,7 @@ function spara(){const ls=las(LK,{});ls.senast={namn:$("namn").value,items:V};sk
 function ritaMina(){const ls=las(LK,{}),m=ls.mina||[];$("minaP").hidden=!m.length;
   $("mina").innerHTML=m.map((x,i)=>`<span><button type="button" data-ladda="${i}">📋 ${esc(x.namn)} <small style="color:var(--muted)">(${x.items.length})</small></button><button class="x" type="button" data-glom="${i}" aria-label="Ta bort ${esc(x.namn)}">✕</button></span>`).join("")}
 $("mina").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const ls=las(LK,{}),m=ls.mina||[];
-  if(b.dataset.ladda){const x=m[+b.dataset.ladda];$("namn").value=x.namn;V=x.items.filter(y=>PER[y.u]).map(y=>({u:y.u,t:(y.t||[]).slice(),ds:dsAv(y),g:gAv(y)}));spara();ritaVald();hitta()}
+  if(b.dataset.ladda){const x=m[+b.dataset.ladda];$("namn").value=x.namn;V=x.items.map(flytta).filter(y=>PER[y.u]).map(y=>({u:y.u,t:(y.t||[]).slice(),ds:dsAv(y),g:gAv(y)}));spara();ritaVald();hitta()}
   else if(b.dataset.glom){m.splice(+b.dataset.glom,1);ls.mina=m;skriv(LK,ls);ritaMina()}});
 
 /* ---------- QR-koden ---------- */

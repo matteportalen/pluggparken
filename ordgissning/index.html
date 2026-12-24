@@ -75,7 +75,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 @keyframes hopp{40%{transform:translateY(-18px)}}
 .kort{background:var(--card);border-radius:22px;box-shadow:0 4px 0 var(--line);padding:16px}
 .fb{text-align:center;font-weight:700;margin:12px 0 0;min-height:2.6em;font-size:1.05rem}
-.fb.ratt{color:var(--good-dark)}.fb.fel{color:#B4232A}
+.fb.ratt{color:var(--ok-ink,var(--good-dark))}.fb.fel{color:var(--err-ink,#B4232A)}
 .knapp{display:inline-block;background:var(--good);color:#fff;border-radius:16px;padding:12px 26px;font-weight:800;font-size:1.15rem;box-shadow:0 5px 0 var(--good-dark);margin:6px}
 .knapp.vit{background:var(--card);color:var(--ink);box-shadow:0 5px 0 var(--line)}
 .knapp.bla{background:var(--accent);box-shadow:0 5px 0 #2A3FB8}
@@ -91,9 +91,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 
 .stat{display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px;font-weight:700;color:var(--muted);font-size:.95rem}
 .stat b{color:var(--ink)}
-.rutnat{display:grid;gap:6px;margin:0 auto 10px;width:min(100%,calc(var(--n)*64px));justify-content:center}
-.rad{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px}
-.ruta{aspect-ratio:1;display:grid;place-items:center;border:3px solid var(--line);border-radius:12px;background:var(--card);font-family:var(--ord);font-weight:700;font-size:clamp(1.6rem,8vw,2.3rem);text-transform:uppercase;color:var(--ink);transition:transform .1s}
+/* rutornas storlek --s är fast (tomma och fyllda rutor är lika stora) och krymper på låga skärmar så att tangentbordet får plats.
+   410 px = allt annat på skärmen: sidhuvud, prickar, tipsraden och tangentbordet */
+#game{--h:100vh}
+@supports(height:100svh){#game{--h:100svh}}
+.rutnat{--s:max(34px,min(clamp(44px,12.8vw,58px),calc((var(--h) - 410px - (var(--r) - 1)*6px)/var(--r))));display:grid;gap:6px;margin:0 auto 10px;justify-content:center}
+.rad{display:grid;grid-template-columns:repeat(var(--n),var(--s));gap:6px}
+.ruta{width:var(--s);height:var(--s);line-height:1;display:grid;place-items:center;border:3px solid var(--line);border-radius:12px;background:var(--card);font-family:var(--ord);font-weight:700;font-size:calc(var(--s)*.63);text-transform:uppercase;color:var(--ink);transition:transform .1s}
 .ruta.fylld{border-color:#9AA9CF;animation:pop .12s}
 .ruta.g,.ruta.y,.ruta.x{color:#fff;border-color:transparent}
 .ruta.g{background:var(--good)}.ruta.y{background:#E0A800}.ruta.x{background:#8895B3}
@@ -109,9 +113,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 .tang button.bred{flex:1.7 1 0;max-width:72px;font-size:.85rem}
 .tang button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 .tang button.g{background:var(--good);color:#fff;box-shadow:0 3px 0 var(--good-dark)}.tang button.y{background:#E0A800;color:#fff;box-shadow:0 3px 0 #A57F00}.tang button.x{background:#8895B3;color:#fff;box-shadow:0 3px 0 #66728F}
-.tipsrad{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:2px 0 4px}
-.tipsrad .tipk{background:var(--soft);border-radius:999px;padding:5px 14px;font-weight:700;box-shadow:0 2px 0 var(--line);font-size:.95rem}
-.tipsrad .tipsvar{font-weight:700;color:var(--good-dark)}
+.tipsrad{display:flex;gap:10px;align-items:center;max-width:496px;min-height:56px;margin:0 auto}
+.tipsrad .tipk{flex:none;min-height:48px;background:var(--card);border-radius:16px;padding:5px 16px;font-weight:700;box-shadow:0 3px 0 var(--line);font-size:1rem}
+.tipsrad .tipk:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.tipsrad .besked{flex:1;min-width:0;font-weight:700;font-size:.98rem;line-height:1.18}
+.tipsrad .fb{margin:0;min-height:0;text-align:left;font-size:inherit}
+.tipsrad .tipsvar{display:block;color:var(--ok-ink,var(--good-dark))}
+.tipsrad .knapp{flex:none;margin:0 0 5px;min-height:48px;padding:8px 18px;font-size:1.05rem;white-space:nowrap}
 @media(max-width:420px){.tang button{height:50px;font-size:1.05rem}}
 
 </style>
@@ -143,8 +151,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   <div class="topp"><div class="dots" id="dots"></div><span class="niva-t" id="nivT"></span><span class="pet" id="pet"></span></div>
   <div class="stat"><span id="katT"></span><span id="fors"></span></div>
   <div class="rutnat" id="rutnat" aria-label="Ordets gissningar"></div>
-  <div class="fb" id="fb" aria-live="polite"></div>
-  <div class="tipsrad"><button class="tipk" id="bTips" type="button">💡 Tips</button><span class="tipsvar" id="tipsvar"></span><button class="knapp bla" id="bNasta" hidden type="button">Nästa ord ▶</button></div>
+  <div class="tipsrad"><button class="tipk" id="bTips" type="button">💡 Tips</button><div class="besked" aria-live="polite"><div class="fb" id="fb"></div><span class="tipsvar" id="tipsvar"></span></div><button class="knapp bla" id="bNasta" hidden type="button">Nästa ord ▶</button></div>
   <div class="tang" id="tang"></div>
 </section>
 
@@ -205,7 +212,7 @@ function valjOrd(lvl){const len=NIVX[lvl].len,alla=[];Object.entries(W[len]).for
 function begin(lvl){G={lvl,i:0,res:[],ford:0,tips:0,anv:[],slut:false};$("nivT").textContent="Nivå "+lvl;$("pet").innerHTML=owlSVG(lasDjur());show("game");nyttOrd();}
 function nyttOrd(){const c=NIVX[G.lvl];const o=valjOrd(G.lvl);G.w=o.w;G.k=o.k;G.anv.push(o.w);G.rows=[];G.cur="";G.done=false;G.tipsPos=null;G.felNu=0;
   data.sett=[...data.sett,o.w].slice(-50);save();
-  prickar(ANTAL,G.i,G.res);$("rutnat").style.setProperty("--n",c.len);$("katT").textContent=c.kat?o.k:"Vilket ord?";$("fb").textContent="";$("fb").className="fb";$("bNasta").hidden=true;$("tipsvar").textContent="";$("bTips").hidden=false;
+  prickar(ANTAL,G.i,G.res);$("rutnat").style.setProperty("--n",c.len);$("rutnat").style.setProperty("--r",c.tries);$("katT").textContent=c.kat?o.k:"Vilket ord?";$("fb").textContent="";$("fb").className="fb";$("bNasta").hidden=true;$("tipsvar").textContent="";$("bTips").hidden=false;
   ritaRutnat();ritaTang();}
 function ritaRutnat(){const c=NIVX[G.lvl],n=c.len;let h="";
   for(let r=0;r<c.tries;r++){const gu=G.rows[r],cur=r===G.rows.length&&!G.done?G.cur:"";
@@ -229,10 +236,10 @@ function gissa(){const g=G.cur,t=G.w,c=NIVX[G.lvl];G.ford++;const s=utvardera(g,
   const rad=$("rutnat").querySelectorAll(".rad")[G.rows.length-1];const celler=[...rad.children];
   celler.forEach((e,i)=>{e.style.animationDelay=(reduced()?0:i*140)+"ms";e.classList.add("vand");setTimeout(()=>e.classList.add(s[i]),reduced()?0:i*140+230);});
   setTimeout(()=>{G.done=false;G.vandar=false;farga();
-    if(g===t){G.done=true;G.res.push(true);G.i++;prickar(ANTAL,G.i,G.res);fb(`Rätt! Ordet var ${t.toUpperCase()}. Du klarade det på ${G.rows.length} ${G.rows.length===1?"försök":"försök"}.`,true);window.Ljud&&Ljud.ok&&Ljud.ok();haj();klart();}
+    if(g===t){G.done=true;G.res.push(true);G.i++;prickar(ANTAL,G.i,G.res);fb(`Rätt! Ordet var ${t.toUpperCase()}. Du klarade det på ${G.rows.length} försök.`,true);window.Ljud&&Ljud.ok&&Ljud.ok();haj();klart();}
     else if(G.rows.length>=c.tries){G.done=true;G.res.push(false);G.i++;prickar(ANTAL,G.i,G.res);fb(`Det var inte ordet denna gång. Det var ${t.toUpperCase()}.`,false);window.Ljud&&Ljud.bad&&Ljud.bad();klart();}
     else{ritaRutnat();}},reduced()?0:celler.length*140+420);}
-function klart(){$("bTips").hidden=true;$("bNasta").hidden=false;$("bNasta").focus({preventScroll:true});}
+function klart(){$("tipsvar").textContent="";$("bTips").hidden=true;$("bNasta").hidden=false;$("bNasta").focus({preventScroll:true});}
 $("tang").onclick=e=>{const b=e.target.closest("[data-k]");if(b)tryck(b.dataset.k);};
 document.addEventListener("keydown",e=>{if($("game").hidden||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==="Enter"&&!$("bNasta").hidden){e.preventDefault();$("bNasta").click();return;}
