@@ -1,6 +1,6 @@
 // Matten i Glödväktarens provversion: varje uppgift går att lösa, hjälptexten stämmer och ingen ensam runa är svaret.
 import assert from 'node:assert/strict';
-import { MODES, uppgift, solutions, nyckel, prova, fraga, medKraft, kanKraft } from '../spel/glodvaktaren/ny/smid.js';
+import { MODES, uppgift, solutions, nyckel, prova, fraga, medKraft, kanKraft, utanKnep, knepFor, antal, hallen, last, NYTT } from '../spel/glodvaktaren/ny/smid.js';
 const ord = t => assert(!/undefined|NaN|×|\*/.test(t), t);
 for (const mode of MODES) for (const slag of ['latt', 'vanlig', 'kyl', 'bro', 'tva']) {
   const mult = mode === 'tabell' || mode === 'stor', max = mode === 'plus' ? 20 : 100, mal = new Set();
@@ -21,4 +21,19 @@ for (const mode of MODES) for (const slag of ['latt', 'vanlig', 'kyl', 'bro', 't
   }
   assert(mal.size >= 4, `för lite variation: ${mode} ${slag} ${mal.size}`);
 }
+// Knepen: alltid lösbara utan kraftrunor, och de gör skillnad
+for (const mode of MODES) for (const slag of ['vanlig', 'kyl']) for (const typ of ['klo', 'tre', 'las', 'dela']) {
+  const mult = mode === 'tabell' || mode === 'stor', mul = mult && slag === 'vanlig'; if (typ === 'las' ? !mul : typ === 'tre' && mul) continue; const mal = new Set(), max = mode === 'plus' ? 20 : 100;
+  for (let i = 0; i < 400; i++) {
+    const t = uppgift(mode, slag, [], typ), s = solutions(t), fri = utanKnep(t), alla = solutions(fri), v = t.tiles.map(x => x.v); mal.add(t.label); assert.equal(t.knep.typ, typ); assert.equal(t.slag, slag);
+    const kolla = u => { const s = solutions(u); assert(s.length, 'olöslig'); assert.equal(u.tiles.length, 5); assert.equal(new Set(u.tiles.map(x => x.v)).size, 5); assert(u.tiles.every(x => Number.isInteger(x.v) && x.v > 0 && x.v < 100)); assert(s.every(p => p.length > 1)); for (const p of s) { const r = prova(u, p); assert(r.ok); ord(r.text); } ord(fraga(u)); assert(fraga(u).length < 100, fraga(u)); if (u.start) assert(u.target > 0 && u.start <= max); };
+    kolla(t); kolla(fri); assert(alla.length >= s.length);
+    if (typ === 'klo') { const h = hallen(t); assert(s.every(p => !p.includes(h))); assert(alla.some(p => p.includes(h)), 'krabban håller en runa som ingen saknar'); assert(!kanKraft(t, h, 'd')); const slappt = { ...t, knep: { ...t.knep, slappt: true } }; assert.equal(solutions(slappt).length, alla.length); assert.equal(hallen(slappt), -1); assert(!/Krabban/.test(fraga(slappt))); }
+    if (typ === 'tre') { assert.equal(antal(t), 3); assert(s.every(p => p.length === 3)); assert(alla.some(p => p.length === 2), 'två runor hade räckt'); assert(prova(t, alla.find(p => p.length === 2)).tom); }
+    if (typ === 'las') { const [l] = last(t); assert(s.every(p => p.includes(l) && p.length === 2)); assert(!kanKraft(t, l, 'e')); assert.equal(t.target % v[l], 0); }
+    if (typ === 'dela') { const [a, b] = t.knep.delar; kolla(a); kolla(b); assert.equal(a.target + b.target, t.target); assert.equal(a.op, t.op); assert.notEqual(a.label, b.label); assert(fraga(a).startsWith(`${t.label} = ${a.label} + ${b.label}`)); if (t.unit) assert(a.unit === t.unit && b.unit === t.unit); if (mul) for (const u of [a, b]) assert(solutions(u).length); }
+  }
+  assert(mal.size >= 3, `för lite variation: ${mode} ${slag} ${typ} ${mal.size}`); console.log(mode, slag, typ, mal.size, 'olika tal, t.ex.', fraga(uppgift(mode, slag, [], typ)));
+}
+assert.equal(knepFor('vaktare', 'plus', 'tva'), null); assert.equal(knepFor('larv', 'stor', 'vanlig'), 'las'); assert.equal(knepFor('larv', 'stor', 'kyl'), 'tre'); assert.equal(knepFor('larv', 'plus', 'vanlig'), 'tre'); Object.values(NYTT).forEach(ord);
 console.log('Uppgifterna i provversionen OK');
