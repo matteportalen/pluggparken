@@ -341,7 +341,7 @@ var LEKTIONER=[
 ["🏺","Äldre än skriften","Människor har dansat i tusentals år. Gamla gravmålningar i Egypten visar dansare för över 4 000 år sedan."],
 ["🎭","Balett","Balett började vid furstehov i Italien för ungefär 500 år sedan. I Frankrike grundade kung Ludvig XIV en dansskola 1661."],
 ["🪗","Folkdans","I Sverige har man dansat folkdanser som polska och schottis i hundratals år, ofta till fiol och dragspel."],
-["🕺","Moonwalk","1983 visade Michael Jackson sin berömda moonwalk, där han ser ut att gå bakåt medan han glider framåt."],
+["🕺","Moonwalk","1983 visade Michael Jackson sin berömda moonwalk, där det ser ut som att han går framåt men han glider bakåt."],
 ["🌆","Breakdance","Breakdance föddes i stadsdelen Bronx i New York på 1970-talet, bland unga som dansade till DJ:ns musik."],
 ["🏅","Olympiska spel","År 2024 blev breaking, som breakdance heter, en olympisk gren för första gången, i Paris."]]},
 

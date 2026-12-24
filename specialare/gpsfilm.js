@@ -1,104 +1,68 @@
-/* Så vet mobilen var du är (GPS): minilektionen som film (åtta scener, ca 1,7 minuter), bilder ur Wikimedia Commons blandade med egen grafik (canvas).
-   Använder filmmotorn i ../svarthal.js och filmlib.js. Röst: ../ljud/gps/s<scen>-<replik>.mp3 (ElevenLabs, Malin).
-   Bilderna: bilder/gps-1..6.jpg. MPGpsFilm.start(host,{overlay,onClose}). Ljudmatta: rymd (standard). */
+/* Så vet mobilen var du är: film av riktiga foton (omgjord dec 2026). Byggs med fotofilm.js. Röst: ../ljud/gps/ (ElevenLabs, Malin), manus i manus/gps-manus.txt. */
 (function(){
-const ROOT=MPFilmLib.root(document.currentScript),TAU=Math.PI*2;
-const SC=[
- {k:"Inledning",d:6.6,cap:[[0.5,"Signaler från rymden som visar var du är. Det här är berättelsen om GPS."]]},
- {k:"01 · Signaler från satelliter",d:11.9,cap:[[0.8,"Mobilen tar emot signaler från satelliter som flyger högt över jorden. Systemet heter GPS."],[7.8,"Mobilen skickar ingenting upp, den lyssnar bara."]]},
- {k:"02 · Över 30 satelliter",d:10.4,cap:[[0.8,"GPS har ungefär 30 satelliter som flyger runt jorden på ungefär 20 000 kilometers höjd."],[7.3,"Ett varv tar ungefär tolv timmar."]]},
- {k:"03 · Klockor i rymden",d:7.6,cap:[[0.8,"Varje satellit har en extremt exakt atomklocka. Den skickar ut tiden och var satelliten är."]]},
- {k:"04 · Räknar avstånd",d:12.5,cap:[[0.8,"Mobilen mäter hur lång tid signalen tog. Eftersom ljuset har en känd fart kan den räkna ut avståndet till satelliten."],[8.9,"Signalen tar ungefär sju hundradels sekund."]]},
- {k:"05 · Minst fyra satelliter",d:14.1,cap:[[0.8,"Med avstånd till minst fyra satelliter kan mobilen räkna ut exakt var den är, ofta inom några meter."],[8.7,"Tre behövs för läget. Den fjärde rättar mobilens egen klocka."]]},
- {k:"06 · Einstein hjälper till",d:15.2,cap:[[0.8,"Satelliternas klockor går lite fortare än klockor på jorden, enligt Einsteins relativitetsteori."],[6.7,"Utan korrigering skulle GPS bli fel redan efter någon timme, och efter ett dygn ungefär tio kilometer fel."]]},
- {k:"07 · Flera system",d:13.1,cap:[[0.8,"Det finns flera sådana system. Europa har Galileo, Ryssland har Glonass och Kina har Beidou."],[8.9,"Din mobil kan ofta använda flera av dem samtidigt."]]}
-];
-const META={hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Så vet mobilen var du är",under:"En film i åtta steg · ca 1,7 minuter",
-  slutRubrik:"Tack för att du har följt med",slutText:"Tid och avstånd, från rymden till din ficka. Filmen bygger på bilder ur Wikimedia Commons. Källor står under bilderna.",igen:"↻ Se filmen igen"};
-const KR={1:"Foto: Vyacheslav Argenberg (GPS-navigering på mobil) · CC BY 4.0 · Wikimedia Commons",2:"Bild: NASA (GPS-satellit, konstnärlig bild) · Public domain · Wikimedia Commons",3:"Foto: ESO (en atomklocka) · CC BY 4.0 · Wikimedia Commons",4:"Foto: Shujianyang (Beidou-atomklocka) · CC BY-SA 4.0 · Wikimedia Commons",5:"Bild: NASA (GPS-satellit, konstnärlig bild) · Public domain · Wikimedia Commons",6:"Foto: Oren Jack Turner (Albert Einstein) · Public domain · Wikimedia Commons"};
-
-window.MPGpsFilm={start(host,o){
-  return MPSvartHal.start(host,Object.assign({},o||{},{def:{SC,meta:META,ljud:"gps",scenes:E=>scenes(E)}}));
-}};
-
-function scenes(E){
-  const {eo,cl,lerp,font}=E;
-  const L=MPFilmLib.make(E,{ROOT,prefix:"gps-",names:[1,2,3,4,5,6],KR});
-  const {x,tx,tg,S,cred,photo,panel,grad,space,title}=L;
-  const dot=(px,py,r,col)=>{const c=x();c.fillStyle=col;c.beginPath();c.arc(px,py,r,0,TAU);c.fill();};
-  const earth=(px,py,r)=>{const c=x();c.save();const g=c.createRadialGradient(px-r*.35,py-r*.35,r*.1,px,py,r);g.addColorStop(0,"#6fb4ff");g.addColorStop(.7,"#1d5fb8");g.addColorStop(1,"#0a2a66");c.fillStyle=g;c.beginPath();c.arc(px,py,r,0,TAU);c.fill();c.fillStyle="rgba(80,170,90,.85)";[[-.3,-.1,.28,.2],[.25,.2,.22,.16],[.05,-.45,.16,.1]].forEach(([dx,dy,w,h])=>{c.beginPath();c.ellipse(px+dx*r,py+dy*r,w*r,h*r,.5,0,TAU);c.fill();});c.restore();};
-  /* riktigt klot (texturer) med atmosfärsglöd; faller tillbaka på enkel jord tills bilden laddats */
-  const earthR=(px,py,r,rot)=>{const c=x(),cv=window.MPKlot&&MPKlot.jorden(rot||0);c.save();c.globalCompositeOperation="lighter";const g=c.createRadialGradient(px,py,r*.96,px,py,r*1.22);g.addColorStop(0,"rgba(110,170,255,.55)");g.addColorStop(1,"rgba(110,170,255,0)");c.fillStyle=g;c.beginPath();c.arc(px,py,r*1.22,0,TAU);c.fill();c.restore();
-    if(cv)c.drawImage(cv,px-r,py-r,r*2,r*2);else earth(px,py,r);};
-  const gl=(px,py,r,col)=>{const c=x();c.save();c.globalCompositeOperation="lighter";const g=c.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,col);g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.beginPath();c.arc(px,py,r,0,TAU);c.fill();c.restore();};
-  const sat=(px,py,u,ang)=>{const c=x();c.save();c.translate(px,py);c.rotate(ang||0);c.fillStyle="#cfd5df";c.fillRect(-u*.5,-u*.5,u,u);c.fillStyle="#4a7ad9";c.fillRect(-u*2.1,-u*.3,u*1.5,u*.6);c.fillRect(u*.6,-u*.3,u*1.5,u*.6);c.restore();};
-  const phone=(px,py,u)=>{const c=x();c.save();c.fillStyle="#e8ecf4";c.fillRect(px-u*.6,py-u*1.1,u*1.2,u*2.2);c.fillStyle="#1d5fb8";c.fillRect(px-u*.5,py-u*.95,u*1,u*1.8);c.fillStyle="#ffd23c";c.beginPath();c.arc(px,py-u*.1,u*.22,0,TAU);c.fill();c.restore();};
-
-  const s0=(t)=>{photo(1,t,6.6,1.12,.3);const f=title(t,"GPS","SIGNALER FRÅN RYMDEN","#9fe0ff");cred(1,.55*f);};
-
-  /* 1 · satelliter skickar, mobilen lyssnar */
-  const s1=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(2,t,11.9,1.1,.15+.5*g);cred(2,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const R=Math.max(70,Math.min(a.w*.2,a.h*.36,s*.34)),ex=cx,ey=cy+R*1.15,rot=300+t*14;earthR(ex,ey,R,rot);
-      const px=ex-R*.12,py=ey-R*.99;dot(px,py,Math.max(5,R*.035),"#ff4a4a");gl(px,py,Math.max(18,R*.12),"rgba(255,80,80,.9)");
-      [[-1.1,-1.55],[0,-1.9],[1.1,-1.55]].forEach(([dx,dy],i)=>{const sx=ex+dx*R*.9,sy=ey+dy*R*.9;sat(sx,sy,Math.max(7,R*.07),dx*.5);gl(sx,sy,Math.max(24,R*.18),"rgba(255,226,122,.55)");
-        if(t>4){for(let k=0;k<3;k++){const p=((t*.45+i*.31+k/3)%1);const X=lerp(sx,px,p),Y=lerp(sy,py,p);gl(X,Y,Math.max(10,R*.06)*(1-p*.4),"rgba(255,226,122,.9)");}c.strokeStyle="rgba(255,226,122,.18)";c.lineWidth=2;c.beginPath();c.moveTo(sx,sy);c.lineTo(px,py);c.stroke();}});
-      tx("signaler ner till mobilen",cx,a.y+a.h*.1,"#ffd86b","center",Math.max(18,s*.048),700);
-      if(t>7.8){c.globalAlpha=g*eo((t-7.8)/1);tx("mobilen lyssnar bara",cx,a.y+a.h*.92,"#9be3b0","center",Math.max(17,s*.045),700);}
-      c.restore();}};
-
-  /* 2 · 30 satelliter på 20 000 km, ett varv på 12 timmar */
-  const s2=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(5,t,10.4,1.1,.15+.5*g);cred(5,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const R=Math.max(30,Math.min(a.w*.1,a.h*.14,s*.14)),ex=cx,ey=cy+s*.02,OR=R*4.2;earthR(ex,ey,R,300+t*20);
-      c.strokeStyle="rgba(255,255,255,.22)";c.setLineDash([6,8]);c.lineWidth=2;c.beginPath();c.arc(ex,ey,OR,0,TAU);c.stroke();c.setLineDash([]);
-      const n=30,rot=t*(t>7.3?.55:.12);for(let i=0;i<n;i++){const an=i*TAU/n+rot,rr=OR*(1+((i*7)%5-2)*.02),sx=ex+Math.cos(an)*rr,sy=ey+Math.sin(an)*rr;gl(sx,sy,Math.max(16,R*.35),"rgba(255,226,122,.65)");dot(sx,sy,Math.max(2.5,R*.05),"#fff");}
-      tx("ca 30 satelliter · ca 20 000 km upp",cx,a.y+a.h*.1,"#ffd86b","center",Math.max(17,s*.045),700);
-      if(t>7.3){c.globalAlpha=g*eo((t-7.3)/1);tx("ett varv ≈ 12 timmar",cx,a.y+a.h*.92,"#9be3b0","center",Math.max(17,s*.045),700);}
-      c.restore();}};
-
-  /* 3 · atomklockan sänder tid och läge */
-  const s3=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(3,t,7.6,1.1,.15+.5*g);cred(3,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const r=Math.max(40,Math.min(a.w*.1,a.h*.2,s*.18)),lx=cx-a.w*.2;
-      c.fillStyle="#f2efe6";c.beginPath();c.arc(lx,cy,r,0,TAU);c.fill();c.strokeStyle="#1d2b53";c.lineWidth=4;c.stroke();for(let i=0;i<12;i++){const an=i*TAU/12;c.beginPath();c.moveTo(lx+Math.cos(an)*r*.85,cy+Math.sin(an)*r*.85);c.lineTo(lx+Math.cos(an)*r*.95,cy+Math.sin(an)*r*.95);c.stroke();}
-      const an=t*4;c.beginPath();c.moveTo(lx,cy);c.lineTo(lx+Math.cos(an)*r*.8,cy+Math.sin(an)*r*.8);c.stroke();tx("atomklocka",lx,cy+r*1.5,"#ffd86b","center",Math.max(15,s*.04),700);
-      if(t>4){const k=cl((t-4)/2,0,1),bx=cx+a.w*.18;c.strokeStyle="rgba(255,226,122,.6)";c.lineWidth=3;c.beginPath();c.moveTo(lx+r*1.2,cy);c.lineTo(bx-r*.6,cy);c.stroke();for(let i=0;i<3;i++){const p=((t*.5+i/3)%1);dot(lerp(lx+r*1.2,bx-r*.6,p),cy,5,"#ffe27a");}
-        c.fillStyle="rgba(255,255,255,.1)";c.strokeStyle="#9fd0ff";c.lineWidth=2;c.fillRect(bx-r*.6,cy-r*.7,r*1.7,r*1.4);c.strokeRect(bx-r*.6,cy-r*.7,r*1.7,r*1.4);tx("tid",bx+r*.25,cy-r*.15,"#fff","center",Math.max(15,s*.04),700);tx("och läge",bx+r*.25,cy+r*.3,"#9fd0ff","center",Math.max(15,s*.04),700);}
-      c.restore();}};
-
-  /* 4 · tid × ljusets fart = avstånd */
-  const s4=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(4,t,12.5,1.1,.15+.5*g);cred(4,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const w=Math.min(a.w*.7,s*1.3),lx=cx-w/2,sy=cy-s*.05,py=cy+s*.05,sx=lx+w*.15,px2=lx+w*.85;
-      sat(sx,sy-s*.08,Math.max(10,s*.03),0);phone(px2,py,Math.max(12,s*.035));
-      c.strokeStyle="rgba(255,255,255,.4)";c.lineWidth=3;c.beginPath();c.moveTo(sx,sy-s*.08);c.lineTo(px2,py);c.stroke();
-      for(let k=0;k<4;k++){const p=((t*.4+k/4)%1);gl(lerp(sx,px2,p),lerp(sy-s*.08,py,p),Math.max(18,s*.05)*(1-p*.3),"rgba(255,226,122,.9)");}
-      tx("tid × ljusets fart = avstånd",cx,a.y+a.h*.12,"#ffd86b","center",Math.max(19,s*.052),700);
-      if(t>8.9){c.globalAlpha=g*eo((t-8.9)/1);tx("≈ 0,07 s",cx,a.y+a.h*.82,"#9be3b0","center",Math.max(30,s*.085),700);}
-      c.restore();}};
-
-  /* 5 · cirklar som korsas: tre för läget, fjärde rättar klockan */
-  const s5=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(5,t,14.1,1.1,.15+.5*g);cred(5,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const mx=cx,my=cy+s*.04,R=Math.min(a.w*.2,a.h*.3,s*.34);
-      const sats=[[-.9,-.95],[.95,-.7],[0,1.05],[1.05,.6]];
-      sats.forEach(([dx,dy],i)=>{if(i===3&&t<8.7)return;const sx=mx+dx*R,sy=my+dy*R,k=eo((t-3-i*.8)/1);if(i<3&&k<=0)return;const rr=Math.hypot(sx-mx,sy-my);c.globalAlpha=g*(i===3?eo((t-8.7)/.8):Math.max(0,k));c.save();c.globalCompositeOperation="lighter";c.strokeStyle=i===3?"rgba(255,130,110,.85)":"rgba(120,190,255,.85)";c.lineWidth=3;c.shadowColor=i===3?"#ff8a7a":"#7ac0ff";c.shadowBlur=14;c.beginPath();c.arc(sx,sy,rr*Math.max(.2,k),0,TAU);c.stroke();c.restore();sat(sx,sy,Math.max(7,s*.02),0);gl(sx,sy,Math.max(22,s*.05),"rgba(255,226,122,.5)");});
-      c.globalAlpha=g;dot(mx,my,Math.max(7,s*.018),"#ffd23c");tx("du är här",mx,my+Math.max(24,s*.055),"#ffd86b","center",Math.max(14,s*.037),700);
-      tx(t<8.7?"minst tre satelliter ger läget":"den fjärde rättar klockan",cx,a.y+a.h*.1,t<8.7?"#9fd0ff":"#ffb0a0","center",Math.max(17,s*.045),700);
-      c.restore();}};
-
-  /* 6 · Einstein: klockorna går olika, fel växer */
-  const s6=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(6,t,15.2,1.1,.15+.5*g);cred(6,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;grad(a,[[0,"#13203c"],[1,"#26324f"]]);const r=Math.max(34,Math.min(a.w*.09,a.h*.18,s*.16));
-      const clock=(px,py,hand,col,lbl)=>{c.fillStyle="#f2efe6";c.beginPath();c.arc(px,py,r,0,TAU);c.fill();c.strokeStyle=col;c.lineWidth=5;c.stroke();c.strokeStyle="#1d2b53";c.lineWidth=4;c.beginPath();c.moveTo(px,py);c.lineTo(px+Math.cos(hand)*r*.8,py+Math.sin(hand)*r*.8);c.stroke();tx(lbl,px,py+r*1.6,col,"center",Math.max(15,s*.04),700);};
-      if(t<6.7){clock(cx-r*1.8,cy,t*1.2-Math.PI/2,"#9fd0ff","på jorden");clock(cx+r*1.8,cy,t*1.35-Math.PI/2,"#ffb878","i satelliten");tx("går lite fortare i satelliten",cx,a.y+a.h*.12,"#ffd86b","center",Math.max(18,s*.048),700);}
-      else{const w=Math.min(a.w*.7,s*1.2),lx=cx-w/2,y=cy,bh=Math.max(26,s*.065),k=eo((t-7)/6);c.fillStyle="rgba(255,255,255,.1)";c.fillRect(lx,y,w,bh);c.fillStyle="#ff6a5e";c.fillRect(lx,y,w*k,bh);tx("fel i läget",lx,y-Math.max(12,s*.03),"#ffb0a0","left",Math.max(15,s*.04),700);
-        tx("0",lx,y+bh+Math.max(24,s*.055),"#fff","center",Math.max(13,s*.034),600);tx("ca 10 km efter ett dygn",lx+w,y+bh+Math.max(24,s*.055),"#ffb0a0","right",Math.max(14,s*.037),700);}
-      c.restore();}};
-
-  /* 7 · fyra system */
-  const s7=(t)=>{const{s,cx,cy,a,port}=S(),c=x();const g=eo((t-2.4)/1.1);photo(1,t,13.1,1.1,.15+.5*g);cred(1,.55*(1-g));
-    if(g>0){c.save();c.globalAlpha=g;space(a,1);const w=Math.max(100,Math.min(a.w*.19,s*.3)),h=w*.62;
-      [["GPS","USA","#9fd0ff"],["Galileo","Europa","#ffd86b"],["Glonass","Ryssland","#ffb878"],["Beidou","Kina","#ff9a8a"]].forEach(([n,l,col],i)=>{const q=eo((t-3-i*.8)/.8);if(q<=0)return;const px=cx+(i-1.5)*w*1.12;c.save();c.globalAlpha=g*q;c.fillStyle="rgba(255,255,255,.08)";c.strokeStyle=col;c.lineWidth=3;c.fillRect(px-w/2,cy-h/2,w,h);c.strokeRect(px-w/2,cy-h/2,w,h);tx(n,px,cy-h*.02,"#fff","center",Math.max(17,w*.19),700);tx(l,px,cy+h*.3,col,"center",Math.max(13,w*.14),700);c.restore();});
-      if(t>8.9){c.globalAlpha=g*eo((t-8.9)/1);tx("mobilen kan använda flera samtidigt",cx,a.y+a.h*.82,"#9be3b0","center",Math.max(17,s*.045),700);}
-      c.restore();}};
-
-  return[s0,s1,s2,s3,s4,s5,s6,s7];
-}
+window.MPGpsFilm=MPFotoFilm.gor({ljud:"gps",prefix:"gps-",farg:"#ffe27a",
+ meta:{hud:"PLUGGPARKEN · SPECIALARE · FILM",titel:"Så vet mobilen var du är",under:"Signaler från rymden · ca 1,7 minuter",igen:"↻ Se filmen igen",slutRubrik:"Tack för att du har följt med",slutText:"Tid och avstånd, från rymden till din ficka. Filmen bygger på riktiga foton ur Wikimedia Commons."},
+ KR:{raket:"Bild: Gwendolyn Kurzen, U.S. Space Force · Public domain · Wikimedia Commons",1:"Bild: Vyacheslav Argenberg · CC BY 4.0 · Wikimedia Commons",navstar:"Bild: U.S. Air Force · Public domain · Wikimedia Commons",foto:"Bild: Sahibandgangster · CC BY-SA 4.0 · Wikimedia Commons",pipett:"Bild: National Institute of Standards and Technology · Public domain · Wikimedia Commons",iir:"Bild: U.S. Government · Public domain · Wikimedia Commons",klippa:"Bild: Ökologix · fri att använda · Wikimedia Commons",gata:"Bild: L.G.foto · CC BY-SA 4.0 · Wikimedia Commons",6:"Bild: Oren Jack Turner · Public domain · Wikimedia Commons",rymdbild:"Bild: Copernicus Sentinel-2, ESA · CC BY-SA 3.0 igo · Wikimedia Commons",galileo:"Bild: Science Museum Group · CC BY 4.0 · Wikimedia Commons",glonass:"Bild: Vitaly V. Kuzmin · CC BY-SA 4.0 · Wikimedia Commons",4:"Bild: Shujianyang · CC BY-SA 4.0 · Wikimedia Commons",cykel:"Bild: Andreas Stückl · Public domain · Wikimedia Commons",klot:"Planetkartor: Solar System Scope · CC BY 4.0"},
+ scener:[
+ {k:"Inledning",cap:["Signaler från rymden som visar var du är. Det här är berättelsen om GPS."],bild:[{n:"raket",k:[1.25,.4,.5,1.03,.5,.5],m:[1.15,.42,.5,1.02,.42,.5]},{n:"1",vid:.36,k:[1.03,.5,.5,1.25,.5,.5],m:[1.05,.47,.5,1.25,.5,.5]}],rita:punkt,lag:[["titel",{vid:.45,t:"GPS",u:"Signaler från rymden",y:.68}]]},
+ {k:"01 · Signaler från satelliter",cap:["Mobilen tar emot signaler från satelliter som flyger högt över jorden. Systemet heter GPS.","Mobilen skickar ingenting upp, den lyssnar bara."],bild:[{n:"navstar",k:[1.03,.5,.45,1.15,.5,.5],m:[1.02,.5,.5,1.12,.48,.5]},{n:"foto",vid:.98,k:[1.03,.5,.4,1.15,.4,.4],m:[1.02,.33,.5,1.12,.32,.5]}],rita:ner},
+ {k:"02 · Över 30 satelliter",cap:["GPS har ungefär 30 satelliter som flyger runt jorden på ungefär 20 000 kilometers höjd.","Ett varv tar ungefär tolv timmar."],bild:[],rita:banor,lag:[["tal",{vid:.1,till:.96,fran:0,mal:30,e:"satelliter",u:"ungefär, i sex olika banor",x:.05,v:1,y:.22,my:.17,s:.8}],["tal",{vid:1.05,fran:0,mal:12,e:"timmar",u:"tar ett varv, ungefär",x:.05,v:1,y:.22,my:.17,s:.8}]],kalla:"klot"},
+ {k:"03 · Klockor i rymden",cap:["Varje satellit har en extremt exakt atomklocka. Den skickar ut tiden och var satelliten är."],bild:[{n:"pipett",k:[1.12,.5,.42,1.3,.45,.38],m:[1.1,.45,.45,1.2,.42,.42]},{n:"iir",vid:.42,k:[1.2,.6,.42,1.3,.62,.45],m:[1.3,.47,.64,1.4,.47,.64]}],rita:sander,lag:[["pek",{n:"pipett",vid:.06,till:.4,p:[.4,.36],t:"cesium, en atomklockas hjärta",dx:.34,dy:-.14,m:[.08,-.3]}]]},
+ {k:"04 · Räknar avstånd",cap:["Mobilen mäter hur lång tid signalen tog. Eftersom ljuset har en känd fart kan den räkna ut avståndet till satelliten.","Signalen tar ungefär sju hundradels sekund."],bild:[{n:"klippa",mork:.12,k:[1.03,.5,.4,1.12,.45,.4],m:[1.02,.27,.5,1.1,.27,.5]}],rita:avstand,lag:[["staplar",{vid:1.12,y:.16,my:.47,rader:[["Signalen från rymden",.07,"0,07 sekunder"],["En blinkning med ögat",.3,"ca 0,3 sekunder"]]}]]},
+ {k:"05 · Minst fyra satelliter",cap:["Med avstånd till minst fyra satelliter kan mobilen räkna ut exakt var den är, ofta inom några meter.","Tre behövs för läget. Den fjärde rättar mobilens egen klocka."],bild:[{n:"gata",mork:.42,k:[1.25,.62,.68,1.32,.62,.68],m:[1.25,.67,.68,1.3,.67,.68]}],rita:cirklar},
+ {k:"06 · Einstein hjälper till",cap:["Satelliternas klockor går lite fortare än klockor på jorden, enligt Einsteins relativitetsteori.","Utan korrigering skulle GPS bli fel redan efter någon timme, och efter ett dygn ungefär tio kilometer fel."],bild:[{n:"6",k:[1.22,.7,.38,1.3,.7,.39],m:[1.02,.5,.3,1.1,.5,.33]},{n:"rymdbild",vid:.98,mork:.25,k:[1.05,.51,.455,1.0,.51,.455],m:[1.08,.51,.46,1.02,.51,.46]}],rita:einstein},
+ {k:"07 · Flera system",cap:["Det finns flera sådana system. Europa har Galileo, Ryssland har Glonass och Kina har Beidou.","Din mobil kan ofta använda flera av dem samtidigt."],bild:[{n:"galileo",k:[1.03,.5,.42,1.15,.5,.42],m:[1.02,.5,.5,1.12,.5,.5]},{n:"glonass",vid:.55,k:[1.12,.5,.4,1.25,.45,.4],m:[1.1,.42,.4,1.2,.42,.4]},{n:"4",vid:.78,k:[1.2,.5,.42,1.3,.5,.42],m:[1.1,.5,.4,1.2,.5,.4]},{n:"cykel",mork:.3,vid:1.0,k:[1.03,.5,.45,1.12,.5,.48],m:[1.02,.5,.5,1.1,.49,.5]}],rita:fyra}
+ ]});
+const TAU=Math.PI*2,GUL="#ffe27a",BLA="#8fd3ff",ROD="#ff9d8a",GRON="#9be8b4",kl=(v,a,b)=>Math.max(a,Math.min(b,v)),tt=(t,h,a,b)=>h.lugn?1:kl((t-h.T(a))/(h.T(b)-h.T(a)),0,1),sv=(v,d)=>v.toLocaleString("sv-SE",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+/* liten schematisk satellit: kropp och två solpaneler */
+function sat(x,px,py,r,v,al,col){x.save();x.translate(px,py);x.rotate(v||0);x.globalAlpha=al==null?1:al;x.fillStyle="#5b8def";x.fillRect(-r*2.5,-r*.45,r*1.7,r*.9);x.fillRect(r*.8,-r*.45,r*1.7,r*.9);x.fillStyle=col||"#f4f7ff";x.fillRect(-r*.62,-r*.62,r*1.24,r*1.24);x.restore();}
+function panel(h,X,Y,w,H,a){const x=h.x;x.save();x.globalAlpha=a*.84;x.fillStyle="#050b18";x.beginPath();x.roundRect?x.roundRect(X,Y,w,H,16):x.rect(X,Y,w,H);x.fill();x.restore();}
+function text(h,s,X,Y,z,col,al,lage,mx){const x=h.x;if(al<=0)return;x.save();x.globalAlpha=al;x.textAlign=lage||"left";x.fillStyle=col;x.font=h.E.font(700,z);const w=x.measureText(s).width;if(mx&&w>mx)x.font=h.E.font(700,z*mx/w);x.fillText(s,X,Y);x.restore();}
+/* scen 0: läget på mobilens karta pulserar */
+function punkt(t,h){const P=h.P;if(!P||P.n!=="1")return;h.FX.ping(P.X(.504),P.Y(.497),t-h.T(.42),h.s*1.5,GUL,.9*(1-.6*h.sm((t-h.T(.45))/.8)));}
+/* scen 1: signalen sprids nedåt från antennen; i mobilen kommer allt in och inget går ut */
+function ner(t,h){const x=h.x,P=h.P;if(!P)return;
+ if(P.n==="navstar"){const a=h.sm((t-h.T(.12))/.6),px=P.X(.44),py=P.Y(.47),v=1.42,L=h.s*(h.port?.8:.62);x.save();x.lineCap="round";for(let i=0;i<7;i++){const u=h.lugn?(i+.5)/7:(t*.22+i/7)%1,r=h.s*.04+u*L;const al=a*Math.sin(Math.PI*u);x.strokeStyle=GUL;for(const[b,o]of[[.03,.16],[.009,.95]]){x.globalAlpha=al*o;x.lineWidth=Math.max(2.5,h.s*b)*(1-u*.3);x.beginPath();x.arc(px,py,r,v-.42,v+.42);x.stroke();}}x.restore();return;}
+ const a=h.sm((t-h.T(1.1))/.5),px=P.X(MOB[0]),py=P.Y(MOB[1]),s=h.s;x.save();for(let j=0;j<3;j++){const sx=px+(j-1)*s*.42,sy=-s*.03;x.globalAlpha=a*.28;x.strokeStyle=GUL;x.lineWidth=2;x.beginPath();x.moveTo(sx,sy);x.lineTo(px,py);x.stroke();for(let i=0;i<5;i++){const u=h.lugn?(i+.5)/5:(t*.45+i/5+j*.07)%1;h.FX.glow(sx+(px-sx)*u,sy+(py-sy)*u,s*.026,`rgba(255,226,122,${a*.95})`);}}x.restore();
+ h.FX.ping(px,py,t-h.T(1.1),s,GUL,a);const z=Math.max(14,s*.032);h.etikett("↓ tar emot",px+(h.port?-s*.24:s*.27),py-s*(h.port?.2:.1),h.sm((t-h.T(1.2))/.4),z,1);h.etikett("↑ skickar inget",px+(h.port?s*.24:s*.27),py-(h.port?s*.2:s*.01),h.sm((t-h.T(1.1))/.4),z);}
+const MOB=[.309,.465];
+/* scen 2: jorden och satellitbanorna i rätt skala (banans radie = 4,17 jordradier), sex banplan med lutningen 55 grader. Satelliterna är förstorade. */
+function banor(t,h){h.PF.stjarnor(t,1);const x=h.x,po=h.port,A=po?h.W*.46:Math.min(h.H*.46,h.W*.29),R=A/4.17,cx=po?h.W*.5:h.W*.67,cy=po?h.H*.42:h.H*.46,ci=Math.cos(55*Math.PI/180),si=Math.sin(55*Math.PI/180),q=h.lugn?0:h.sm((t-h.T(1.02))/(h.T(1.96)-h.T(1.02))),lang=h.lugn?0:Math.min(t,h.T(1.02))*.05,
+  pos=(o,u)=>{const O=o*TAU/6+.35,X=Math.cos(O)*Math.cos(u)-Math.sin(O)*Math.sin(u)*ci,Y=Math.sin(O)*Math.cos(u)+Math.cos(O)*Math.sin(u)*ci,Z=Math.sin(u)*si;return[cx+Y*A,cy-Z*A,X];},dold=p=>p[2]<0&&Math.hypot(p[0]-cx,p[1]-cy)<R;
+ const rot=-(lang/TAU*512+q*512),cv=window.MPKlot&&MPKlot.planet("jorden",rot-300+4096,true,300);
+ const bana=(o,fram)=>{const k=h.lugn?1:h.sm((t-h.T(.08)-o*.22)/.9);if(k<=0)return;x.save();x.strokeStyle=o===1&&t>h.T(1)?GUL:"#8fb8e8";x.lineWidth=o===1&&t>h.T(1)?2.5:1.4;for(let i=0;i<72*k;i++){const a=pos(o,i/72*TAU),b=pos(o,(i+1)/72*TAU);if((a[2]>=0)!==fram)continue;x.globalAlpha=fram?.75:.3;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();}x.restore();};
+ const alla=fram=>{for(let o=0;o<6;o++)for(let i=0;i<5;i++){const n=o*5+i,k=h.lugn?1:h.sm((t-h.T(.12)-n*.06)/.35);if(k<=0)continue;const p=pos(o,i/5*TAU+o*.42+lang+q*TAU);if((p[2]>=0)!==fram||dold(p))continue;const J=o===1&&i===0&&t>h.T(.55);h.FX.glow(p[0],p[1],h.s*(J?.05:.026),`rgba(255,226,122,${k*(fram?.8:.35)})`);sat(x,p[0],p[1],Math.max(2.6,h.s*.0062)*(J?1.5:1),.3,k*(fram?1:.55),J?GUL:null);}};
+ for(let o=0;o<6;o++)bana(o,false);alla(false);h.FX.glow(cx,cy,R*1.5,"rgba(120,175,255,.4)");if(cv)x.drawImage(cv,cx-R,cy-R,R*2,R*2);for(let o=0;o<6;o++)bana(o,true);alla(true);
+ /* måttet från jordytan ut till banan */
+ const m=h.sm((t-h.T(.5))/.8)*(1-h.sm((t-h.T(.98))/.3));if(m>0){const p=pos(1,.42+lang),d=Math.hypot(p[0]-cx,p[1]-cy)||1,ax=cx+(p[0]-cx)/d*R*.6,ay=cy+(p[1]-cy)/d*R*.6;x.save();x.globalAlpha=m;x.strokeStyle="#fff";x.lineWidth=2.5;x.beginPath();x.moveTo(ax,ay);x.lineTo(ax+(p[0]-ax)*m,ay+(p[1]-ay)*m);x.stroke();x.restore();h.etikett("20 000 km upp",(ax+p[0])/2,(ay+p[1])/2,m*h.sm((t-h.T(.62))/.4),Math.max(14,h.s*.03),1);}
+ h.etikett("avstånden är i skala, satelliterna är förstorade",po?cx:h.W*.2,po?h.H*.632:h.H*.37,h.sm((t-h.T(.3))/.6),Math.max(12.5,h.s*.019));}
+/* scen 3: tiden och läget skickas ut, om och om igen */
+function sander(t,h){const x=h.x,po=h.port,a=h.sm((t-h.T(.44))/.4);if(a<=0)return;const w=po?h.W*.88:h.W*.4,X=po?h.W*.06:h.W*.55,Y=h.H*(po?.395:.13),z=po?w*.055:w*.05,s0=h.lugn?218456789:Math.floor((3.2+t)*1e9)+Math.floor(Math.abs(Math.sin(t*9871))*99991),sek=Math.floor(s0/1e9)%60,ns=String(s0%1e9).padStart(9,"0"),b=h.sm((t-h.T(.56))/.4),c=h.sm((t-h.T(.76))/.4);
+ panel(h,X,Y,w,z*(4.6+3.4*b+3.4*c),a);x.save();x.beginPath();x.rect(X,Y,w,z*(4.6+3.4*b+3.4*c));x.clip();text(h,"Atomklockan räknar miljarddelar av en sekund",X+z,Y+z*1.7,z*.72,"#cfe0ff",a,"left",w-z*2);x.save();x.globalAlpha=a;x.fillStyle="#fff";x.font=h.E.font(700,z*(po?1.36:1.5));const f="14:07:"+String(sek).padStart(2,"0")+",";x.fillText(f,X+z,Y+z*3.6);const fw=x.measureText(f).width;x.fillStyle=GUL;const cw=x.measureText("0").width;[...ns].forEach((q,i)=>{const px=X+z+fw+i*cw+Math.floor(i/3)*cw*.28;if(px+cw<X+w-z*.4)x.fillText(q,px,Y+z*3.6);});x.restore();
+ text(h,"Skickar ut 1: tiden",X+z,Y+z*5.5,z*.9,GUL,b*a);text(h,"”Klockan är 14:07:"+String(sek).padStart(2,"0")+"”",X+z,Y+z*6.9,z*.95,"#fff",b*a,"left",w-z*2);text(h,"Skickar ut 2: platsen",X+z,Y+z*8.9,z*.9,BLA,c*a);text(h,"”Jag är här i min bana”",X+z,Y+z*10.3,z*.95,"#fff",c*a,"left",w-z*2);x.restore();
+ if(b>0){const P=h.P,px=P?P.X(KLO[0]):h.W*.3,py=P?P.Y(KLO[1]):h.H*.4;x.save();for(let i=0;i<4;i++){const u=h.lugn?(i+1)/5:(t*.3+i/4)%1;x.globalAlpha=b*(1-u)*.75;x.strokeStyle=i%2?BLA:GUL;x.lineWidth=2.5;x.beginPath();x.arc(px,py,h.s*(.05+u*.42),0,TAU);x.stroke();}x.restore();}}
+const KLO=[.465,.51];
+/* scen 4: tid och avstånd räknas upp tillsammans medan signalen faller (i slowmotion) */
+function avstand(t,h){const x=h.x,po=h.port,P=h.P,s=h.s;if(!P)return;const a=h.sm((t-h.T(.06))/.5),px=P.X(VAN[0]),py=P.Y(VAN[1]),sx=po?h.W*.86:h.W*.5,sy=h.H*(po?.105:.09),q=tt(t,h,.12,.88),tid=.067*q,r=Math.max(7,s*.017);x.save();x.setLineDash([3,9]);x.globalAlpha=a*.6;x.strokeStyle="#fff";x.lineWidth=2;x.beginPath();x.moveTo(sx,sy);x.lineTo(px,py);x.stroke();x.setLineDash([]);x.globalAlpha=a;x.strokeStyle=GUL;x.lineWidth=Math.max(3,s*.007);x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+(px-sx)*q,sy+(py-sy)*q);x.stroke();x.restore();h.FX.glow(sx+(px-sx)*q,sy+(py-sy)*q,s*.06,`rgba(255,240,170,${a})`);sat(x,sx,sy,r,-.35,a);if(q>=1)h.FX.ping(px,py,t-h.T(.88),s,GUL,a);
+ const b=a*(1-h.sm((t-h.T(1.02))/.4));if(b>0){const w=po?h.W*.62:h.W*.34,X=po?h.W*.06:h.W*.61,Y=h.H*(po?.43:.13),z=po?w*.066:w*.058;panel(h,X,Y,w,z*7.9,b);text(h,"Tid",X+z,Y+z*1.6,z*.8,"#cfe0ff",b);text(h,sv(tid,3)+" s",X+z,Y+z*3.4,z*1.75,"#fff",b);text(h,"Avstånd = tid · ljusets fart",X+z,Y+z*5,z*.8,"#cfe0ff",b,"left",w-z*2);text(h,sv(Math.round(tid*300000/100)*100)+" km",X+z,Y+z*6.9,z*1.75,GUL,b);}
+ h.etikett("i slowmotion · avståndet är förkortat",po?h.W*.5:h.W*.78,h.H*(po?.635:.66),b*h.sm((t-h.T(.25))/.5),Math.max(12.5,s*.024));}
+const VAN=[.25,.46];
+/* scen 5: tre cirklar möts nästan, den fjärde avslöjar felet i mobilens klocka och allt faller på plats */
+function cirklar(t,h){const x=h.x,po=h.port,s=h.s,P=h.P,cx=P?P.X(GAT[0]):h.W*.6,cy=P?P.Y(GAT[1]):h.H*.45,D=s*(po?.34:.36),L=[[-1.02,-.62],[.98,-.72],[.6,.82],[-1.02,.42]].map(v=>[cx+v[0]*D*(po?1:1.25),cy+v[1]*D*(po?1.05:.95)]),e=(1-(h.lugn?1:h.sm((t-h.T(.6))/(h.T(.8)-h.T(.6)))))*D*.17,start=[.06,.2,.34,.5],r2=t>h.T(1),v1=h.sm((t-h.T(1.02))/.3)*(1-h.sm((t-h.T(1.42))/.3)),v2=h.sm((t-h.T(1.45))/.3);x.save();x.beginPath();x.rect(0,0,h.W,h.H*(po?.675:1));x.clip();
+ L.forEach((p,i)=>{const d=Math.hypot(p[0]-cx,p[1]-cy)+e,k=h.lugn?1:h.sm((t-h.T(start[i]))/1),f=i===3;if(k<=0)return;const stark=r2?(f?v2:Math.max(v1,.35*v2)):.55,col=f?GUL:BLA;x.save();x.globalAlpha=k*(.5+.5*stark);x.strokeStyle=col;x.lineWidth=(2.5+3*stark)*Math.max(1,s/600);x.beginPath();x.arc(p[0],p[1],d*k,0,TAU);x.stroke();x.globalAlpha=k*.07;x.fillStyle=col;x.fill();x.setLineDash([4,7]);x.globalAlpha=k*.45;x.lineWidth=1.5;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(cx,cy);x.stroke();x.restore();h.FX.glow(p[0],p[1],s*.05,f?"rgba(255,226,122,.7)":"rgba(143,211,255,.7)");sat(x,p[0],p[1],Math.max(6,s*.013),.3*(i%2?1:-1),k);h.etikett(String(i+1),p[0],p[1]-s*.05,k,Math.max(13,s*.026),f);});x.restore();
+ const kv=h.sm((t-h.T(.78))/.5);if(kv>0){x.save();x.globalAlpha=kv;x.fillStyle="#ff5a5f";x.strokeStyle="#fff";x.lineWidth=3;const r=Math.max(8,s*.018);x.beginPath();x.arc(cx,cy,r,0,TAU);x.fill();x.stroke();x.restore();h.FX.ping(cx,cy,t-h.T(.78),s,"#ffffff",kv*.8);}
+ const z=Math.max(14,s*.032),ty=h.H*(po?.155:.085),tx=po?h.W*.5:cx,E=(m,al,g)=>h.etikett(m,tx,ty,al,z,g);E("cirklarna möts inte riktigt …",h.sm((t-h.T(.42))/.3)*(1-h.sm((t-h.T(.66))/.3)));E("Du är här, inom några meter",kv*(1-h.sm((t-h.T(.99))/.3)),1);E("1, 2 och 3 ger läget",v1);E("4 rättar mobilens klocka",v2,1);
+ h.etikett("förenklat: på riktigt är det klot, inte cirklar",po?h.W*.5:cx,h.H*(po?.645:.155),h.sm((t-h.T(.3))/.6),Math.max(12.5,s*.022));}
+const GAT=[.67,.683];
+/* scen 6: klockan i rymden drar ifrån; utan rättning växer felet på kartan */
+function einstein(t,h){const x=h.x,po=h.port,s=h.s,a=h.sm((t-h.T(.12))/.5)*(1-h.sm((t-h.T(.96))/.3));
+ if(a>0){const q=tt(t,h,.2,.9),w=po?h.W*.88:h.W*.35,X=po?h.W*.06:h.W*.615,Y=h.H*(po?.445:.15),z=po?w*.05:w*.056,rad=(y,n,k,col)=>{text(h,n,X+z,y,z*.9,"#fff",a);x.save();x.globalAlpha=a*.2;x.fillStyle="#fff";x.fillRect(X+z,y+z*.5,w-z*2,z*.7);x.globalAlpha=a;x.fillStyle=col;x.fillRect(X+z,y+z*.5,(w-z*2)*k,z*.7);x.restore();};panel(h,X,Y,w,z*9.4,a);text(h,"Ett dygn med två atomklockor",X+z,Y+z*1.5,z*.8,"#cfe0ff",a,"left",w-z*2);rad(Y+z*3,"Klockan på jorden",q*.9,BLA);rad(Y+z*5.4,"Klockan i satelliten",q*.96,GUL);text(h,"före med "+sv(38*q)+" miljondelar av en sekund",X+z,Y+z*8.35,z*.95,GUL,a,"left",w-z*2);h.etikett("skillnaden är kraftigt förstorad",X+w/2,Y+z*(po?-1:10.9),a*h.sm((t-h.T(.45))/.5),Math.max(12.5,s*.021));}
+ const P=h.P;if(P&&P.n==="rymdbild"){const b=h.sm((t-h.T(1.05))/.4),q=tt(t,h,1.12,1.9),px=P.X(STO[0]),py=P.Y(STO[1]),R=(P.X(KM10)-P.X(0))*q;x.save();x.globalAlpha=b*.22;x.fillStyle="#ff5a5f";x.beginPath();x.arc(px,py,R,0,TAU);x.fill();x.globalAlpha=b;x.strokeStyle=ROD;x.lineWidth=3;x.stroke();x.lineWidth=2.5;x.strokeStyle="#fff";x.beginPath();x.moveTo(px,py);x.lineTo(px+R,py);x.stroke();x.fillStyle="#fff";x.beginPath();x.arc(px,py,Math.max(5,s*.01),0,TAU);x.fill();x.restore();const z=Math.max(14,s*.03);h.etikett("här är du",px,py+z*2,b,z);const tim=Math.round(24*q);h.LAG.tal({t:sv(10*q,q<.995?1:0),e:"km fel",u:"efter "+tim+(tim===1?" timme":" timmar"),x:.76,v:1,y:.22,my:.118,s:po?.62:.75},9,b,P);h.etikett("ungefär, om ingen rättade klockorna",po?h.W*.5:h.W*.83,h.H*(po?.625:.66),b*h.sm((t-h.T(1.3))/.4),Math.max(12.5,s*.022));}}
+/* Stockholm; 10 km = 23 procent av satellitbildens bredd (uppmätt mellan Gamla stan och Bromma flygplats) */
+const STO=[.5086,.4547],KM10=.23;
+/* scen 7: systemen ett i taget, sedan alla fyra ner till samma mobil */
+function fyra(t,h){const x=h.x,po=h.port,s=h.s,S4=[["Galileo","Europa","#ffe27a",.27],["Glonass","Ryssland","#ffb38a",.55],["Beidou","Kina","#ff9d9d",.78],["GPS","USA","#8fd3ff",1.05]],b=h.sm((t-h.T(1.02))/.4),z=Math.max(14,s*.034);
+ S4.slice(0,3).forEach(([n,l,c,v],i)=>{const slut=i<2?S4[i+1][3]:1.0,al=h.sm((t-h.T(v+.06))/.3)*(1-h.sm((t-h.T(slut))/.25));if(al<=0)return;const f=s*(po?.15:.12);x.save();x.globalAlpha=al;x.textAlign=po?"center":"right";x.shadowColor="rgba(0,0,0,.85)";x.shadowBlur=f*.35;x.fillStyle="#fff";x.font=h.FX.serif(700,f);const X=po?h.W*.5:h.W*.94,Y=h.H*(po?.56:.22);x.fillText(n,X,Y);x.fillStyle=c;x.font=h.E.font(700,f*.4);x.fillText(l,X,Y+f*.55);x.restore();});
+ if(b>0&&h.P&&h.P.n==="cykel"){const px=h.P.X(FOL[0]),py=h.P.Y(FOL[1]);[3,0,1,2].forEach((j,i)=>{const[n,,c]=S4[j],k=h.sm((t-h.T(1.08)-i*.22)/.4);if(k<=0)return;const sx=po?h.W*(.14+.24*i):h.W*(.4+.155*i),sy=h.H*(po?.15:.13);x.save();x.globalAlpha=k*.45;x.strokeStyle=c;x.lineWidth=2;x.beginPath();x.moveTo(sx,sy+z);x.lineTo(px,py);x.stroke();x.fillStyle=c;for(let q=0;q<4;q++){const u=h.lugn?(q+.5)/4:(t*.42+q/4+i*.09)%1;x.globalAlpha=k;x.beginPath();x.arc(sx+(px-sx)*u,sy+z+(py-sy-z)*u,Math.max(3,s*.007),0,TAU);x.fill();}x.restore();sat(x,sx,sy-z*1.5,Math.max(6,s*.013),.25,k,c);h.etikett(n,sx,sy,k,Math.max(13,z*(po?.8:1)),1);});h.FX.ping(px,py,t-h.T(1.1),s,"#ffffff",b*.9);h.etikett("över 100 satelliter tillsammans",po?h.W*.5:h.W*.8,h.H*(po?.615:.66),h.sm((t-h.T(1.55))/.4),z,1);}}
+const FOL=[.485,.5];
 })();
