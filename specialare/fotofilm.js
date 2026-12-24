@@ -5,6 +5,7 @@
     bild:[{n:"1", vid:0, k:[zoom,x,y, zoom,x,y], m:[samma, för stående skärm], hel:1}], lag:[["tal",{…}],…], rita(t,h){}}
    En scen utan foto har bild:[] och ritar allt i rita(t,h); kalla:"1" visar källan ändå.
    Tider (vid, till) skrivs som replik + andel: 0 = replik 1 börjar, 1.5 = mitt i replik 2. x och y är punkter i fotot (0–1) som kameran siktar på.
+   luta = fotot kränger så många radianer under scenen (Vasa). Pekare följer inte med.
    nm = annat foto på stående skärm.  hel:1 = på stående skärm visas fotots hela bredd (för breda foton där allt behövs). */
 (function(){
 const ROOT=(()=>{try{return new URL("./",document.currentScript.src).href;}catch(e){return "/specialare/";}})(),TAU=Math.PI*2;
@@ -38,9 +39,11 @@ function scener(E,F,SC){
     const K=(po&&b.m)||b.k||[1.02,.5,.5,1.14,.5,.5],e=lugn?.6:lerp(p,sm(p),.55),z=Math.exp(lerp(Math.log(K[0]),Math.log(K[3]),e)),fx=lerp(K[1],K[4],e),fy=lerp(K[2],K[5],e);
     const hel=po&&b.hel,sc=(hel?Y.w/iw:Math.max(Y.w/iw,Y.h/ih))*z,my=po?Y.h*.48:Y.h*.44;let ox=Y.w/2-fx*iw*sc,oy=my-fy*ih*sc;
     ox=Math.min(0,Math.max(Y.w-iw*sc,ox));if(ih*sc>=Y.h)oy=Math.min(0,Math.max(Y.h-ih*sc,oy));else oy=Math.max(E.H*.07,Math.min(Y.h*.94-ih*sc,my-ih*sc/2));
+    const lu=b.luta&&!lugn?b.luta*Math.pow(p,1.6)+Math.sin(p*14)*.012*(1-p):0;
     x.save();x.globalAlpha=al;x.beginPath();x.rect(0,0,E.W,E.H);x.clip();
     if(po){x.imageSmoothingQuality="low";x.drawImage(liten(im),-E.W*.2,-E.H*.05,E.W*1.4,E.H*1.1);x.fillStyle="rgba(3,7,16,.5)";x.fillRect(0,0,E.W,E.H);x.imageSmoothingQuality="high";}
-    x.drawImage(im,ox,oy,iw*sc,ih*sc);
+    if(b.luta){/* fotot kränger, förstorat så att hörnen inte syns */x.save();const g=1+Math.abs(b.luta)*1.7;x.translate(Y.w/2,my);x.rotate(lu);x.scale(g,g);x.drawImage(im,ox-Y.w/2,oy-my,iw*sc,ih*sc);x.restore();}
+    else x.drawImage(im,ox,oy,iw*sc,ih*sc);
     if(ih*sc<Y.h*.93){/* mjuka kanter mot det mörka */const f=Math.min(46,ih*sc*.16);for(const [a,z] of [[oy-1,oy+f],[oy+ih*sc+1,oy+ih*sc-f]]){const g=x.createLinearGradient(0,a,0,z);g.addColorStop(0,"rgba(5,10,20,.95)");g.addColorStop(1,"rgba(5,10,20,0)");x.fillStyle=g;x.fillRect(0,Math.min(a,z),E.W,Math.abs(z-a));}}
     if(b.mork){x.fillStyle=`rgba(3,7,16,${b.mork})`;x.fillRect(0,0,E.W,E.H);}
     x.restore();return{X:v=>ox+v*iw*sc,Y:v=>oy+v*ih*sc,sc,n:b.n};}
@@ -91,7 +94,7 @@ function scener(E,F,SC){
     return(t)=>{const x=c();x.fillStyle="#030710";x.fillRect(0,0,E.W,E.H);let P=null,cr=null;
       B.forEach((q,j)=>{if(t<q.a||t>q.z+.9)return;const in0=j?.9:(i?.7:1.4),al=sm((t-q.a)/in0);const R=foto(q.b,cl((t-q.a)/(q.z-q.a+.9),0,1),al);if(R&&(al>.5||!P)){P=R;cr=q.b.n;}});
       (s.fx||[]).forEach(f=>PF[f](t,sm(t/1.5)));x.drawImage(sloja(),0,0,E.W,E.H);
-      const h={x,t,E,L,FX,P,T,LAG,etikett,foto,yta,port:port(),W:E.W,H:E.H,s:bas(),sm,lugn};
+      const h={x,t,E,L,FX,P,T,LAG,PF,etikett,foto,yta,port:port(),W:E.W,H:E.H,s:bas(),sm,lugn};
       if(s.rita)s.rita(t,h);
       LG.forEach(l=>{if(t<l.a||t>l.z+.5)return;LAG[l.typ](l.o,t-l.a,sm((t-l.a)/.5)*(1-sm((t-l.z)/.5)),P);});
       const kr=F.KR[cr||s.kalla];if(kr){if(port()){x.save();x.globalAlpha=.6;let z=11;x.font=font(600,z);const w=x.measureText(kr).width,m=E.W-84;if(w>m){z=Math.max(8,z*m/w);x.font=font(600,z);}x.fillStyle="#fff";x.textAlign="left";x.shadowColor="#000";x.shadowBlur=4;x.fillText(kr,22,E.H*.075);x.restore();}else L.cred(cr||s.kalla,.62);}
