@@ -1,6 +1,6 @@
 /* Mitt rum: sidan. Tittläge (tryck, klappa, mata, lek) och inredningsläge (dra, vrid, prova, köp). Katalog och sparning: MPRum i rum.js. */
 import{scen,THREE as T}from"../labb3d.js?v=1";
-import{hus,RUM,FONST,TAPET,GOLV,GARDIN,UTSIKT,D as DJUP,H,NIO}from"./hus.js?v=1";
+import{hus,RUM,FONST,TAPET,GOLV,GARDIN,UTSIKT,B,D as DJUP,H,NIO,TH as VINDH,vindTak}from"./hus.js?v=2";
 import{sak,kompis,lugn,troféer}from"./mobler.js?v=1";
 import{kikare,mala}from"./aktivitet.js?v=1";
 import{liv,ton,brus,ljud,MAT}from"./liv.js?v=1";
@@ -15,28 +15,32 @@ const ytaFor=id=>{const o={};for(const p of YTOR){const k=id+":"+p,v=provY[k]||d
 let A,W,L;const SAKER=new Map;
 
 function start(){
-  A=scen($("scen"),{fov:32,kam:[0,6,34],mal:[0,3,0],min:3,max:90,storlek:15,sol:[-.42,.62,1]});A.K.minAzimuthAngle=-.75;A.K.maxAzimuthAngle=.75;A.K.minPolarAngle=1;A.K.maxPolarAngle=1.6;A.K.rotateSpeed=.5;A.sol.shadow.mapSize.set(2048,2048);A.cv.setAttribute("aria-label","Ditt hus i 3D. Välj rum med knapparna ovanför.");
+  A=scen($("scen"),{fov:32,kam:[0,7,44],mal:[0,3,0],min:3,max:120,storlek:21,sol:[-.42,.62,1]});A.K.minAzimuthAngle=-.75;A.K.maxAzimuthAngle=.75;A.K.minPolarAngle=1;A.K.maxPolarAngle=1.6;A.K.rotateSpeed=.5;A.sol.shadow.mapSize.set(2048,2048);A.cv.setAttribute("aria-label","Ditt hus i 3D. Välj rum med knapparna ovanför.");
   A.R.toneMapping=T.NeutralToneMapping;W=hus(A,{arstid:arst,lugn});W.tid(klock());L=liv(A,W,SAKER,lasDjur(),{borja:g=>{const s=g.sak;if(s.u.jukebox)jukebox(s);if(s.u.musik&&spelar!==s)melodi(s);if(s.u.use.s==="spela"&&s.slot==="spis"){s.u.tryck()}},sluta:g=>{if(g.sak&&g.sak===spelar)stangSpel()}});
   allt();L.hem();rumrad();A.vidBild=bild;A.vidTryck=tryck;A.start();fokusera(innerWidth<760?"hem":"allt",0);$("laddar").hidden=true;natknapp();
-  new ResizeObserver(()=>requestAnimationFrame(()=>fokusera(fokus,0))).observe($("scen"));window.HUSET={A,W,L,d,SAKER,fokusera,ror:rorSak,nyPlats,allt,spara,butik,get vald(){return vald},get lage(){return lage}};
+  new ResizeObserver(()=>requestAnimationFrame(()=>{A._f=null;/* stoppar en kamerarörelse som räknats ut för den gamla rutan */fokusera(fokus,0)})).observe($("scen"));window.HUSET={A,W,L,d,SAKER,fokusera,ror:rorSak,nyPlats,allt,spara,butik,get vald(){return vald},get lage(){return lage}};
 }
 /* ---------- bygger huset och ställer ut sakerna ---------- */
 function allt(){for(const s of SAKER.values())s.g.removeFromParent();W.bygg(har,ytaFor,provY["hus:fasad"]||d.y["hus:fasad"],W.natt);mobler()}
 const platsen=k=>provS.get(k)||d.s[k];
 function mobler(){const vill=new Map;for(const k in d.s)if(d.s[k]&&agd(k))vill.set(k,d.s[k]);for(const[k,p]of provS)vill.set(k,p);
   for(const[k,s]of SAKER)if(!vill.has(k)){s.g.removeFromParent();s.g.traverse(q=>q.geometry&&q.geometry.dispose());SAKER.delete(k)}
-  const ko=[];for(const[k,p]of vill){const rid=W.rum[p[0]]?p[0]:"hem";if(k.startsWith("kompis:")){ko.push([k,rid]);continue}let s=SAKER.get(k);if(!s){s=sak(k);if(!s)continue;SAKER.set(k,s);if(s.u.satt)s.u.satt(d.f[k]!==0)}stall(s,rid,p)}L.kompisar(ko);ljusning()}
+  const ko=[];for(const[k,p]of vill){const rid=W.rum[p[0]]?p[0]:"hem";if(k.startsWith("kompis:")){ko.push([k,rid]);continue}let s=SAKER.get(k);if(!s){s=sak(k);if(!s)continue;SAKER.set(k,s);if(s.u.satt)s.u.satt(d.f[k]!==0)}stall(s,rid,p[4]?p:storre(k,s,rid,p))}L.kompisar(ko);ljusning()}
 function stall(s,rid,p){const r=W.rum[rid];s.rum=rid;if(s.g.parent!==r.g)r.g.add(s.g);if(s.sort==="vagg")s.g.position.set(p[1],p[2],-DJUP/2+.03);else s.g.position.set(p[1],s.sort==="tak"?takH(r,p[1]):s.sort==="matta"?.02:0,p[2]);s.g.rotation.y=s.sort==="vagg"||s.sort==="tak"?0:p[3]||0}
-const takH=(r,x)=>r.vind?Math.min(3.9,5.05*(1-Math.abs(x)/7)-.1):r.h-.02;
+/* Platser sparade före 25 dec 2026 gäller det mindre huset (rummen var 7 × 5). De räknas om en gång: det som stod mot en vägg gör det fortfarande. Femte talet = 2 betyder nya måtten. */
+const FORR={vind:[8.2,5],veranda:[5.6,5],tradgard:[9,6.4]};
+function storre(k,s,rid,p){const r=W.rum[rid],[w,dj]=FORR[rid]||[7,5],[a,b]=matt(s,p[3]||0),sk=(v,g,n,h,m)=>{const f=g/2-h-m,t=n/2-h-m;return f>.1?v*t/f:v},vg=s.sort==="vagg";s.rum=null;
+  let x=sk(p[1],w,r.w,a,vg?.15:.12),z=vg?p[2]:sk(p[2],dj,r.d,b,.08);[x,z]=fri(s,r,x,z,p[3]||0)||[x,z];const n=[p[0],+x.toFixed(3),+z.toFixed(3),p[3]||0,2];if(d.s[k]===p)d.s[k]=n;return n}
+const takH=(r,x)=>r.vind?Math.min(3.9,vindTak(x)-.1):r.h-.02;
 const agd=k=>{const[a,b]=k.split(":");return R.owned(a,b)&&!!R.item(a,b)};
 /* lampan i rummet man tittar på lyser, på dagen bara lite */
 function ljusning(){const rid=fokus==="allt"?null:fokus;let pa=0;for(const s of SAKER.values())if(s.u.ljus&&d.f[s.key]!==0&&(!rid||s.rum===rid))pa++;const r=rid&&W.rum[rid];if(r)W.belys([r.x,r.y+Math.min(2.7,r.h-.8),1],W.natt?(pa?13:4):W.morkt?(pa?8:2):pa?2:0);else W.belys([0,har("lek")?4:2.4,4.5],W.natt?20:W.morkt?8:0);A.R.toneMappingExposure=W.natt&&!pa&&rid?.8:.95}
 
 /* ---------- kameran ---------- */
 function fokusera(id,ms=900){if(id!=="allt"&&!W.rum[id])id="hem";fokus=id;const C=A.C,K=A.K,as=C.aspect,tf=Math.tan(C.fov*PI/360);let x0,x1,y0,y1,z;
-  if(id==="allt"){const v=har("lek")||har("sovrum"),nar=as<1.05;x0=har("veranda")||!nar?-13:-7.4;x1=har("tradgard")||!nar?(har("tradgard")?16.6:14.5):har("kok")||!nar?7.4:3;if(nar&&!har("veranda"))x0=har("kok")?-7.6:-8;y0=-.5;y1=har("vind")?NIO+5.4:v?NIO+(har("lek")&&har("sovrum")?4.1:3.2):nar?H+3.4:NIO+.4;z=2.5}
-  else{const r=RUM[id];x0=r.x-r.w/2-.15;x1=r.x+r.w/2+.15;y0=r.y-.3;y1=r.y+(r.vind?4.6:r.h)+.2;z=r.d/2}
-  const topp=66/Math.max(300,$("scen").clientHeight),bb=x1-x0,hh=(y1-y0)/(1-topp),av=Math.max(bb/2/(tf*as),hh/2/tf)*1.03,mx=(x0+x1)/2,my=(y0+y1)/2+hh*topp*.5*.9;K.minDistance=av*.45;K.maxDistance=av*1.35+z;const lyft=id==="allt"?.1:.13;
+  if(id==="allt"){const v=har("lek")||har("sovrum"),nar=as<1.05;x0=har("veranda")||!nar?-B-7.4:-B-.6;x1=har("tradgard")||!nar?B+(har("tradgard")?12.1:9.6):har("kok")?B+.4:4;y0=-.5;y1=har("vind")?NIO+VINDH+.3:v?NIO+(har("lek")&&har("sovrum")?4.7:3.6):nar?H+3.8:NIO+.4;z=2.5}
+  else{const r=RUM[id];x0=r.x-r.w/2-.15;x1=r.x+r.w/2+.15;y0=r.y-.3;y1=r.y+(r.vind?5:r.h)+.2;z=r.d/2}
+  const topp=66/Math.max(300,$("scen").clientHeight),bb=x1-x0,hh=(y1-y0)/(1-topp),av=Math.max(bb/2/(tf*as),hh/2/tf)*1.03,mx=(x0+x1)/2,my=(y0+y1)/2+hh*topp*.5*.9;K.minDistance=av*.45;K.maxDistance=av*1.35+z;const lyft=id==="allt"?.1:lage==="inred"?.24:.19;
   A.flyg([mx,my+av*lyft,z+av*Math.cos(lyft)],[mx,my-(id==="allt"?0:.05),id==="allt"?z*.4:z*.35],ms);rumrad();ljusning();if(id!=="allt"&&lage==="titta"&&L)L.till(id);skyltar()}
 function rumrad(){$("rumrad").innerHTML=`<button type="button" data-r="allt" class="${fokus==="allt"?"pa":""}">🏠 Hela huset</button>`+Object.keys(RUM).filter(id=>W.rum[id]).map(id=>`<button type="button" data-r="${id}" class="${fokus===id?"pa":""}" aria-pressed="${fokus===id}">${RUM[id].e} ${RUM[id].n}</button>`).join("");const p=$("rumrad").querySelector(".pa");p&&($("rumrad").scrollLeft=p.offsetLeft-60)}
 $("rumrad").onclick=e=>{const b=e.target.closest("[data-r]");if(b){vald=null;fokusera(b.dataset.r);if(lage==="inred")butik()}};
@@ -119,17 +123,26 @@ const namn=k=>{const i=R.item(...k.split(":"));return i?i[1]:k};
 $("val").onclick=e=>{const g=e.target.closest("[data-g]");if(!g)return;({klar,kop,angra(){provS.clear();provY={};vald=null;allt();markera();butik()},vrid(){const s=SAKER.get(vald);if(!s)return;const r=(s.g.rotation.y+PI/4)%(2*PI),p=fri(s,W.rum[s.rum],s.g.position.x,s.g.position.z,r,true);if(!p){toast("Det är för trångt för att vrida här.");return}flytta(vald,[s.rum,p[0],p[1],+r.toFixed(4)]);ljud("pop")},
   bort(){if(provS.has(vald))provS.delete(vald);else if(d.s[vald]){d.s[vald]=0;spara("s:"+vald)}vald=null;mobler();markera();butik();ljud("whoosh")}})[g.dataset.g]()};
 function kop(){const pv=provLista();let n=0;for(const k of pv){if(!MPMynt.kop("rum:"+k,pris(k)))break;n++;if(provS.has(k)){d.s[k]=provS.get(k);provS.delete(k);spara("s:"+k)}for(const y in provY)if(y.split(":")[1]+":"+provY[y]===k){d.y[y]=provY[y];delete provY[y];spara("y:"+y)}}if(n){ljud("kaching");toast(n===1?`${namn(pv[0])} är din! 🎉`:`${n} saker är dina! 🎉`);const s=vald&&SAKER.get(vald);if(s)for(let i=0;i<8;i++)L.flyg("★",s.g.getWorldPosition(new T.Vector3).add(new T.Vector3((Math.random()-.5)*s.w,1+Math.random(),.6)),"#F2B707",.4);mobler();butik()}}
-function flytta(k,p){if(provS.has(k)){provS.set(k,p);}else{d.s[k]=p;spara("s:"+k)}const s=SAKER.get(k);if(s)stall(s,p[0],p);markera()}
+function flytta(k,p){p[4]=2;if(provS.has(k)){provS.set(k,p);}else{d.s[k]=p;spara("s:"+k)}const s=SAKER.get(k);if(s)stall(s,p[0],p);markera()}
 /* får saken plats? Lådor mot varandra, dörren hålls fri */
 const matt=(s,r)=>{const c=Math.abs(Math.cos(r)),q=Math.abs(Math.sin(r));return s.sort==="vagg"?[s.w/2,.5]:[(s.w*c+s.d*q)/2,(s.w*q+s.d*c)/2]};
-function krock(s,r,x,z,ry){const[a,b]=matt(s,ry);if(s.sort==="matta"||s.sort==="tak"){for(const o of SAKER.values()){if(o===s||o.rum!==r.id||o.sort!==s.sort)continue;const[c,e]=matt(o,o.g.rotation.y);if(s.sort==="tak"&&Math.abs(x-o.g.position.x)<a+c-.05&&Math.abs(z-o.g.position.z)<b+e-.05)return true}return false}
-  if(s.sort==="vagg"){const h=.55,F={x:r.vind?-1.3:FONST.x,y:r.vind?1.95:FONST.y};if(Math.abs(x-F.x)<a+FONST.w/2+.38&&Math.abs(z-F.y)<h+FONST.h/2+.2)return true;if(Math.abs(x-r.dorr)<a+.7&&z-h<2.45)return true;for(const o of SAKER.values())if(o!==s&&o.rum===r.id&&o.sort==="vagg"&&Math.abs(x-o.g.position.x)<a+o.w/2+.02&&Math.abs(z-o.g.position.y)<1.1)return true;return false}
+function krock(s,r,x,z,ry,luft=0){let[a,b]=matt(s,ry);if(luft){a+=luft;b+=luft}if(s.sort==="matta"||s.sort==="tak"){for(const o of SAKER.values()){if(o===s||o.rum!==r.id||o.sort!==s.sort)continue;const[c,e]=matt(o,o.g.rotation.y);if(s.sort==="tak"&&Math.abs(x-o.g.position.x)<a+c-.05&&Math.abs(z-o.g.position.z)<b+e-.05)return true}return false}
+  if(s.sort==="vagg"){const h=.55,F={x:r.vind?-1.6:FONST.x,y:r.vind?1.95:FONST.y};if(Math.abs(x-F.x)<a+FONST.w/2+.38&&Math.abs(z-F.y)<h+FONST.h/2+.2)return true;if(Math.abs(x-r.dorr)<a+.7&&z-h<2.45)return true;for(const o of SAKER.values())if(o!==s&&o.rum===r.id&&o.sort==="vagg"&&Math.abs(x-o.g.position.x)<a+o.w/2+.02&&Math.abs(z-o.g.position.y)<1.1)return true;return false}
   const dp=r.dorrP;if(dp&&Math.abs(x-dp[0])<a+.42&&Math.abs(z-dp[1]+.1)<b+.4)return true;if(r.trad&&Math.abs(x-r.trad[0])<a+r.trad[2]&&Math.abs(z-r.trad[1])<b+r.trad[2])return true;for(const o of SAKER.values()){if(o===s||o.rum!==r.id||o.sort!=="golv")continue;const[c,e]=matt(o,o.g.rotation.y);if(Math.abs(x-o.g.position.x)<a+c-.09&&Math.abs(z-o.g.position.z)<b+e-.09)return true}return false}
-function begr(s,r,x,z,ry){const[a,b]=matt(s,ry);if(s.sort==="vagg"){const mx=r.w/2-a-.15,tak=r.vind?Math.max(1.2,5.05*(1-(Math.abs(x)+a)/7)-.6):r.h-.68;return[Math.max(-mx,Math.min(mx,x)),Math.max(.9,Math.min(tak,z))]}const mx=Math.max(0,r.w/2-a-.12),mz=Math.max(0,r.d/2-b-.08);return[Math.max(-mx,Math.min(mx,x)),Math.max(-mz,Math.min(mz,z))]}
+function begr(s,r,x,z,ry){const[a,b]=matt(s,ry);if(s.sort==="vagg"){const mx=r.w/2-a-.15,tak=r.vind?Math.max(1.2,vindTak(Math.abs(x)+a)-.6):r.h-.68;return[Math.max(-mx,Math.min(mx,x)),Math.max(.9,Math.min(tak,z))]}const mx=Math.max(0,r.w/2-a-.12),mz=Math.max(0,r.d/2-b-.08);return[Math.max(-mx,Math.min(mx,x)),Math.max(-mz,Math.min(mz,z))]}
 /* närmaste lediga plats, null om det är fullt (eller, med nara, om man måste flytta långt) */
 function fri(s,r,x,z,ry,nara){[x,z]=begr(s,r,x,z,ry);if(!krock(s,r,x,z,ry))return[x,z];const vg=s.sort==="vagg",N=nara?1.1:12;for(let q=.2;q<N;q+=.2)for(let i=0;i<20;i++){const a=i/20*6.283,p=begr(s,r,x+Math.cos(a)*q,z+Math.sin(a)*q,ry);if(!krock(s,r,...p,ry))return p}return null}
 const passar=(s,r)=>r.inne||!["tak","vagg"].includes(s.sort);
-function nyPlats(k,rid){const s=sak(k);if(!s)return[rid,0,0,0];const r=W.rum[rid],y=s.sort==="vagg"?2.6:s.sort==="tak"?0:s.sort==="matta"?.7:["bord","lek"].includes(s.slot)&&s.w>1.3?.7:r.inne?-9:.2,x=s.sort==="vagg"?.95:0;const p=fri(s,r,x,y,0);return p&&[rid,+p[0].toFixed(3),+p[1].toFixed(3),0]}
+const hojdPa=s=>new T.Box3().setFromObject(s.g).max.y;
+/* var en ny sak hamnar: möbler ställs i rad längs bakväggen och sedan sidoväggarna, så att golvet blir fritt. Mattor, bord och lekar hamnar mitt på golvet */
+function nyPlats(k,rid){const s=sak(k);if(!s)return[rid,0,0,0,2];const r=W.rum[rid],ut=(p,ry=0)=>[rid,+p[0].toFixed(3),+p[1].toFixed(3),ry,2],sort=s.sort;
+  if(sort!=="golv"){const p=fri(s,r,sort==="vagg"?.95:0,sort==="vagg"?2.6:sort==="tak"?0:.9,0);return p&&ut(p)}
+  if(!(r.inne&&["bord","lek"].includes(s.slot)&&s.w>1.3)){const hog=r.inne&&hojdPa(s)>1.5,F=r.vind?-1.6:FONST.x,mx=r.w/2,mz=r.d/2;
+    for(const skym of hog?[0,1]:[1])for(let x=-mx;x<=mx;x+=.1){const p=begr(s,r,x,-mz,0);if(!skym&&Math.abs(p[0]-F)<s.w/2+FONST.w/2)continue;if(!krock(s,r,...p,0,.12))return ut(p)}
+    if(r.inne)for(const k of[-1,1])for(let z=-mz;z<=mz*.6;z+=.1){const ry=-k*PI/2,p=begr(s,r,k*mx,z,ry);if(!krock(s,r,...p,ry,.12))return ut(p,+ry.toFixed(4))}
+    /* fullt längs väggarna: den lediga plats som ligger längst ut åt sidorna */
+    let b=null;for(let x=-mx;x<=mx;x+=.3)for(let z=-mz;z<=mz;z+=.3){const p=begr(s,r,x,z,0),v=Math.abs(p[0])/mx-p[1]/mz*.3;if((!b||v>b.v)&&!krock(s,r,...p,0,.12))b={p,v}}if(b)return ut(b.p)}
+  const p=fri(s,r,0,.9,0);return p&&ut(p)}
 function markera(){const s=lage==="inred"&&vald&&SAKER.get(vald);ring.visible=!!s;if(!s){ring.removeFromParent();return}const g=W.rum[s.rum].g;g.add(ring);if(s.sort==="vagg"){ring.rotation.set(0,0,0);ring.scale.set(s.w+.3,1.5,1);ring.position.set(s.g.position.x,s.g.position.y,-DJUP/2+.06)}else{ring.rotation.set(-PI/2,0,s.g.rotation.y);ring.scale.set(s.w+.35,s.d+.35,1);ring.position.set(s.g.position.x,s.sort==="tak"?s.g.position.y-.05:.05,s.g.position.z)}}
 /* dra: fångas före kamerans kontroller */
 let drag=null;const plan=new T.Plane,pkt=new T.Vector3;
